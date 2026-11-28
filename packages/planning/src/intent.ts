@@ -82,7 +82,12 @@ export function normalizeIntent(raw: RawIntent, todayIso: string): Intent {
   const intent = out as unknown as Intent;
   intent.lengthKm.value = clamp(intent.lengthKm.value, 1, 60);
   intent.ascentM.value = clamp(intent.ascentM.value, 0, 3000);
-  intent.destinations.value = intent.destinations.value.map((d) => d.trim()).filter(Boolean).slice(0, 4);
+  const region = intent.region.value.trim().toLowerCase();
+  // The region is the start area, not a stop; extractors sometimes repeat it as a destination.
+  intent.destinations.value = intent.destinations.value
+    .map((d) => d.trim())
+    .filter((d) => d && d.toLowerCase() !== region)
+    .slice(0, 4);
   if (intent.destinations.value.length === 0) intent.destinations.source = raw.destinations ? 'explicit' : 'angenommen';
   return intent;
 }

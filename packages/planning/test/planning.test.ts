@@ -51,3 +51,8 @@ test('undo returns the previous plan', () => {
   assert.equal(h.undo(), p1);
   assert.equal(h.canUndo, false);
 });
+
+test('a destination equal to the region is dropped', () => {
+  const intent = normalizeIntent({ region: 'Schliersee', destinations: ['Schliersee'] }, '2026-11-28');
+  assert.deepEqual(intent.destinations.value, []);
+});
