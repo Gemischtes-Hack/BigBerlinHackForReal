@@ -4,17 +4,34 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit -p tsconfig.companion.json",
-    "test": "node --test \"test/**/*.test.ts\"",
-    "check": "npm run typecheck && npm test"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.companion.json",
+    "test": "vitest run && node --test \"test/**/*.test.ts\"",
+    "test:e2e": "playwright test",
+    "check": "npm run typecheck && npm run test && npm run build"
   },
   "dependencies": {
     "@wander/contracts": "0.0.0",
     "@wander/offline": "0.0.0",
-    "@wllama/wllama": "2.3.7"
+    "@wander/theme": "0.0.0",
+    "@wllama/wllama": "2.3.7",
+    "maplibre-contour": "^0.2.0",
+    "maplibre-gl": "^6.20.0",
+    "radix-ui": "^1.8.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@types/node": "24.19.4",
-    "typescript": "7.0.2"
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   }
 }
