@@ -69,6 +69,14 @@ export async function loadSlopeTile(url: string, signal: AbortSignal): Promise<A
   if (!match) throw new Error(`Unknown slope tile ${url}`);
   const [z, x, y] = [Number(match[1]), Number(match[2]), Number(match[3])];
   const theme = match[4] as ThemeName;
+  const { canvas } = await slopeTile(z, x, y, theme, signal);
+
+  const png = await canvas.convertToBlob({ type: 'image/png' });
+  return png.arrayBuffer();
+}
+
+/** Slope pixels from the independent elevation model, used by both renderers. */
+export async function slopeTile(z: number, x: number, y: number, theme: ThemeName, signal: AbortSignal) {
   const source = SOURCES.elevation.tiles.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y));
   const response = await fetch(source, { signal });
   if (!response.ok) throw new Error(`Elevation tile ${response.status}`);
@@ -77,9 +85,9 @@ export async function loadSlopeTile(url: string, signal: AbortSignal): Promise<A
   const context = canvas.getContext('2d', { willReadFrequently: true });
   if (!context) throw new Error('No 2D canvas for slope tiles');
   context.drawImage(bitmap, 0, 0);
-  const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
-  const coloured = renderSlope(data, bitmap.width, bitmap.height, metresPerPixel(z, y, bitmap.width), slopePalette(theme));
-  context.putImageData(new ImageData(coloured, bitmap.width, bitmap.height), 0, 0);
-  const png = await canvas.convertToBlob({ type: 'image/png' });
-  return png.arrayBuffer();
+  bitmap.close();
+  const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+  const coloured = renderSlope(data, canvas.width, canvas.height, metresPerPixel(z, y, canvas.width), slopePalette(theme));
+  context.putImageData(new ImageData(coloured, canvas.width, canvas.height), 0, 0);
+  return { canvas, pixels: coloured };
 }

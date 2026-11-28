@@ -28,3 +28,9 @@ The default configuration SHALL provide an offline-permitted standard map for a 
 - **WHEN** the user selects Satellit and a Google Maps browser key is configured
 - **THEN** the online view renders the official satellite map at the available local imagery resolution and overlays the selected route and hazards
 - **AND** the provider attribution is visible and the imagery never enters the offline package
+
+#### Scenario: Inspect terrain on the Google satellite map
+- **WHEN** the user selects **3D** on the Google satellite map
+- **THEN** the selected route and hazard spans are drawn on the provider’s 3D terrain
+- **AND** **Steigung** remains available in both satellite modes and identifies its elevation source and 3D resolution limits
+- **AND** if 3D loading fails, the satellite map returns to 2D and explains the change

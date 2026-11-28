@@ -2,60 +2,17 @@ import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 import { colors, type ThemeName } from '@wander/theme';
 import { bounds, type Point } from '../tour/geometry.ts';
 import type { LngLat } from '../tour/model.ts';
-import { googleSatelliteKey } from './basemaps.ts';
+import { authFailures, loadMaps } from './googleMaps.ts';
 import type { MapHandle } from './MapLibreMap.tsx';
 import type { RouteParts } from './routeData.ts';
+import { googleSlopeOverlay } from './terrain/googleSlope.ts';
 import { createEmitter, type Insets, type Surface } from './surface.ts';
-
-type GoogleWindow = Window & {
-  wanderGoogleMapsReady?: () => void;
-  gm_authFailure?: () => void;
-};
-
-const authFailures = new Set<() => void>();
-let sdk: Promise<typeof google.maps> | undefined;
-
-function loadMaps(): Promise<typeof google.maps> {
-  if (sdk) return sdk;
-  if (typeof google !== 'undefined' && google.maps?.Map) return Promise.resolve(google.maps);
-  const browser = window as GoogleWindow;
-  sdk = new Promise<typeof google.maps>((resolve, reject) => {
-    const script = document.createElement('script');
-    const timer = window.setTimeout(() => fail(), 9000);
-    const fail = () => {
-      window.clearTimeout(timer);
-      script.remove();
-      delete browser.wanderGoogleMapsReady;
-      reject(new Error('Google Maps konnte nicht geladen werden.'));
-    };
-    browser.wanderGoogleMapsReady = () => {
-      window.clearTimeout(timer);
-      delete browser.wanderGoogleMapsReady;
-      resolve(google.maps);
-    };
-    browser.gm_authFailure = () => {
-      for (const onFailure of authFailures) onFailure();
-      fail();
-    };
-    script.async = true;
-    script.onerror = fail;
-    const query = new URLSearchParams({
-      key: googleSatelliteKey, loading: 'async', callback: 'wanderGoogleMapsReady',
-      v: 'quarterly', language: 'de', auth_referrer_policy: 'origin',
-    });
-    script.src = `https://maps.googleapis.com/maps/api/js?${query}`;
-    document.head.append(script);
-  }).catch((error: unknown) => {
-    sdk = undefined;
-    throw error;
-  });
-  return sdk;
-}
 
 interface Props {
   ref: Ref<MapHandle>;
   route: RouteParts;
   stageId: string;
+  slope: boolean;
   theme: ThemeName;
   insets: Insets;
   register(surface: Surface): () => void;
@@ -72,6 +29,12 @@ export default function GoogleSatelliteMap(props: Props) {
   const latest = useRef(props);
   latest.current = props;
   const fit = useRef<() => void>(() => {});
+  const removeSlope = useRef<(() => void) | undefined>(undefined);
+  const syncSlope = () => {
+    removeSlope.current?.();
+    const ready = current.current;
+    removeSlope.current = ready && latest.current.slope ? googleSlopeOverlay(ready.maps, ready.map, latest.current.theme) : undefined;
+  };
 
   useImperativeHandle(props.ref, () => ({ showRoute: () => fit.current() }), []);
 
@@ -155,12 +118,15 @@ export default function GoogleSatelliteMap(props: Props) {
         resize.disconnect();
         listeners.forEach((listener) => listener.remove());
         overlay.setMap(null);
+        removeSlope.current?.();
+        removeSlope.current = undefined;
         current.current?.lines.forEach((line) => line.setMap(null));
         current.current = null;
         fit.current = () => {};
         element.replaceChildren();
       };
       drawRouteRef.current();
+      syncSlope();
       fit.current();
     }).catch(fail);
     return () => {
@@ -172,6 +138,7 @@ export default function GoogleSatelliteMap(props: Props) {
 
   useEffect(() => drawRouteRef.current(), [props.route, props.theme]);
   useEffect(() => { fit.current(); }, [props.stageId]);
+  useEffect(syncSlope, [props.slope, props.theme]);
 
   return <div ref={container} className="google-satellite-map"
     data-map-state="loading" data-map-provider="google" aria-label="Satellitenkarte von Google Maps" role="region"

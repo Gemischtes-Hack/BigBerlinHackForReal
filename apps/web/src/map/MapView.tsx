@@ -1,3 +1,4 @@
+import { positionAt } from '@wander/contracts';
 import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ThemeName } from '@wander/theme';
 import { useSelection } from '../state/SelectionProvider.tsx';
@@ -17,6 +18,7 @@ import type { Camera } from './terrain/terrainStyle.ts';
 // MapLibre is the bulk of the bundle; the plain map carries the route until it arrives.
 const MapLibreMap = lazy(() => import('./MapLibreMap.tsx'));
 const GoogleSatelliteMap = lazy(() => import('./GoogleSatelliteMap.tsx'));
+const GoogleSatelliteTerrain = lazy(() => import('./GoogleSatelliteTerrain.tsx'));
 
 /** Turns a failed chunk download or a render error in the WebGL map into the plain map. */
 class MapBoundary extends Component<{ onError(reason: string): void; children: ReactNode }, { failed: boolean }> {
@@ -75,7 +77,18 @@ export function MapView({ insets, theme, basemap }: { insets: Insets; theme: The
   const imageryFailed = basemap === 'aerial' && satelliteFailed;
   const standard = topoFailed ? 'simple' : 'topo';
   const effectiveBasemap = imageryMissing || imageryFailed || basemap === 'topo' ? standard : basemap;
+  const onGoogleTerrainError = useCallback(() => {
+    setCamera('2d');
+    setTerrainNotice('Das 3D-Satellitengelände konnte nicht geladen werden. Die Karte zeigt Satellit in 2D.');
+  }, []);
   const useGoogle = effectiveBasemap === 'aerial' && Boolean(googleSatelliteKey);
+  const useGoogleTerrain = useGoogle && camera === '3d';
+  const selectedPosition = useMemo(() => {
+    if (selection.distanceM === null) return null;
+    const [lng, lat] = positionAt(stage, selection.distanceM);
+    return [lng, lat] as const;
+  }, [stage, selection.distanceM]);
+  const onDistance = useCallback((distanceM: number) => dispatch({ type: 'tap', distanceM }), [dispatch]);
   const onGoogleError = useCallback(() => setSatelliteFailed(true), []);
   const onBasemapError = useCallback((source: string) => {
     if (source === 'aerial') setSatelliteFailed(true);
@@ -139,9 +152,12 @@ export function MapView({ insets, theme, basemap }: { insets: Insets; theme: The
   return (
     <div className="map" data-renderer={renderer.kind} data-basemap={renderer.kind === 'webgl' ? effectiveBasemap : 'none'}>
       {renderer.kind === 'webgl' ? (
-        <MapBoundary key={useGoogle ? 'google' : 'standard'} onError={useGoogle ? onGoogleError : onFail}>
+        <MapBoundary key={useGoogleTerrain ? 'google-3d' : useGoogle ? 'google' : 'standard'} onError={useGoogleTerrain ? onGoogleTerrainError : useGoogle ? onGoogleError : onFail}>
           <Suspense fallback={plain}>
-          {useGoogle ? <GoogleSatelliteMap ref={mapHandle} route={route} stageId={stage.id} theme={theme} insets={insets}
+          {useGoogleTerrain ? <GoogleSatelliteTerrain ref={mapHandle} route={route} stageId={stage.id} theme={theme} insets={insets}
+            elevationM={stage.profile[Math.floor(stage.profile.length / 2)]?.elevationM ?? 0}
+            selectedPosition={selectedPosition} onDistance={onDistance} slope={slope} onFail={onGoogleTerrainError} />
+            : useGoogle ? <GoogleSatelliteMap ref={mapHandle} route={route} stageId={stage.id} theme={theme} insets={insets} slope={slope}
             register={register} onTap={onTap} onUserMoved={setUserMoved} onFail={onGoogleError} /> : <MapLibreMap
             ref={mapHandle}
             route={route}
@@ -165,14 +181,14 @@ export function MapView({ insets, theme, basemap }: { insets: Insets; theme: The
         plain
       )}
 
-      {surface && (
+      {surface && !useGoogleTerrain && (
         <SurfaceContext value={surface}>
           <MapOverlay line={route.line} insets={free} />
         </SurfaceContext>
       )}
 
-      {renderer.kind === 'webgl' && !useGoogle && (
-        <TerrainControls camera={camera} slope={slope} fallbackNotice={terrainNotice} onCamera={chooseCamera} onSlope={setSlope} />
+      {renderer.kind === 'webgl' && (
+        <TerrainControls camera={camera} slope={slope} coarseSlope={useGoogleTerrain} fallbackNotice={terrainNotice} onCamera={chooseCamera} onSlope={setSlope} />
       )}
 
       {renderer.kind === 'webgl' && useGoogle && !tour.synthetic && (

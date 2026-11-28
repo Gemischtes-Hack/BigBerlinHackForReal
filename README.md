@@ -51,6 +51,8 @@ For an account tour, build the web app and run it from the API on the same origi
 
 **Einfach** uses OpenTopoMap online and a simplified OpenFreeMap style in downloads. For local **Satellit** testing, use a Google Maps Demo Key. For production, enable billing and use a browser key restricted to the Maps JavaScript API and your website referrers. Set `VITE_GOOGLE_MAPS_BROWSER_KEY` in `apps/web/.env.local` or the web build environment. Vite reads the web workspace’s env file at startup. Restart Vite for development, or rebuild for preview and Fastify. Google supplies the most detailed imagery available for the location. Alternatively, set `VITE_SATELLITE_TILE_URL` and `VITE_SATELLITE_ATTRIBUTION` for a licensed online raster service. Without a working imagery provider, Wander shows **Einfach**. Satellite imagery is available online only. [Google Maps JavaScript setup](https://developers.google.com/maps/documentation/javascript/get-api-key)
 
+In **Karte**, open **Satellit** and choose **3D** to view the route on Google’s terrain. **Steigung** shows terrain above 30° and 35°, computed from the same elevation source as **Einfach**. The 3D satellite view shows a coarser grid around the selected stage.
+
 To use a different source for downloads, set `OFFLINE_MAP_TILE_URL` to a licensed 256 px PNG tile template with `{z}`, `{x}` and `{y}`, together with `OFFLINE_MAP_ATTRIBUTION`, `OFFLINE_MAP_LICENSE` and `OFFLINE_MAP_TERMS_URL`. [OpenFreeMap terms](https://openfreemap.org/tos/)
 
 ## API and signed-in web demo

@@ -5,13 +5,14 @@ import './terrain.css';
 export interface TerrainControlsProps {
   camera: Camera;
   slope: boolean;
+  coarseSlope?: boolean;
   /** Why 3D last ended on its own, shown until the user acts again. */
   fallbackNotice: string | null;
   onCamera(camera: Camera): void;
   onSlope(slope: boolean): void;
 }
 
-export function TerrainControls({ camera, slope, fallbackNotice, onCamera, onSlope }: TerrainControlsProps) {
+export function TerrainControls({ camera, slope, coarseSlope, fallbackNotice, onCamera, onSlope }: TerrainControlsProps) {
   return (
     <div className="terrain-controls" data-testid="terrain-controls">
       <div className="panel terrain-buttons" role="group" aria-label="Geländeansicht">
@@ -31,13 +32,13 @@ export function TerrainControls({ camera, slope, fallbackNotice, onCamera, onSlo
           data-testid="terrain-slope"
           onClick={() => onSlope(!slope)}
         >
-          Neigung
+          Steigung
         </button>
       </div>
 
       {slope && (
         <div className="panel terrain-legend" data-testid="slope-legend">
-          <p className="terrain-legend-title">Hangneigung</p>
+          <p className="terrain-legend-title">Steigung</p>
           <ul>
             <li>
               <span className="terrain-swatch" data-class="steep" aria-hidden="true" />≥ {SLOPE_STEEP_DEG}° steil
@@ -46,7 +47,9 @@ export function TerrainControls({ camera, slope, fallbackNotice, onCamera, onSlo
               <span className="terrain-swatch" data-class="very-steep" aria-hidden="true" />≥ {SLOPE_VERY_STEEP_DEG}° sehr steil
             </li>
           </ul>
-          <p className="terrain-legend-note">Aus dem Höhenmodell berechnet, ab Zoom 11; Auflösung je nach Zoom.</p>
+          <p className="terrain-legend-note">{coarseSlope
+            ? 'Aus dem Höhenmodell berechnet. In 3D als gröberes Raster rund um die Etappe dargestellt.'
+            : 'Aus dem Höhenmodell berechnet, ab Zoom 11. Die Auflösung hängt vom Zoom ab.'}</p>
         </div>
       )}
 
