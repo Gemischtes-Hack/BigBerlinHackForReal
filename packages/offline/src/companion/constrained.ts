@@ -32,6 +32,8 @@ export function matchPrefix(output: string, line: string): { match: Match; consu
 export interface Matcher {
   /** Best match of the output over all lines. */
   valid(output: string): Match;
+  /** What the lines still allow after the output; "#" stands for digits. */
+  rests(output: string): string[];
   /** Text every remaining line continues with; written without asking the model. */
   forced(output: string): string;
 }
@@ -47,12 +49,16 @@ export function makeMatcher(lines: readonly string[]): Matcher {
       }
       return best;
     },
-    forced(output) {
+    rests(output) {
       const rest: string[] = [];
       for (const line of lines) {
         const { match, consumed } = matchPrefix(output, line);
         if (match === 1) rest.push(line.slice(consumed));
       }
+      return rest;
+    },
+    forced(output) {
+      const rest = this.rests(output);
       const first = rest[0];
       if (first === undefined) return '';
       let k = 0;
@@ -68,7 +74,7 @@ export function makeMatcher(lines: readonly string[]): Matcher {
 
 /** The model side of the loop, so it can be faked in tests. */
 export interface TokenModel {
-  /** Candidate next tokens, most likely first. */
+  /** Candidate next tokens, most likely first; k = -1 ranks the whole vocabulary. */
   top(k: number): Promise<number[]>;
   piece(token: number): Promise<string>;
   accept(tokens: number[]): Promise<void>;
@@ -106,6 +112,9 @@ export async function constrainedDecode(
       }
       if (pick) break;
     }
+    // nothing allowed among the likely tokens (often English input): take the
+    // allowed continuation the model ranks highest over the whole vocabulary
+    pick ??= await bestAllowed(model, matcher, output);
     steps += 1;
     if (!pick) break;
     output += pick.piece;
@@ -119,4 +128,29 @@ export async function constrainedDecode(
     }
   }
   return { text: output, steps };
+}
+
+async function bestAllowed(
+  model: TokenModel,
+  matcher: Matcher,
+  output: string,
+): Promise<{ token: number; piece: string; match: Match } | null> {
+  const texts = new Set<string>();
+  for (const rest of matcher.rests(output)) {
+    if (rest[0] === '#') for (const digit of '123456789') texts.add(digit);
+    else texts.add(rest.slice(0, rest.search(/#|$/)));
+  }
+  const allowed = new Map<number, { piece: string; match: Match }>();
+  for (const text of texts) {
+    const first = (await model.tokenize(text))[0];
+    if (first === undefined || allowed.has(first)) continue;
+    const piece = await model.piece(first);
+    const match = piece ? matcher.valid(output + piece) : 0;
+    if (match) allowed.set(first, { piece, match });
+  }
+  if (allowed.size === 0) return null;
+  const ranked = await model.top(-1);
+  const token = ranked.find((candidate) => allowed.has(candidate)) ?? [...allowed.keys()][0];
+  const entry = token === undefined ? undefined : allowed.get(token);
+  return token === undefined || entry === undefined ? null : { token, ...entry };
 }

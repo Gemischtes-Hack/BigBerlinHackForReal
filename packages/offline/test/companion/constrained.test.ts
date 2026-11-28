@@ -51,6 +51,22 @@ test('the long list is searched when the short one has nothing valid', async () 
   assert.deepEqual(parseCommand(result.text), { befehl: 'notfall' });
 });
 
+test('the whole vocabulary decides when no likely token is allowed', async () => {
+  // nothing valid in the short lists; "not" ranks above "wetter" in the full one
+  const vocab = ['Help', '!', '{', '"', 'befehl', '":"', 'not', 'fall', '"}', 'wetter'];
+  const model: TokenModel = {
+    top: async (k) => (k < 0 ? [0, 1, 6, 9, 2] : [0, 1]),
+    piece: async (token) => vocab[token] ?? '',
+    accept: async () => {},
+    tokenize: async (text) => {
+      const index = vocab.findIndex((entry) => entry && text.startsWith(entry));
+      return index >= 0 ? [index] : [];
+    },
+  };
+  const result = await constrainedDecode(model, matcher);
+  assert.deepEqual(parseCommand(result.text), { befehl: 'notfall' });
+});
+
 test('decoding stops when aborted', async () => {
   const controller = new AbortController();
   controller.abort();
