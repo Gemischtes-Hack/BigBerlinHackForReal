@@ -98,7 +98,7 @@ body:has(> #root > .offline-app) {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: calc(0.6rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right)) 0.6rem calc(1rem + env(safe-area-inset-left));
+  padding: 0.6rem calc(1rem + env(safe-area-inset-right)) 0.6rem calc(1rem + env(safe-area-inset-left));
   background: var(--inspector);
   border-bottom: 1px solid var(--contour);
 }

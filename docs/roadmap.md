@@ -15,6 +15,7 @@ A owns map and interaction, B owns planning and evidence, C owns offline and acc
 | [field-companion](../openspec/changes/field-companion/tasks.md) | C | Distil Labs (model on device) | #8 | #9, #14 (draft, screen) | #9 open against main, needs an update from main. #14 is stacked on #9 | 6/8 | offline-tours |
 | [private-access](../openspec/changes/private-access/tasks.md) | C | Vonage | – | – | **Unclaimed** | 0/3 | tour-contract |
 | [user-accounts](../openspec/changes/user-accounts/tasks.md) | C | Vonage | – | – | Branch feat/user-accounts, hosted Vonage run pending | 4/6 | private-access |
+| [planned-tour-flow](../openspec/changes/planned-tour-flow/tasks.md) | A, B, C | – | – | – | Branch feat/user-accounts. iPhone airplane-mode check and offline base map pending | 4/6 | route-planning, forecast-assessment, offline-tours, user-accounts |
 | [voice-input](../openspec/changes/voice-input/tasks.md) | A | Gradium | – | – | **Unclaimed** | 0/2 | route-planning |
 | [regional-evidence](../openspec/changes/regional-evidence/tasks.md) | B | – | – | – | Unclaimed | 0/3 | forecast-assessment |
 | [terrain-world](../openspec/changes/terrain-world/tasks.md) | A | – | – | – | Unclaimed | 0/3 | map-workspace, forecast-assessment |

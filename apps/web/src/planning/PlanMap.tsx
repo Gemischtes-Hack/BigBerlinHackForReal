@@ -45,7 +45,10 @@ export function PlanMap({ plan, selected, theme }: { plan: PlanResult | undefine
     const coords = d.lines.features.flatMap((f) => f.geometry.coordinates);
     if (coords.length > 1) {
       const b = coords.reduce((acc, c) => acc.extend(c as [number, number]), new maplibregl.LngLatBounds(coords[0] as [number, number], coords[0] as [number, number]));
-      m.fitBounds(b, { padding: 48, duration: 0 });
+      // Keep the route clear of the panel: beside it on wide screens, above the bottom sheet on phones.
+      const { clientWidth: w, clientHeight: h } = m.getContainer();
+      const padding = w > 760 ? { top: 48, right: 48, bottom: 48, left: Math.min(488, w / 2) } : { top: 32, right: 32, left: 32, bottom: Math.round(h * 0.62) + 24 };
+      m.fitBounds(b, { padding, duration: 0 });
     }
   };
 

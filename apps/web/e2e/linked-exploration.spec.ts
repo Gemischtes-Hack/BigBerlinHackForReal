@@ -12,6 +12,7 @@ import {
   isCompact,
   openExample,
   readout,
+  signIn,
   scrubTo,
   setSheet,
   tap,
@@ -211,6 +212,7 @@ test.describe('Evidence over time and unreadable documents', () => {
   });
 
   test('an incompatible schema version is explained instead of drawn', async ({ page }) => {
+    await signIn(page);
     await page.goto('/?example=incompatible');
     const problem = page.getByTestId('tour-problem');
     await expect(problem).toHaveAttribute('data-kind', 'incompatible');

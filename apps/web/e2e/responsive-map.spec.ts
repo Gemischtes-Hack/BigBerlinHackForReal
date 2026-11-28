@@ -79,11 +79,13 @@ test.describe('Requirement: Responsive map', () => {
     await openExample(page);
     const viewport = page.viewportSize()!;
 
+    // Positions are measured in the map area below the app header.
+    const area = await box(page.locator('.app'));
     const inspector = await box(page.locator('.inspector'));
     const controls = await box(page.locator('.display-controls'));
     const profile = await box(page.locator('.profile-card'));
     expect(inspector.x).toBeLessThan(40);
-    expect(controls.y).toBeLessThan(40);
+    expect(controls.y - area.y).toBeLessThan(40);
     expect(viewport.width - (controls.x + controls.width)).toBeLessThan(40);
     expect(profile.x).toBeGreaterThan(inspector.x + inspector.width);
     expect(viewport.height - (profile.y + profile.height)).toBeLessThan(40);

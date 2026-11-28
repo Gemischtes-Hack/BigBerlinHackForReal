@@ -3,7 +3,9 @@
  * downloads packs from the host and tells the UI and the service worker when
  * the library changes.
  */
+import { toGeoJson, type SourcePermission, type Tour as ContractTour } from '@wander/contracts';
 import {
+  createPack,
   deleteAllPacks,
   deletePack,
   discardTransfer,
@@ -16,6 +18,7 @@ import {
 } from '@wander/offline';
 import type { InstallResult, LibraryEntry, PackHealth, PackOrigin, Transfer, VerifyReport } from '@wander/offline';
 
+import { PACK_PATHS } from './pack-documents.ts';
 import { CHANNEL_NAME, createWebDeps } from './web-adapters.ts';
 
 export const CATALOG_URL = '/packs/catalog.json';
@@ -200,6 +203,66 @@ export async function saveTour(request: SaveRequest): Promise<InstallResult> {
     return result;
   } finally {
     running.delete(request.tourId);
+    announceChange();
+  }
+}
+
+/** Rights of a planned tour's documents: route from OSM via BRouter, weather from Open-Meteo. */
+const PLANNED_SOURCES: SourcePermission[] = [
+  {
+    providerId: 'brouter-hiking-mountain',
+    providerName: 'BRouter auf OpenStreetMap-Daten',
+    attribution: '© OpenStreetMap-Mitwirkende',
+    license: 'ODbL 1.0',
+    offlineUse: 'permitted',
+    termsUrl: 'https://www.openstreetmap.org/copyright',
+  },
+  {
+    providerId: 'open-meteo',
+    providerName: 'Open-Meteo',
+    attribution: 'Wetterdaten von Open-Meteo.com',
+    license: 'CC BY 4.0',
+    offlineUse: 'permitted',
+    termsUrl: 'https://open-meteo.com/en/license',
+  },
+];
+
+const encodeJson = (value: unknown) => new TextEncoder().encode(`${JSON.stringify(value, null, 2)}\n`);
+
+/**
+ * „Für unterwegs speichern“ for a tour built in this browser (from the planner):
+ * the pack is assembled on the device and installed like a downloaded one.
+ * It carries the tour and its route; no base map tiles yet.
+ */
+export async function saveBuiltTour(tour: ContractTour): Promise<InstallResult> {
+  const previous = (await listLibrary(deps)).find((entry) => entry.tourId === tour.id)?.active?.manifest.packVersion ?? 0;
+  const pack = await createPack({
+    packId: `pack-${tour.id}`,
+    tourId: tour.id,
+    packVersion: previous + 1,
+    createdAt: tour.generatedAt,
+    files: [
+      { path: PACK_PATHS.tour, data: encodeJson(tour), kind: 'tour', mediaType: 'application/json', permissions: PLANNED_SOURCES },
+      { path: PACK_PATHS.route, data: encodeJson(toGeoJson(tour)), kind: 'route_overlay', mediaType: 'application/geo+json', permissions: PLANNED_SOURCES },
+    ],
+  });
+  running.set(tour.id, { progress: undefined, controller: new AbortController() });
+  announceChange();
+  try {
+    await requestPersistence();
+    return await installPack(deps, {
+      tourId: tour.id,
+      title: tour.title,
+      origin: 'saved',
+      loadManifest: async () => JSON.parse(JSON.stringify(pack.manifest)) as unknown,
+      fetchAsset: async (asset) => {
+        const data = pack.files.get(asset.path);
+        if (!data) throw new Error(`missing ${asset.path}`);
+        return data;
+      },
+    });
+  } finally {
+    running.delete(tour.id);
     announceChange();
   }
 }

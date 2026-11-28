@@ -12,6 +12,13 @@ export const AFTER_EXPIRY = new Date('2026-11-28T12:00:00Z');
  * The page clock is fixed, because the contract reads evidence as stale once
  * its validity has ended and the example's forecasts expire on 11 October 2026.
  */
+/** user-accounts: pages are tested as a signed-in visitor, independent of a running API. */
+export async function signIn(page: Page): Promise<void> {
+  await page.route('**/api/auth/session', (route) =>
+    route.fulfill({ json: { authenticated: true, user: { id: 'e2e', email: 'e2e@wander.local' }, expiresAt: '2030-01-01T00:00:00Z' } }),
+  );
+}
+
 export async function openExample(page: Page, { query = '', now = WHILE_VALID }: { query?: string; now?: Date } = {}): Promise<void> {
   if (!ONLINE) {
     await page.route(
@@ -19,6 +26,7 @@ export async function openExample(page: Page, { query = '', now = WHILE_VALID }:
       (route) => route.abort(),
     );
   }
+  await signIn(page);
   await page.clock.setFixedTime(now);
   await page.goto(`/${query}`);
   await expect(page.getByTestId('pin-start')).toBeVisible();

@@ -21,6 +21,7 @@ export {
   removeAllTours,
   removeTour,
   saveRequestFor,
+  saveBuiltTour,
   saveTour,
   startOffline,
   subscribe,

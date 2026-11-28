@@ -8,4 +8,4 @@
 
 ## 3. Integration
 
-- [ ] 3.1 Render `VoiceInput` in route-planning's text input once feat/route-planning lands (onTranscript callback is ready).
+- [x] 3.1 Render `VoiceInput` in route-planning's text input once feat/route-planning lands (onTranscript callback is ready). Done in planned-tour-flow: it replaces the planner's text field; `#voice` now opens the planner.

@@ -1,7 +1,8 @@
+import type { Tour as ContractTour } from '@wander/contracts';
 import type { Intent, Plan, RevisionAction } from '@wander/planning';
 
 /** Server-side API base. Contains no secrets; provider keys live only in apps/api. */
-export const PLANNING_API: string = (import.meta.env['VITE_PLANNING_API'] as string | undefined) ?? 'http://127.0.0.1:8787';
+export const PLANNING_API = '/api';
 
 export interface SourcePage {
   place: string;
@@ -61,3 +62,16 @@ export const requestReplan = (intent: Intent, revision: number, signal: AbortSig
   post('/planning/replan', { intent, revision }, signal, p);
 export const requestRevision = (plan: PlanResult, action: RevisionAction, signal: AbortSignal, p: (s: string) => void) =>
   post('/planning/revise', { plan, action }, signal, p);
+
+/** One measured alternative as a contract tour, ready for map, forecast and offline pack. */
+export async function requestTour(plan: PlanResult, alternativeId: string, signal?: AbortSignal): Promise<ContractTour> {
+  const res = await fetch(`${PLANNING_API}/planning/tour`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ plan, alternativeId }),
+    signal,
+  });
+  const body = (await res.json().catch(() => ({}))) as { tour?: ContractTour; error?: string };
+  if (!res.ok || !body.tour) throw new Error(body.error ?? `API ${res.status}`);
+  return body.tour;
+}

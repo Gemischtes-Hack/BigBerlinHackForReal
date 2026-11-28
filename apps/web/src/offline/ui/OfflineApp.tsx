@@ -30,7 +30,7 @@ export function OfflineApp() {
     <div className="offline-app">
       <header className="bar">
         <h1>
-          <a href="#/">Wander</a>
+          <a href="#/">Meine Touren</a>
         </h1>
         <span className={`tag ${online ? '' : 'tag--caution'}`} data-testid="network" role="status">
           {online ? 'Online' : 'Offline'}

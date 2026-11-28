@@ -14,7 +14,11 @@ import {
   type Plan,
   type RevisionAction,
 } from '@wander/planning';
-import { brouter, geminiIntent, geocode, tavilySources, type Fetch, type PlanningConfig, type SourcePage } from './providers.ts';
+import { randomBytes } from 'node:crypto';
+import type { Tour } from '@wander/contracts';
+import { addDays, localDate, zonedToUtc } from '@wander/forecast';
+import { tourFromAlternative } from '@wander/planning';
+import { brouter, geminiIntent, geocode, tavilySources, timeZoneAt, type Fetch, type PlanningConfig, type SourcePage } from './providers.ts';
 
 export interface PlanningDeps {
   config: PlanningConfig;
@@ -180,4 +184,38 @@ export async function revise(deps: PlanningDeps, before: PlanResult, action: Rev
     after = { ...before, revision: before.revision + 1, ...routed, notes: [...routed.notes, 'Einkehr aus OSM; Öffnungszeiten nicht geprüft.'] };
   }
   return { ...after, summary: summarize(before, after, action) };
+}
+
+/** Fallback when the zone lookup fails; the planner's region is in the Alps for the demo. */
+const FALLBACK_ZONE = 'Europe/Zurich';
+const START_HOUR = 8;
+
+/**
+ * One alternative as a contract tour: start 08:00 local time on the planned
+ * date (tomorrow if that date has passed), in the route's own time zone.
+ */
+export async function plannedTour(deps: PlanningDeps, result: PlanResult, alternativeId: string, abort: AbortSignal): Promise<Tour> {
+  const alternative = result.alternatives.find((alt) => alt.id === alternativeId);
+  if (!alternative) throw new Error(`Variante ${alternativeId} nicht im Plan`);
+  const first = alternative.coordinates[0];
+  if (!first) throw new Error('Variante ohne Geometrie');
+  const timeZone = (await timeZoneAt(deps.config, deps.fetch, first[0], first[1], abort)) ?? FALLBACK_ZONE;
+  const now = deps.now();
+  const tomorrow = addDays(localDate(now, timeZone), 1);
+  const planned = result.intent.date.value;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(planned) && planned >= tomorrow ? planned : tomorrow;
+  const names = result.places.map((place) => place.name);
+  const loop = result.intent.loop.value;
+  const via = names.join(', ');
+  const title = loop ? `Rundweg ab ${result.start.name}${via ? ` über ${via}` : ''}` : via ? `${result.start.name} → ${via}` : `Tour ab ${result.start.name}`;
+  return tourFromAlternative(alternative, {
+    id: `plan-${date}-${randomBytes(4).toString('hex')}`,
+    title: `${title} (${alternative.label})`,
+    timeZone,
+    departureAtMs: zonedToUtc(date, START_HOUR, 0, timeZone),
+    generatedAtMs: now,
+    start: result.start,
+    places: result.places,
+    router: { id: 'brouter-hiking-mountain', name: 'BRouter (hiking-mountain)' },
+  });
 }

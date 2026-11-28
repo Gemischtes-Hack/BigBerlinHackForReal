@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { fetchStart, forecastTourView } from './forecast/overlay.ts';
+import type { Tour as ContractTour } from '@wander/contracts';
+import { applyVerdict, fetchStart, forecastTourView } from './forecast/overlay.ts';
+import { SaveOffline } from './offline/SaveOffline.tsx';
 import { ForecastPanel, type ForecastState } from './panels/ForecastPanel.tsx';
 import { MapView } from './map/MapView.tsx';
 import type { Insets } from './map/surface.ts';
@@ -8,7 +10,8 @@ import { ElevationProfile } from './panels/ElevationProfile.tsx';
 import { Sheet, type SheetPosition } from './panels/Sheet.tsx';
 import { EvidenceNote, HazardList, Metrics, StageSwitcher, TourHeader } from './panels/StagePanels.tsx';
 import { SelectionProvider, useSelection } from './state/SelectionProvider.tsx';
-import { isExampleName, loadExampleTour, type TourProblem } from './tour/source.ts';
+import { latestPlannedTour, plannedTour } from './tour/planned.ts';
+import { isExampleName, loadExampleTour, readTour, type TourProblem } from './tour/source.ts';
 import { COMPACT_QUERY, useMediaQuery, usePreferences } from './ui/hooks.ts';
 import { canUseWebGL } from './map/webgl.ts';
 import { MAP_CREDITS } from './map/credits.ts';
@@ -49,7 +52,7 @@ function useBox(ref: RefObject<HTMLElement | null>, active: boolean): Box {
   return box;
 }
 
-function Workspace({ forecast }: { forecast: ReactNode }) {
+function Workspace({ forecast, action }: { forecast: ReactNode; action?: ReactNode }) {
   const preferences = usePreferences();
   const compact = useMediaQuery(COMPACT_QUERY);
   const { dispatch } = useSelection();
@@ -102,7 +105,7 @@ function Workspace({ forecast }: { forecast: ReactNode }) {
       <MapView insets={insets} theme={preferences.theme} basemap={preferences.basemap} />
 
       <div className="top-bar" ref={topRef}>
-        <TourHeader />
+        <TourHeader action={action} />
         <DisplayControls preferences={preferences} mapHasLayers={webgl} compact={compact} />
       </div>
 
@@ -151,43 +154,64 @@ function TourProblemScreen({ problem }: { problem: TourProblem }) {
 }
 
 /** Asks the API for the start verdict at the shifted departure; keeps the last answer while the next one loads. */
-function useStartForecast(enabled: boolean, shiftMin: number): ForecastState {
+function useStartForecast(enabled: boolean, shiftMin: number, tour?: ContractTour): ForecastState {
   const [state, setState] = useState<ForecastState>({ status: 'loading', data: null });
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
     setState((previous) => ({ status: 'loading', data: previous.data }));
     const timer = window.setTimeout(() => {
-      fetchStart(shiftMin, controller.signal)
+      fetchStart(shiftMin, controller.signal, tour)
         .then((data) => setState({ status: 'ready', data }))
         .catch((error: unknown) => {
           if (controller.signal.aborted) return;
-          setState({ status: 'unavailable', data: null, reason: `Vorhersagedienst nicht erreichbar (${String(error)}). Die Karte zeigt die Beispieldaten.` });
+          setState({
+            status: 'unavailable',
+            data: null,
+            reason: `Vorhersagedienst nicht erreichbar (${String(error)}). ${tour ? 'Die Karte zeigt die Route ohne Wetter.' : 'Die Karte zeigt die Beispieldaten.'}`,
+          });
         });
     }, 150);
     return () => {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [enabled, shiftMin]);
+  }, [enabled, shiftMin, tour]);
   return state;
 }
 
-export function App() {
-  // `?example=complete` and `?example=incompatible` open the contract's other fixtures; `?forecast=1` adds the start check.
+/**
+ * The map workspace. `tourId` opens a planned tour from this browser; without
+ * it the last planned tour opens, else the shared example (`?example=…` picks
+ * another fixture, `?forecast=1` adds the start check to the example).
+ */
+export function App({ tourId }: { tourId?: string | undefined }) {
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
+  const planned = useMemo(() => (tourId ? plannedTour(tourId) : params.get('example') === null ? latestPlannedTour() : undefined), [tourId, params]);
   const loaded = useMemo(() => {
+    if (planned) return readTour(planned);
+    if (tourId) {
+      return {
+        ok: false as const,
+        problem: { kind: 'invalid' as const, explanation: 'Diese geplante Tour ist in diesem Browser nicht mehr vorhanden. Plane sie neu oder öffne sie aus „Meine Touren“.', details: [] },
+      };
+    }
     const name = params.get('example');
     return loadExampleTour(isExampleName(name) ? name : 'shared');
-  }, [params]);
-  const withForecast = params.get('forecast') === '1' && params.get('example') === null;
+  }, [planned, tourId, params]);
+  const withForecast = planned !== undefined || (params.get('forecast') === '1' && params.get('example') === null);
   const [shiftMin, setShiftMin] = useState(0);
-  const forecast = useStartForecast(withForecast, shiftMin);
-  const forecastTour = useMemo(() => (forecast.data ? forecastTourView(forecast.data.verdict) : null), [forecast.data]);
+  const forecast = useStartForecast(withForecast, shiftMin, planned);
+  const forecastTour = useMemo(() => (forecast.data ? forecastTourView(forecast.data.verdict, planned) : null), [forecast.data, planned]);
+  // What gets saved: the planned tour with the forecast it was checked against.
+  const toSave = useMemo(() => (planned && forecast.data ? applyVerdict(planned, forecast.data.verdict) : planned), [planned, forecast.data]);
   if (!loaded.ok) return <TourProblemScreen problem={loaded.problem} />;
   return (
     <SelectionProvider tour={forecastTour ?? loaded.tour}>
-      <Workspace forecast={withForecast ? <ForecastPanel state={forecast} shiftMin={shiftMin} onShift={setShiftMin} /> : null} />
+      <Workspace
+        forecast={withForecast ? <ForecastPanel state={forecast} shiftMin={shiftMin} onShift={setShiftMin} /> : null}
+        action={toSave ? <SaveOffline tour={toSave} ready={forecast.status !== 'loading'} /> : null}
+      />
     </SelectionProvider>
   );
 }

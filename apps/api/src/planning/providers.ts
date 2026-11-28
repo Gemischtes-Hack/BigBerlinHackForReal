@@ -179,3 +179,16 @@ export async function tavilySources(
     .filter((r): r is { title?: string; url: string } => typeof r.url === 'string')
     .map((r) => ({ place, title: r.title ?? r.url, url: r.url, retrievedAt, note: 'Quelle gefunden – kein Beleg für Öffnung oder Zugang' as const }));
 }
+
+/** IANA zone at a point, from Open-Meteo (`timezone=auto`). Null when the service does not answer. */
+export async function timeZoneAt(cfg: PlanningConfig, f: Fetch, lon: number, lat: number, abort: AbortSignal): Promise<string | null> {
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&timezone=auto&forecast_days=1&current=temperature_2m`;
+  try {
+    const response = await f(url, { headers: UA, signal: signal(abort, cfg.timeoutMs) });
+    if (!response.ok) return null;
+    const zone = ((await response.json()) as { timezone?: unknown }).timezone;
+    return typeof zone === 'string' && zone.includes('/') ? zone : null;
+  } catch {
+    return null;
+  }
+}

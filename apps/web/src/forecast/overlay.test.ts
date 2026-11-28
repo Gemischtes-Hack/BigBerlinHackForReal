@@ -7,7 +7,7 @@ const at = (response: unknown) => (response as StartResponse).verdict;
 
 describe('forecast overlay', () => {
   it('walks the example at the assessed departure', () => {
-    const tour = forecastTourView(at(planned), new Date('2026-11-28T15:00:00Z'));
+    const tour = forecastTourView(at(planned), undefined, new Date('2026-11-28T15:00:00Z'));
     expect(tour?.stages[0]?.departureAt).toBe('2026-11-29T07:00:00Z');
     expect(tour?.stages[2]?.arrivalAt).toBe(at(planned).timeline.at(-1)?.at);
   });
@@ -17,7 +17,7 @@ describe('forecast overlay', () => {
     expect(verdict.suggested).toBe(false);
     const [darkness] = timedHazards(verdict);
     expect(darkness?.category).toBe('darkness');
-    const tour = forecastTourView(verdict, new Date('2026-11-28T15:00:00Z'));
+    const tour = forecastTourView(verdict, undefined, new Date('2026-11-28T15:00:00Z'));
     const onStage = tour?.stages.find((stage) => stage.id === darkness?.stageId)?.hazards.find((h) => h.id === darkness?.id);
     expect(onStage?.passage.active).toBe(true);
     expect(timedHazards(at(planned))).toHaveLength(0);

@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Intent, RevisionAction } from '@wander/planning';
-import { plan, replan, revise, type PlanResult, type PlanningDeps, type Progress } from './plan.ts';
+import { plan, plannedTour, replan, revise, type PlanResult, type PlanningDeps, type Progress } from './plan.ts';
 
 /**
  * Streams NDJSON: {type:"progress"} lines, then one {type:"result"} or {type:"error"}.
@@ -24,14 +24,6 @@ async function stream(request: FastifyRequest, reply: FastifyReply, run: (abort:
 }
 
 export function registerPlanningRoutes(app: FastifyInstance, deps: PlanningDeps): void {
-  // The web client runs on another dev port; allow it for planning routes only.
-  app.addHook('onRequest', async (request, reply) => {
-    if (!request.url.startsWith('/planning/')) return;
-    reply.raw.setHeader('Access-Control-Allow-Origin', '*');
-    reply.raw.setHeader('Access-Control-Allow-Headers', 'content-type');
-    reply.raw.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  });
-  app.options('/planning/*', async (_request, reply) => reply.code(204).send());
   app.get('/planning/config', async () => ({
     gemini: Boolean(deps.config.geminiKey),
     tavily: Boolean(deps.config.tavilyKey),
@@ -59,5 +51,18 @@ export function registerPlanningRoutes(app: FastifyInstance, deps: PlanningDeps)
       },
     },
     (request, reply) => stream(request, reply, (abort, progress) => revise(deps, request.body.plan, request.body.action, abort, progress)),
+  );
+
+  // Turns one measured alternative into a contract tour for map, forecast and offline pack.
+  app.post<{ Body: { plan: PlanResult; alternativeId: string } }>(
+    '/planning/tour',
+    { bodyLimit: 4 * 1024 * 1024, schema: { body: { type: 'object', required: ['plan', 'alternativeId'], properties: { alternativeId: { type: 'string' } } } } },
+    async (request, reply) => {
+      try {
+        return { tour: await plannedTour(deps, request.body.plan, request.body.alternativeId, AbortSignal.timeout(deps.config.timeoutMs)) };
+      } catch (error) {
+        return reply.code(422).send({ error: (error as Error).message });
+      }
+    },
   );
 }

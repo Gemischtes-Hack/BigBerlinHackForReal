@@ -115,7 +115,7 @@ function StageCard({ stage, index, tour, now }: { stage: Stage; index: number; t
       {tour.unassessed
         .filter((entry) => entry.stageId === stage.id)
         .map((entry) => (
-          <p key={`${entry.evidenceId}-${entry.fromM}`} className="notice notice--caution" data-testid={`unassessed-${stage.id}`}>
+          <p key={`${entry.evidenceId}-${entry.fromM}-${entry.categories.join(",")}`} className="notice notice--caution" data-testid={`unassessed-${stage.id}`}>
             <strong>Nicht geprüft:</strong> {entry.categories.map((category) => HAZARD_CATEGORY_DE[category]).join(', ')}. {entry.reason}
           </p>
         ))}
