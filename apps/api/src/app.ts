@@ -10,6 +10,8 @@ import { configFromEnv } from './planning/providers.ts';
 // private-access
 import { registerAuth, type AuthOptions } from './auth/routes.ts';
 import { serveWeb } from './auth/static.ts';
+// voice-input: Gradium speech-to-text proxy.
+import { registerVoiceRoutes, type VoiceDeps } from './voice/routes.ts';
 
 /** The shared synthetic example from tour-contract. */
 export function loadExampleTour(): Tour {
@@ -18,7 +20,10 @@ export function loadExampleTour(): Tour {
 
 export const RECORDED_DIR = new URL('../recorded/zermatt-schwarzsee/', import.meta.url).pathname;
 
-export function buildApp(deps: Partial<ForecastDeps> = {}, access: { auth?: AuthOptions; webDist?: string } = {}): FastifyInstance {
+export function buildApp(
+  deps: Partial<ForecastDeps> & { voice?: Partial<VoiceDeps> } = {},
+  access: { auth?: AuthOptions; webDist?: string } = {},
+): FastifyInstance {
   const app = Fastify({ logger: false });
   if (access.auth) registerAuth(app, access.auth); // private-access: guards every later route
   if (access.webDist) serveWeb(app, access.webDist);
@@ -31,5 +36,6 @@ export function buildApp(deps: Partial<ForecastDeps> = {}, access: { auth?: Auth
   });
   // route-planning
   registerPlanningRoutes(app, { config: configFromEnv(), fetch: (url, init) => fetch(url, init), now: deps.now ?? Date.now });
+  registerVoiceRoutes(app, { apiKey: deps.voice?.apiKey ?? (() => process.env['GRADIUM_API_KEY']), fetch: deps.voice?.fetch ?? ((url, init) => fetch(url, init)) });
   return app;
 }
