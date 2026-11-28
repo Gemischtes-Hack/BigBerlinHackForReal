@@ -1,6 +1,7 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
+import { AppBar } from './nav.tsx';
 // field-companion: companion screen under #/unterwegs.
 import { Companion } from './companion/ui/Companion.tsx';
 // offline-tours: registers the service worker and names downloads the last session left unfinished.
@@ -28,11 +29,23 @@ function Root() {
     window.addEventListener('hashchange', update);
     return () => window.removeEventListener('hashchange', update);
   }, []);
+  const screen = screenFor(hash);
+  if (!screen) return <App />;
+  return (
+    <>
+      <AppBar />
+      {screen}
+    </>
+  );
+}
+
+function screenFor(hash: string) {
   if (hash.startsWith('#plan')) return <PlanningPanel />;
   if (hash === '#voice') return <VoicePlanner />;
   if (hash.startsWith('#regional')) return <RegionalPage />;
   if (hash === '#/unterwegs') return <Companion />;
-  return hash.startsWith('#/') ? <OfflineApp /> : <App />;
+  if (hash.startsWith('#/')) return <OfflineApp />;
+  return null;
 }
 
 createRoot(root).render(
