@@ -119,7 +119,7 @@ sends an SMS: #45 caps code requests per IP, the wrapper's `signin` rule caps th
 ## 6. Bucket
 
 - `gs://$PROJECT_ID-models`: **uniform bucket-level access**, and `allUsers` has
-  `roles/storage.objectViewer` **on this bucket only**. Nothing else in the project is public.
+  `roles/storage.legacyObjectReader` **on this bucket only** (read objects by name, no listing; `bucket.sh` removes an older `objectViewer` binding). Nothing else in the project is public.
 - Listing stays private (`smoke.sh` checks that the JSON listing returns 401/403).
 - CORS: GET/HEAD for the Cloud Run URLs plus localhost dev ports, exposing
   `Content-Length/Range` and `Accept-Ranges`.

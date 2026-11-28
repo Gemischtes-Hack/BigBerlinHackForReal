@@ -65,7 +65,7 @@ inside the free tier.
   stops spending.
 - Risk that remains: the bucket is public, so anyone can download the 0.32 GiB model set again
   and again, at $0.04 per full download. 500 extra downloads cost about $19. The alert covers
-  this. If it happens, run `gcloud storage buckets remove-iam-policy-binding gs://$PROJECT_ID-models --member=allUsers --role=roles/storage.objectViewer`
+  this. If it happens, run `./bucket.sh private` (or `./deploy.sh pause`)
   to stop public reads right away (phones that already hold the files keep working offline).
 
 ## New-customer credit

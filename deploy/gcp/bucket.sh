@@ -2,6 +2,8 @@
 # Public model bucket: companion GGUF + offline voice weights.
 #   ./bucket.sh            create bucket (idempotent), public read on THIS bucket only, upload missing files
 #   ./bucket.sh cors URL…  set CORS for the given origins (+ localhost dev ports)
+#   ./bucket.sh public     objects readable by anyone, the bucket itself not listable
+#   ./bucket.sh private    no public access at all (deploy.sh pause)
 # Objects are uploaded uncompressed (no -z/-j): gzip transcoding would break
 # Range requests and the Content-Length the companion uses for progress.
 set -euo pipefail
@@ -25,9 +27,23 @@ create_bucket() {
       --uniform-bucket-level-access --soft-delete-duration=0 >/dev/null
     log "bucket gs://$BUCKET created in $REGION"
   fi
-  # Public read for objects of this bucket only (uniform access: no per-object ACLs).
-  gc storage buckets add-iam-policy-binding "gs://$BUCKET" --member=allUsers --role=roles/storage.objectViewer >/dev/null
-  log "allUsers can read objects of gs://$BUCKET (nothing else is public)"
+  make_public
+}
+
+# Public read for objects of this bucket only (uniform access: no per-object ACLs).
+# legacyObjectReader reads objects by name; objectViewer would also list the bucket.
+make_public() {
+  gc storage buckets remove-iam-policy-binding "gs://$BUCKET" --member=allUsers --role=roles/storage.objectViewer >/dev/null 2>&1 || true
+  gc storage buckets add-iam-policy-binding "gs://$BUCKET" --member=allUsers --role=roles/storage.legacyObjectReader >/dev/null
+  log "allUsers can read objects of gs://$BUCKET by name; listing stays private"
+}
+
+make_private() {
+  local role
+  for role in roles/storage.objectViewer roles/storage.legacyObjectReader; do
+    gc storage buckets remove-iam-policy-binding "gs://$BUCKET" --member=allUsers --role="$role" >/dev/null 2>&1 || true
+  done
+  log "gs://$BUCKET is not public"
 }
 
 upload() {
@@ -67,5 +83,7 @@ case "${1:-all}" in
   create) create_bucket ;;
   upload) upload ;;
   cors) shift; set_cors "$@" ;;
-  *) die "usage: $0 [all|create|upload|cors URL…]" ;;
+  public) make_public ;;
+  private) make_private ;;
+  *) die "usage: $0 [all|create|upload|cors URL…|public|private]" ;;
 esac

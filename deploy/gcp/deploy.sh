@@ -132,13 +132,10 @@ step_cors() {
 
 # Off the internet without deleting anything: internal ingress, no public invoker, bucket not public.
 step_pause() {
-  local role
   gc run services update "$SERVICE" --region="$REGION" --ingress=internal >/dev/null
   gc run services remove-iam-policy-binding "$SERVICE" --region="$REGION" \
     --member=allUsers --role=roles/run.invoker >/dev/null 2>&1 || true
-  for role in roles/storage.objectViewer roles/storage.legacyObjectReader; do
-    gc storage buckets remove-iam-policy-binding "gs://$BUCKET" --member=allUsers --role="$role" >/dev/null 2>&1 || true
-  done
+  "$HERE/bucket.sh" private
   log "paused: $SERVICE only reachable internally, gs://$BUCKET not public (./deploy.sh resume smoke)"
 }
 
@@ -146,8 +143,8 @@ step_resume() {
   gc run services update "$SERVICE" --region="$REGION" --ingress=all >/dev/null
   gc run services add-iam-policy-binding "$SERVICE" --region="$REGION" \
     --member=allUsers --role=roles/run.invoker >/dev/null
-  gc storage buckets add-iam-policy-binding "gs://$BUCKET" --member=allUsers --role=roles/storage.objectViewer >/dev/null
-  log "resumed: $SERVICE public again, allUsers can read gs://$BUCKET"
+  "$HERE/bucket.sh" public
+  log "resumed: $SERVICE public again, objects of gs://$BUCKET readable by name"
 }
 
 step_smoke() { "$HERE/smoke.sh" "$(service_url)"; }
