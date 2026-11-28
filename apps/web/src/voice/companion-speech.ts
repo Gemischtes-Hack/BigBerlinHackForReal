@@ -1,13 +1,11 @@
 // Gradium speech-to-text and text-to-speech through apps/api; the key stays on the server.
-import { VOICE_SAMPLE_RATE } from './VoiceInput.tsx';
-
 const API_BASE: string = import.meta.env.VITE_API_BASE ?? '/api';
 
 /** The demo is spoken in English; the companion understands both languages. */
 const STT_LANGUAGE: string = import.meta.env.VITE_COMPANION_STT_LANGUAGE ?? 'en';
 
-export async function gradiumTranscribe(pcm: Uint8Array): Promise<string> {
-  const query = `sampleRate=${VOICE_SAMPLE_RATE}&language=${encodeURIComponent(STT_LANGUAGE)}`;
+export async function gradiumTranscribe(pcm: Uint8Array, sampleRate: number): Promise<string> {
+  const query = `sampleRate=${sampleRate}&language=${encodeURIComponent(STT_LANGUAGE)}`;
   const response = await fetch(`${API_BASE}/voice/transcribe?${query}`, {
     method: 'POST',
     headers: { 'content-type': 'application/octet-stream' },
