@@ -16,6 +16,7 @@ import {
 } from './library.ts';
 import type { InstallRequest } from './library.ts';
 import { createMemoryDevice, openSession } from './memory.ts';
+import { StorageFullError } from './ports.ts';
 import type { FetchAsset } from './ports.ts';
 
 const SOURCES = {
@@ -398,4 +399,25 @@ test('verification finds damaged bytes, and saving the same version again repair
   assert.equal((await installPack(deps, repair.request())).status, 'installed');
   assert.deepEqual(repair.fetched.sort(), ['tiles/map/b.png', 'tiles/map/c.png']);
   assert.equal((await verifyPack(deps, 'zermatt'))?.ok, true);
+});
+
+test('a device too full to record the failure still reports it, and the old pack opens', async () => {
+  const device = createMemoryDevice();
+  const deps = openSession(device, 's1');
+  const v1 = await buildPack('zermatt', 'tour v1', V1_TILES);
+  const v2 = await buildPack('zermatt', 'tour v2', V2_TILES);
+  await installPack(deps, host(v1).request());
+
+  const update = device.library.update.bind(device.library);
+  device.library.update = async () => {
+    throw new StorageFullError();
+  };
+  const result = await installPack(deps, host(v2).request());
+  assert.equal(result.status === 'failed' && result.reason, 'quota');
+  assert.equal(result.entry.transfer?.state, 'failed');
+  assert.equal(result.entry.active?.manifest.version, v1.manifest.version);
+
+  device.library.update = update;
+  assert.equal((await inspectPack(deps, 'zermatt')).health.state, 'complete');
+  assert.equal(read((await readAsset(deps, 'zermatt', 'tour.json'))?.data), 'tour v1');
 });

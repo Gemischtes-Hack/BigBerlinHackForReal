@@ -277,14 +277,21 @@ async function runInstall(deps: OfflineDeps, request: InstallRequest): Promise<I
       updatedAt: iso(deps.now()),
       ...(failedAssetPath === undefined ? {} : { failedAssetPath }),
     };
+    // When space is the problem, release the partial download first so the record of the failure fits.
+    if (!retainsPartialAssets(failed)) {
+      transfer = failed;
+      await deps.library.update(tourId, (current) => (current?.transfer ? { ...current, transfer: { ...current.transfer, state: 'failed', reason } } : current)).catch(() => undefined);
+      await sweepQuietly(deps);
+    }
     try {
       await saveTransfer(failed);
     } catch {
-      // The record stays "downloading"; recoverInterruptedTransfers names it on the next launch.
+      // A full device may refuse even this record. The caller still receives it below; a record left
+      // as "downloading" is named by recoverInterruptedTransfers on the next launch.
     }
     await sweepQuietly(deps);
-    const entry = (await deps.library.get(tourId)) ?? { tourId, origin: request.origin, transfer: failed };
-    return { status: 'failed', reason, entry };
+    const stored = await deps.library.get(tourId).catch(() => undefined);
+    return { status: 'failed', reason, entry: { ...(stored ?? { tourId, origin: request.origin }), transfer: failed } };
   } finally {
     request.signal?.removeEventListener('abort', onExternalAbort);
   }
