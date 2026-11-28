@@ -5,4 +5,4 @@
 
 ## 2. Handoff
 
-- [ ] 2.1 Run each acceptance scenario in the delta spec and record the fixture, result and reproduction steps in the PR.
+- [x] 2.1 Run each acceptance scenario in the delta spec and record the fixture, result and reproduction steps in the PR. Recorded in PR #13.
