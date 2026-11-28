@@ -11,6 +11,7 @@ import { locate } from '../tour-distance.ts';
 import { REASON_TEXT } from './Library.tsx';
 import { MapPanel } from './MapPanel.tsx';
 import { Profile } from './Profile.tsx';
+import { PoiSection } from './PoiSection.tsx';
 import { formatAge, formatBytes, formatClock, formatInstant, formatKm, formatMetres, formatNumber, zoneAbbreviation } from './format.ts';
 import { EVIDENCE_KIND_DE, EVIDENCE_PRODUCT_DE, HAZARD_CATEGORY_DE, evidenceStanding } from './labels.ts';
 import { useNow, useOfflineValue, useOnline } from './useOffline.ts';
@@ -316,6 +317,8 @@ export function TourScreen({ tourId }: { tourId: string }) {
             <h3 id="profile-heading">Höhenprofil</h3>
             <Profile tour={tour} distanceM={distanceM} onDistance={setDistanceM} />
           </section>
+
+          <PoiSection tour={tour} onDistance={setDistanceM} />
 
           <section aria-labelledby="stages-heading">
             <h3 id="stages-heading">Etappen und Wetter</h3>

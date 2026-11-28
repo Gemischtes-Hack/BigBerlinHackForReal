@@ -6,6 +6,8 @@ import { positionAt } from '@wander/contracts';
 import { clamp, placeMarkers, type MeasuredLine } from '../tour/geometry.ts';
 import type { LngLat } from '../tour/model.ts';
 import { CloseIcon, SeverityIcon } from '../ui/icons.tsx';
+import { POI_LABEL, POI_PRIORITY, PoiIcon, offRouteText, poiFacts, poiKm, poiTitle, poiWebsite } from '../ui/poi.tsx';
+import type { Poi } from '../tour/model.ts';
 import { useSurface, type Insets } from './surface.ts';
 
 /** Keeps an element on a geographic position as the map moves. */
@@ -106,6 +108,68 @@ function useMetresPerPixel(line: MeasuredLine): number {
   return scale;
 }
 
+/** Centre-to-centre distance place markers keep from each other and from hazard markers. */
+const POI_SPACING_PX = 30;
+/** Zoomed out further than this, only the places a hiker plans around are drawn. */
+const OVERVIEW_M_PER_PX = 25;
+const OVERVIEW_MAX_PRIORITY = POI_PRIORITY.peak;
+
+/**
+ * Places that fit on screen at the current zoom: higher-priority kinds win
+ * where markers would overlap. The list "Entlang der Route" reaches all of them.
+ */
+function visiblePois(
+  pois: readonly Poi[],
+  project: (lngLat: LngLat) => { x: number; y: number },
+  taken: readonly { x: number; y: number }[],
+  metresPerPixel: number,
+  selectedId: string | undefined,
+): Poi[] {
+  const overview = metresPerPixel > OVERVIEW_M_PER_PX;
+  const ordered = [...pois].sort(
+    (a, b) => Number(b.id === selectedId) - Number(a.id === selectedId) || POI_PRIORITY[a.kind] - POI_PRIORITY[b.kind] || a.offRouteM - b.offRouteM,
+  );
+  const placed = [...taken];
+  const shown: Poi[] = [];
+  for (const poi of ordered) {
+    if (poi.id !== selectedId && overview && POI_PRIORITY[poi.kind] > OVERVIEW_MAX_PRIORITY) continue;
+    const point = project(poi.position);
+    if (poi.id !== selectedId && placed.some((other) => Math.hypot(other.x - point.x, other.y - point.y) < POI_SPACING_PX)) continue;
+    placed.push(point);
+    shown.push(poi);
+  }
+  return shown;
+}
+
+/** What the map says about one place, in the callout. */
+function PoiReadout({ poi }: { poi: Poi }) {
+  const website = poiWebsite(poi);
+  return (
+    <div className="poi-readout" data-testid="poi-readout">
+      <p className="poi-readout-title">
+        <PoiIcon kind={poi.kind} size={18} />
+        <strong>{poiTitle(poi)}</strong>
+      </p>
+      <p className="poi-readout-where">
+        {poiKm(poi.distanceM)} · {offRouteText(poi.offRouteM)}
+      </p>
+      {poiFacts(poi).map((fact) => (
+        <p key={fact} className="poi-readout-fact">
+          {fact}
+        </p>
+      ))}
+      {website && (
+        <p className="poi-readout-fact">
+          <a href={website} target="_blank" rel="noreferrer noopener">
+            Website
+          </a>
+        </p>
+      )}
+      <p className="poi-readout-source">Quelle: OpenStreetMap, nicht vor Ort geprüft</p>
+    </div>
+  );
+}
+
 export function MapOverlay({ line, insets }: { line: MeasuredLine; insets: Insets }) {
   const { tour, stage, selection, moment, dispatch } = useSelection();
   const surface = useSurface();
@@ -121,6 +185,19 @@ export function MapOverlay({ line, insets }: { line: MeasuredLine; insets: Inset
   }, [stage, surface, metresPerPixel]);
   const start = positionAt(stage, 0);
   const end = positionAt(stage, stage.distanceM);
+  const selectedPoi = stage.pois.find((poi) => poi.id === selection.poiId) ?? null;
+  const pois = useMemo(() => {
+    if (stage.pois.length === 0 || metresPerPixel <= 0) return [];
+    const taken = [start, end, ...stage.hazards.map((hazard) => positionAt(stage, anchors.get(hazard.id) ?? hazard.fromM))].map((p) => surface.project(p));
+    // The start and end pins carry a name label below them; keep places off it.
+    for (const pin of [start, end]) {
+      const { x, y } = surface.project(pin);
+      taken.push({ x, y: y + 22 }, { x: x - 24, y: y + 22 }, { x: x + 24, y: y + 22 });
+    }
+    return visiblePois(stage.pois, surface.project, taken, metresPerPixel, selection.poiId);
+    // Start and end follow from the stage.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, surface, metresPerPixel, anchors, selection.poiId]);
 
   return (
     <div className="map-overlay">
@@ -161,17 +238,45 @@ export function MapOverlay({ line, insets }: { line: MeasuredLine; insets: Inset
         );
       })}
 
+      {pois.map((poi) => (
+        <Anchored key={poi.id} lngLat={poi.position} className="poi-anchor">
+          <button
+            type="button"
+            className="poi-marker"
+            data-kind={poi.kind}
+            data-testid={`poi-marker-${poi.id}`}
+            aria-pressed={poi.id === selection.poiId}
+            aria-label={`${poiTitle(poi)}${poi.name ? `, ${POI_LABEL[poi.kind]}` : ''}, ${poiKm(poi.distanceM)}`}
+            title={poiTitle(poi)}
+            onClick={() => dispatch({ type: 'poi', poiId: poi.id })}
+          >
+            <PoiIcon kind={poi.kind} size={15} />
+          </button>
+        </Anchored>
+      ))}
+
+      {selectedPoi && (
+        <Callout lngLat={selectedPoi.position} insets={insets}>
+          <PoiReadout poi={selectedPoi} />
+          <button type="button" className="icon-button callout-close" aria-label="Ort schließen" onClick={() => dispatch({ type: 'poi', poiId: selectedPoi.id })}>
+            <CloseIcon size={16} />
+          </button>
+        </Callout>
+      )}
+
       {moment && (
         <>
           <Anchored lngLat={positionAt(stage, moment.distanceM)} className="position">
             <span className="position-dot" data-testid="position-dot" />
           </Anchored>
+          {!selectedPoi && (
           <Callout lngLat={positionAt(stage, moment.distanceM)} insets={insets}>
             <Readout tour={tour} moment={moment} view="map" selectedHazardId={selection.hazardId} />
             <button type="button" className="icon-button callout-close" aria-label="Auswahl aufheben" onClick={() => dispatch({ type: 'clear' })}>
               <CloseIcon size={16} />
             </button>
           </Callout>
+          )}
         </>
       )}
     </div>

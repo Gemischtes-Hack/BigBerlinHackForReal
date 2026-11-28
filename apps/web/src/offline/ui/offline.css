@@ -468,3 +468,61 @@ body:has(> #root > .offline-app) {
   padding-left: 2rem;
   list-style: disc;
 }
+
+/* Places along the route (route-hazards-pois) */
+.offline-app .offline-pois__list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.offline-app .offline-pois__list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.offline-app .offline-pois__row {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 4.6em 18px 1fr;
+  align-items: start;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.offline-app .offline-pois__row:hover {
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+
+.offline-app .offline-pois__km {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+.offline-app .offline-pois__link {
+  align-self: center;
+  font-size: 0.875em;
+}
+
+.offline-app .offline-profile__poi line {
+  stroke: currentColor;
+  stroke-width: 1;
+  opacity: 0.6;
+}
+
+.offline-app .offline-profile__poi circle {
+  fill: var(--inspector);
+  stroke: currentColor;
+  stroke-width: 1.4;
+}

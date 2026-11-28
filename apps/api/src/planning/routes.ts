@@ -1,5 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { completeIntent, MAX_DAYS, MAX_GROUP, tripMeta, type HikerProfile, type Intent, type RevisionAction, type TripOverrides } from '@wander/planning';
+import { parseTour, type Position, type Tour } from '@wander/contracts';
+import { annotateLine, enrichTour } from './enrich.ts';
 import { plan, plannedTour, replan, revise, type PlanResult, type PlanningDeps, type Progress } from './plan.ts';
 
 /**
@@ -114,6 +116,39 @@ export function registerPlanningRoutes(app: FastifyInstance, deps: PlanningDeps)
       } catch (error) {
         return reply.code(422).send({ error: (error as Error).message });
       }
+    },
+  );
+
+  // route-hazards-pois: terrain hazards and places for an existing tour.
+  app.post<{ Body: { tour: unknown } }>(
+    '/planning/enrich',
+    { bodyLimit: 4 * 1024 * 1024, schema: { body: { type: 'object', required: ['tour'] } } },
+    async (request, reply) => {
+      const parsed = parseTour(request.body.tour);
+      if (parsed.outcome === 'invalid' || parsed.outcome === 'incompatible') return reply.code(422).send({ error: 'Tour nicht lesbar', outcome: parsed.outcome });
+      const tour: Tour = await enrichTour(parsed.tour, { fetch: deps.fetch, now: deps.now, timeoutMs: deps.config.timeoutMs });
+      return { tour };
+    },
+  );
+
+  // route-hazards-pois: the same for a raw planner line, so the planner map can mark a variant before a tour exists.
+  app.post<{ Body: { coordinates: number[][] } }>(
+    '/planning/annotate',
+    {
+      bodyLimit: 2 * 1024 * 1024,
+      schema: {
+        body: {
+          type: 'object',
+          required: ['coordinates'],
+          properties: { coordinates: { type: 'array', minItems: 2, maxItems: 20000, items: { type: 'array', minItems: 2, maxItems: 3, items: { type: 'number' } } } },
+        },
+      },
+    },
+    async (request, reply) => {
+      const coordinates = request.body.coordinates.map(([lon, lat]) => [lon, lat] as Position);
+      if (coordinates.some(([lon, lat]) => !(Math.abs(lon!) <= 180 && Math.abs(lat!) <= 90))) return reply.code(422).send({ error: 'Koordinaten außerhalb des Wertebereichs' });
+      const annotation = await annotateLine(coordinates, { fetch: deps.fetch, now: deps.now, timeoutMs: deps.config.timeoutMs });
+      return { hazards: annotation.hazards, pois: annotation.pois, lengthM: annotation.lengthM, unchecked: annotation.unchecked };
     },
   );
 }

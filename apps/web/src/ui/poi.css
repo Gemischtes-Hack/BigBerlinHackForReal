@@ -1,0 +1,181 @@
+/* Places along the route (route-hazards-pois). Colours are the shared roles from @wander/theme. */
+
+.poi-anchor {
+  z-index: 1;
+}
+
+.poi-marker {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1.5px solid var(--color-text-secondary);
+  border-radius: 50%;
+  background: var(--color-inspector);
+  box-shadow: 0 1px 5px rgb(15 30 22 / 0.3);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+}
+
+/* Fingertip-sized target without a bigger marker. */
+.poi-marker::after {
+  position: absolute;
+  inset: -9px;
+  content: '';
+}
+
+.poi-marker[aria-pressed='true'] {
+  z-index: 2;
+  border-color: var(--color-text-primary);
+  background: var(--color-text-primary);
+  color: var(--color-inspector);
+}
+
+.poi-readout {
+  display: grid;
+  gap: 2px;
+  padding-right: 28px;
+  font-size: var(--font-size-caption);
+}
+
+.poi-readout-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-label);
+}
+
+.poi-readout-where,
+.poi-readout-fact {
+  color: var(--color-text-secondary);
+}
+
+.poi-readout-source {
+  margin-top: 2px;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+}
+
+.poi-readout a {
+  color: var(--color-route);
+}
+
+.profile-poi {
+  fill: var(--color-inspector);
+  stroke: var(--color-text-primary);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.profile-poi[data-selected] {
+  fill: var(--color-text-primary);
+}
+
+.poi-list {
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--divider);
+}
+
+.poi-list summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+  list-style: none;
+  cursor: pointer;
+}
+
+.poi-list summary::-webkit-details-marker {
+  display: none;
+}
+
+.poi-list-chevron {
+  color: var(--color-text-secondary);
+  transition: transform var(--motion);
+}
+
+.poi-list[open] .poi-list-chevron {
+  transform: rotate(90deg);
+}
+
+.poi-list-count {
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  background: var(--tile-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.poi-list ol {
+  display: grid;
+  gap: 1px;
+  margin-top: var(--space-xs);
+}
+
+.poi-row {
+  display: grid;
+  grid-template-columns: 3.2ch 18px 1fr;
+  align-items: start;
+  gap: var(--space-sm);
+  width: 100%;
+  min-height: 40px;
+  padding: 6px var(--space-sm);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.poi-row:hover {
+  background: var(--tile-surface);
+}
+
+.poi-row[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+}
+
+.poi-row-km {
+  padding-top: 1px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.poi-row-icon {
+  margin-top: 1px;
+}
+
+.poi-row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.poi-row-title {
+  font-size: var(--font-size-label);
+}
+
+.poi-row-meta,
+.poi-list-source {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+}
+
+.poi-list-source {
+  margin-top: var(--space-xs);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poi-list-chevron {
+    transition: none;
+  }
+}

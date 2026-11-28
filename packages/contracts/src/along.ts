@@ -119,7 +119,8 @@ export type TourFeatureProperties =
   | { feature: 'stage'; stageId: string; name: string; order: number }
   | { feature: 'hazard'; hazardId: string; stageId: string; category: string; severity: string; title: string }
   | { feature: 'waypoint'; name: string; elevationM: number }
-  | { feature: 'stop'; foodId: string; stageId: string; kind: string; label: string; availability: string };
+  | { feature: 'stop'; foodId: string; stageId: string; kind: string; label: string; availability: string }
+  | { feature: 'poi'; poiId: string; stageId: string; kind: string; name: string | null; distanceM: number; elevationM: number | null };
 
 export interface TourFeature {
   type: 'Feature';
@@ -132,7 +133,7 @@ export interface TourFeatureCollection {
   features: TourFeature[];
 }
 
-/** The tour as one GeoJSON source: stage lines, hazard stretches, waypoints and stops. */
+/** The tour as one GeoJSON source: stage lines, hazard stretches, waypoints, stops and places along the route. */
 export function toGeoJson(tour: Tour): TourFeatureCollection {
   const features: TourFeature[] = [];
   tour.stages.forEach((stage, order) => {
@@ -180,6 +181,21 @@ export function toGeoJson(tour: Tour): TourFeatureCollection {
         kind: entry.kind,
         label: entry.label,
         availability: entry.availability,
+      },
+    });
+  }
+  for (const poi of tour.pois ?? []) {
+    features.push({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: poi.position },
+      properties: {
+        feature: 'poi',
+        poiId: poi.id,
+        stageId: poi.stageId,
+        kind: poi.kind,
+        name: poi.name,
+        distanceM: poi.distanceM,
+        elevationM: poi.elevationM,
       },
     });
   }

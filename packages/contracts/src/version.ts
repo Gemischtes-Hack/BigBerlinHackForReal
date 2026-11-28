@@ -1,5 +1,9 @@
 export const TOUR_SCHEMA = 'wander.tour';
-export const TOUR_SCHEMA_VERSION = '1.0.0';
+/**
+ * 1.1.0 added the optional `pois` list. Readers of 1.x accept every 1.x
+ * document: 1.0 documents simply carry no places, and a 1.0 reader drops them.
+ */
+export const TOUR_SCHEMA_VERSION = '1.1.0';
 export const PACK_MANIFEST_SCHEMA = 'wander.pack-manifest';
 export const PACK_MANIFEST_SCHEMA_VERSION = '1.0.0';
 

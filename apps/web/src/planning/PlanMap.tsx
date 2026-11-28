@@ -1,14 +1,17 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { colors, type ThemeName } from '@wander/theme';
-import type { Itinerary } from '@wander/planning';
+import type { Coord, Itinerary } from '@wander/planning';
 import type { PlanResult } from './client.ts';
 import { DEFAULT_BASEMAP } from '../map/basemaps.ts';
 import { dayColor } from './days.tsx';
 import { buildStyle } from '../map/style.ts';
 import type { RouteParts } from '../map/routeData.ts';
+// route-hazards-pois
+import { annotationData, usePlanAnnotations } from './annotations.ts';
+import { PlanAnnotationNote } from './PlanAnnotationNote.tsx';
 
 maplibregl.setWorkerUrl(workerUrl);
 
@@ -64,9 +67,21 @@ export function PlanMap({ plan, itineraries, selected, theme }: { plan: PlanResu
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const ready = useRef(false);
-  const latest = useRef({ plan, itineraries, selected, theme });
-  latest.current = { plan, itineraries, selected, theme };
+  // route-hazards-pois: the selected variant as one line over all its days.
+  const line = useMemo(() => itineraries.find((it) => it.id === selected)?.days.flatMap((day) => day.coordinates) as Coord[] | undefined, [itineraries, selected]);
+  const annotations = usePlanAnnotations(line);
+  const latest = useRef({ plan, itineraries, selected, theme, line, annotations });
+  latest.current = { plan, itineraries, selected, theme, line, annotations };
   const markers = useRef<maplibregl.Marker[]>([]);
+
+  // route-hazards-pois: hazard stretches and places of the selected variant.
+  const syncAnnotations = () => {
+    const m = map.current;
+    if (!m || !ready.current || !m.getSource('plan-hazards')) return;
+    const d = annotationData(latest.current.line, latest.current.annotations);
+    (m.getSource('plan-hazards') as maplibregl.GeoJSONSource).setData(d.hazards as never);
+    (m.getSource('plan-pois') as maplibregl.GeoJSONSource).setData(d.pois as never);
+  };
 
   const sync = () => {
     const m = map.current;
@@ -107,8 +122,31 @@ export function PlanMap({ plan, itineraries, selected, theme }: { plan: PlanResu
         layout: { 'line-sort-key': ['case', ['get', 'selected'], 1, 0], 'line-join': 'round', 'line-cap': 'round' },
       });
       m.addLayer({ id: 'plan-points', type: 'circle', source: 'plan-points', paint: { 'circle-radius': 6, 'circle-color': c.inspector, 'circle-stroke-color': c.textPrimary, 'circle-stroke-width': 2 } });
+      // route-hazards-pois: hazard stretches over the selected line, with a casing, and small place dots.
+      m.addSource('plan-hazards', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      m.addSource('plan-pois', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      m.addLayer({ id: 'plan-hazard-casing', type: 'line', source: 'plan-hazards', layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': c.inspector, 'line-width': 9 } });
+      m.addLayer({
+        id: 'plan-hazard',
+        type: 'line',
+        source: 'plan-hazards',
+        layout: { 'line-cap': 'butt', 'line-join': 'round', 'line-sort-key': ['case', ['==', ['get', 'severity'], 'hazard'], 1, 0] },
+        paint: {
+          'line-color': ['case', ['==', ['get', 'severity'], 'hazard'], c.hazard, c.caution],
+          'line-width': 5,
+          // Caution is dashed, hazard solid, so the two differ without colour.
+          'line-dasharray': ['case', ['==', ['get', 'severity'], 'hazard'], ['literal', [1, 0]], ['literal', [1.4, 0.8]]],
+        },
+      });
+      m.addLayer({
+        id: 'plan-poi',
+        type: 'circle',
+        source: 'plan-pois',
+        paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 2.5, 15, 5], 'circle-color': c.inspector, 'circle-stroke-color': c.textPrimary, 'circle-stroke-width': 1.5 },
+      });
       ready.current = true;
       sync();
+      syncAnnotations();
     });
     return () => {
       ready.current = false;
@@ -117,6 +155,13 @@ export function PlanMap({ plan, itineraries, selected, theme }: { plan: PlanResu
   }, [theme]);
 
   useEffect(sync, [plan, itineraries, selected]);
+  useEffect(syncAnnotations, [line, annotations]); // route-hazards-pois
 
-  return <div ref={container} className="plan-map" role="img" aria-label="Karte mit den gemessenen Varianten, jeder Tag in eigener Farbe" />;
+  return (
+    <>
+      <div ref={container} className="plan-map" role="img" aria-label="Karte mit den gemessenen Varianten, jeder Tag in eigener Farbe" />
+      {/* route-hazards-pois */}
+      <PlanAnnotationNote state={annotations} />
+    </>
+  );
 }

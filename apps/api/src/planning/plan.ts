@@ -34,6 +34,7 @@ import type { Tour } from '@wander/contracts';
 import { addDays, localDate, zonedToUtc } from '@wander/forecast';
 import { tourFromItinerary } from '@wander/planning';
 import { RouteCache, runAgent } from './agent.ts';
+import { enrichTour } from './enrich.ts';
 import { brouter, findLodging, geminiIntent, geocode, tavilySources, timeZoneAt, type Fetch, type Lodging, type PlanningConfig, type SourcePage } from './providers.ts';
 
 export interface PlanningDeps {
@@ -504,12 +505,13 @@ export async function plannedTour(deps: PlanningDeps, result: PlanResult, itiner
   const planned = intent.date.value;
   const date = /^\d{4}-\d{2}-\d{2}$/.test(planned) && planned >= tomorrow ? planned : tomorrow;
   const departuresMs = itinerary.days.map((_, i) => zonedToUtc(addIsoDays(date, i), START_HOUR, 0, timeZone));
-  return tourFromItinerary(itinerary, {
+  // route-hazards-pois: every planned tour carries terrain hazards and places along the route.
+  return enrichTour(tourFromItinerary(itinerary, {
     id: `plan-${date}-${randomBytes(4).toString('hex')}`,
     title: `${itinerary.title} (${itinerary.label})`,
     timeZone,
     departuresMs,
     generatedAtMs: now,
     router: { id: 'brouter-hiking-mountain', name: 'BRouter (hiking-mountain)' },
-  });
+  }), { fetch: deps.fetch, now: deps.now, timeoutMs: deps.config.timeoutMs });
 }

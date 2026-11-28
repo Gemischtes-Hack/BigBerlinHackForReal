@@ -2,7 +2,8 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Slider } from 'radix-ui';
 import { useSelection } from '../state/SelectionProvider.tsx';
 import * as format from '../tour/format.ts';
-import { assignLanes } from '../tour/geometry.ts';
+import { assignLanes, momentAt } from '../tour/geometry.ts';
+import { poiTitle } from '../ui/poi.tsx';
 import { PauseIcon, PlayIcon } from '../ui/icons.tsx';
 import { Readout } from './Readout.tsx';
 
@@ -122,6 +123,20 @@ export function ElevationProfile({ chartHeight: CHART_HEIGHT }: { chartHeight: n
                   rx={LANE_HEIGHT / 2}
                   onClick={() => dispatch({ type: 'hazard', hazardId: hazard.id })}
                 />
+              ))}
+              {stage.pois.map((poi) => (
+                <circle
+                  key={poi.id}
+                  className="profile-poi"
+                  data-kind={poi.kind}
+                  data-selected={poi.id === selection.poiId || undefined}
+                  cx={x(poi.distanceM)}
+                  cy={y(momentAt(stage, poi.distanceM).elevationM)}
+                  r={poi.id === selection.poiId ? 4.5 : 2.5}
+                  onClick={() => dispatch({ type: 'poi', poiId: poi.id })}
+                >
+                  <title>{poiTitle(poi)}</title>
+                </circle>
               ))}
               {moment && <circle className="profile-dot" cx={x(moment.distanceM)} cy={y(moment.elevationM)} r={4.5} />}
             </>

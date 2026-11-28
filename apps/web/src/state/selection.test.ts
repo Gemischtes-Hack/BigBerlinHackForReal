@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { example, overlapping } from '../tour/testing.ts';
+import { example, exampleWithPois, overlapping } from '../tour/testing.ts';
 import { initialSelection, reduceSelection, selectedMoment, stageOf, type Selection, type SelectionAction } from './selection.ts';
 
 const tour = overlapping();
@@ -108,5 +108,15 @@ describe('selectedMoment', () => {
       distanceM: 1000,
     });
     expect(selectedMoment(stageOf(shared, state), state)!.weather.values).toBeNull();
+  });
+
+  it('selecting a place moves to its route point, a second press or a scrub closes it', () => {
+    const tour = exampleWithPois();
+    const start = initialSelection(tour);
+    const chosen = reduceSelection(tour, start, { type: 'poi', poiId: 'poi-a' });
+    expect(chosen).toMatchObject({ poiId: 'poi-a', distanceM: 2400, hazardId: null });
+    expect(reduceSelection(tour, chosen, { type: 'poi', poiId: 'poi-a' }).poiId).toBeUndefined();
+    expect(reduceSelection(tour, chosen, { type: 'scrub', distanceM: 100 }).poiId).toBeUndefined();
+    expect(reduceSelection(tour, start, { type: 'poi', poiId: 'unknown' })).toBe(start);
   });
 });

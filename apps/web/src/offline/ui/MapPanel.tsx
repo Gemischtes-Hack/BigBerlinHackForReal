@@ -87,6 +87,14 @@ function buildStyle({ tourId, overlay, descriptor }: Props): StyleSpecification 
         layout: { 'line-cap': 'butt' },
         paint: { 'line-color': ['match', ['get', 'severity'], 'hazard', '#BD3033', '#925300'], 'line-width': 6, 'line-dasharray': [1, 0.6] },
       },
+      // Places along the route, from tour.json; the list below names them.
+      {
+        id: 'pois',
+        type: 'circle',
+        source: 'tour',
+        filter: ['==', ['get', 'feature'], 'poi'],
+        paint: { 'circle-radius': 4, 'circle-color': '#FAFBF6', 'circle-stroke-color': '#505E55', 'circle-stroke-width': 1.5 },
+      },
       {
         id: 'stops',
         type: 'circle',
