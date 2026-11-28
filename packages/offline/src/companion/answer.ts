@@ -1,6 +1,7 @@
 import { evidenceStatusAt, haversineM } from '@wander/contracts';
 import type { EvidenceKind, EvidenceStatus, Instant, Position, Tour } from '@wander/contracts';
 import type { Command, CommandName, CommandOf } from './command.ts';
+import { NO_EXTRAS, type TourExtras } from './extras.ts';
 import { emergencyInfo, type EmergencyInfo, type Situation } from './emergency.ts';
 import type { Lang } from './lang.ts';
 import { MESSAGES, type Messages, type PlaceKind } from './messages.ts';
@@ -275,13 +276,29 @@ function ways(c: Context): Way[] {
       fromKm: 0,
       toKm: h.p.km,
     },
+    ...t.exits.map((exit) => {
+      cite(c, exit.evidenceId);
+      const j = nearestByKm(t, exit.km);
+      const ahead = j >= h.i;
+      const leg = ahead ? climb(t, h.i, j) : climb(t, j, h.i);
+      const junction = pointAt(t, j);
+      return {
+        name: m.wayDown(exit.label, !ahead),
+        km: Math.abs(junction.km - h.p.km) + exit.lengthKm,
+        up: (ahead ? leg.up : leg.down) + exit.ascentM,
+        down: (ahead ? leg.down : leg.up) + exit.descentM,
+        minutes: Math.abs(junction.min - h.p.min) + exit.durationMin,
+        fromKm: Math.min(junction.km, h.p.km),
+        toKm: Math.max(junction.km, h.p.km),
+      };
+    }),
   ].filter((way) => way.km >= 0.05);
 }
 
 function wayLines(c: Context, kind: 'kurz' | 'sanft'): { lines: string[]; gaps: string[] } {
   const { m, h } = c;
   const list = ways(c).sort((a, b) => (kind === 'kurz' ? a.minutes - b.minutes : a.down - b.down));
-  const lines = list.map((way, k) => {
+  const lines = list.slice(0, 3).map((way, k) => {
     const spots = hazardsBetween(c, way.fromKm, way.toKm).length;
     return (
       m.wayLine(
@@ -296,7 +313,7 @@ function wayLines(c: Context, kind: 'kurz' | 'sanft'): { lines: string[]; gaps: 
     );
   });
   citeKind(c, 'route', 'terrain');
-  return { lines, gaps: [m.waysNotSaved, m.backTime] };
+  return { lines, gaps: [c.t.exits.length ? m.waysMeasured : m.waysNotSaved, m.backTime] };
 }
 
 function delay(c: Context, command: CommandOf<'verspaetung'>): Partial<Answer> {
@@ -416,7 +433,7 @@ function find(c: Context, command: CommandOf<'finde'>): Partial<Answer> {
   const { t, h, m, s } = c;
   const kind: PlaceKind = command.was;
   const [one, many] = m.place[kind];
-  if (kind !== 'wasser' && kind !== 'einkehr') {
+  if (!t.savedKinds.has(kind)) {
     return { title: one, lines: [m.placesNotSaved(many)], gaps: [...h.gaps, m.absenceIsNotProof] };
   }
   const from = s.location !== null && s.manualKm == null ? s.location.position : h.p.position;
@@ -456,6 +473,7 @@ function find(c: Context, command: CommandOf<'finde'>): Partial<Answer> {
       crow >= 30 ? m.dist(crow / 1000) : null,
       compass(from, place.position, m),
       m.availability(place.availability),
+      place.offRouteM >= 30 ? m.dist(place.offRouteM / 1000) : null,
     );
   });
   const placeDetails = hits
@@ -464,7 +482,11 @@ function find(c: Context, command: CommandOf<'finde'>): Partial<Answer> {
   return {
     title: one,
     lines: [...lines, ...extra],
-    gaps: [...h.gaps, kind === 'wasser' ? m.waterUnknown : m.openUnknown, ...placeDetails],
+    gaps: [
+      ...h.gaps,
+      kind === 'wasser' ? m.waterUnknown : kind === 'einkehr' || kind === 'huette' ? m.openUnknown : m.mapState,
+      ...placeDetails,
+    ],
   };
 }
 
@@ -480,14 +502,30 @@ function arrival(c: Context, command: CommandOf<'ankunft'>): Partial<Answer> {
       gaps: [...h.gaps, m.plannedPace, ...vs.gaps],
     };
   }
+  let j: number;
+  let name: string;
   if (command.ziel === 'huette') {
     const [, many] = m.place.huette;
-    return { title: m.arrivalTitle, lines: [m.placesNotSaved(many)], gaps: [...h.gaps, m.absenceIsNotProof] };
+    if (!t.savedKinds.has('huette')) {
+      return { title: m.arrivalTitle, lines: [m.placesNotSaved(many)], gaps: [...h.gaps, m.absenceIsNotProof] };
+    }
+    const hut = t.places
+      .filter((place) => place.kind === 'huette' && place.km >= h.p.km)
+      .sort((a, b) => a.km - b.km)[0];
+    if (hut === undefined) {
+      return { title: m.arrivalTitle, lines: [m.noneSaved(many, 'voraus')], gaps: [...h.gaps, m.absenceIsNotProof] };
+    }
+    cite(c, hut.evidenceId);
+    citeKind(c, 'route');
+    j = nearestByKm(t, hut.km);
+    name = hut.label;
+  } else {
+    citeKind(c, 'route', 'terrain');
+    j = t.points.reduce((best, point, k) => (point.elevationM > pointAt(t, best).elevationM ? k : best), 0);
+    const peak = pointAt(t, j);
+    name = m.highest(Math.round(peak.elevationM), peak.km);
   }
-  citeKind(c, 'route', 'terrain');
-  const j = t.points.reduce((best, point, k) => (point.elevationM > pointAt(t, best).elevationM ? k : best), 0);
   const top = pointAt(t, j);
-  const name = m.highest(Math.round(top.elevationM), top.km);
   if (j < h.i) return { title: m.arrivalTitle, lines: [m.behind(name)], gaps: h.gaps };
   const start = !h.measured && h.nowMin < firstPoint(t).min ? firstPoint(t).min : h.nowMin;
   const arrive = start + top.min - h.p.min;
@@ -679,7 +717,12 @@ function sourcesOf(tour: Tour, cited: Set<string>, now: Instant, m: Messages): A
 }
 
 /** The answer to one command from the stored tour, or the emergency path, which needs no tour. */
-export function answer(command: Command, tour: Tour | null, situation: Situation): Answer {
+export function answer(
+  command: Command,
+  tour: Tour | null,
+  situation: Situation,
+  extras: TourExtras = NO_EXTRAS,
+): Answer {
   const lang = situation.lang ?? 'de';
   const m = MESSAGES[lang];
   const done = (part: Partial<Answer>, sources: AnswerSource[] = [], gaps: string[] = []): Answer => ({
@@ -714,7 +757,7 @@ export function answer(command: Command, tour: Tour | null, situation: Situation
     return done({ title: m.noTourTitle, lines: [m.noTourLine] });
   }
 
-  const t = trailOf(tour);
+  const t = trailOf(tour, extras);
   const c: Context = { t, s: situation, m, h: locate(t, situation, m), cited: new Set() };
   const part = ((): Partial<Answer> => {
     switch (command.befehl) {

@@ -1,5 +1,7 @@
 import { localTime } from '@wander/contracts';
 import type { FoodEntry, Hazard, Instant, Position, Tour, WeatherValues } from '@wander/contracts';
+import { NO_EXTRAS, type Place, type TourExtras } from './extras.ts';
+import type { PlaceKind } from './messages.ts';
 
 // The contract tour laid out as one walk: stages joined end to end, distances
 // in kilometres from the start and planned times in local minutes after
@@ -23,20 +25,42 @@ export interface TrailHazard {
 }
 
 export interface TrailPlace {
-  kind: 'wasser' | 'einkehr';
+  kind: PlaceKind;
   id: string;
   label: string;
   km: number;
   position: Position;
   availability: 'available' | 'unavailable' | 'unknown';
+  offRouteM: number;
   evidenceId: string;
 }
+
+export interface TrailExit {
+  label: string;
+  /** Junction on the route. */
+  km: number;
+  lengthKm: number;
+  ascentM: number;
+  descentM: number;
+  durationMin: number;
+  evidenceId: string;
+}
+
+const PLACE_KIND: Record<Place['kind'], PlaceKind> = {
+  hut: 'huette',
+  shelter: 'unterstand',
+  transit_stop: 'haltestelle',
+  toilet: 'wc',
+};
 
 export interface Trail {
   tour: Tour;
   points: TrailPoint[];
   hazards: TrailHazard[];
   places: TrailPlace[];
+  /** Kinds the stored tour has data for; any other kind is "nicht gespeichert". */
+  savedKinds: Set<PlaceKind>;
+  exits: TrailExit[];
   carried: Extract<FoodEntry, { type: 'carry' }>[];
   startName: string;
   endName: string;
@@ -54,7 +78,7 @@ export function minutesOfDay(instant: Instant | number, timeZone: string): { dat
   return { date, min: (hours ?? 0) * 60 + (minutes ?? 0) };
 }
 
-export function trailOf(tour: Tour): Trail {
+export function trailOf(tour: Tour, extras: TourExtras = NO_EXTRAS): Trail {
   const first = tour.stages[0];
   const last = tour.stages[tour.stages.length - 1];
   if (first === undefined || last === undefined) throw new Error('Tour ohne Etappen');
@@ -106,15 +130,40 @@ export function trailOf(tour: Tour): Trail {
       km: kmAt(entry.stageId, entry.distanceM).km,
       position: entry.position,
       availability: entry.availability,
+      offRouteM: 0,
       evidenceId: entry.evidenceId,
     });
   }
+  for (const place of extras.places) {
+    places.push({
+      kind: PLACE_KIND[place.kind],
+      id: place.id,
+      label: place.label,
+      km: kmAt(place.stageId, place.distanceM).km,
+      position: place.position,
+      availability: place.availability,
+      offRouteM: place.offRouteM,
+      evidenceId: place.evidenceId,
+    });
+  }
+  const savedKinds = new Set<PlaceKind>(['wasser', 'einkehr', ...places.map((place) => place.kind)]);
+  const exits = extras.exits.map((exit) => ({
+    label: exit.label,
+    km: kmAt(exit.stageId, exit.distanceM).km,
+    lengthKm: exit.lengthM / 1000,
+    ascentM: exit.ascentM,
+    descentM: exit.descentM,
+    durationMin: exit.durationMin,
+    evidenceId: exit.evidenceId,
+  }));
 
   return {
     tour,
     points,
     hazards,
     places,
+    savedKinds,
+    exits,
     carried,
     startName: first.from.name,
     endName: last.to.name,

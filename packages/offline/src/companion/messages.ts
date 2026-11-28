@@ -175,6 +175,12 @@ function make(lang: Lang) {
       de ? `${stage}: ${categories} nicht beurteilt. ${reason}` : `${stage}: ${categories} not assessed. ${reason}`,
 
     // ways
+    wayDown: (name: string, behind: boolean) =>
+      de ? `${name}${behind ? ' (ein Stück zurück)' : ''}` : `${name}${behind ? ' (a bit back)' : ''}`,
+    waysMeasured: de
+      ? 'Abstiege wurden beim Planen gemessen; ob sie heute begehbar sind, ist nicht bekannt.'
+      : 'Ways down were measured when planning; whether they are passable today is not known.',
+    mapState: de ? 'Stand der Karte beim Speichern, nicht vor Ort geprüft.' : 'Map as saved, not checked on site.',
     wayOn: (end: string) => (de ? `Weiter nach ${end}` : `On to ${end}`),
     wayBack: (start: string) => (de ? `Zurück nach ${start}` : `Back to ${start}`),
     wayLine: (k: number, name: string, d: string, t: string, up: number, down: number, at: string) =>
@@ -294,10 +300,11 @@ function make(lang: Lang) {
       crow: string | null,
       dir: string,
       state: string,
+      side: string | null = null,
     ) =>
       de
-        ? `${name}: auf der Route ${along} ${ahead ? 'voraus' : 'zurück'} (etwa ${t}), ${state}.${crow ? ` Luftlinie ${crow} Richtung ${dir}.` : ' Ihr seid praktisch dort.'}`
-        : `${name}: ${along} ${ahead ? 'ahead' : 'back'} along the route (about ${t}), ${state}.${crow ? ` ${crow} as the crow flies to the ${dir}.` : ' You are practically there.'}`,
+        ? `${name}: auf der Route ${along} ${ahead ? 'voraus' : 'zurück'} (etwa ${t})${side ? `, dann ${side} abseits` : ''}, ${state}.${crow ? ` Luftlinie ${crow} Richtung ${dir}.` : ' Ihr seid praktisch dort.'}`
+        : `${name}: ${along} ${ahead ? 'ahead' : 'back'} along the route (about ${t})${side ? `, then ${side} off the route` : ''}, ${state}.${crow ? ` ${crow} as the crow flies to the ${dir}.` : ' You are practically there.'}`,
     carried: (items: string) => (de ? `Laut Plan dabei: ${items}.` : `Carried according to the plan: ${items}.`),
 
     // rest and position

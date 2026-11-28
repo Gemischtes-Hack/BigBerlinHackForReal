@@ -1,0 +1,75 @@
+import * as z from 'zod';
+import { DistanceSchema, IdSchema, LineStringSchema, PositionSchema, WaypointSchema } from '@wander/contracts';
+import type { Tour } from '@wander/contracts';
+
+// Proposed for tour contract 1.1 (see openspec/changes/field-companion/design.md):
+// places along the route that are not food stops, and measured ways off it.
+// Read from the stored document when present; absent or malformed means "nicht gespeichert".
+// Remove once the contract carries them.
+
+export const PlaceSchema = z.object({
+  id: IdSchema,
+  kind: z.enum(['hut', 'shelter', 'transit_stop', 'toilet']),
+  /** German, shown to the hiker. */
+  label: z.string().min(1),
+  /** Where the route passes closest, like hazards and food stops. */
+  stageId: IdSchema,
+  distanceM: DistanceSchema,
+  /** Straight line from that route point to the place. */
+  offRouteM: z.number().min(0),
+  position: PositionSchema,
+  /** "unknown" is shown as "unbekannt"; it must not be read as open. */
+  availability: z.enum(['available', 'unavailable', 'unknown']),
+  detail: z.string().min(1).nullable(),
+  evidenceId: IdSchema,
+});
+export type Place = z.infer<typeof PlaceSchema>;
+
+export const ExitSchema = z.object({
+  id: IdSchema,
+  /** German, for example "Abstieg nach Zmutt". */
+  label: z.string().min(1),
+  /** Junction on the route. */
+  stageId: IdSchema,
+  distanceM: DistanceSchema,
+  to: WaypointSchema,
+  geometry: LineStringSchema,
+  lengthM: z.number().positive(),
+  ascentM: z.number().min(0),
+  descentM: z.number().min(0),
+  /** Walking time from the junction at the tour's planned pace. */
+  durationMin: z.number().positive(),
+  evidenceId: IdSchema,
+});
+export type Exit = z.infer<typeof ExitSchema>;
+
+export interface TourExtras {
+  places: Place[];
+  exits: Exit[];
+}
+
+export const NO_EXTRAS: TourExtras = { places: [], exits: [] };
+
+function readList<T extends { stageId: string; distanceM: number; evidenceId: string }>(
+  raw: unknown,
+  schema: z.ZodType<T>,
+  tour: Tour,
+): T[] {
+  if (!Array.isArray(raw)) return [];
+  const stages = new Map(tour.stages.map((stage) => [stage.id, stage.distanceM]));
+  const evidence = new Set(tour.evidence.map((entry) => entry.id));
+  return raw.flatMap((item) => {
+    const parsed = schema.safeParse(item);
+    if (!parsed.success) return [];
+    const length = stages.get(parsed.data.stageId);
+    const fits = length !== undefined && parsed.data.distanceM <= length && evidence.has(parsed.data.evidenceId);
+    return fits ? [parsed.data] : [];
+  });
+}
+
+/** Places and ways off the route from the stored document, entry by entry; invalid entries are skipped. */
+export function readExtras(document: unknown, tour: Tour): TourExtras {
+  if (typeof document !== 'object' || document === null) return NO_EXTRAS;
+  const raw = document as { places?: unknown; exits?: unknown };
+  return { places: readList(raw.places, PlaceSchema, tour), exits: readList(raw.exits, ExitSchema, tour) };
+}

@@ -45,11 +45,12 @@ export function createCompanion(options: CompanionOptions): Companion {
         options.source.active(),
       ]);
       const stored = tour.state === 'ready' ? tour : null;
-      const result = answer(understood.command, stored?.tour ?? null, {
-        ...situation,
-        lang,
-        ...(stored ? { savedAt: stored.savedAt } : {}),
-      });
+      const result = answer(
+        understood.command,
+        stored?.tour ?? null,
+        { ...situation, lang, ...(stored ? { savedAt: stored.savedAt } : {}) },
+        stored?.extras,
+      );
       if (tour.state === 'unreadable' && understood.command.befehl !== 'notfall') result.gaps.unshift(tour.explanation);
       return { sentence, understood, answer: result, tour, ms: now() - t0 };
     },
