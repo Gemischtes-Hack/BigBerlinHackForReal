@@ -1,7 +1,7 @@
 ## 1. Delivery
 
-- [ ] 1.1 Create a deterministic synthetic example with daylight, missing weather and a timed hazard.
-- [ ] 1.2 Validate complete, partial and incompatible payloads and export fixtures for A and C.
+- [x] 1.1 Create a deterministic synthetic example with daylight, missing weather and a timed hazard.
+- [x] 1.2 Validate complete, partial and incompatible payloads and export fixtures for A and C.
 
 ## 2. Handoff
 
