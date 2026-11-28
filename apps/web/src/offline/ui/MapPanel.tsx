@@ -147,9 +147,9 @@ export function MapPanel(props: Props) {
 
     // Labels are DOM markers: a text layer would need glyph files in every pack.
     tour.stages.forEach((stage, index) => {
-      new Marker({ element: pin('map-pin', String(index + 1)), anchor: 'center' }).setLngLat(stage.from.position).addTo(map);
+      new Marker({ element: pin('offline-map-pin', String(index + 1)), anchor: 'center' }).setLngLat(stage.from.position).addTo(map);
     });
-    new Marker({ element: pin('map-pin map-pin--end', 'Ziel'), anchor: 'center' }).setLngLat(tour.stages.at(-1)!.to.position).addTo(map);
+    new Marker({ element: pin('offline-map-pin offline-map-pin--end', 'Ziel'), anchor: 'center' }).setLngLat(tour.stages.at(-1)!.to.position).addTo(map);
 
     return () => {
       mapRef.current = undefined;
@@ -168,7 +168,7 @@ export function MapPanel(props: Props) {
       markerRef.current = undefined;
       return;
     }
-    markerRef.current ??= new Marker({ element: pin('map-pin map-pin--cursor', ''), anchor: 'center' }).setLngLat(marker).addTo(map);
+    markerRef.current ??= new Marker({ element: pin('offline-map-pin offline-map-pin--cursor', ''), anchor: 'center' }).setLngLat(marker).addTo(map);
     markerRef.current.setLngLat(marker);
   }, [marker]);
 
@@ -190,13 +190,13 @@ export function MapPanel(props: Props) {
   }
 
   return (
-    <div className="map" data-testid="map" data-map-state={state} data-failed-tiles={failedTiles}>
-      <div ref={container} className="map__canvas" role="region" aria-label={`Karte der Tour ${tour.title}`} />
-      <button type="button" className="button map__relief" aria-pressed={relief} onClick={toggleRelief} data-testid="relief">
+    <div className="offline-map" data-testid="map" data-map-state={state} data-failed-tiles={failedTiles}>
+      <div ref={container} className="offline-map__canvas" role="region" aria-label={`Karte der Tour ${tour.title}`} />
+      <button type="button" className="button offline-map__relief" aria-pressed={relief} onClick={toggleRelief} data-testid="relief">
         Gelände 3D
       </button>
       {failedTiles > 0 ? (
-        <p className="notice notice--caution map__warning" role="status">
+        <p className="notice notice--caution offline-map__warning" role="status">
           Einige Kartenkacheln fehlen auf dem Gerät.
         </p>
       ) : null}
