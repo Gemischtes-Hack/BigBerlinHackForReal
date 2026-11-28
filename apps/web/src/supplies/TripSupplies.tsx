@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import {
   MEAL_SLOTS,
   SHOPS,
+  SUPPLY_COMMENT_LIMIT,
   canEstimateEnergy,
   missingForEnergy,
   planTotals,
@@ -40,7 +41,7 @@ const STEP_LABEL: Record<string, string> = {
 type Run<T> = { state: 'idle' } | { state: 'running'; steps: { step: string; detail?: string }[] } | { state: 'done'; result: T } | { state: 'error'; error: SuppliesError };
 
 /** Starts a streamed request on demand and keeps its progress; aborts on unmount. */
-function useRun<T>(start: (signal: AbortSignal, onProgress: (step: string, detail?: string) => void) => Promise<T>) {
+function useRun<T>(start: (signal: AbortSignal, onProgress: (step: string, detail?: string) => void, comment?: string) => Promise<T>) {
   const [run, setRun] = useState<Run<T>>({ state: 'idle' });
   const [last, setLast] = useState<T>();
   const [generatedAt, setGeneratedAt] = useState<string>();
@@ -52,22 +53,25 @@ function useRun<T>(start: (signal: AbortSignal, onProgress: (step: string, detai
   };
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
-  const go = () => {
+  const go = (comment?: string) => {
     controller.current?.abort();
     const abort = new AbortController();
     controller.current = abort;
     setRun({ state: 'running', steps: [] });
     start(abort.signal, (step, detail) =>
       setRun((r) => (r.state === 'running' ? { state: 'running', steps: [...r.steps, detail ? { step, detail } : { step }] } : r)),
+      comment,
     ).then(
       (result) => {
         if (abort.signal.aborted) return;
+        controller.current = null;
         setLast(result);
         setGeneratedAt(new Date().toISOString());
         setRun({ state: 'done', result });
       },
       (error: unknown) => {
         if (abort.signal.aborted) return;
+        controller.current = null;
         setRun({ state: 'error', error: error instanceof SuppliesError ? error : new SuppliesError('failed', 'Unerwarteter Fehler. Bitte erneut versuchen.') });
       },
     );
@@ -464,6 +468,22 @@ function ProfilePrompt({ message }: { message: string }) {
   );
 }
 
+function RevisionControls({ label, comment, onComment, onRun, running }: {
+  label: string; comment: string; onComment(value: string): void; onRun(): void; running: boolean;
+}) {
+  return (
+    <div className="sup-revision">
+      <label>
+        Änderungswunsch für {label} <span className="sup-muted">(optional)</span>
+        <textarea rows={2} maxLength={SUPPLY_COMMENT_LIMIT} value={comment} onChange={(event) => onComment(event.currentTarget.value)} disabled={running} />
+      </label>
+      <button type="button" className="sup-button sup-button-quiet" onClick={onRun} disabled={running}>
+        {comment.trim() ? `${label} anpassen` : `${label} neu planen`}
+      </button>
+    </div>
+  );
+}
+
 /**
  * Gear and meals for one trip, two tabs. Runs only when the hiker asks
  * (each run calls paid providers). Reads profile and "Mein Gear" from the API.
@@ -472,8 +492,13 @@ export function TripSupplies({ trip, routeId, snapshot }: { trip: TripSummary; r
   const id = useId();
   const [tab, setTab] = useState<'gear' | 'meals'>(snapshot?.meals && !snapshot.gear ? 'meals' : 'gear');
   const [profile, setProfile] = useState<Profile | null>(null);
-  const gear = useRun((signal, p) => requestGear(trip, signal, p, routeId));
-  const meals = useRun((signal, p) => requestMeals(trip, signal, p, routeId));
+  const gear = useRun((signal, progress, comment) => requestGear(trip, signal, progress, routeId, comment));
+  const meals = useRun((signal, progress, comment) => requestMeals(trip, signal, progress, routeId, comment));
+  const [gearComment, setGearComment] = useState('');
+  const [mealsComment, setMealsComment] = useState('');
+  const [loadingSaved, setLoadingSaved] = useState(Boolean(routeId) && !snapshot);
+  const [loadError, setLoadError] = useState('');
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
 
   useEffect(() => {
@@ -485,17 +510,25 @@ export function TripSupplies({ trip, routeId, snapshot }: { trip: TripSummary; r
     let live = true;
     const refresh = () => loadProfile().then((doc) => live && setProfile(doc.profile), () => live && setProfile(null));
     void refresh();
-    if (routeId) void loadTourSupplies(routeId).then((saved) => {
-      if (!live) return;
-      gear.restore(saved.gear);
-      meals.restore(saved.meals);
-    }).catch(() => undefined);
+    if (routeId) {
+      setLoadingSaved(true);
+      setLoadError('');
+      void loadTourSupplies(routeId).then((saved) => {
+        if (!live) return;
+        gear.restore(saved.gear);
+        meals.restore(saved.meals);
+      }, () => {
+        if (live) setLoadError('Gespeicherte Pläne konnten nicht geladen werden.');
+      }).finally(() => {
+        if (live) setLoadingSaved(false);
+      });
+    }
     window.addEventListener(PROFILE_SAVED, refresh);
     return () => {
       live = false;
       window.removeEventListener(PROFILE_SAVED, refresh);
     };
-  }, [routeId, snapshot]);
+  }, [routeId, snapshot, loadAttempt]);
 
   const order = ['gear', 'meals'] as const;
   const onKey = (event: React.KeyboardEvent) => {
@@ -505,6 +538,9 @@ export function TripSupplies({ trip, routeId, snapshot }: { trip: TripSummary; r
     setTab(next);
     tabs.current[order.indexOf(next)]?.focus();
   };
+  if (loadingSaved) return <p role="status">Gespeicherte Pläne werden geladen …</p>;
+  if (loadError) return <ErrorBox error={new SuppliesError('load-failed', loadError)} retry={() => setLoadAttempt((attempt) => attempt + 1)} />;
+
   const nights = trip.days.filter((d) => d.overnight !== 'none').length;
   const mealsBlocked = profile && !canEstimateEnergy(profile) ? missingForEnergy(profile) : null;
   const mealsError = meals.run.state === 'error' && meals.run.error.code === 'profile-incomplete' ? meals.run.error.message : null;
@@ -542,21 +578,20 @@ export function TripSupplies({ trip, routeId, snapshot }: { trip: TripSummary; r
         {!snapshot && gear.run.state === 'idle' && (
           <div className="sup-intro">
             <p>Wander prüft, was diese Tour verlangt, hakt ab, was in „Mein Gear“ steht, und sucht für fehlende Teile aktuelle Produkte in drei Preisklassen, jeweils mit Quelle.</p>
-            <button type="button" className="sup-button" onClick={gear.go}>
+            <button type="button" className="sup-button" onClick={() => gear.go()}>
               Ausrüstung prüfen
             </button>
           </div>
         )}
         {snapshot && !snapshot.gear && <p>Für diese Tour wurde keine Ausrüstungsliste heruntergeladen.</p>}
         {gear.run.state === 'running' && <Progress steps={gear.run.steps} label="Ausrüstung prüfen" />}
-        {gear.run.state === 'error' && <ErrorBox error={gear.run.error} retry={gear.go} />}
+        {gear.run.state === 'error' && <ErrorBox error={gear.run.error} retry={() => gear.go(gearComment)} />}
         {gear.last && (
           <>
+            {!snapshot && <RevisionControls label="Ausrüstung" comment={gearComment} onComment={setGearComment}
+              onRun={() => gear.go(gearComment)} running={gear.run.state === 'running'} />}
             <GearView result={gear.last} />
             {gear.generatedAt && <p className="sup-muted">Stand {new Date(gear.generatedAt).toLocaleString('de-DE')}</p>}
-            {!snapshot && <button type="button" className="sup-button sup-button-quiet" onClick={gear.go} disabled={gear.run.state === 'running'}>
-              Neu prüfen
-            </button>}
           </>
         )}
       </div>
@@ -569,21 +604,20 @@ export function TripSupplies({ trip, routeId, snapshot }: { trip: TripSummary; r
             {!snapshot && meals.run.state === 'idle' && (
               <div className="sup-intro">
                 <p>Aus deinem Profil und jeder Etappe rechnet Wander den Energiebedarf pro Tag und plant Frühstück, Unterwegs, Mittag und Abend, dazu eine Einkaufsliste für die Gruppe.</p>
-                <button type="button" className="sup-button" onClick={meals.go}>
+                <button type="button" className="sup-button" onClick={() => meals.go()}>
                   Verpflegung planen
                 </button>
               </div>
             )}
             {snapshot && !snapshot.meals && <p>Für diese Tour wurde kein Essensplan heruntergeladen.</p>}
             {meals.run.state === 'running' && <Progress steps={meals.run.steps} label="Verpflegung planen" />}
-            {meals.run.state === 'error' && <ErrorBox error={meals.run.error} retry={meals.go} />}
+            {meals.run.state === 'error' && <ErrorBox error={meals.run.error} retry={() => meals.go(mealsComment)} />}
             {meals.last && (
               <>
+                {!snapshot && <RevisionControls label="Verpflegung" comment={mealsComment} onComment={setMealsComment}
+                  onRun={() => meals.go(mealsComment)} running={meals.run.state === 'running'} />}
                 <MealsView result={meals.last} />
                 {meals.generatedAt && <p className="sup-muted">Stand {new Date(meals.generatedAt).toLocaleString('de-DE')}</p>}
-                {!snapshot && <button type="button" className="sup-button sup-button-quiet" onClick={meals.go} disabled={meals.run.state === 'running'}>
-                  Neu planen
-                </button>}
               </>
             )}
           </>

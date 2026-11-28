@@ -18,14 +18,8 @@
   box-sizing: border-box;
 }
 
-/*
- * The offline screens scroll inside their own box: the map workspace's global
- * stylesheet locks the page itself (body { overflow: hidden }).
- */
 .offline-app {
   min-height: 100%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
   background: var(--land);
   color: var(--text);
 }
@@ -231,6 +225,37 @@ body:has(> #root > .offline-app) {
   gap: 1rem;
 }
 
+.offline-app .offline-tour-heading {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.offline-app .offline-tour-heading h2 { margin: 0; }
+
+.offline-app .tour-offline-link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding-inline: 0.4rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.offline-app .tour-offline-link:hover {
+  color: var(--route);
+  text-decoration: underline;
+}
+
+.offline-app .offline-tour-gaps summary {
+  cursor: pointer;
+  font-weight: var(--font-weight-medium);
+}
+
+.offline-app .offline-tour-gaps li + li { margin-top: 0.25rem; }
+
 :is(.offline-app, .companion) .offline-map {
   position: relative;
   height: min(52vh, 28rem);
@@ -245,10 +270,15 @@ body:has(> #root > .offline-app) {
   inset: 0;
 }
 
-:is(.offline-app, .companion) .offline-map__relief {
+:is(.offline-app, .companion) .offline-map__actions {
   position: absolute;
   top: 0.6rem;
   left: 0.6rem;
+  display: flex;
+  gap: 4px;
+}
+
+:is(.offline-app, .companion) .offline-map__relief {
   background: var(--color-inspector);
   border-color: var(--color-contour);
   color: var(--color-text-primary);
@@ -526,27 +556,7 @@ body:has(> #root > .offline-app) {
   stroke-width: 1.4;
 }
 
-.offline-map-poi {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border-radius: 50%;
-  border: 2px solid var(--color-route);
-  background: var(--color-inspector);
-  color: var(--color-text-primary);
-  font: bold 20px/1 system-ui;
-  cursor: pointer;
-}
-
-.offline-map .maplibregl-popup-content {
-  background: var(--color-inspector);
-  color: var(--color-text-primary);
-  padding: 12px 24px 10px 12px;
-}
-
-.offline-map .maplibregl-popup-close-button { color: inherit; }
+.offline-map .map-callout { max-width: min(304px, calc(100% - 16px)); }
 
 .tour-library-manage summary {
   width: fit-content;

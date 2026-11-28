@@ -57,7 +57,7 @@ function Root() {
     return () => window.removeEventListener('hashchange', update);
   }, []);
   const { section, page } = route(hash);
-  return <Shell active={section}>{page}</Shell>;
+  return <Shell active={section} routeKey={hash}>{page}</Shell>;
 }
 
 createRoot(root).render(

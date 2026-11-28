@@ -35,3 +35,10 @@ The default configuration SHALL provide an offline-permitted standard map for a 
 - **THEN** Karte shows the installed tiles and keeps the stored route, forecast samples and POIs available
 - **AND** an accessible button at each saved POI opens its stored details from the map
 - **AND** the installed tile assets can draw while the app is open before service worker activation
+
+#### Scenario: Inspect and locate on a map
+- **WHEN** a user opens Offline-Karte ansehen from Meine Touren
+- **THEN** the map is shown above the expandable evidence gaps, with POIs styled like the live map and adapted to the zoom level
+- **AND** normal page scrolling can continue over the embedded map
+- **WHEN** a user selects the location control on a live or downloaded map and grants permission
+- **THEN** the map displays the device position and can center it without sending it to the route service

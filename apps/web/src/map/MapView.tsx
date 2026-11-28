@@ -6,6 +6,8 @@ import { CloseIcon, TargetIcon } from '../ui/icons.tsx';
 import { useReducedMotion, type Basemap } from '../ui/hooks.ts';
 import { satelliteTileJson } from './basemaps.ts';
 import { FallbackMap } from './FallbackMap.tsx';
+import type { LngLat } from '../tour/model.ts';
+import { MapLocation } from './MapLocation.tsx';
 import { MapOverlay } from './MapOverlay.tsx';
 import type { MapHandle } from './MapLibreMap.tsx';
 import { routeParts } from './routeData.ts';
@@ -45,6 +47,7 @@ export function MapView({ insets, theme, basemap }: { insets: Insets; theme: The
   const [surface, setSurface] = useState<Surface | null>(null);
   const [userMoved, setUserMoved] = useState(false);
   const mapHandle = useRef<MapHandle>(null);
+  const [devicePosition, setDevicePosition] = useState<LngLat>();
   const [camera, setCamera] = useState<Camera>('2d');
   const [slope, setSlope] = useState(false);
   const [terrainNotice, setTerrainNotice] = useState<string | null>(null);
@@ -131,7 +134,7 @@ export function MapView({ insets, theme, basemap }: { insets: Insets; theme: The
     [insets, noticeHeight],
   );
 
-  const plain = <FallbackMap route={route} insets={free} register={register} onTap={onTap} />;
+  const plain = <FallbackMap route={route} insets={free} register={register} onTap={onTap} devicePosition={devicePosition} />;
 
   return (
     <div className="map" data-renderer={renderer.kind} data-basemap={renderer.kind === 'webgl' ? effectiveBasemap : 'none'}>
@@ -163,9 +166,14 @@ export function MapView({ insets, theme, basemap }: { insets: Insets; theme: The
 
       {surface && (
         <SurfaceContext value={surface}>
-          <MapOverlay line={route.line} insets={free} />
+          <MapOverlay line={route.line} insets={free} devicePosition={devicePosition} />
         </SurfaceContext>
       )}
+
+      <MapLocation onLocation={(position) => {
+        setDevicePosition(position);
+        mapHandle.current?.showLocation(position);
+      }} />
 
       {renderer.kind === 'webgl' && (
         <TerrainControls camera={camera} slope={slope} fallbackNotice={terrainNotice} onCamera={chooseCamera} onSlope={setSlope} />

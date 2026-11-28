@@ -15,6 +15,8 @@ A Chrome desktop run downloaded all 55 real OpenFreeMap tiles from the example c
 
 On 2026-11-29, desktop Chrome at 1280 px opened the production build with a synthetic account, stubbed route and weather responses, and 55 real OpenFreeMap tiles. The offline map controls followed the light and dark settings. Refresh fetched a new forecast, and removing the device copy kept the account bookmark. Starting that tour in **Unterwegs** fetched live evidence. After reinstalling the local copy and disabling browser networking, a new tab drew the map, opened the saved POI, and answered a weather question from the package.
 
+A follow-up Chrome run used a Pixel 7 viewport on desktop macOS, a synthetic prepared tour and the production build. After closing the browser, stopping the host and disabling the network, the same profile reopened the map from **Meine Touren**. The simulated device location appeared on the map. An unmodified wheel scroll over the map reached the stored profile and conditions. The coverage details opened from their collapsed state and retained source times and the stored expired October forecast. A separate desktop Chrome check with synthetic tiles and location matched live and offline POI symbols and opened their details. It verified the location button in Planen, Karte, the WebGL fallback and Unterwegs.
+
 ## Existing prepared-pack verification
 
 Change `offline-tours`, issue #3. This file records which checks ran where. The delta spec asks for a cold launch in airplane mode on an actual phone; a desktop browser with its network switched off is a simulation of that and is listed separately.

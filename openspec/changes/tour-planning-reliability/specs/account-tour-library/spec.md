@@ -23,6 +23,11 @@ The system SHALL persist the last successful gear and meal results independently
 - **WHEN** a user generates gear and meal results and opens the same route after changing tabs, reloading or signing in elsewhere
 - **THEN** the stored results and generation timestamps appear without another provider call
 
+#### Scenario: Review and revise gear and meals in the library
+- **WHEN** a user opens Ausrüstung & Essen for a saved tour in Meine Touren
+- **THEN** the last stored plans can be reviewed without starting or opening the route on the map
+- **AND** the user can include comments when requesting a revised plan online
+
 #### Scenario: Refresh fails or a route is deleted
 - **WHEN** a user requests a replacement and generation fails
 - **THEN** the previous result remains visible

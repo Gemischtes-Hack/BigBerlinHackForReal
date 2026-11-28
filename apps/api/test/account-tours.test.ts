@@ -12,7 +12,8 @@ import { devVerifier } from '../src/auth/dev.ts';
 import { SESSION_COOKIE, signSession } from '../src/auth/session.ts';
 import { LocalTourStore, PostgresTourStore, type TourStore } from '../src/persistence/tours.ts';
 import type { PlanResult } from '../src/planning/plan.ts';
-import type { GearResult } from '@wander/supplies';
+import type { GearResult, MealsResult, TourSupplyResults, TripSummary } from '@wander/supplies';
+import { configFromEnv } from '../src/planning/providers.ts';
 
 const now = '2026-11-28';
 const start = { name: 'Start', lon: 7.7, lat: 46 };
@@ -58,23 +59,84 @@ test('local development store isolates tours and keeps the latest supply result'
   await exerciseTours(new LocalTourStore(), 'alice', 'bob');
 });
 
-test('local PostgreSQL uses the shared account schema and persists on restart', async () => {
+test('local PostgreSQL keeps private gear and meals after API and database restart', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'wander-embedded-db-'));
   const owner = randomUUID();
   const other = randomUUID();
+  const sessionSecret = 'local-supplies-restart-test';
+  const headers = (id = owner) => ({ cookie: `${SESSION_COOKIE}=${signSession(sessionSecret, id, Date.now() + 60_000).token}` });
+  const trip: TripSummary = {
+    title: 'Zermatt', region: 'Zermatt', startDate: now, groupSize: 1,
+    days: [{ day: 1, date: now, fromName: 'Start', toName: 'Ziel', km: 5, ascentM: 200, descentM: 100, hours: 2, maxElevationM: 1800, overnight: 'none' }],
+  };
+  let providerOffline = false;
+  const makeApp = (pool: Awaited<ReturnType<typeof connectEmbeddedPostgres>>) => buildApp({}, {
+    tours: new PostgresTourStore(pool), auth: { users: new PostgresUserStore(pool), sessionSecret, verifier: devVerifier(() => {}) },
+  }, {}, {
+    store: new PostgresProfileStore(pool),
+    config: { ...configFromEnv({}), geminiKey: 'synthetic' },
+    fetch: async (_url, init) => {
+      const request = JSON.parse(String(init?.body)) as { contents: { parts: { text: string }[] }[]; systemInstruction: { parts: { text: string }[] } };
+      const prompt = request.contents[0]!.parts[0]!.text;
+      if (providerOffline) return new Response('{}', { status: 503 });
+      const data = request.systemInstruction.parts[0]!.text.includes('Bergführer')
+        ? { extra: [{ name: prompt.includes('Änderungswunsch: "Leichte Ersatzhandschuhe"') && prompt.includes('Bisherige Liste:') ? 'Ersatzhandschuhe' : 'Handwärmer', category: 'Kleidung', optional: true }] }
+        : { days: [{ day: 1, meals: [{ slot: 'Frühstück', items: [{ name: prompt.includes('Änderungswunsch: "Bitte Haferflocken"') && prompt.includes('Bisherige Mahlzeiten:') ? 'Haferflocken' : 'Brot', kcal: 500 }] }] }] };
+      return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(data) }] } }] });
+    },
+  });
+  let routeId: string | undefined;
+  let expected: TourSupplyResults | undefined;
   try {
     const db = await connectEmbeddedPostgres(directory);
+    const app = makeApp(db);
     try {
-      await new PostgresUserStore(db).add({ id: owner, email: `${owner}@wander.test`, passwordHash: 'fixture', phone: '490000000001', createdAt: now });
-      await new PostgresProfileStore(db).patch(owner, { profile: { weightKg: 64 } });
+      const users = new PostgresUserStore(db);
+      await users.add({ id: owner, email: `${owner}@wander.test`, passwordHash: 'fixture', phone: '490000000001', createdAt: now });
+      await users.add({ id: other, email: `${other}@wander.test`, passwordHash: 'fixture', phone: '490000000002', createdAt: now });
+      await new PostgresProfileStore(db).patch(owner, { profile: { weightKg: 64, heightCm: 175 } });
+      await exerciseTours(new PostgresTourStore(db), owner, other);
+      const created = await new PostgresTourStore(db).recordPlan(owner, randomUUID(), plan);
+      routeId = created.routeIds?.['alt-1'];
+      assert.ok(routeId);
+
+      const generate = async (kind: 'gear' | 'meals', comment?: string) => {
+        const response = await app.inject({ method: 'POST', url: `/api/supplies/${kind}`, headers: headers(), payload: { trip, routeId, comment } });
+        assert.equal(response.statusCode, 200, response.body);
+        return JSON.parse(response.body.trim().split('\n').at(-1)!);
+      };
+      assert.equal((await generate('gear')).type, 'result');
+      assert.equal((await generate('meals')).type, 'result');
+      const gearEdit = await generate('gear', 'Leichte Ersatzhandschuhe');
+      const mealsEdit = await generate('meals', 'Bitte Haferflocken');
+      assert.equal(gearEdit.type, 'result');
+      assert.equal(mealsEdit.type, 'result');
+      assert.ok((gearEdit.result as GearResult).lines.some((line) => line.name === 'Ersatzhandschuhe'));
+      assert.equal((mealsEdit.result as MealsResult).plan.days[0]?.meals[0]?.items[0]?.name, 'Haferflocken');
+      providerOffline = true;
+      assert.equal((await generate('gear')).type, 'error');
+      assert.equal((await generate('meals', 'Bitte anderes Frühstück')).type, 'error');
+
+      const get = await app.inject({ url: `/api/tours/${routeId}/supplies`, headers: headers() });
+      assert.equal(get.statusCode, 200, get.body);
+      expected = get.json<TourSupplyResults>();
+      assert.deepEqual(expected.gear?.result, gearEdit.result);
+      assert.deepEqual(expected.meals?.result, mealsEdit.result);
     } finally {
+      await app.close();
       await db.end();
     }
     const reopened = await connectEmbeddedPostgres(directory);
+    const fresh = makeApp(reopened);
     try {
       assert.equal((await new PostgresProfileStore(reopened).get(owner)).profile.weightKg, 64);
-      await exerciseTours(new PostgresTourStore(reopened), owner, other);
+      const url = `/api/tours/${routeId}/supplies`;
+      const results = await fresh.inject({ url, headers: headers() });
+      assert.equal(results.statusCode, 200, results.body);
+      assert.deepEqual(results.json(), expected);
+      assert.equal((await fresh.inject({ url, headers: headers(other) })).statusCode, 404);
     } finally {
+      await fresh.close();
       await reopened.end();
     }
   } finally {

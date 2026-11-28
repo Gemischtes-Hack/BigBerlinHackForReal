@@ -28,6 +28,9 @@
   content: '';
 }
 
+.poi-marker[data-compact] { width: 22px; height: 22px; }
+.poi-marker[data-compact]::after { inset: -11px; }
+
 .poi-marker[aria-pressed='true'] {
   z-index: 2;
   border-color: var(--color-text-primary);

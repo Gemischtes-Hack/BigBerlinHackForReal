@@ -1,5 +1,5 @@
 import { AppearanceMenu } from '../panels/DisplayControls.tsx';
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { clearLocalAccount, useAccount } from '../account.ts';
 import './shell.css';
 
@@ -57,7 +57,11 @@ function AccountMenu({ current }: { current: boolean }) {
 }
 
 /** App frame: one header with the sections and the account; pages fill the space below it. */
-export function Shell({ active, children }: { active: Section | AccountPage; children: ReactNode }) {
+export function Shell({ active, routeKey, children }: { active: Section | AccountPage; routeKey: string; children: ReactNode }) {
+  const main = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (main.current) main.current.scrollTop = 0;
+  }, [routeKey]);
   return (
     <>
       <header className="shell-header">
@@ -81,7 +85,7 @@ export function Shell({ active, children }: { active: Section | AccountPage; chi
           <AccountMenu current={active === 'profile'} />
         </div>
       </header>
-      <div className="shell-main">{children}</div>
+      <div className="shell-main" ref={main}>{children}</div>
     </>
   );
 }

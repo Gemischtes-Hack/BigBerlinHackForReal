@@ -111,8 +111,9 @@ test('a planned variant opens on the map, is saved for offline use and reopens f
   await expect(page.getByTestId('forecast-answer')).toBeVisible();
 
   await page.getByRole('button', { name: 'Offline-Download', exact: true }).click();
-  const saved = page.getByTestId('saved-offline');
+  const saved = page.locator('.tour-header').getByTestId('saved-offline');
   await expect(saved).toHaveText('Heruntergeladen');
+  await expect(saved).toHaveClass(/\bbadge\b/);
 
   // Reload: the planned tour is still on the map and still known as saved.
   await page.reload();

@@ -46,6 +46,14 @@ export interface TripSummary {
   conditions?: TripConditions;
 }
 
+export const SUPPLY_COMMENT_LIMIT = 600;
+
+export function parseSupplyComment(raw: unknown): { ok: true; comment: string } | { ok: false } {
+  if (raw === undefined) return { ok: true, comment: '' };
+  if (typeof raw !== 'string' || raw.trim().length > SUPPLY_COMMENT_LIMIT) return { ok: false };
+  return { ok: true, comment: raw.trim() };
+}
+
 const OVERNIGHTS: Overnight[] = ['hut', 'tent', 'hotel', 'none'];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 

@@ -1501,7 +1501,13 @@ button {
 }
 .download-icon[aria-pressed='true'] { color: var(--color-route); background: color-mix(in srgb, var(--color-route) 14%, transparent); }
 .download-icon:disabled { cursor: default; opacity: 0.5; }
-.download-badge { color: var(--color-route); font-size: var(--font-size-caption); }
+.tour-header .download-badge {
+  justify-self: start;
+  border-color: var(--color-route);
+  color: var(--color-route);
+  text-decoration: none;
+}
+.tour-header .download-badge:hover { background: color-mix(in srgb, var(--color-route) 14%, transparent); }
 .download-message { margin: 4px 0 0; color: var(--color-text-secondary); font-size: var(--font-size-caption); }
 
 .offline-app .actions .button { display: inline-flex; align-items: center; gap: 6px; }

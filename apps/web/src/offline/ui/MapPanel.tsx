@@ -1,18 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 import { colors, type ThemeName } from '@wander/theme';
+import { Anchored, Callout } from '../../map/MapAnchors.tsx';
+import { MapLocation } from '../../map/MapLocation.tsx';
+import { deviceMarker } from '../../map/deviceMarker.ts';
 import { buildStyle as buildSharedStyle } from '../../map/style.ts';
+import { createEmitter, SurfaceContext, type Surface } from '../../map/surface.ts';
+import { isPoiOverview, visiblePois } from '../../map/visiblePois.ts';
+import type { LngLat } from '../../tour/model.ts';
 import { usePreferences } from '../../ui/hooks.ts';
 
-import { addProtocol, AttributionControl, Map as MapLibreMap, Marker, NavigationControl, Popup, setWorkerUrl } from 'maplibre-gl';
+import { addProtocol, AttributionControl, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl';
 import type { GeoJSONSource, GeoJSONSourceSpecification, LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 
 import { packAssetUrl, readPackTile } from '../client.ts';
-import type { Tour, TourFeatureCollection } from '@wander/contracts';
+import type { Poi, Tour, TourFeatureCollection } from '@wander/contracts';
 
 import type { MapDescriptor } from '../pack-documents.ts';
-import { offRouteText, poiFacts, poiTitle } from '../../ui/poi.tsx';
+import { CloseIcon } from '../../ui/icons.tsx';
+import { PoiMarker, PoiReadout } from '../../ui/poi.tsx';
 import { routeBounds } from '../tour-distance.ts';
 
 // Published builds normally serve tiles through the worker. Vite development
@@ -124,6 +131,57 @@ function pin(className: string, label: string): HTMLElement {
   return element;
 }
 
+const POI_INSETS = { top: 0, left: 0, right: 0, bottom: 0 };
+
+function OfflineMapPlaces({ map, surface, tour }: { map: MapLibreMap; surface: Surface; tour: Tour }) {
+  const [view, setView] = useState<{ pois: Poi[]; overview: boolean }>({ pois: [], overview: false });
+  const [selected, setSelected] = useState<string>();
+  const selectedPoi = tour.pois?.find(({ id }) => id === selected);
+
+  useEffect(() => {
+    const update = () => {
+      const { clientWidth: width, clientHeight: height } = map.getContainer();
+      const candidates = (tour.pois ?? []).filter((poi) => {
+        const { x, y } = surface.project(poi.position);
+        return x >= 0 && x <= width && y >= 0 && y <= height;
+      });
+      const taken = [...tour.stages.map((stage) => stage.from.position), tour.stages.at(-1)!.to.position].map(surface.project);
+      const metresPerPixel = 40_075_017 * Math.cos(map.getCenter().lat * Math.PI / 180) / (512 * 2 ** map.getZoom());
+      setView({ pois: visiblePois(candidates, surface.project, taken, metresPerPixel, selected), overview: isPoiOverview(metresPerPixel) });
+    };
+    update();
+    map.on('moveend', update);
+    map.on('resize', update);
+    return () => { map.off('moveend', update); map.off('resize', update); };
+  }, [map, surface, selected, tour.pois, tour.stages]);
+
+  useEffect(() => {
+    const close = () => setSelected(undefined);
+    map.on('click', close);
+    return () => { map.off('click', close); };
+  }, [map]);
+
+  return (
+    <SurfaceContext value={surface}>
+      <div className="map-overlay">
+        {view.pois.map((poi) => (
+          <Anchored key={poi.id} lngLat={poi.position} className="poi-anchor">
+            <PoiMarker poi={poi} compact={view.overview} selected={poi.id === selected} onClick={() => setSelected(poi.id === selected ? undefined : poi.id)} />
+          </Anchored>
+        ))}
+        {selectedPoi && (
+          <Callout lngLat={selectedPoi.position} insets={POI_INSETS}>
+            <PoiReadout poi={selectedPoi} />
+            <button type="button" className="icon-button callout-close" aria-label="Ort schließen" onClick={() => setSelected(undefined)}>
+              <CloseIcon size={16} />
+            </button>
+          </Callout>
+        )}
+      </div>
+    </SurfaceContext>
+  );
+}
+
 export function MapPanel(props: Props) {
   const { theme } = usePreferences();
   const renderedTheme = useRef(theme);
@@ -134,7 +192,11 @@ export function MapPanel(props: Props) {
   const [state, setState] = useState<'loading' | 'ready' | 'unsupported'>('loading');
   const [failedTiles, setFailedTiles] = useState(0);
   const [relief, setRelief] = useState(false);
+  const [surface, setSurface] = useState<Surface>();
+  const [requestedPosition, setRequestedPosition] = useState<LngLat>();
+  const [isBeyondDownload, setIsBeyondDownload] = useState(false);
   const { tour, descriptor, attribution, marker, location } = props;
+  const devicePosition = location ?? requestedPosition;
 
   useEffect(() => {
     if (!container.current) return undefined;
@@ -148,6 +210,12 @@ export function MapPanel(props: Props) {
         ...(descriptor ? { maxBounds: [[descriptor.bounds[0], descriptor.bounds[1]], [descriptor.bounds[2], descriptor.bounds[3]]],
           minZoom: descriptor.basemap.minzoom, maxZoom: descriptor.basemap.maxzoom + 1.5 } : {}),
         attributionControl: false,
+        cooperativeGestures: true,
+        locale: {
+          'CooperativeGesturesHandler.WindowsHelpText': 'Strg + Scrollen zum Zoomen',
+          'CooperativeGesturesHandler.MacHelpText': '⌘ + Scrollen zum Zoomen',
+          'CooperativeGesturesHandler.MobileHelpText': 'Karte mit zwei Fingern verschieben',
+        },
         dragRotate: false,
       });
     } catch {
@@ -156,6 +224,13 @@ export function MapPanel(props: Props) {
       return undefined;
     }
     mapRef.current = map;
+    const emitter = createEmitter();
+    setSurface({
+      project: ([lng, lat]) => map.project([lng, lat]),
+      subscribe: emitter.subscribe,
+    });
+    map.on('move', emitter.emit);
+    map.on('resize', emitter.emit);
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
     map.addControl(new AttributionControl({ compact: true, customAttribution: attribution }), 'bottom-right');
     map.on('error', (event) => {
@@ -211,44 +286,15 @@ export function MapPanel(props: Props) {
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    if (!location) {
+    if (!devicePosition) {
       liveMarker.current?.remove();
       liveMarker.current = undefined;
       return;
     }
-    const element = pin('offline-map-pin offline-map-pin--location', '●');
-    element.setAttribute('aria-label', 'Aktueller Standort');
-    liveMarker.current ??= new Marker({ element, anchor: 'center' }).setLngLat(location).addTo(map);
-    liveMarker.current.setLngLat(location);
-  }, [location]);
-
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || state !== 'ready') return;
-    const markers = (tour.pois ?? []).map((poi) => {
-      const title = poiTitle(poi);
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'offline-map-poi';
-      button.textContent = '•';
-      button.setAttribute('aria-label', title);
-      const content = document.createElement('div');
-      const name = document.createElement('strong');
-      name.textContent = title;
-      const facts = document.createElement('p');
-      facts.textContent = [...poiFacts(poi), offRouteText(poi.offRouteM)].join(' · ');
-      content.append(name, facts);
-      const popup = new Popup({ offset: 18 }).setDOMContent(content);
-      const marker = new Marker({ element: button, anchor: 'center' }).setLngLat(poi.position).addTo(map);
-      button.addEventListener('click', (event) => {
-        event.stopPropagation();
-        if (popup.isOpen()) popup.remove();
-        else popup.setLngLat(poi.position).addTo(map);
-      });
-      return { marker, popup };
-    });
-    return () => markers.forEach(({ marker, popup }) => { marker.remove(); popup.remove(); });
-  }, [state, tour.pois]);
+    const [longitude, latitude] = devicePosition;
+    liveMarker.current ??= deviceMarker(devicePosition).addTo(map);
+    liveMarker.current.setLngLat([longitude, latitude]);
+  }, [devicePosition]);
 
   const toggleRelief = () => {
     const map = mapRef.current;
@@ -270,9 +316,38 @@ export function MapPanel(props: Props) {
   return (
     <div className="offline-map" data-testid="map" data-map-state={state} data-failed-tiles={failedTiles}>
       <div ref={container} className="offline-map__canvas" role="region" aria-label={`Karte der Tour ${tour.title}`} />
-      {descriptor?.terrain && <button type="button" className="button offline-map__relief" aria-pressed={relief} onClick={toggleRelief} data-testid="relief">
-        Gelände 3D
-      </button>}
+      {state === 'ready' && surface && mapRef.current && <OfflineMapPlaces tour={tour} map={mapRef.current} surface={surface} />}
+      {(descriptor?.terrain || isBeyondDownload) && (
+        <div className="offline-map__actions">
+          {descriptor?.terrain && <button type="button" className="button offline-map__relief" aria-pressed={relief} onClick={toggleRelief} data-testid="relief">
+            Gelände 3D
+          </button>}
+          {isBeyondDownload && <button type="button" className="panel button offline-map__relief" onClick={() => {
+            const map = mapRef.current;
+            if (!map || !descriptor) return;
+            const [west, south, east, north] = descriptor.bounds;
+            map.setMaxBounds([[west, south], [east, north]]);
+            map.fitBounds(routeBounds(tour), { padding: 48, duration: 0 });
+            setIsBeyondDownload(false);
+          }}>Route zeigen</button>}
+        </div>
+      )}
+      <MapLocation onLocation={([longitude, latitude]) => {
+        const map = mapRef.current;
+        if (!map) return;
+        setRequestedPosition([longitude, latitude]);
+        const bounds = descriptor?.bounds;
+        const isOutside = bounds && (longitude < bounds[0] || latitude < bounds[1] || longitude > bounds[2] || latitude > bounds[3]);
+        if (isOutside) {
+          map.setMaxBounds(null);
+          setIsBeyondDownload(true);
+        }
+        map.easeTo({
+          center: [longitude, latitude],
+          duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450,
+        });
+        return isOutside ? 'Dein Standort liegt außerhalb der heruntergeladenen Karte.' : undefined;
+      }} />
       {failedTiles > 0 ? (
         <p className="notice notice--caution offline-map__warning" role="status">
           {descriptor ? 'Einige Kartenkacheln fehlen auf dem Gerät.' : 'Einige Kartenkacheln konnten nicht geladen werden.'}

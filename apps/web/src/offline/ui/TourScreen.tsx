@@ -9,6 +9,7 @@ import { hazardPassage, isEvidenceAvailable, parseTour, toGeoJson } from '@wande
 import type { Evidence, Stage, Tour, TourFeatureCollection, TourParseResult } from '@wander/contracts';
 import { ageMs, attributions, freshnessOf } from '@wander/offline';
 
+import { ActionIcon } from '../SaveOffline.tsx';
 import { openTour, readPackJson } from '../client.ts';
 import { PACK_PATHS, readBulletin, readMapDescriptor } from '../pack-documents.ts';
 import type { MapDescriptor, PackBulletin } from '../pack-documents.ts';
@@ -233,18 +234,18 @@ export function TourScreen({ tourId, fromMap = false }: { tourId: string; fromMa
 
   return (
     <main className="page page--tour" data-testid="tour" data-version={active.manifest.packVersion} data-evidence={parsed?.outcome ?? ''}>
-      <a className="back" href="#/">
-        ← Bibliothek
-      </a>
-      <h2>{tour?.title ?? entry.title}</h2>
-      {fromMap && online && <a className="button" href={`#karte/${encodeURIComponent(tourId)}`}>Live-Karte</a>}
-      {readable && row.value?.health.state === 'complete' && <a className="button button--primary" href={fieldHash(tourId)}>Tour starten</a>}
-      <p className="meta" data-testid="tour-copy">
-        <span className="tag tag--ok">Gespeicherte Kopie</span> <span className="tag">{online ? 'Gerät online' : 'Gerät offline'}</span> Gespeichert{' '}
-        <time dateTime={active.installedAt}>{formatInstant(active.installedAt)}</time> · Datenstand{' '}
-        <time dateTime={active.manifest.createdAt}>{formatInstant(active.manifest.createdAt)}</time> ({formatAge(ageMs(active.manifest.createdAt, now))}) ·{' '}
-        {formatBytes(active.manifest.totalBytes)} · Paketversion {active.manifest.packVersion}
-      </p>
+      <header className="offline-tour-heading">
+        <a className="back" href="#/">← Meine Touren</a>
+        <h2>{tour?.title ?? entry.title}</h2>
+        <p className="meta" data-testid="tour-copy">
+          <span className="tag tag--ok">Gespeicherte Kopie</span> <span className="tag">{online ? 'Gerät online' : 'Gerät offline'}</span> Datenstand{' '}
+          <time dateTime={active.manifest.createdAt}>{formatInstant(active.manifest.createdAt)}</time> ({formatAge(ageMs(active.manifest.createdAt, now))})
+        </p>
+        <div className="actions">
+          {readable && row.value?.health.state === 'complete' && <a className="button button--primary" href={fieldHash(tourId)}><ActionIcon kind="start" /> Tour starten</a>}
+          {fromMap && online && <a className="tour-offline-link" href={`#karte/${encodeURIComponent(tourId)}`}><ActionIcon kind="map" /> Live-Karte ansehen</a>}
+        </div>
+      </header>
 
       {transfer?.state === 'failed' ? (
         <p className="notice notice--caution" role="status" data-testid="tour-transfer-incomplete">
@@ -290,21 +291,6 @@ export function TourScreen({ tourId, fromMap = false }: { tourId: string; fromMa
               {notice.explanation}
             </p>
           ))}
-          {readable.outcome === 'partial' ? (
-            <div className="notice notice--caution" data-testid="gaps">
-              <p>
-                <strong>Nicht alles konnte geprüft werden.</strong>
-              </p>
-              <ul>
-                {readable.gaps.map((gap) => (
-                  <li key={gap.evidenceId}>
-                    {EVIDENCE_KIND_DE[gap.kind]}, {gap.model?.name ?? gap.provider.name}: {gap.label}. {gap.detail}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-
           {loaded.descriptor ? (
             <>
               <MapPanel
@@ -323,6 +309,19 @@ export function TourScreen({ tourId, fromMap = false }: { tourId: string; fromMa
               Diese gespeicherte Tour enthält noch keine Offline-Karte. Öffne sie bei Empfang in der Live-Karte und starte den Download.
             </p>
           )}
+
+          {readable.outcome === 'partial' ? (
+            <details className="offline-tour-gaps notice notice--caution" data-testid="gaps">
+              <summary>Nicht alles konnte geprüft werden</summary>
+              <ul>
+                {readable.gaps.map((gap) => (
+                  <li key={gap.evidenceId}>
+                    {EVIDENCE_KIND_DE[gap.kind]}, {gap.model?.name ?? gap.provider.name}: {gap.label}. {gap.detail}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
 
           <section aria-labelledby="profile-heading">
             <h3 id="profile-heading">Höhenprofil</h3>
@@ -415,6 +414,9 @@ export function TourScreen({ tourId, fromMap = false }: { tourId: string; fromMa
       ) : null}
 
       <section aria-labelledby="sources-heading" data-testid="sources">
+        <p className="meta">
+          Gespeichert <time dateTime={active.installedAt}>{formatInstant(active.installedAt)}</time> · {formatBytes(active.manifest.totalBytes)} · Paketversion {active.manifest.packVersion}
+        </p>
         <h3 id="sources-heading">Offline-Rechte der gespeicherten Daten</h3>
         <ul className="sources">
           {sources.map((source) => (

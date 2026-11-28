@@ -5,17 +5,18 @@ import { isAccountRoute, openAccountTour } from '../planning/client.ts';
 import { applyVerdict, fetchStart } from '../forecast/overlay.ts';
 import { rememberPlannedTrip } from '../tour/planned.ts';
 import { prepareDownloadMap } from './map-download.ts';
-import { openTour, removeTour, saveBuiltTour } from './client.ts';
+import { openTour, removeTour, saveBuiltTour, type LibraryRow } from './client.ts';
 import { useOfflineValue, useOnline } from './ui/useOffline.ts';
 
 export const offlineMapHash = (id: string) => `#karte/${encodeURIComponent(id)}/offline`;
 
-export function ActionIcon({ kind }: { kind: 'save' | 'download' | 'start' | 'update' | 'check' }) {
+export function ActionIcon({ kind }: { kind: 'save' | 'download' | 'start' | 'update' | 'check' | 'map' }) {
   const paths = {
     save: 'M6 3.5h12v17l-6-4-6 4z',
     download: 'M12 3v12m-4-4 4 4 4-4M4 17v3h16v-3',
     start: 'm4 10 16-6-6 16-2-8z',
-    update: 'M20 7v5h-5M4 17v-5h5m-4 0a7 7 0 0 1 13-4l2 4M4 12l2 4a7 7 0 0 0 13-4',
+    update: 'M20 4v6h-6M4 20v-6h6M20 10a8 8 0 0 0-14-4m-2 8a8 8 0 0 0 14 4',
+    map: 'm3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15',
     check: 'm5 12 4 4L19 6',
   };
   return <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[kind]} /></svg>;
@@ -41,17 +42,26 @@ async function loadSnapshot(id: string): Promise<DownloadSnapshot> {
   return { tour: applyVerdict(enriched, forecast.verdict), seasonal };
 }
 
+function hasDownloadedMap(row: LibraryRow | undefined) {
+  return row?.health.state === 'complete' && row.entry.active?.manifest.assets.some(({ path }) => path === 'map.json');
+}
+
+export function DownloadedMapBadge({ tourId }: { tourId: string }) {
+  const { value } = useOfflineValue(() => openTour(tourId), [tourId]);
+  if (value?.entry.tourId !== tourId || !hasDownloadedMap(value)) return null;
+  return <a className="badge download-badge" href={offlineMapHash(tourId)} title="Offline-Karte ansehen" data-testid="saved-offline">Heruntergeladen</a>;
+}
+
 /** Account saving is independent of the copy installed on this device. */
-export function DownloadAction({ tourId, snapshot, ready = true, showBadge = false }: {
-  tourId: string; snapshot?: DownloadSnapshot; ready?: boolean; showBadge?: boolean;
+export function DownloadAction({ tourId, snapshot, ready = true }: {
+  tourId: string; snapshot?: DownloadSnapshot; ready?: boolean;
 }) {
   const row = useOfflineValue(() => openTour(tourId), [tourId]);
   const online = useOnline();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const active = useRef(false);
-  const downloaded = row.value?.health.state === 'complete' &&
-    Boolean(row.value.entry.active?.manifest.assets.some(({ path }) => path === 'map.json'));
+  const downloaded = hasDownloadedMap(row.value);
 
   const change = async (action: 'download' | 'remove' | 'update') => {
     if (active.current) return;
@@ -67,7 +77,7 @@ export function DownloadAction({ tourId, snapshot, ready = true, showBadge = fal
         if (result.status === 'failed') throw new Error(result.reason === 'quota' ? 'Zu wenig Speicherplatz für die Offline-Karte.' : 'Der Download wurde nicht abgeschlossen.');
       }
       row.reload();
-      setMessage(action === 'remove' ? 'Download entfernt' : action === 'update' ? 'Download aktualisiert' : 'Heruntergeladen');
+      setMessage(action === 'remove' ? 'Download entfernt' : action === 'update' ? 'Download aktualisiert' : 'Download abgeschlossen');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Offline-Aktion fehlgeschlagen.');
     } finally {
@@ -87,7 +97,6 @@ export function DownloadAction({ tourId, snapshot, ready = true, showBadge = fal
         </button>
         {downloaded && <button className="download-icon" type="button" aria-label="Download aktualisieren" title="Download aktualisieren"
           disabled={busy || !online || !ready} onClick={() => void change('update')}><ActionIcon kind="update" /></button>}
-        {downloaded && showBadge && <a className="download-badge" href={offlineMapHash(tourId)} data-testid="saved-offline">Heruntergeladen</a>}
       </div>
       <p className={message ? 'download-message' : 'visually-hidden'} role="status">{message}</p>
     </div>

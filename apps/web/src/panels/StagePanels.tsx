@@ -5,7 +5,7 @@ import { evidenceFor, stageDurationS } from '../tour/model.ts';
 import { ChevronIcon, SeverityIcon } from '../ui/icons.tsx';
 
 /** Tour title with the departure in route-local time. */
-export function TourHeader({ action }: { action?: ReactNode }) {
+export function TourHeader({ action, status }: { action?: ReactNode; status?: ReactNode }) {
   const { tour, stage } = useSelection();
   const date = format.shortDate(stage.departureAt, tour.timeZone);
   const time = format.clock(stage.departureAt, tour.timeZone);
@@ -24,6 +24,7 @@ export function TourHeader({ action }: { action?: ReactNode }) {
           </span>
         )}
       </p>
+      {status}
       {action ? <div className="tour-header-action">{action}</div> : null}
     </header>
   );

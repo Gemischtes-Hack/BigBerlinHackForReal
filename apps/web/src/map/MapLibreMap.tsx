@@ -1,3 +1,4 @@
+import type { LngLat } from '../tour/model.ts';
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -91,6 +92,7 @@ const CREDITS_ROOM_PX = 52;
 export interface MapHandle {
   /** Bring the whole active stage back into the space the panels leave free. */
   showRoute(): void;
+  showLocation(position: LngLat): void;
 }
 
 export interface MapLibreMapProps {
@@ -177,7 +179,20 @@ export default function MapLibreMap(props: MapLibreMapProps) {
     );
   };
 
-  useImperativeHandle(ref, () => ({ showRoute: () => fit(true) }));
+  useImperativeHandle(ref, () => ({
+    showRoute: () => fit(true),
+    showLocation([longitude, latitude]) {
+      const map = mapRef.current;
+      if (!map) return;
+      userMovedRef.current = true;
+      latest.current.onUserMoved(true);
+      map.easeTo({
+        center: [longitude, latitude],
+        padding: padding(map, latest.current.insets),
+        duration: latest.current.reducedMotion ? 0 : 450,
+      });
+    },
+  }));
 
   useEffect(() => {
     const container = containerRef.current;

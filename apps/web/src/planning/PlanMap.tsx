@@ -5,6 +5,8 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { colors, type ThemeName } from '@wander/theme';
 import type { Coord, Itinerary } from '@wander/planning';
 import type { PlanResult } from './client.ts';
+import { MapLocation } from '../map/MapLocation.tsx';
+import { deviceMarker } from '../map/deviceMarker.ts';
 import { DEFAULT_BASEMAP } from '../map/basemaps.ts';
 import { dayColor } from './days.tsx';
 import { buildStyle } from '../map/style.ts';
@@ -67,6 +69,7 @@ export function PlanMap({ plan, itineraries, selected, theme }: { plan: PlanResu
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const ready = useRef(false);
+  const positionMarker = useRef<maplibregl.Marker | undefined>(undefined);
   // route-hazards-pois: the selected variant as one line over all its days.
   const line = useMemo(() => itineraries.find((it) => it.id === selected)?.days.flatMap((day) => day.coordinates) as Coord[] | undefined, [itineraries, selected]);
   const annotations = usePlanAnnotations(line);
@@ -150,6 +153,8 @@ export function PlanMap({ plan, itineraries, selected, theme }: { plan: PlanResu
     });
     return () => {
       ready.current = false;
+      positionMarker.current = undefined;
+      map.current = null;
       m.remove();
     };
   }, [theme]);
@@ -160,6 +165,18 @@ export function PlanMap({ plan, itineraries, selected, theme }: { plan: PlanResu
   return (
     <>
       <div ref={container} className="plan-map" role="img" aria-label="Karte mit den gemessenen Varianten, jeder Tag in eigener Farbe" />
+      <MapLocation onLocation={([longitude, latitude]) => {
+        const current = map.current;
+        if (!current) return;
+        positionMarker.current ??= deviceMarker([longitude, latitude]).addTo(current);
+        positionMarker.current.setLngLat([longitude, latitude]);
+        const { clientWidth: width, clientHeight: height } = current.getContainer();
+        current.easeTo({
+          center: [longitude, latitude],
+          padding: width > 760 ? { left: Math.min(488, width / 2) } : { bottom: Math.round(height * 0.68) },
+          duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450,
+        });
+      }} />
       {/* route-hazards-pois */}
       <PlanAnnotationNote state={annotations} />
     </>

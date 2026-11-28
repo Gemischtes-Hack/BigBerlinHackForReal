@@ -9,7 +9,7 @@ import type { Tour as ContractTour } from '@wander/contracts';
 import { applyVerdict, fetchStart, forecastTourView } from './forecast/overlay.ts';
 import { openTour } from './offline/client.ts';
 import { OfflineApp } from './offline/ui/OfflineApp.tsx';
-import { ActionIcon, DownloadAction, SaveTourButton } from './offline/SaveOffline.tsx';
+import { ActionIcon, DownloadAction, DownloadedMapBadge, SaveTourButton } from './offline/SaveOffline.tsx';
 import { SuppliesButton } from './supplies/SuppliesDialog.tsx';
 import { tripFromTour } from './supplies/trip.ts';
 import { ForecastPanel, type ForecastState } from './panels/ForecastPanel.tsx';
@@ -63,7 +63,7 @@ function useBox(ref: RefObject<HTMLElement | null>, active: boolean): Box {
   return box;
 }
 
-function Workspace({ forecast, action }: { forecast: ReactNode; action?: ReactNode }) {
+function Workspace({ forecast, action, status }: { forecast: ReactNode; action?: ReactNode; status?: ReactNode }) {
   const preferences = usePreferences();
   const compact = useMediaQuery(COMPACT_QUERY);
   const { dispatch } = useSelection();
@@ -116,7 +116,7 @@ function Workspace({ forecast, action }: { forecast: ReactNode; action?: ReactNo
       <MapView insets={insets} theme={preferences.theme} basemap={preferences.basemap} />
 
       <div className="top-bar" ref={topRef}>
-        <TourHeader action={action} />
+        <TourHeader action={action} status={status} />
         <DisplayControls preferences={preferences} mapHasLayers={webgl} compact={compact} />
       </div>
 
@@ -294,6 +294,7 @@ export function App({ tourId }: { tourId?: string | undefined }) {
   return (
     <SelectionProvider tour={forecastTour ?? loaded.tour}>
       <Workspace
+        status={toSave && <DownloadedMapBadge tourId={toSave.id} />}
         forecast={withForecast ? <>
           <ForecastPanel state={forecast} shiftMin={shiftMin} onShift={setShiftMin} farOut={farOut} />
           {checkingTerrain && <p role="status">Gelände und Orte entlang der Route werden geprüft …</p>}
@@ -325,7 +326,7 @@ export function App({ tourId }: { tourId?: string | undefined }) {
                 location.hash = fieldHash(toSave.id);
               }}><ActionIcon kind="start" /> Tour starten</button>
               {routeError && <span role="alert">{routeError}</span>}
-              <DownloadAction tourId={toSave.id} snapshot={{ tour: toSave, seasonal }} showBadge
+              <DownloadAction tourId={toSave.id} snapshot={{ tour: toSave, seasonal }}
                 ready={forecast.status !== 'loading' && !checkingTerrain && (!(farOut || seasonalRequested) || Boolean(seasonal || seasonalError))} />
             </div>
           ) : null
