@@ -16,7 +16,7 @@ export interface Insets {
  * route taps behave the same in either.
  */
 export interface Surface {
-  /** Position inside the map container. */
+  /** LngLat inside the map container. */
   project(lngLat: LngLat): Point;
   /** Called whenever projected positions may have changed. */
   subscribe(listener: () => void): () => void;

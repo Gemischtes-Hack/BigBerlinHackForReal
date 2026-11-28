@@ -1,14 +1,14 @@
 import { useSelection } from '../state/SelectionProvider.tsx';
 import * as format from '../tour/format.ts';
-import { evidenceFor, type Evidence } from '../tour/model.ts';
+import { evidenceFor, stageDurationS } from '../tour/model.ts';
 import { ChevronIcon, SeverityIcon } from '../ui/icons.tsx';
 
 /** Tour title with the departure in route-local time. */
 export function TourHeader() {
   const { tour, stage } = useSelection();
-  const date = format.shortDate(stage.departure, tour.timeZone);
-  const time = format.clock(stage.departure, tour.timeZone);
-  const zone = format.zoneName(stage.departure, tour.timeZone);
+  const date = format.shortDate(stage.departureAt, tour.timeZone);
+  const time = format.clock(stage.departureAt, tour.timeZone);
+  const zone = format.zoneName(stage.departureAt, tour.timeZone);
   return (
     <header className="tour-header panel">
       <h1>{tour.title}</h1>
@@ -39,10 +39,10 @@ export function StageSwitcher() {
         <ChevronIcon direction="left" />
       </button>
       <div className="stage-title">
-        <h2>{format.stageName(stage)}</h2>
+        <h2>{stage.name}</h2>
         <p aria-live="polite">
-          Etappe {stageIndex + 1} von {tour.stages.length} · Start {format.clock(stage.departure, tour.timeZone)}, Ankunft{' '}
-          {format.clock(stage.arrival, tour.timeZone)}
+          Etappe {stageIndex + 1} von {tour.stages.length} · Start {format.clock(stage.departureAt, tour.timeZone)}, Ankunft{' '}
+          {format.clock(stage.arrivalAt, tour.timeZone)}
         </p>
       </div>
       <button
@@ -72,79 +72,105 @@ export function Metrics() {
         <dt>{climbing ? 'Aufstieg' : 'Abstieg'}</dt>
       </div>
       <div className="metric">
-        <dd>{format.duration(stage.durationS)}</dd>
+        <dd>{format.duration(stageDurationS(stage))}</dd>
         <dt>Gehzeit</dt>
       </div>
     </dl>
   );
 }
 
-function evidenceLine(evidence: Evidence, timeZone: string): string {
-  return [
-    evidence.provider,
-    evidence.model,
-    evidence.issuedAt ? `Stand ${format.stamp(evidence.issuedAt, timeZone)}` : null,
-    format.evidenceStatusLabel[evidence.status],
-  ]
-    .filter(Boolean)
-    .join(' · ');
-}
-
 /** The ordered list of hazard intervals; the same order numbers the map markers. */
 export function HazardList() {
   const { tour, stage, selection, dispatch } = useSelection();
-  if (stage.hazards.length === 0) {
-    return <p className="empty-note">Für diese Etappe ist kein Hinweis erfasst. Das ist keine Aussage über die Verhältnisse vor Ort.</p>;
-  }
   return (
-    <ol className="hazard-list" aria-label="Hinweise entlang der Etappe" data-testid="hazard-list">
-      {stage.hazards.map((hazard, index) => {
-        const selected = selection.hazardId === hazard.id;
-        const evidence = evidenceFor(tour, hazard.evidenceId);
-        return (
-          <li key={hazard.id} data-severity={hazard.severity}>
-            <button
-              type="button"
-              className="hazard-row"
-              aria-pressed={selected}
-              data-testid={`hazard-${hazard.id}`}
-              onClick={() => dispatch({ type: 'hazard', hazardId: hazard.id })}
-            >
-              <span className="hazard-icon">
-                <SeverityIcon severity={hazard.severity} size={18} />
-                <span className="hazard-number" aria-hidden="true">
-                  {index + 1}
-                </span>
-              </span>
-              <span className="hazard-text">
-                <span className="hazard-label">{hazard.label}</span>
-                <span className="hazard-meta">
-                  <span className="hazard-severity">{format.severityLabel[hazard.severity]}</span> ·{' '}
-                  {format.hazardWhere(hazard, tour.timeZone)}
-                </span>
-              </span>
-            </button>
-            {selected && (
-              <p className="hazard-evidence" data-testid="hazard-evidence">
-                Quelle: {evidence ? evidenceLine(evidence, tour.timeZone) : format.NOT_CHECKED}
-              </p>
-            )}
-          </li>
-        );
-      })}
-    </ol>
+    <>
+      {stage.hazards.length === 0 ? (
+        <p className="empty-note" data-testid="no-hazards">
+          Für diese Etappe ist kein Hinweis erfasst. Das ist keine Aussage über die Verhältnisse vor Ort.
+        </p>
+      ) : (
+        <ol className="hazard-list" aria-label="Hinweise entlang der Etappe" data-testid="hazard-list">
+          {stage.hazards.map((hazard, index) => {
+            const selected = selection.hazardId === hazard.id;
+            const passage = format.hazardPassageText(hazard, tour.timeZone);
+            return (
+              <li key={hazard.id} data-severity={hazard.severity}>
+                <button
+                  type="button"
+                  className="hazard-row"
+                  aria-pressed={selected}
+                  data-testid={`hazard-${hazard.id}`}
+                  onClick={() => dispatch({ type: 'hazard', hazardId: hazard.id })}
+                >
+                  <span className="hazard-icon">
+                    <SeverityIcon severity={hazard.severity} size={18} />
+                    <span className="hazard-number" aria-hidden="true">
+                      {index + 1}
+                    </span>
+                  </span>
+                  <span className="hazard-text">
+                    <span className="hazard-label">{hazard.title}</span>
+                    <span className="hazard-meta">
+                      <span className="hazard-severity">{format.severityLabel[hazard.severity]}</span> ·{' '}
+                      {format.hazardWhere(hazard, tour.timeZone)}
+                    </span>
+                    {passage && (
+                      <span className="hazard-meta" data-testid="hazard-passage" data-active={hazard.passage.active}>
+                        {passage}
+                      </span>
+                    )}
+                  </span>
+                </button>
+                {selected && (
+                  <div className="hazard-evidence" data-testid="hazard-evidence">
+                    {hazard.detail && <p>{hazard.detail}</p>}
+                    {hazard.evidenceIds.map((id) => {
+                      const evidence = evidenceFor(tour, id);
+                      return <p key={id}>Quelle: {evidence ? format.evidenceLine(evidence, tour.timeZone) : format.NOT_CHECKED}</p>;
+                    })}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+
+      {stage.unassessed.length > 0 && (
+        <ul className="unassessed-list" aria-label="Nicht geprüfte Abschnitte" data-testid="unassessed">
+          {stage.unassessed.map((entry) => (
+            <li key={`${entry.evidenceId}-${entry.fromM}`}>
+              <strong>Nicht geprüft · {format.kmRange(entry.fromM, entry.toM)}</strong>
+              <span>{format.unassessedCategories(entry)}</span>
+              <span>{entry.reason}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 
-/** Where the stage's weather comes from, or that it was not checked. */
+/** Every weather source of the tour with its own model and status, plus map credits. */
 export function EvidenceNote({ mapSources }: { mapSources: string | null }) {
-  const { tour, stage } = useSelection();
-  const evidence = evidenceFor(tour, stage.weatherEvidenceId);
+  const { tour } = useSelection();
+  const weather = Object.values(tour.evidence).filter((evidence) => evidence.kind === 'weather');
   return (
-    <footer className="evidence-note" data-testid="weather-evidence" data-status={evidence?.status ?? 'unavailable'}>
-      <p>
-        <strong>Wetter:</strong> {evidence ? evidenceLine(evidence, tour.timeZone) : format.NOT_CHECKED}
-      </p>
+    <footer className="evidence-note" data-testid="weather-evidence">
+      {weather.length === 0 && (
+        <p data-status="not_checked">
+          <strong>Wetter:</strong> {format.NOT_CHECKED}
+        </p>
+      )}
+      {weather.map((evidence) => (
+        <p key={evidence.id} data-status={evidence.statusNow} data-testid={`evidence-${evidence.id}`}>
+          <strong>Wetter:</strong> {format.evidenceLine(evidence, tour.timeZone)}
+          {evidence.detail && <span className="evidence-detail"> {evidence.detail}</span>}
+        </p>
+      ))}
+      {tour.notices.map((notice) => (
+        <p key={notice}>{notice}</p>
+      ))}
       {tour.synthetic && <p>Erzeugte Beispieldaten. Keine Messung, keine Vorhersage, nicht für die Planung einer echten Tour.</p>}
       {mapSources && (
         <p data-testid="map-sources">

@@ -34,12 +34,12 @@ function usePlayback(stage: Stage, selection: Selection, dispatch: Dispatch<Sele
 
   useEffect(() => {
     if (!selection.playing) return;
-    const startMs = Date.parse(stage.departure);
-    const endMs = Date.parse(stage.arrival);
+    const startMs = Date.parse(stage.departureAt);
+    const endMs = Date.parse(stage.arrivalAt);
     const rate = (endMs - startMs) / (PLAYBACK_SECONDS * 1000);
 
     // Resume from the route time of the current place.
-    let routeMs = Date.parse(momentAt(stage.profile, distanceRef.current ?? 0).time);
+    let routeMs = Date.parse(momentAt(stage, distanceRef.current ?? 0).at);
 
     const advance = (elapsedMs: number) => {
       routeMs = Math.min(endMs, routeMs + elapsedMs * rate);

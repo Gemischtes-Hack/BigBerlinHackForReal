@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { buildStandInTour } from '../tour/standin.ts';
+import { example, overlapping } from '../tour/testing.ts';
 import { initialSelection, reduceSelection, selectedMoment, stageOf, type Selection, type SelectionAction } from './selection.ts';
 
-const tour = buildStandInTour();
+const tour = overlapping();
 const run = (actions: SelectionAction[], from: Selection = initialSelection(tour)) =>
   actions.reduce((state, action) => reduceSelection(tour, state, action), from);
 
@@ -12,46 +12,45 @@ describe('selection', () => {
   });
 
   it('selecting a hazard moves to the start of its interval', () => {
-    const state = run([{ type: 'hazard', hazardId: 'stage-1-snow-slope' }]);
-    expect(state).toMatchObject({ hazardId: 'stage-1-snow-slope', distanceM: 2600 });
+    expect(run([{ type: 'hazard', hazardId: 'snow' }])).toMatchObject({ hazardId: 'snow', distanceM: 1300 });
   });
 
   it('selecting a hazard keeps a place already inside its interval', () => {
     const state = run([
-      { type: 'scrub', distanceM: 3200 },
-      { type: 'hazard', hazardId: 'stage-1-icing' },
+      { type: 'scrub', distanceM: 1500 },
+      { type: 'hazard', hazardId: 'ice' },
     ]);
-    expect(state).toMatchObject({ hazardId: 'stage-1-icing', distanceM: 3200 });
+    expect(state).toMatchObject({ hazardId: 'ice', distanceM: 1500 });
   });
 
   it('selecting the same hazard again releases it and keeps the place', () => {
     const state = run([
-      { type: 'hazard', hazardId: 'stage-1-icing' },
-      { type: 'hazard', hazardId: 'stage-1-icing' },
+      { type: 'hazard', hazardId: 'ice' },
+      { type: 'hazard', hazardId: 'ice' },
     ]);
     expect(state).toMatchObject({ hazardId: null, distanceM: 0 });
   });
 
   it('scrubbing inside the selected interval keeps it, leaving drops it', () => {
     const inside = run([
-      { type: 'hazard', hazardId: 'stage-1-icing' },
-      { type: 'scrub', distanceM: 1200 },
+      { type: 'hazard', hazardId: 'ice' },
+      { type: 'scrub', distanceM: 600 },
     ]);
-    expect(inside.hazardId).toBe('stage-1-icing');
-    expect(reduceSelection(tour, inside, { type: 'scrub', distanceM: 5000 }).hazardId).toBeNull();
+    expect(inside.hazardId).toBe('ice');
+    expect(reduceSelection(tour, inside, { type: 'scrub', distanceM: 2500 }).hazardId).toBeNull();
   });
 
   it('a tap on the route selects the place and the most severe interval there', () => {
-    expect(run([{ type: 'tap', distanceM: 5000 }])).toMatchObject({ distanceM: 5000, hazardId: 'stage-1-wind-chill' });
-    expect(run([{ type: 'tap', distanceM: 3000 }]).hazardId).toBe('stage-1-icing');
+    expect(run([{ type: 'tap', distanceM: 2500 }])).toMatchObject({ distanceM: 2500, hazardId: 'cold' });
+    expect(run([{ type: 'tap', distanceM: 1500 }]).hazardId).toBe('ice');
   });
 
   it('a tap keeps the selected interval when it still contains the place', () => {
     const state = run([
-      { type: 'hazard', hazardId: 'stage-1-steep' },
-      { type: 'tap', distanceM: 3000 },
+      { type: 'hazard', hazardId: 'steep' },
+      { type: 'tap', distanceM: 1500 },
     ]);
-    expect(state).toMatchObject({ hazardId: 'stage-1-steep', distanceM: 3000 });
+    expect(state).toMatchObject({ hazardId: 'steep', distanceM: 1500 });
   });
 
   it('clamps distances to the stage', () => {
@@ -61,7 +60,7 @@ describe('selection', () => {
   });
 
   it('changing stage resets the place, ignoring unknown stages', () => {
-    const scrubbed = run([{ type: 'scrub', distanceM: 3200 }]);
+    const scrubbed = run([{ type: 'scrub', distanceM: 1500 }]);
     expect(reduceSelection(tour, scrubbed, { type: 'stage', stageId: 'stage-2' })).toEqual({
       stageId: 'stage-2',
       distanceM: null,
@@ -94,16 +93,20 @@ describe('selectedMoment', () => {
   });
 
   it('derives time, weather and hazards from the one distance', () => {
-    const state = run([{ type: 'scrub', distanceM: 3200 }]);
-    const moment = selectedMoment(stageOf(tour, state), state)!;
-    expect(moment.distanceM).toBe(3200);
-    expect(moment.time).toBe(stageOf(tour, state).profile.find((s) => s.distanceM === 3200)!.time);
-    expect(moment.weather).not.toBeNull();
-    expect(moment.hazards.map((h) => h.id)).toEqual(['stage-1-icing', 'stage-1-snow-slope', 'stage-1-steep']);
+    const state = run([{ type: 'scrub', distanceM: 1500 }]);
+    const stage = stageOf(tour, state);
+    const moment = selectedMoment(stage, state)!;
+    const sample = stage.profile.find((s) => s.distanceM === 1500)!;
+    expect(moment).toMatchObject({ distanceM: 1500, at: sample.at, weather: sample.weather });
+    expect(moment.hazards.map((h) => h.id)).toEqual(['ice', 'snow', 'steep']);
   });
 
-  it('keeps weather unknown on a stage without weather evidence', () => {
-    const state = run([{ type: 'stage', stageId: 'stage-2' }, { type: 'scrub', distanceM: 1000 }]);
-    expect(selectedMoment(stageOf(tour, state), state)!.weather).toBeNull();
+  it('keeps weather unknown on the stage the source does not cover', () => {
+    const shared = example();
+    const state = reduceSelection(shared, reduceSelection(shared, initialSelection(shared), { type: 'stage', stageId: 'stage-3' }), {
+      type: 'scrub',
+      distanceM: 1000,
+    });
+    expect(selectedMoment(stageOf(shared, state), state)!.weather.values).toBeNull();
   });
 });

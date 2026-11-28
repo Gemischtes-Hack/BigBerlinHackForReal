@@ -1,7 +1,8 @@
-import type { EvidenceStatus, Hazard, HazardSeverity, Stage } from './model.ts';
+import { EVIDENCE_STATUS_LABEL_DE, localTime } from '@wander/contracts';
+import type { Evidence, Hazard, HazardCategory, HazardSeverity, Unassessed } from './model.ts';
 
-/** German-first copy. Field language follows docs/brief.md. */
-export const NOT_CHECKED = 'nicht geprüft';
+/** German-first copy. Field language follows docs/brief.md and the contract's status labels. */
+export const NOT_CHECKED = EVIDENCE_STATUS_LABEL_DE.not_checked;
 
 const MINUS = '−';
 const typographicMinus = (text: string) => text.replace(/^-/, MINUS);
@@ -52,11 +53,9 @@ function dateTimeFormat(timeZone: string, key: string, options: Intl.DateTimeFor
   return format;
 }
 
-/** Clock time on the route, never on the device: "09:59". */
+/** Clock time on the route, never on the device: "09:59". Uses the contract's `localTime`. */
 export function clock(instant: string, timeZone: string): string {
-  return dateTimeFormat(timeZone, 'clock', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(
-    new Date(instant),
-  );
+  return localTime(instant, timeZone).time;
 }
 
 /** "So 29.11." */
@@ -94,23 +93,70 @@ export const severityLabel: Record<HazardSeverity, string> = { hazard: 'Gefahr',
 export function hazardWhen(hazard: Hazard, timeZone: string): string | null {
   const window = hazard.window;
   if (!window) return null;
-  if (window.from && window.to) return `${clock(window.from, timeZone)}–${clock(window.to, timeZone)} Uhr`;
+  if (window.from && window.until) return `${clock(window.from, timeZone)}–${clock(window.until, timeZone)} Uhr`;
   if (window.from) return `ab ${clock(window.from, timeZone)} Uhr`;
-  if (window.to) return `bis ${clock(window.to, timeZone)} Uhr`;
+  if (window.until) return `bis ${clock(window.until, timeZone)} Uhr`;
   return null;
 }
 
-/** "km 0–3,5 · 08:00–10:17 Uhr" */
+/** "km 0,5–1 · bis 10:00 Uhr" */
 export function hazardWhere(hazard: Hazard, timeZone: string): string {
-  return [kmRange(hazard.fromM, hazard.toM), hazardWhen(hazard, timeZone), hazard.note].filter(Boolean).join(' · ');
+  return [kmRange(hazard.fromM, hazard.toM), hazardWhen(hazard, timeZone)].filter(Boolean).join(' · ');
 }
 
-export const stageName = (stage: Stage) => `${stage.fromName} → ${stage.toName}`;
+/**
+ * For a hazard with a time window: when the planned walk crosses the stretch
+ * and whether the window is open then. Null for permanent hazards.
+ */
+export function hazardPassageText(hazard: Hazard, timeZone: string): string | null {
+  if (!hazard.window) return null;
+  const crossing = `${clock(hazard.passage.enterAt, timeZone)}–${clock(hazard.passage.exitAt, timeZone)} Uhr`;
+  return hazard.passage.active ? `Geplanter Durchgang ${crossing}` : `Geplanter Durchgang ${crossing}, außerhalb des Zeitfensters`;
+}
 
-export const evidenceStatusLabel: Record<EvidenceStatus, string> = {
-  checked: 'geprüft',
-  stale: 'veraltet',
-  unavailable: `${NOT_CHECKED} · Quelle nicht erreichbar`,
-  unsupported: `${NOT_CHECKED} · Region nicht abgedeckt`,
-  incompatible: `${NOT_CHECKED} · Datenversion nicht lesbar`,
+export const categoryLabel: Record<HazardCategory, string> = {
+  steep_trail: 'Steiler Weg',
+  exposure: 'Ausgesetztheit',
+  via_ferrata: 'Klettersteig',
+  glacier: 'Gletscher',
+  scree: 'Geröll',
+  storm: 'Sturm',
+  lightning: 'Gewitter',
+  heat: 'Hitze',
+  cold: 'Kälte',
+  fog: 'Nebel',
+  darkness: 'Dunkelheit',
+  recent_snow: 'Neuschnee',
+  rain_on_snow: 'Regen auf Schnee',
+  icing: 'Vereisung',
 };
+
+export const unassessedCategories = (entry: Unassessed) => entry.categories.map((category) => categoryLabel[category]).join(', ');
+
+const productLabel: Record<Evidence['product'], string> = {
+  deterministic: 'Einzellauf',
+  ensemble: 'Ensemble',
+  observation: 'Beobachtung',
+  bulletin: 'Bulletin',
+  computed: 'berechnet',
+  map_data: 'Kartendaten',
+};
+
+/** "geprüft", "teilweise geprüft", "veraltet" or "nicht geprüft", as of now. */
+export function evidenceLabel(evidence: Evidence): string {
+  if (evidence.statusNow !== 'ok') return EVIDENCE_STATUS_LABEL_DE[evidence.statusNow];
+  return evidence.coverage.extent === 'partial' ? 'teilweise geprüft' : EVIDENCE_STATUS_LABEL_DE.ok;
+}
+
+/** One line that keeps provider, model and product apart: sources are never merged into one. */
+export function evidenceLine(evidence: Evidence, timeZone: string): string {
+  return [
+    evidence.provider.name,
+    evidence.model?.name ?? null,
+    productLabel[evidence.product],
+    evidence.issuedAt ? `Stand ${stamp(evidence.issuedAt, timeZone)}` : null,
+    evidenceLabel(evidence),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}

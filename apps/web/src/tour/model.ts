@@ -1,109 +1,55 @@
 /**
- * View model of a tour as the map workspace renders it. `source.ts` is the
- * only module that knows the upstream contract shape; everything else in the
- * web client reads these types.
- *
- * Units are fixed by the field names. Instants are UTC ISO strings and are
- * only ever shown in the tour's IANA zone.
+ * The tour as the map workspace reads it: the contract's own records, grouped
+ * per stage and with the state that depends on the present moment worked out
+ * once. Field names, units and meanings are those of `@wander/contracts`;
+ * nothing is renamed or converted here.
  */
+import type {
+  Evidence as ContractEvidence,
+  EvidenceStatus,
+  Hazard as ContractHazard,
+  HazardPassage,
+  Stage as ContractStage,
+  Tour as ContractTour,
+  Unassessed,
+  WeatherValues,
+} from '@wander/contracts';
+
+export type { EvidenceStatus, HazardCategory, HazardSeverity, Instant, Position, ProfileSample, Unassessed, WeatherValues } from '@wander/contracts';
+
+/** GeoJSON order, read-only: what the map surfaces project. A contract `Position` fits wherever this is asked for. */
 export type LngLat = readonly [lng: number, lat: number];
 
-export type EvidenceStatus =
-  /** Retrieved and inside its valid interval. */
-  | 'checked'
-  /** Retrieved, but older than its valid interval. Values are shown as dated. */
-  | 'stale'
-  /** The source could not be reached. No values exist. */
-  | 'unavailable'
-  /** The source does not cover this region. No values exist. */
-  | 'unsupported'
-  /** The payload used a schema version this client cannot read. */
-  | 'incompatible';
+/** A source record with its status as of now: evidence saved as ok turns stale once its validity has ended. */
+export type Evidence = ContractEvidence & { statusNow: EvidenceStatus };
 
-export interface Evidence {
-  id: string;
-  provider: string;
-  /** Forecast or terrain model identity, kept distinct per source. */
-  model: string | null;
-  issuedAt: string | null;
-  validFrom: string | null;
-  validTo: string | null;
-  status: EvidenceStatus;
-  /** True when the values were written for the example and never measured. */
-  synthetic: boolean;
-}
+/** A hazard with the planned passage through its stretch and whether its time window is open then. */
+export type Hazard = ContractHazard & { passage: HazardPassage };
 
-export interface Weather {
-  temperatureC: number;
-  apparentTemperatureC: number;
-  windKmh: number;
-  gustKmh: number;
-  precipitationMmH: number;
-  freezingLevelM: number;
-}
-
-export interface ProfileSample {
-  distanceM: number;
-  elevationM: number;
-  /** Predicted arrival at this point. */
-  time: string;
-  /** Null when no weather evidence exists for this point and time. */
-  weather: Weather | null;
-}
-
-export type HazardSeverity = 'caution' | 'hazard';
-
-export type HazardKind = 'icing' | 'snow-slope' | 'wind-chill' | 'steep-terrain' | 'other';
-
-export interface Hazard {
-  id: string;
-  kind: HazardKind;
-  severity: HazardSeverity;
-  /** Interval along the stage. */
-  fromM: number;
-  toM: number;
-  /** When the condition applies. Open ends are null. Absent for static terrain. */
-  window: { from: string | null; to: string | null } | null;
-  label: string;
-  /** Short qualifier such as "Lawinenstufe 3". */
-  note: string | null;
-  evidenceId: string;
-}
-
-export interface Stage {
-  id: string;
-  fromName: string;
-  toName: string;
-  /** GeoJSON order: longitude, latitude. */
-  coordinates: readonly LngLat[];
-  distanceM: number;
-  ascentM: number;
-  descentM: number;
-  durationS: number;
-  departure: string;
-  arrival: string;
-  profile: readonly ProfileSample[];
-  weatherEvidenceId: string;
-  /** Ordered by where the hiker meets them. */
+export interface Stage extends ContractStage {
+  /** Hazards on this stage, in the order the hiker meets them. */
   hazards: readonly Hazard[];
+  /** Stretches where hazard categories could not be judged because evidence is missing. */
+  unassessed: readonly Unassessed[];
 }
 
-export interface Tour {
-  schemaVersion: string;
-  id: string;
-  title: string;
-  /** IANA zone of the route. */
-  timeZone: string;
-  /** Shown as an explicit label whenever the tour is example data. */
-  synthetic: boolean;
+export interface Tour extends Omit<ContractTour, 'stages' | 'hazards' | 'unassessed' | 'evidence'> {
   stages: readonly Stage[];
   evidence: Readonly<Record<string, Evidence>>;
+  /** "partial" when some source is missing, stale or does not reach the whole tour. */
+  outcome: 'complete' | 'partial';
+  /** German notes from the parser, e.g. that a newer minor version carried fields this client drops. */
+  notices: readonly string[];
+}
+
+/** Conditions shown for one place: the nearest profile sample's weather and the source it was asked from. */
+export interface PlaceWeather {
+  evidenceId: string;
+  values: WeatherValues | null;
 }
 
 export function evidenceFor(tour: Tour, id: string): Evidence | null {
   return tour.evidence[id] ?? null;
 }
 
-export function hasValues(status: EvidenceStatus): boolean {
-  return status === 'checked' || status === 'stale';
-}
+export const stageDurationS = (stage: ContractStage) => (Date.parse(stage.arrivalAt) - Date.parse(stage.departureAt)) / 1000;

@@ -2,18 +2,35 @@ import { expect, type Locator, type Page, type TestInfo } from '@playwright/test
 
 export const ONLINE = process.env.WANDER_E2E_ONLINE === '1';
 
-/** Opens the example with third-party hosts blocked unless the run is online. */
-export async function openExample(page: Page, query = ''): Promise<void> {
+/** A moment while every forecast of the shared example is still valid. */
+export const WHILE_VALID = new Date('2026-10-09T20:00:00Z');
+/** Well after the example's forecasts have expired. */
+export const AFTER_EXPIRY = new Date('2026-11-28T12:00:00Z');
+
+/**
+ * Opens the example with third-party hosts blocked unless the run is online.
+ * The page clock is fixed, because the contract reads evidence as stale once
+ * its validity has ended and the example's forecasts expire on 11 October 2026.
+ */
+export async function openExample(page: Page, { query = '', now = WHILE_VALID }: { query?: string; now?: Date } = {}): Promise<void> {
   if (!ONLINE) {
     await page.route(
       (url) => url.hostname !== 'localhost',
       (route) => route.abort(),
     );
   }
+  await page.clock.setFixedTime(now);
   await page.goto(`/${query}`);
   await expect(page.getByTestId('pin-start')).toBeVisible();
   await expect(page.getByTestId('pin-end')).toBeVisible();
   // The map fits the route once the panels have been measured.
+  await settle(page);
+}
+
+/** Steps to a stage by its position in the tour and waits for the map to bring it into view. */
+export async function goToStage(page: Page, index: number, name: string): Promise<void> {
+  for (let i = 0; i < index; i++) await page.getByRole('button', { name: 'Nächste Etappe' }).click();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(name);
   await settle(page);
 }
 

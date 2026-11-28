@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { Readout } from '../panels/Readout.tsx';
 import { useSelection } from '../state/SelectionProvider.tsx';
 import * as format from '../tour/format.ts';
-import { clamp, placeMarkers, positionAt, type MeasuredLine } from '../tour/geometry.ts';
+import { positionAt } from '@wander/contracts';
+import { clamp, placeMarkers, type MeasuredLine } from '../tour/geometry.ts';
 import type { LngLat } from '../tour/model.ts';
 import { CloseIcon, SeverityIcon } from '../ui/icons.tsx';
 import { useSurface, type Insets } from './surface.ts';
@@ -112,30 +113,30 @@ export function MapOverlay({ line, insets }: { line: MeasuredLine; insets: Inset
   const metresPerPixel = useMetresPerPixel(line);
   const anchors = useMemo(() => {
     const apart = (a: number, b: number) => {
-      const p = surface.project(positionAt(line, a));
-      const q = surface.project(positionAt(line, b));
+      const p = surface.project(positionAt(stage, a));
+      const q = surface.project(positionAt(stage, b));
       return Math.hypot(p.x - q.x, p.y - q.y);
     };
     return placeMarkers(stage.hazards, apart, metresPerPixel > 0 ? MARKER_SPACING_PX : 0, stage.distanceM / 150);
-  }, [stage, line, surface, metresPerPixel]);
-  const start = line.coordinates[0]!;
-  const end = line.coordinates[line.coordinates.length - 1]!;
+  }, [stage, surface, metresPerPixel]);
+  const start = positionAt(stage, 0);
+  const end = positionAt(stage, stage.distanceM);
 
   return (
     <div className="map-overlay">
       <Anchored lngLat={start} className="pin" key={`${stage.id}-start`}>
         <span className="pin-dot" data-end="start" data-testid="pin-start" />
-        <span className="pin-label">{stage.fromName}</span>
+        <span className="pin-label">{stage.from.name}</span>
       </Anchored>
       <Anchored lngLat={end} className="pin" key={`${stage.id}-end`}>
         <span className="pin-dot" data-end="end" data-testid="pin-end" />
-        <span className="pin-label">{stage.toName}</span>
+        <span className="pin-label">{stage.to.name}</span>
       </Anchored>
 
       {stage.hazards.map((hazard, index) => {
         const selected = selection.hazardId === hazard.id;
         return (
-          <Anchored key={hazard.id} lngLat={positionAt(line, anchors.get(hazard.id) ?? hazard.fromM)} className="marker-anchor">
+          <Anchored key={hazard.id} lngLat={positionAt(stage, anchors.get(hazard.id) ?? hazard.fromM)} className="marker-anchor">
             <button
               type="button"
               className="hazard-marker"
@@ -151,7 +152,7 @@ export function MapOverlay({ line, insets }: { line: MeasuredLine; insets: Inset
                 <span className="visually-hidden">Hinweis </span>
                 {index + 1}
               </span>
-              <span className="hazard-marker-label">{hazard.label}</span>
+              <span className="hazard-marker-label">{hazard.title}</span>
               <span className="visually-hidden">
                 , {format.severityLabel[hazard.severity]}, {format.kmRange(hazard.fromM, hazard.toM)}
               </span>
@@ -162,11 +163,11 @@ export function MapOverlay({ line, insets }: { line: MeasuredLine; insets: Inset
 
       {moment && (
         <>
-          <Anchored lngLat={positionAt(line, moment.distanceM)} className="position">
+          <Anchored lngLat={positionAt(stage, moment.distanceM)} className="position">
             <span className="position-dot" data-testid="position-dot" />
           </Anchored>
-          <Callout lngLat={positionAt(line, moment.distanceM)} insets={insets}>
-            <Readout tour={tour} stage={stage} moment={moment} view="map" selectedHazardId={selection.hazardId} />
+          <Callout lngLat={positionAt(stage, moment.distanceM)} insets={insets}>
+            <Readout tour={tour} moment={moment} view="map" selectedHazardId={selection.hazardId} />
             <button type="button" className="icon-button callout-close" aria-label="Auswahl aufheben" onClick={() => dispatch({ type: 'clear' })}>
               <CloseIcon size={16} />
             </button>

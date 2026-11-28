@@ -96,5 +96,5 @@ export interface SelectedMoment extends Moment {
 
 export function selectedMoment(stage: Stage, selection: Selection): SelectedMoment | null {
   if (selection.distanceM === null) return null;
-  return { ...momentAt(stage.profile, selection.distanceM), hazards: hazardsAt(stage.hazards, selection.distanceM) };
+  return { ...momentAt(stage, selection.distanceM), hazards: hazardsAt(stage.hazards, selection.distanceM) };
 }

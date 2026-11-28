@@ -474,6 +474,49 @@ button {
   font-size: var(--font-size-caption);
 }
 
+.unassessed-list li {
+  display: grid;
+  gap: 1px;
+  padding: var(--space-sm);
+  border: 1px dashed var(--color-text-secondary);
+  border-radius: var(--radius-control);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+}
+
+.unassessed-list strong {
+  color: var(--color-caution);
+}
+
+.hazard-evidence {
+  display: grid;
+  gap: 2px;
+}
+
+.problem {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: var(--space-lg);
+}
+
+.problem-card {
+  display: grid;
+  gap: var(--space-md);
+  max-width: 520px;
+  padding: var(--space-xl);
+  background: var(--color-inspector);
+}
+
+.problem-card h1 {
+  font-size: var(--font-size-metric);
+}
+
+.problem-card ul {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+}
+
 .empty-note,
 .evidence-note {
   color: var(--color-text-secondary);
@@ -492,9 +535,8 @@ button {
   color: var(--color-text-primary);
 }
 
-.evidence-note:not([data-status='checked']) p:first-child {
+.evidence-note p[data-status]:not([data-status='ok']) strong {
   color: var(--color-caution);
-  font-weight: var(--font-weight-medium);
 }
 
 /* ───────────── Readout (map callout and profile) ───────────── */
@@ -1010,7 +1052,7 @@ button {
 .map .maplibregl-ctrl-attrib.maplibregl-compact {
   min-width: var(--touch-target);
   min-height: var(--touch-target);
-  padding: 2px var(--touch-target) 2px 10px;
+  padding: 13px var(--touch-target) 13px 12px;
   border-radius: 22px;
   background: var(--color-inspector);
   font-size: 11px;

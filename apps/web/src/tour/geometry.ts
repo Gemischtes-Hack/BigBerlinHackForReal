@@ -1,21 +1,12 @@
-import type { Hazard, HazardSeverity, LngLat, ProfileSample, Weather } from './model.ts';
-
-const EARTH_RADIUS_M = 6_371_008.8;
-const rad = (deg: number) => (deg * Math.PI) / 180;
-
-export function haversineM(a: LngLat, b: LngLat): number {
-  const dLat = rad(b[1] - a[1]);
-  const dLng = rad(b[0] - a[0]);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[1])) * Math.cos(rad(b[1])) * Math.sin(dLng / 2) ** 2;
-  return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(h)));
-}
+import { haversineM, instantAt, nearestSample } from '@wander/contracts';
+import type { Hazard, HazardSeverity, Instant, LngLat, PlaceWeather, ProfileSample, Stage } from './model.ts';
 
 export const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 /**
- * A line with the distance along the stage at every vertex. The contract
- * states the stage length; vertex distances are scaled to it so profile
- * samples, hazards and geometry share one axis.
+ * A line with the distance along the stage at every vertex, for finding the
+ * place under a tap. Vertex distances are scaled to the stated stage length,
+ * the same rule the contract's `positionAt` applies in the other direction.
  */
 export interface MeasuredLine {
   coordinates: readonly LngLat[];
@@ -27,7 +18,7 @@ export interface MeasuredLine {
 export function measureLine(coordinates: readonly LngLat[], statedLengthM?: number): MeasuredLine {
   const raw: number[] = [0];
   for (let i = 1; i < coordinates.length; i++) {
-    raw.push(raw[i - 1]! + haversineM(coordinates[i - 1]!, coordinates[i]!));
+    raw.push(raw[i - 1]! + haversineM([...coordinates[i - 1]!], [...coordinates[i]!]));
   }
   const measured = raw[raw.length - 1] ?? 0;
   const totalM = statedLengthM ?? measured;
@@ -45,32 +36,6 @@ function segmentIndex(values: readonly number[], x: number): number {
     else hi = mid;
   }
   return lo;
-}
-
-export function positionAt(line: MeasuredLine, distanceM: number): LngLat {
-  const { coordinates, at } = line;
-  if (coordinates.length === 0) throw new Error('Cannot locate a position on an empty line');
-  if (coordinates.length === 1) return coordinates[0]!;
-  const d = clamp(distanceM, 0, line.totalM);
-  const i = segmentIndex(at, d);
-  const a = coordinates[i]!;
-  const b = coordinates[i + 1]!;
-  const span = at[i + 1]! - at[i]!;
-  const t = span > 0 ? (d - at[i]!) / span : 0;
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-}
-
-/** The part of the line between two distances, including interpolated ends. */
-export function sliceLine(line: MeasuredLine, fromM: number, toM: number): LngLat[] {
-  const from = clamp(Math.min(fromM, toM), 0, line.totalM);
-  const to = clamp(Math.max(fromM, toM), 0, line.totalM);
-  const out: LngLat[] = [positionAt(line, from)];
-  for (let i = 0; i < line.at.length; i++) {
-    const d = line.at[i]!;
-    if (d > from && d < to) out.push(line.coordinates[i]!);
-  }
-  out.push(positionAt(line, to));
-  return out;
 }
 
 export interface Point {
@@ -106,53 +71,46 @@ export function nearestOnLine(
 
 export interface Moment {
   distanceM: number;
+  /** Read off the drawn profile line, so the dot sits on it. */
   elevationM: number;
-  /** Predicted arrival, UTC ISO string. */
-  time: string;
-  weather: Weather | null;
+  /** Predicted arrival, interpolated between samples by the contract's `instantAt`. */
+  at: Instant;
+  /** Weather of the nearest sample, as the contract's `nearestSample` defines for scrubbing. */
+  weather: PlaceWeather;
 }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-/** Conditions at any distance, interpolated between the two enclosing samples. */
-export function momentAt(profile: readonly ProfileSample[], distanceM: number): Moment {
-  if (profile.length === 0) throw new Error('Cannot sample an empty profile');
-  const first = profile[0]!;
-  const last = profile[profile.length - 1]!;
-  const d = clamp(distanceM, first.distanceM, last.distanceM);
-  if (profile.length === 1) return { ...first, distanceM: d };
-
+function elevationAt(profile: readonly ProfileSample[], distanceM: number): number {
   const i = segmentIndex(
-    profile.map((s) => s.distanceM),
-    d,
+    profile.map((sample) => sample.distanceM),
+    distanceM,
   );
   const a = profile[i]!;
-  const b = profile[i + 1]!;
+  const b = profile[Math.min(i + 1, profile.length - 1)]!;
   const span = b.distanceM - a.distanceM;
-  const t = span > 0 ? (d - a.distanceM) / span : 0;
-  const time = new Date(lerp(Date.parse(a.time), Date.parse(b.time), t)).toISOString();
+  return span > 0 ? lerp(a.elevationM, b.elevationM, (distanceM - a.distanceM) / span) : a.elevationM;
+}
 
-  // A value interpolated from one known and one unknown sample would look
-  // measured, so a gap on either side keeps the whole moment unknown.
-  const weather: Weather | null =
-    a.weather && b.weather
-      ? {
-          temperatureC: lerp(a.weather.temperatureC, b.weather.temperatureC, t),
-          apparentTemperatureC: lerp(a.weather.apparentTemperatureC, b.weather.apparentTemperatureC, t),
-          windKmh: lerp(a.weather.windKmh, b.weather.windKmh, t),
-          gustKmh: lerp(a.weather.gustKmh, b.weather.gustKmh, t),
-          precipitationMmH: lerp(a.weather.precipitationMmH, b.weather.precipitationMmH, t),
-          freezingLevelM: lerp(a.weather.freezingLevelM, b.weather.freezingLevelM, t),
-        }
-      : null;
-
-  return { distanceM: d, elevationM: lerp(a.elevationM, b.elevationM, t), time, weather };
+/**
+ * Everything known about one place on a stage. Time and weather follow the
+ * contract's rules; weather values are never blended between samples, so a
+ * gap in coverage cannot be smoothed over.
+ */
+export function momentAt(stage: Stage, distanceM: number): Moment {
+  const d = clamp(distanceM, 0, stage.distanceM);
+  return {
+    distanceM: d,
+    elevationM: elevationAt(stage.profile, d),
+    at: instantAt(stage, d),
+    weather: nearestSample(stage, d).weather,
+  };
 }
 
 /** Where the hiker is at an instant, for playback along the route clock. */
 export function distanceAtTime(profile: readonly ProfileSample[], timeMs: number): number {
   if (profile.length === 0) return 0;
-  const times = profile.map((s) => Date.parse(s.time));
+  const times = profile.map((s) => Date.parse(s.at));
   const t = clamp(timeMs, times[0]!, times[times.length - 1]!);
   const i = segmentIndex(times, t);
   const a = profile[i]!;

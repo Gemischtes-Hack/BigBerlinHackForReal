@@ -2,7 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { colors } from '@wander/theme';
 import * as format from '../src/tour/format.ts';
-import { loadExampleTour } from '../src/tour/source.ts';
+import { stageDurationS } from '../src/tour/model.ts';
+import { first, icing, icy, tour } from './fixture.ts';
 import {
   attachScreenshot,
   box,
@@ -11,6 +12,7 @@ import {
   cssVariable,
   expectRouteVisible,
   freeArea,
+  goToStage,
   isCompact,
   openExample,
   scrubTo,
@@ -18,8 +20,8 @@ import {
   settle,
 } from './support.ts';
 
-const tour = loadExampleTour();
-const stage = tour.stages[0]!;
+/** The stage the hazard checks run on: the one with the timed icing hazard. */
+const stage = icy.stage;
 
 test.describe('Requirement: Responsive map', () => {
   test('acceptance: on a phone in dark mode the route stays visible while the sheet exposes stage metrics and hazards', async ({ page }, testInfo) => {
@@ -34,11 +36,20 @@ test.describe('Requirement: Responsive map', () => {
     const sheet = page.getByTestId('sheet');
     await expect(sheet).toHaveAttribute('data-position', 'metrics');
     const metrics = page.getByTestId('metrics');
-    await expect(metrics).toContainText(`${format.km(stage.distanceM)} km`);
-    await expect(metrics).toContainText(format.metres(stage.ascentM));
-    await expect(metrics).toContainText(format.duration(stage.durationS));
+    await expect(metrics).toContainText(`${format.km(first.distanceM)} km`);
+    await expect(metrics).toContainText(format.metres(first.ascentM));
+    await expect(metrics).toContainText(format.duration(stageDurationS(first)));
     await expect(metrics).toBeInViewport({ ratio: 1 });
     await expectRouteVisible(page);
+    // The first stage of the shared example has no hazard, and says so without calling it clear.
+    await setSheet(page, 'detail');
+    await expect(page.getByTestId('no-hazards')).toContainText('keine Aussage über die Verhältnisse');
+    await expectRouteVisible(page);
+
+    // The stage with the timed hazard.
+    await goToStage(page, icy.index, stage.name);
+    await expect(metrics).toContainText(`${format.km(stage.distanceM)} km`);
+    await expect(metrics).toContainText(format.duration(stageDurationS(stage)));
 
     await setSheet(page, 'detail');
     await expect(metrics).toBeInViewport({ ratio: 1 });
@@ -46,15 +57,16 @@ test.describe('Requirement: Responsive map', () => {
     await expect(rows).toHaveCount(stage.hazards.length);
     await expect(rows.first()).toBeInViewport({ ratio: 1 });
     for (const [index, hazard] of stage.hazards.entries()) {
-      await expect(rows.nth(index)).toContainText(hazard.label);
+      await expect(rows.nth(index)).toContainText(hazard.title);
       await expect(rows.nth(index)).toContainText(format.severityLabel[hazard.severity]);
       await expect(rows.nth(index)).toContainText(format.kmRange(hazard.fromM, hazard.toM));
     }
 
     // Both ends of the stage sit between header and sheet, and the line itself is drawn there.
     await expectRouteVisible(page);
-    const drawn = (await countMapPixels(page, colors.dark.hazard)) + (await countMapPixels(page, colors.dark.caution));
+    const drawn = (await countMapPixels(page, colors.dark.route)) + (await countMapPixels(page, colors.dark[icing.severity]));
     expect(drawn, 'route pixels in the free part of the map').toBeGreaterThan(300);
+    expect(await countMapPixels(page, colors.dark[icing.severity]), 'hazard stretch pixels').toBeGreaterThan(40);
     await attachScreenshot(page, testInfo, 'phone-dark-sheet-detail');
 
     await setSheet(page, 'collapsed');
@@ -148,21 +160,24 @@ test.describe('Requirement: Responsive map', () => {
   test('the selection survives resizing between the panel and the sheet layout', async ({ page }) => {
     test.skip(isCompact(page), 'Starts from the wide layout');
     await openExample(page);
-    await scrubTo(page, 3200);
-    await page.getByTestId('hazard-stage-1-snow-slope').click();
+    await goToStage(page, icy.index, stage.name);
+    const inside = Math.round((icing.fromM + icing.toM) / 100) * 50;
+    await scrubTo(page, inside);
+    await page.getByTestId(`hazard-${icing.id}`).click();
     const before = await page.getByTestId('readout-profile').textContent();
 
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.getByTestId('sheet')).toBeVisible();
-    await expect(page.getByTestId('hazard-stage-1-snow-slope')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId(`hazard-${icing.id}`)).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('readout-profile')).toHaveText(before!);
     await settle(page);
     await expectRouteVisible(page);
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect(page.locator('.inspector')).toBeVisible();
-    await expect(page.getByTestId('hazard-stage-1-snow-slope')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByTestId('readout-map')).toContainText('km 3,2');
+    await expect(page.getByTestId(`hazard-${icing.id}`)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('readout-map')).toContainText(format.kmPoint(inside));
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(stage.name);
   });
 
   test('theme starts from the system, can be overridden and the override persists', async ({ page }, testInfo) => {
@@ -224,15 +239,16 @@ test.describe('Requirement: Responsive map', () => {
     await settle(page);
     // The casing is the theme's inspector colour: light under the dark route, dark under the light one.
     expect(await countMapPixels(page, colors[theme].inspector, 20)).toBeGreaterThan(150);
-    expect((await countMapPixels(page, colors[theme].hazard)) + (await countMapPixels(page, colors[theme].caution))).toBeGreaterThan(300);
+    expect(await countMapPixels(page, colors[theme].route)).toBeGreaterThan(300);
     await attachScreenshot(page, testInfo, `aerial-${theme}`);
   });
 
   test('keyboard reaches hazards, profile, stages and the map; Escape clears the selection', async ({ page }, testInfo) => {
     await openExample(page);
+    await goToStage(page, icy.index, stage.name);
     if (isCompact(page)) await setSheet(page, 'detail');
 
-    const row = page.getByTestId('hazard-stage-1-icing');
+    const row = page.getByTestId(`hazard-${icing.id}`);
     await row.focus();
     await page.keyboard.press('Enter');
     await expect(row).toHaveAttribute('aria-pressed', 'true');
@@ -251,10 +267,11 @@ test.describe('Requirement: Responsive map', () => {
     await expect(page.getByTestId('readout-profile')).toHaveCount(0);
     await expect(page.getByTestId('position-dot')).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Nächste Etappe' }).focus();
+    await page.getByRole('button', { name: 'Vorherige Etappe' }).focus();
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { level: 2 })).toHaveText(format.stageName(tour.stages[1]!));
-    await page.getByRole('button', { name: 'Vorherige Etappe' }).press('Enter');
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(tour.stages[icy.index - 1]!.name);
+    await page.getByRole('button', { name: 'Nächste Etappe' }).press('Enter');
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(stage.name);
     await settle(page);
 
     if (testInfo.project.name !== 'phone-no-webgl') {
@@ -273,8 +290,9 @@ test.describe('Requirement: Responsive map', () => {
 
   test('pointer targets are at least 44 px', async ({ page }) => {
     await openExample(page);
+    await goToStage(page, icy.index, stage.name);
     if (isCompact(page)) await setSheet(page, 'detail');
-    await page.getByTestId('hazard-stage-1-icing').click();
+    await page.getByTestId(`hazard-${icing.id}`).click();
 
     const buttons = page.locator('button:visible:not(.hazard-marker)');
     const count = await buttons.count();
@@ -290,7 +308,7 @@ test.describe('Requirement: Responsive map', () => {
     }
 
     // Markers are small pills with an invisible margin that brings the target up to size.
-    const marker = page.getByTestId('marker-stage-1-icing');
+    const marker = page.getByTestId(`marker-${icing.id}`);
     const pill = await box(marker);
     const margin = await marker.evaluate((el) => {
       const after = getComputedStyle(el, '::after');
@@ -323,16 +341,17 @@ test.describe('Requirement: Responsive map', () => {
 
   test('has no serious accessibility violations and exposes the hazards as an ordered list', async ({ page }) => {
     await openExample(page);
+    await goToStage(page, icy.index, stage.name);
     if (isCompact(page)) await setSheet(page, 'detail');
 
     const list = page.getByRole('list', { name: 'Hinweise entlang der Etappe' });
     await expect(list).toHaveJSProperty('tagName', 'OL');
     await expect(list.getByRole('listitem')).toHaveCount(stage.hazards.length);
-    await expect(list.getByRole('button').first()).toHaveAccessibleName(new RegExp(`${stage.hazards[0]!.label}.*${format.severityLabel[stage.hazards[0]!.severity]}`));
+    await expect(list.getByRole('button').first()).toHaveAccessibleName(new RegExp(`${stage.hazards[0]!.title}.*${format.severityLabel[stage.hazards[0]!.severity]}`));
 
     const scan = async () => (await new AxeBuilder({ page }).analyze()).violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
     expect(await scan()).toEqual([]);
-    await page.getByTestId('hazard-stage-1-snow-slope').click();
+    await page.getByTestId(`hazard-${icing.id}`).click();
     await settle(page);
     expect(await scan()).toEqual([]);
   });
@@ -350,11 +369,13 @@ test.describe('Plain map without WebGL', () => {
     await expectRouteVisible(page);
     const notice = await box(page.getByTestId('fallback-notice'));
     expect(centre(await box(page.getByTestId('pin-start'))).y, 'route starts below the notice').toBeGreaterThan(notice.y + notice.height);
-    expect((await countMapPixels(page, colors.light.hazard)) + (await countMapPixels(page, colors.light.caution))).toBeGreaterThan(300);
+    expect(await countMapPixels(page, colors.light.route)).toBeGreaterThan(300);
 
-    await page.getByTestId('marker-stage-1-wind-chill').click();
+    await goToStage(page, icy.index, stage.name);
+    await page.getByTestId(`marker-${icing.id}`).click();
     await expect(page.locator('.fallback-selected')).toHaveCount(1);
-    await expect(page.getByTestId('readout-map')).toContainText('km 4,3');
+    await expect(page.getByTestId('readout-map')).toContainText(format.kmPoint(icing.fromM));
+    expect(await countMapPixels(page, colors.light[icing.severity])).toBeGreaterThan(40);
     await attachScreenshot(page, testInfo, 'no-webgl-selected');
 
     const area = await freeArea(page);
@@ -372,7 +393,7 @@ test.describe('Plain map without WebGL', () => {
 
   test('can be requested by URL where WebGL exists', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name === 'phone-no-webgl', 'Covered by the browser without WebGL');
-    await openExample(page, '?renderer=fallback');
+    await openExample(page, { query: '?renderer=fallback' });
     await expect(page.locator('.map')).toHaveAttribute('data-renderer', 'fallback');
     await expect(page.getByTestId('fallback-notice')).toBeVisible();
     await expectRouteVisible(page);

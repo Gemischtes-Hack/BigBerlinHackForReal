@@ -1,11 +1,10 @@
 import type { SelectedMoment } from '../state/selection.ts';
 import * as format from '../tour/format.ts';
-import { evidenceFor, type Stage, type Tour } from '../tour/model.ts';
+import { evidenceFor, type Tour } from '../tour/model.ts';
 import { SeverityIcon } from '../ui/icons.tsx';
 
 interface ReadoutProps {
   tour: Tour;
-  stage: Stage;
   moment: SelectedMoment;
   /** Distinguishes the two places this is rendered: on the map and on the profile. */
   view: 'map' | 'profile';
@@ -17,10 +16,10 @@ interface ReadoutProps {
  * this one component from the same moment, so interval, route-local time and
  * conditions cannot differ between the two views.
  */
-export function Readout({ tour, stage, moment, view, selectedHazardId }: ReadoutProps) {
-  const weather = moment.weather;
-  const evidence = evidenceFor(tour, stage.weatherEvidenceId);
-  const zone = format.zoneName(moment.time, tour.timeZone);
+export function Readout({ tour, moment, view, selectedHazardId }: ReadoutProps) {
+  const weather = moment.weather.values;
+  const evidence = evidenceFor(tour, moment.weather.evidenceId);
+  const zone = format.zoneName(moment.at, tour.timeZone);
 
   return (
     <div className="readout" data-view={view} data-testid={`readout-${view}`}>
@@ -28,7 +27,7 @@ export function Readout({ tour, stage, moment, view, selectedHazardId }: Readout
         <span data-field="distance">{format.kmPoint(moment.distanceM)}</span>
         <span aria-hidden="true"> · </span>
         <span data-field="time">
-          {format.clock(moment.time, tour.timeZone)} Uhr <span className="visually-hidden">Ortszeit der Route, </span>
+          {format.clock(moment.at, tour.timeZone)} Uhr <span className="visually-hidden">Ortszeit der Route, </span>
           <span className="readout-zone">{zone}</span>
         </span>
         <span aria-hidden="true"> · </span>
@@ -39,32 +38,33 @@ export function Readout({ tour, stage, moment, view, selectedHazardId }: Readout
         <dl className="readout-values">
           <div>
             <dt>Temperatur</dt>
-            <dd data-field="temperature">
-              {format.temperature(weather.temperatureC)}, gefühlt {format.temperature(weather.apparentTemperatureC)}
-            </dd>
+            <dd data-field="temperature">{format.temperature(weather.temperatureC)}</dd>
           </div>
           <div>
             <dt>Wind</dt>
             <dd data-field="wind">
-              {format.speed(weather.windKmh)}, Böen {format.speed(weather.gustKmh)}
+              {format.speed(weather.windSpeedKmh)}
+              {weather.windGustKmh !== null && `, Böen ${format.speed(weather.windGustKmh)}`}
             </dd>
           </div>
           <div>
             <dt>Niederschlag</dt>
-            <dd data-field="precipitation">{format.precipitation(weather.precipitationMmH)}</dd>
+            <dd data-field="precipitation">{format.precipitation(weather.precipitationMmPerH)}</dd>
           </div>
           <div>
             <dt>Nullgradgrenze</dt>
-            <dd data-field="freezing-level">{format.metres(weather.freezingLevelM)}</dd>
+            <dd data-field="freezing-level">
+              {weather.freezingLevelM !== null ? format.metres(weather.freezingLevelM) : format.NOT_CHECKED}
+            </dd>
           </div>
         </dl>
       ) : (
         <p className="readout-missing" data-field="weather">
-          Wetter {evidence ? format.evidenceStatusLabel[evidence.status] : format.NOT_CHECKED}
+          Wetter {format.NOT_CHECKED}
         </p>
       )}
 
-      {weather && evidence?.status === 'stale' && (
+      {weather && evidence?.statusNow === 'stale' && (
         <p className="readout-missing" data-field="weather-age">
           Wetter veraltet{evidence.issuedAt ? ` · Stand ${format.stamp(evidence.issuedAt, tour.timeZone)}` : ''}
         </p>
@@ -77,7 +77,7 @@ export function Readout({ tour, stage, moment, view, selectedHazardId }: Readout
               <SeverityIcon severity={hazard.severity} size={14} />
               <span>
                 <span className="visually-hidden">{format.severityLabel[hazard.severity]}: </span>
-                {hazard.label} · {format.kmRange(hazard.fromM, hazard.toM)}
+                {hazard.title} · {format.kmRange(hazard.fromM, hazard.toM)}
               </span>
             </li>
           ))}

@@ -8,7 +8,7 @@ import { Readout } from './Readout.tsx';
 
 const LANE_HEIGHT = 7;
 const LANE_GAP = 3;
-/** Keyboard and pointer step along the stage, metres. */
+/** Arrow keys move the place by this many metres, page keys by ten times as much. */
 const STEP_M = 50;
 
 function useWidth() {
@@ -57,10 +57,10 @@ export function ElevationProfile({ chartHeight: CHART_HEIGHT }: { chartHeight: n
   const valueText = moment
     ? [
         format.kmPoint(moment.distanceM),
-        `${format.clock(moment.time, tour.timeZone)} Uhr Ortszeit`,
+        `${format.clock(moment.at, tour.timeZone)} Uhr Ortszeit`,
         format.metres(moment.elevationM),
-        moment.weather ? format.temperature(moment.weather.temperatureC) : `Wetter ${format.NOT_CHECKED}`,
-        ...moment.hazards.map((h) => h.label),
+        moment.weather.values ? format.temperature(moment.weather.values.temperatureC) : `Wetter ${format.NOT_CHECKED}`,
+        ...moment.hazards.map((h) => h.title),
       ].join(', ')
     : 'Keine Stelle gewählt';
 
@@ -84,7 +84,7 @@ export function ElevationProfile({ chartHeight: CHART_HEIGHT }: { chartHeight: n
 
       <div className="profile-readout">
         {moment ? (
-          <Readout tour={tour} stage={stage} moment={moment} view="profile" selectedHazardId={selection.hazardId} />
+          <Readout tour={tour} moment={moment} view="profile" selectedHazardId={selection.hazardId} />
         ) : (
           <p className="profile-hint">Profil ziehen oder Route antippen: Ort, Ortszeit, Wetter und Hinweise erscheinen hier und auf der Karte.</p>
         )}
@@ -133,7 +133,16 @@ export function ElevationProfile({ chartHeight: CHART_HEIGHT }: { chartHeight: n
           style={{ height: CHART_HEIGHT }}
           min={0}
           max={stage.distanceM}
-          step={STEP_M}
+          // One-metre resolution, so the pointer and End reach the exact end of any stage length.
+          step={1}
+          onKeyDown={(event) => {
+            const steps: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 };
+            const step = steps[event.key];
+            if (step === undefined) return;
+            // Handled here instead of by the slider, whose own arrow step would be a single metre.
+            event.preventDefault();
+            dispatch({ type: 'scrub', distanceM: (selection.distanceM ?? 0) + step * STEP_M });
+          }}
           value={[selection.distanceM ?? 0]}
           onValueChange={([distanceM]) => {
             if (distanceM !== undefined) dispatch({ type: 'scrub', distanceM });

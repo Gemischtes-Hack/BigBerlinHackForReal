@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { clock, duration, hazardWhere, km, kmRange, metres, precipitation, shortDate, speed, stamp, temperature, zoneName } from './format.ts';
-import type { Hazard } from './model.ts';
+import { clock, duration, evidenceLabel, evidenceLine, hazardPassageText, hazardWhere, km, kmRange, metres, precipitation, shortDate, speed, stamp, temperature, unassessedCategories, zoneName } from './format.ts';
+import { AFTER_EXPIRY, example } from './testing.ts';
 
 describe('German number formats', () => {
   it('writes distances with a decimal comma', () => {
@@ -49,22 +49,39 @@ describe('route-local time', () => {
   });
 });
 
-describe('hazardWhere', () => {
-  const base: Hazard = {
-    id: 'h',
-    kind: 'icing',
-    severity: 'hazard',
-    fromM: 0,
-    toM: 3500,
-    window: { from: '2026-11-29T07:00:00.000Z', to: '2026-11-29T09:17:00.000Z' },
-    label: 'Glatteis möglich',
-    note: null,
-    evidenceId: 'e',
-  };
+describe('hazards and evidence of the shared example', () => {
+  const tour = example();
+  const icing = tour.stages[1]!.hazards[0]!;
+  const exposure = tour.stages[2]!.hazards[0]!;
 
-  it('joins interval, time window and note', () => {
-    expect(hazardWhere(base, 'Europe/Zurich')).toBe('km 0–3,5 · 08:00–10:17 Uhr');
-    expect(hazardWhere({ ...base, window: { from: '2026-11-29T10:22:00.000Z', to: null } }, 'Europe/Zurich')).toBe('km 0–3,5 · ab 11:22 Uhr');
-    expect(hazardWhere({ ...base, window: null, note: 'Lawinenstufe 3' }, 'Europe/Zurich')).toBe('km 0–3,5 · Lawinenstufe 3');
+  it('writes the stretch and the time window in route time', () => {
+    expect(hazardWhere(icing, tour.timeZone)).toBe('km 0,5–1 · bis 10:00 Uhr');
+    expect(hazardWhere(exposure, tour.timeZone)).toBe('km 1,5–1,9');
+  });
+
+  it('says when the planned walk crosses a timed hazard', () => {
+    expect(icing.passage.active).toBe(true);
+    expect(hazardPassageText(icing, tour.timeZone)).toBe('Geplanter Durchgang 09:53–10:06 Uhr');
+    expect(hazardPassageText({ ...icing, passage: { ...icing.passage, active: false } }, tour.timeZone)).toContain('außerhalb des Zeitfensters');
+    expect(hazardPassageText(exposure, tour.timeZone)).toBeNull();
+  });
+
+  it('names the categories that could not be judged', () => {
+    expect(unassessedCategories(tour.stages[2]!.unassessed[0]!)).toBe('Sturm, Gewitter, Hitze, Kälte, Nebel, Neuschnee, Regen auf Schnee, Vereisung');
+  });
+
+  it('keeps each source and model apart with its own status', () => {
+    expect(evidenceLine(tour.evidence['ev-weather-a']!, tour.timeZone)).toBe(
+      'Wander Beispieldaten · Beispielmodell A · Einzellauf · Stand 09.10. 17:00 · teilweise geprüft',
+    );
+    expect(evidenceLine(tour.evidence['ev-weather-b']!, tour.timeZone)).toBe('Wander Beispieldaten · Beispielmodell B · Ensemble · nicht geprüft');
+    expect(evidenceLabel(tour.evidence['ev-terrain']!)).toBe('geprüft');
+  });
+
+  it('reads expired forecasts as stale, and sources without expiry as checked', () => {
+    const later = example(AFTER_EXPIRY);
+    expect(evidenceLabel(later.evidence['ev-weather-a']!)).toBe('veraltet');
+    expect(evidenceLabel(later.evidence['ev-weather-b']!)).toBe('nicht geprüft');
+    expect(evidenceLabel(later.evidence['ev-terrain']!)).toBe('geprüft');
   });
 });

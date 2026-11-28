@@ -6,7 +6,7 @@ import { ElevationProfile } from './panels/ElevationProfile.tsx';
 import { Sheet, type SheetPosition } from './panels/Sheet.tsx';
 import { EvidenceNote, HazardList, Metrics, StageSwitcher, TourHeader } from './panels/StagePanels.tsx';
 import { SelectionProvider, useSelection } from './state/SelectionProvider.tsx';
-import { loadExampleTour } from './tour/source.ts';
+import { isExampleName, loadExampleTour, type TourProblem } from './tour/source.ts';
 import { COMPACT_QUERY, useMediaQuery, usePreferences } from './ui/hooks.ts';
 import { canUseWebGL } from './map/webgl.ts';
 import { MAP_CREDITS } from './map/credits.ts';
@@ -128,10 +128,33 @@ function Workspace() {
   );
 }
 
-export function App() {
-  const tour = useMemo(loadExampleTour, []);
+/** Shown instead of the workspace when a tour document cannot be read. */
+function TourProblemScreen({ problem }: { problem: TourProblem }) {
+  usePreferences();
   return (
-    <SelectionProvider tour={tour}>
+    <main className="problem" data-testid="tour-problem" data-kind={problem.kind}>
+      <div className="panel problem-card" role="alert">
+        <h1>Diese Tour kann nicht geöffnet werden</h1>
+        <p>{problem.explanation}</p>
+        <ul>
+          {problem.details.map((detail) => (
+            <li key={detail}>{detail}</li>
+          ))}
+        </ul>
+      </div>
+    </main>
+  );
+}
+
+export function App() {
+  // `?example=complete` and `?example=incompatible` open the contract's other fixtures.
+  const loaded = useMemo(() => {
+    const name = new URLSearchParams(window.location.search).get('example');
+    return loadExampleTour(isExampleName(name) ? name : 'shared');
+  }, []);
+  if (!loaded.ok) return <TourProblemScreen problem={loaded.problem} />;
+  return (
+    <SelectionProvider tour={loaded.tour}>
       <Workspace />
     </SelectionProvider>
   );
