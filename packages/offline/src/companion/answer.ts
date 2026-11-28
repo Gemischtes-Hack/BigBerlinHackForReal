@@ -35,7 +35,7 @@ export interface AnswerFocus {
   hazards: { severity: 'caution' | 'hazard'; title: string; coordinates: Position[] }[];
   /** Ways down off the route; measured on the map, not walked. */
   exits: { label: string; coordinates: Position[] }[];
-  pins: { label: string; position: Position; kind: PlaceKind | 'target' }[];
+  pins: { label: string; position: Position; kind: PlaceKind | 'pass' | 'target' }[];
   /** Elevation along the route in km/m, for a small profile. */
   profile: { km: number; elevationM: number }[] | null;
   /** Minutes after midnight of the walking day. */
@@ -586,9 +586,17 @@ function arrival(c: Context, command: CommandOf<'ankunft'>): Partial<Answer> {
     name = hut.label;
   } else {
     citeKind(c, 'route', 'terrain');
-    j = t.points.reduce((best, point, k) => (point.elevationM > pointAt(t, best).elevationM ? k : best), 0);
-    const peak = pointAt(t, j);
-    name = m.highest(Math.round(peak.elevationM), peak.km);
+    // a saved pass ahead is named: "the top" on a hut trek is the next saddle
+    const pass = nextPass(t, h.p.km);
+    if (pass) {
+      cite(c, pass.evidenceId);
+      j = nearestByKm(t, pass.km);
+      name = m.passAt(pass.label, pass.elevationM ?? null, pass.km);
+    } else {
+      j = t.points.reduce((best, point, k) => (point.elevationM > pointAt(t, best).elevationM ? k : best), 0);
+      const peak = pointAt(t, j);
+      name = m.highest(Math.round(peak.elevationM), peak.km);
+    }
   }
   const top = pointAt(t, j);
   if (j < h.i) return { title: m.arrivalTitle, lines: [m.behind(name)], gaps: h.gaps };
@@ -600,6 +608,13 @@ function arrival(c: Context, command: CommandOf<'ankunft'>): Partial<Answer> {
     lines: [m.arriveIn(name, m.dur(top.min - h.p.min), m.clock(arrive)), ...(vs.line ? [vs.line] : [])],
     gaps: [...h.gaps, m.plannedPace, ...vs.gaps],
   };
+}
+
+/** The next saved pass on the route ahead (within 150 m of it). */
+function nextPass(t: Trail, km: number): TrailPlace | undefined {
+  return t.places
+    .filter((place) => place.kind === 'pass' && place.offRouteM <= 150 && place.km >= km - 0.05)
+    .sort((a, b) => a.km - b.km)[0];
 }
 
 function rest(c: Context, command: CommandOf<'rest'>): Partial<Answer> {
@@ -847,7 +862,8 @@ function focusOf(c: Context, command: Command): AnswerFocus {
         command.ziel === 'huette'
           ? t.places.filter((place) => place.kind === 'huette' && place.km >= here.km).sort((a, b) => a.km - b.km)[0]
           : command.ziel === 'hoechster_punkt'
-            ? t.points.reduce((best, point) => (point.elevationM > best.elevationM ? point : best), firstPoint(t))
+            ? (nextPass(t, here.km) ??
+              t.points.reduce((best, point) => (point.elevationM > best.elevationM ? point : best), firstPoint(t)))
             : lastPoint(t);
       const label = target && 'label' in target ? target.label : command.ziel === 'ende' ? t.endName : '';
       if (target) focus.pins.push({ label, position: target.position, kind: 'target' });

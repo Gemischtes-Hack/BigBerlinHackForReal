@@ -174,3 +174,26 @@ test('springs and inns stored as places answer like food stops, a duplicate once
   assert.equal(water.lines.filter((line) => line.startsWith('Quelle Zmutt')).length, 1, water.lines.join('\n'));
   assert.ok(water.focus?.pins.some((pin) => pin.label === 'Quelle Zmutt (Beispiel)'));
 });
+
+test('the top on the way is the next saved pass, by name, with arrival and daylight', () => {
+  const pass = {
+    id: 'place-pass-furi',
+    kind: 'pass',
+    label: 'Furgg (Beispiel)',
+    stageId: 'stage-2',
+    distanceM: 800,
+    offRouteM: 20,
+    position: [7.72, 46.0],
+    availability: 'unknown',
+    detail: null,
+    evidenceId: 'ev-places',
+    elevationM: 2010,
+  };
+  const read = readStored({ document: { ...document, places: [...document.places, pass] }, savedAt: '2026-10-09T20:00:00Z' });
+  const more = read.state === 'ready' ? read.extras : extras;
+  const top = answer({ befehl: 'ankunft', ziel: 'hoechster_punkt' }, exampleTour, situation, more);
+  assert.match(top.lines[0] ?? '', /^Furgg \(Beispiel\) \(2010 m, km \d/);
+  assert.ok(top.focus?.pins.some((pin) => pin.kind === 'target'));
+  const water = answer({ befehl: 'finde', was: 'wasser', richtung: 'egal' }, exampleTour, situation, more);
+  assert.ok(!water.lines.join(' ').includes('Furgg'));
+});

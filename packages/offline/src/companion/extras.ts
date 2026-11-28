@@ -29,7 +29,7 @@ export type DeparturesDay = z.infer<typeof DeparturesDaySchema>;
 export const PlaceSchema = z.object({
   id: IdSchema,
   /** water and restaurant add to the tour's own food stops, for example springs and inns from OSM. */
-  kind: z.enum(['hut', 'shelter', 'transit_stop', 'toilet', 'water', 'restaurant']),
+  kind: z.enum(['hut', 'shelter', 'transit_stop', 'toilet', 'water', 'restaurant', 'pass']),
   /** German, shown to the hiker. */
   label: z.string().min(1),
   /** Where the route passes closest, like hazards and food stops. */
@@ -42,6 +42,8 @@ export const PlaceSchema = z.object({
   availability: z.enum(['available', 'unavailable', 'unknown']),
   detail: z.string().min(1).nullable(),
   evidenceId: IdSchema,
+  /** Passes only: the height of the saddle. */
+  elevationM: z.number().nullable().optional(),
   /** Stops only: departures per local date, from the timetable checked when planning. */
   timetable: z.object({ days: z.record(z.iso.date(), DeparturesDaySchema) }).optional(),
 });

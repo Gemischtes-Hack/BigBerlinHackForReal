@@ -249,6 +249,8 @@ function make(lang: Lang) {
       de ? `${name}: in ${d}, gegen ${at}.` : `${name}: in ${d}, around ${at}.`,
     highest: (ele: number, km: number) =>
       de ? `Höchster Punkt (${ele} m, km ${n(km)})` : `Highest point (${ele} m, km ${n(km)})`,
+    passAt: (name: string, ele: number | null, km: number) =>
+      ele === null ? `${name} (km ${n(km)})` : `${name} (${Math.round(ele)} m, km ${n(km)})`,
     behind: (name: string) => (de ? `${name}: liegt schon hinter euch.` : `${name}: already behind you.`),
 
     // places

@@ -25,7 +25,8 @@ export interface TrailHazard {
 }
 
 export interface TrailPlace {
-  kind: PlaceKind;
+  /** A pass is named in arrivals, never offered as something to find. */
+  kind: PlaceKind | 'pass';
   id: string;
   label: string;
   km: number;
@@ -33,6 +34,7 @@ export interface TrailPlace {
   availability: 'available' | 'unavailable' | 'unknown';
   offRouteM: number;
   evidenceId: string;
+  elevationM?: number;
   /** Stops only: departures per local date. */
   departures?: Record<string, DeparturesDay>;
 }
@@ -53,13 +55,14 @@ export interface TrailExit {
   toPosition: Position;
 }
 
-const PLACE_KIND: Record<Place['kind'], PlaceKind> = {
+const PLACE_KIND: Record<Place['kind'], TrailPlace['kind']> = {
   hut: 'huette',
   shelter: 'unterstand',
   transit_stop: 'haltestelle',
   toilet: 'wc',
   water: 'wasser',
   restaurant: 'einkehr',
+  pass: 'pass',
 };
 
 export interface Trail {
@@ -156,9 +159,14 @@ export function trailOf(tour: Tour, extras: TourExtras = NO_EXTRAS): Trail {
       offRouteM: place.offRouteM,
       evidenceId: place.evidenceId,
       ...(place.timetable ? { departures: place.timetable.days } : {}),
+      ...(place.elevationM != null ? { elevationM: place.elevationM } : {}),
     });
   }
-  const savedKinds = new Set<PlaceKind>(['wasser', 'einkehr', ...places.map((place) => place.kind)]);
+  const savedKinds = new Set<PlaceKind>([
+    'wasser',
+    'einkehr',
+    ...places.flatMap((place) => (place.kind === 'pass' ? [] : [place.kind])),
+  ]);
   const exits = extras.exits.map((exit) => ({
     label: exit.label,
     km: kmAt(exit.stageId, exit.distanceM).km,
