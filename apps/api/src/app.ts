@@ -32,7 +32,14 @@ export function buildApp(
   access: { auth?: AuthOptions; webDist?: string } = {},
   community: Partial<CommunityDeps> = {},
 ): FastifyInstance {
-  const app = Fastify({ logger: false });
+  // The web app calls every API route as `/api/<route>` (dev proxy and hosted alike); the account flow keeps its prefix.
+  const app = Fastify({
+    logger: false,
+    rewriteUrl: (request) => {
+      const url = request.url ?? '/';
+      return url.startsWith('/api/') && !url.startsWith('/api/auth/') ? url.slice(4) : url;
+    },
+  });
   if (access.auth) registerAuth(app, access.auth); // private-access: guards every later route
   if (access.webDist) serveWeb(app, access.webDist);
   app.get('/health', async () => ({ ok: true }));

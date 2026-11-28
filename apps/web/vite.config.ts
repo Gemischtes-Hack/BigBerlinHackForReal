@@ -23,8 +23,9 @@ export default mergeConfig(
   defineConfig({
     plugins: [react(), wanderTheme()],
     // voice-input: /api goes to apps/api so provider keys stay server-side.
-    server: { port: 5173, strictPort: false, proxy: { '/api': { target: API, rewrite: (path) => path.replace(/^\/api/, '') }, '/forecast': API } },
-    preview: { port: 4173, strictPort: true, proxy: { '/forecast': API } },
+    // user-accounts: the API accepts `/api/<route>` itself, so dev, preview and hosted use the same paths and one cookie origin.
+    server: { port: 5173, strictPort: false, proxy: { '/api': API, '/forecast': API } },
+    preview: { port: 4173, strictPort: true, proxy: { '/api': API, '/forecast': API } },
     build: { target: 'es2023', chunkSizeWarningLimit: 1300 },
   }),
   offlineShell,

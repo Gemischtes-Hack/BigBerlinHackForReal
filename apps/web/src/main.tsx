@@ -1,6 +1,7 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
+import { requireAccount } from './account.ts';
 // field-companion: companion screen under #/unterwegs.
 import { Companion } from './companion/ui/Companion.tsx';
 // offline-tours: registers the service worker and names downloads the last session left unfinished.
@@ -16,6 +17,8 @@ const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root');
 
 void startOffline();
+// user-accounts: online without a session → sign-in page; offline the app opens as before.
+void requireAccount();
 
 /**
  * The map workspace owns the page; the offline library and its tour view live

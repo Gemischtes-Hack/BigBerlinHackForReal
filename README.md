@@ -17,7 +17,25 @@ npm run spec:status -- --change tour-contract
 npm run spec:check
 ```
 
-These commands install the pinned planning CLI, show active changes and validate the specifications. No credentials are necessary for planning. The setup phase has no application start command.
+These commands install the pinned planning CLI, show active changes and validate the specifications. No credentials are necessary for planning.
+
+## Lokale Testumgebung
+
+```sh
+npm ci --ignore-scripts
+npm run dev
+```
+
+Startet die API im Testmodus und die Web-App. Öffne http://localhost:5173.
+
+| | |
+|---|---|
+| Testkonto | `test@wander.local` / `wander-test` |
+| SMS-Code | immer `000000`, es wird keine SMS gesendet (der Code steht auch im API-Log) |
+| Eigenes Konto | „Konto erstellen“, beliebige Handynummer, Code `000000` |
+| Abmelden | http://localhost:5173/api/auth/logout |
+
+Testkonten liegen in `apps/api/data/users.dev.json` (nicht im Git). Datei löschen setzt sie zurück. Der Testmodus läuft nur auf localhost; der gehostete Server braucht `SESSION_SECRET`, `VONAGE_API_KEY` und `VONAGE_API_SECRET` (siehe `.env.example`, change [user-accounts](openspec/changes/user-accounts/design.md)).
 
 | To understand | Read |
 |---|---|

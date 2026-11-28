@@ -3,24 +3,31 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 export const SESSION_COOKIE = 'wander_session';
 export const CHALLENGE_COOKIE = 'wander_challenge';
 
-/** Token: `<id>.<expiresAtMs>.<hmac>`. Stateless apart from the logout denylist. */
-export function signSession(secret: string, expiresAt: number): { id: string; token: string } {
+export interface Session {
+  id: string;
+  userId: string;
+  expiresAt: number;
+}
+
+/** Token: `<id>.<userId>.<expiresAtMs>.<hmac>`. Stateless apart from the logout denylist. */
+export function signSession(secret: string, userId: string, expiresAt: number): { id: string; token: string } {
+  if (!/^[A-Za-z0-9_-]+$/.test(userId)) throw new Error('invalid user id');
   const id = randomBytes(12).toString('base64url');
-  const body = `${id}.${expiresAt}`;
+  const body = `${id}.${userId}.${expiresAt}`;
   return { id, token: `${body}.${mac(secret, body)}` };
 }
 
-export function readSession(secret: string, token: string | undefined, now: number): { id: string; expiresAt: number } | null {
+export function readSession(secret: string, token: string | undefined, now: number): Session | null {
   if (!token) return null;
   const parts = token.split('.');
-  if (parts.length !== 3) return null;
-  const [id, exp, sig] = parts as [string, string, string];
-  const expected = Buffer.from(mac(secret, `${id}.${exp}`));
+  if (parts.length !== 4) return null;
+  const [id, userId, exp, sig] = parts as [string, string, string, string];
+  const expected = Buffer.from(mac(secret, `${id}.${userId}.${exp}`));
   const given = Buffer.from(sig);
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
   const expiresAt = Number(exp);
   if (!Number.isFinite(expiresAt) || expiresAt <= now) return null;
-  return { id, expiresAt };
+  return { id, userId, expiresAt };
 }
 
 function mac(secret: string, body: string): string {

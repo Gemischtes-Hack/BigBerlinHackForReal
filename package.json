@@ -9,6 +9,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "dev": "node scripts/dev.mts",
     "spec:list": "openspec list",
     "spec:check": "openspec validate --all --strict",
     "spec:status": "openspec status",
