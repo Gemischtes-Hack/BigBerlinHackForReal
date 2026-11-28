@@ -1,11 +1,21 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BASEMAP_OPTIONS, BASEMAPS, DEFAULT_BASEMAP, type Basemap } from './basemaps.ts';
 import type { RouteParts } from './routeData.ts';
 import { buildStyle } from './style.ts';
+import { withTerrain } from './terrain/terrainStyle.ts';
 
 const EMPTY_ROUTE = { line: { coordinates: [] }, others: [], intervals: [], selected: null } as unknown as RouteParts;
 const style = (basemap: Basemap, theme: 'light' | 'dark' = 'light') =>
   buildStyle({ theme, basemap, route: EMPTY_ROUTE, contours: null });
+
+afterEach(() => vi.unstubAllEnvs());
+
+async function satelliteStyle(key: string) {
+  vi.stubEnv('VITE_MAPTILER_KEY', key);
+  vi.resetModules();
+  const { buildStyle } = await import('./style.ts');
+  return buildStyle({ theme: 'light', basemap: 'aerial', route: EMPTY_ROUTE, contours: null });
+}
 
 describe('basemaps', () => {
   it('opens on the global topographic map and offers every basemap once', () => {
@@ -13,10 +23,21 @@ describe('basemaps', () => {
     expect(BASEMAP_OPTIONS.map((o) => o.value)).toEqual([...BASEMAPS]);
   });
 
-  it('keeps map credits and keeps third-party imagery opt-in', () => {
+  it('keeps map credits and enables MapTiler only with a key', async () => {
     expect(JSON.stringify(style('topo').sources.topo)).toContain('OpenTopoMap');
-    expect(style('aerial').sources.aerial).toBeUndefined();
-    expect(style('aerial').sources.swisstopo).toBeUndefined();
+    expect((await satelliteStyle('')).sources.aerial).toBeUndefined();
+    expect((await satelliteStyle('test-key')).sources.aerial).toEqual({
+      type: 'raster', url: 'https://api.maptiler.com/tiles/satellite-v2/tiles.json?key=test-key', tileSize: 512,
+    });
+  });
+
+  it('drapes satellite imagery over the same terrain and keeps slope below the route', async () => {
+    const base = await satelliteStyle('test-key');
+    const draped = withTerrain(base, { camera: '3d', slope: true, theme: 'light', demTiles: 'https://example.test/{z}/{x}/{y}.png' });
+    const layers = draped.layers.map(({ id }) => id);
+    expect(draped.terrain?.source).toBe('terrain-dem');
+    expect(layers.indexOf('aerial')).toBeLessThan(layers.indexOf('slope-classes'));
+    expect(layers.indexOf('slope-classes')).toBeLessThan(layers.indexOf('route-line'));
   });
 
   it('keeps the route above every basemap and dims printed maps in dark mode', () => {

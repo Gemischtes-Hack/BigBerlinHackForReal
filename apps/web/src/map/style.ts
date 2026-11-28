@@ -1,6 +1,6 @@
 import { colors, mix, type ThemeName } from '@wander/theme';
 import type { LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
-import { customSatellite, type Basemap } from './basemaps.ts';
+import { satelliteTileJson, type Basemap } from './basemaps.ts';
 import type { RouteParts } from './routeData.ts';
 
 /**
@@ -49,7 +49,7 @@ export interface StyleInput {
 
 export function buildStyle({ theme, basemap, route, contours }: StyleInput): StyleSpecification {
   const c = colors[theme];
-  const aerial = basemap === 'aerial' && customSatellite !== null;
+  const aerial = basemap === 'aerial' && satelliteTileJson !== null;
   const simple = basemap === 'simple';
   /** Topo brings its own paths, names and relief. */
   const printed = basemap === 'topo';
@@ -82,13 +82,11 @@ export function buildStyle({ theme, basemap, route, contours }: StyleInput): Sty
   if (printed) {
     sources.topo = { type: 'raster', tiles: [...SOURCES.topo.tiles], tileSize: 256, maxzoom: SOURCES.topo.maxzoom, attribution: SOURCES.topo.attribution };
   }
-  if (aerial && customSatellite) {
+  if (aerial && satelliteTileJson) {
     sources.aerial = {
       type: 'raster',
-      tiles: [customSatellite.tiles],
-      tileSize: 256,
-      maxzoom: 20,
-      attribution: customSatellite.attribution,
+      url: satelliteTileJson,
+      tileSize: 512,
     };
   }
   if (contours) {

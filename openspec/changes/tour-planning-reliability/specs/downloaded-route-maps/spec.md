@@ -24,13 +24,8 @@ The default configuration SHALL provide an offline-permitted standard map for a 
 - **THEN** the app obtains a real standard basemap without requiring provider setup
 - **AND** a failed refresh preserves the previous complete pack
 
-#### Scenario: High-resolution satellite view is configured
-- **WHEN** the user selects Satellit and a Google Maps browser key is configured
-- **THEN** the online view renders the official satellite map at the available local imagery resolution and overlays the selected route and hazards
-- **AND** the provider attribution is visible and the imagery never enters the offline package
-
-#### Scenario: Inspect terrain on the Google satellite map
-- **WHEN** the user selects **3D** on the Google satellite map
-- **THEN** the selected route and hazard spans are drawn on the provider’s 3D terrain
-- **AND** **Steigung** remains available in both satellite modes and identifies its elevation source and 3D resolution limits
-- **AND** if 3D loading fails, the satellite map returns to 2D and explains the change
+#### Scenario: Inspect terrain on the configured satellite basemap
+- **WHEN** the user selects **Satellit** with the MapTiler browser key configured
+- **THEN** MapLibre displays the imagery with the selected route, hazard overlays and provider attribution
+- **AND** **3D** and **Steigung** use the same elevation and slope sources as **Einfach**
+- **AND** no satellite tiles enter the offline package

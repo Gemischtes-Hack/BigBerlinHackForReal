@@ -8,8 +8,7 @@ export const BASEMAP_OPTIONS = [
   { value: 'aerial', label: 'Satellit', description: 'Weltweite Satellitenkarte' },
 ] as const;
 
-const satelliteTiles = import.meta.env['VITE_SATELLITE_TILE_URL'] as string | undefined;
-const satelliteAttribution = import.meta.env['VITE_SATELLITE_ATTRIBUTION'] as string | undefined;
-export const customSatellite = satelliteTiles && satelliteAttribution ? { tiles: satelliteTiles, attribution: satelliteAttribution } : null;
-
-export const googleSatelliteKey = (import.meta.env['VITE_GOOGLE_MAPS_BROWSER_KEY'] as string | undefined)?.trim() ?? '';
+const maptilerKey = (import.meta.env['VITE_MAPTILER_KEY'] as string | undefined)?.trim();
+export const satelliteTileJson = maptilerKey
+  ? `https://api.maptiler.com/tiles/satellite-v2/tiles.json?key=${encodeURIComponent(maptilerKey)}`
+  : null;

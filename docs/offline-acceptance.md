@@ -6,7 +6,8 @@ On 2026-11-28, the `feat/tour-planning-reliability` production preview ran in Ch
 
 The follow-up production build ran in Chrome on the same Mac at 320 and 1280 px. The synthetic account and route used stubbed API responses and real OpenFreeMap vector tile bytes. The header, single saved item, and explicit start controls worked at the tested layout sizes. After a forced tile HTTP 502, the prior download stayed openable. With browser networking disabled and stubs removed, a new tab rendered the vector map with zero tile errors, showed a simulated location and answered a route question. The same field view stayed open while the saved-tour picker refreshed after networking returned. Fixture route data retained its October 2026 dates. A separate live API run returned the complete OpenFreeMap example corridor, 55 tiles through zoom 14 and 2.55 MB before packaging.
 
-Google satellite mode was checked with a stubbed SDK for on-demand loading, route overlays and authentication-error fallback. A separate Chrome desktop run against the local Vite server loaded 12 live satellite tiles for the synthetic example using a Maps Demo Key. The map reached ready state with no Google errors or fallback. Hosted imagery with a production key is still pending. Actual iPhone airplane-mode acceptance remains open. [Planned-route scenarios](../openspec/changes/tour-planning-reliability/tasks.md#4-handoff)
+On 2026-11-28, desktop Chrome at 1280 px running the local Vite build loaded MapTiler Satellite imagery with the configured key. The example route used the same MapLibre canvas in **Einfach** and **Satellit**, with the MapTiler credits visible and **3D** and **Steigung** working on satellite. A direct provider check for Boží Dar returned a 512 px JPEG tile at zoom 17. Hosted imagery and iPhone airplane-mode acceptance remain open. [Planned-route scenarios](../openspec/changes/tour-planning-reliability/tasks.md#4-handoff)
+
 
 ## Existing prepared-pack verification
 

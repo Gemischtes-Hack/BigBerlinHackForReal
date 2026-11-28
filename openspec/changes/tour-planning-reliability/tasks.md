@@ -30,4 +30,4 @@ The account migration and two independent authenticated Fastify instances were v
 - [ ] 5.2 Verify the default OpenFreeMap download and cold-open a downloaded route on an actual phone.
 - [x] 5.3 Use the shared PostgreSQL schema for both persistence modes, with embedded PostgreSQL for loopback development.
 - [x] 5.4 Verify independent weather fallback, steep winter passages with and without usable wind and snow data, and missing coverage states.
-- [ ] 5.5 Verify live satellite rendering on a representative mountain route. Local Chrome passed with a Maps Demo Key. Hosted verification with a referrer-restricted production key remains open.
+- [ ] 5.5 Verify MapTiler imagery and shared terrain controls. Local Chrome passed with the browser key. Hosted verification with a site-restricted key remains open.
