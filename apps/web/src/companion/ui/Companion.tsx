@@ -135,9 +135,11 @@ function AnswerCard({
   model,
   timeZone,
   details,
+  asked,
   onSpeak,
   speaking,
 }: {
+  asked?: { text: string; spoken: boolean } | null;
   answer: Answer;
   ms: number;
   model: boolean;
@@ -150,6 +152,11 @@ function AnswerCard({
   const [headline, ...rest] = answer.lines;
   return (
     <article className="panel companion-answer" aria-live="polite">
+      {asked && (
+        <p className="companion-answer-asked" data-testid="companion-asked">
+          {asked.spoken ? 'You said:' : 'You asked:'} “{asked.text}”
+        </p>
+      )}
       <header className="companion-answer-head">
         <h2>{answer.title}</h2>
         {onSpeak && (
@@ -362,7 +369,7 @@ export function Companion() {
       </section>
 
       <div className="companion-scroll" ref={scroller}>
-        {asked && (
+        {asked && !(exchange && !companion.busy) && (
           <p className="panel companion-asked" data-testid="companion-asked">
             <strong>{asked.spoken ? 'You said:' : 'You asked:'}</strong> “{asked.text}”
           </p>
@@ -380,6 +387,7 @@ export function Companion() {
             answer={exchange.answer}
             ms={exchange.ms}
             model={exchange.understood.source === 'modell'}
+            asked={asked}
             details={more}
             {...(timeZone ? { timeZone } : {})}
             {...(voice.canSpeak
