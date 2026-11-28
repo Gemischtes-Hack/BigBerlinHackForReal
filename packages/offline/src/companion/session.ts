@@ -1,0 +1,58 @@
+import { answer, type Answer } from './answer.ts';
+import { emergencyInfo, type EmergencyInfo, type Situation } from './emergency.ts';
+import { detectLang, type Lang } from './lang.ts';
+import type { Engine } from './runtime.ts';
+import type { ActiveTour, TourSource } from './source.ts';
+import { understand, type Understood } from './understand.ts';
+
+// What the answer view renders for one question: the sentence, how it was
+// understood, the answer and the tour it came from. Framework-free, so web
+// and native views bind to the same object.
+
+export interface Exchange {
+  sentence: string;
+  understood: Understood;
+  answer: Answer;
+  tour: ActiveTour;
+  /** Wall time from sentence to answer. */
+  ms: number;
+}
+
+export interface CompanionOptions {
+  source: TourSource;
+  /** Null until a model is loaded; the rules answer meanwhile. */
+  engine: () => Engine | null;
+  /** Forces the answer language; otherwise it follows the sentence. */
+  lang?: Lang;
+  timeoutMs?: number;
+}
+
+export interface Companion {
+  ask(sentence: string, situation: Omit<Situation, 'lang' | 'savedAt'>): Promise<Exchange>;
+  /** The emergency view; available before any question and without tour or model. */
+  emergency(situation: Omit<Situation, 'savedAt'>): EmergencyInfo;
+}
+
+const now = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+export function createCompanion(options: CompanionOptions): Companion {
+  return {
+    async ask(sentence, situation) {
+      const t0 = now();
+      const lang = options.lang ?? detectLang(sentence);
+      const [understood, tour] = await Promise.all([
+        understand(sentence, options.engine(), options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
+        options.source.active(),
+      ]);
+      const stored = tour.state === 'ready' ? tour : null;
+      const result = answer(understood.command, stored?.tour ?? null, {
+        ...situation,
+        lang,
+        ...(stored ? { savedAt: stored.savedAt } : {}),
+      });
+      if (tour.state === 'unreadable' && understood.command.befehl !== 'notfall') result.gaps.unshift(tour.explanation);
+      return { sentence, understood, answer: result, tour, ms: now() - t0 };
+    },
+    emergency: (situation) => emergencyInfo(situation),
+  };
+}
