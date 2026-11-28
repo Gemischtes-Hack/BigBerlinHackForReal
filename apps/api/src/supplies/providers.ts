@@ -11,7 +11,7 @@ export interface Usage {
 export type Schema =
   | { type: 'STRING'; enum?: readonly string[]; description?: string; nullable?: boolean }
   | { type: 'NUMBER' | 'INTEGER' | 'BOOLEAN'; description?: string; nullable?: boolean }
-  | { type: 'ARRAY'; items: Schema; description?: string; maxItems?: string }
+  | { type: 'ARRAY'; items: Schema; description?: string }
   | { type: 'OBJECT'; properties: Record<string, Schema>; required?: string[]; description?: string };
 
 export const S = {
@@ -35,21 +35,31 @@ const signal = (parent: AbortSignal, ms: number) => AbortSignal.any([parent, Abo
 export async function geminiJson(
   cfg: PlanningConfig,
   f: Fetch,
-  request: { system: string; prompt: string; schema: Schema; timeoutMs: number; temperature?: number },
+  request: { system: string; prompt: string; schema: Schema; timeoutMs: number; temperature?: number; thinking?: 'minimal' | 'low' | 'medium' | 'high' },
   abort: AbortSignal,
 ): Promise<{ data: unknown; usage: Usage }> {
   if (!cfg.geminiKey) throw new Error('Gemini nicht konfiguriert');
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${cfg.geminiModel}:generateContent`;
-  const res = await f(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.geminiKey },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: request.system }] },
-      contents: [{ role: 'user', parts: [{ text: request.prompt }] }],
-      generationConfig: { responseMimeType: 'application/json', responseSchema: request.schema, temperature: request.temperature ?? 0.2 },
-    }),
-    signal: signal(abort, request.timeoutMs),
-  });
+  const call = (thinking: boolean) =>
+    f(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.geminiKey as string },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: request.system }] },
+        contents: [{ role: 'user', parts: [{ text: request.prompt }] }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: request.schema,
+          temperature: request.temperature ?? 0.2,
+          // Structured extraction needs little reasoning; low thinking keeps latency and cost down.
+          ...(thinking && request.thinking ? { thinkingConfig: { thinkingLevel: request.thinking } } : {}),
+        },
+      }),
+      signal: signal(abort, request.timeoutMs),
+    });
+  let res = await call(true);
+  // Models without thinking levels reject the field; ask once more without it.
+  if (res.status === 400 && request.thinking) res = await call(false);
   if (!res.ok) {
     const detail = ((await res.json().catch(() => ({}))) as { error?: { message?: string } }).error?.message ?? '';
     throw new Error(`Gemini HTTP ${res.status} ${detail.slice(0, 80)}`.trim());

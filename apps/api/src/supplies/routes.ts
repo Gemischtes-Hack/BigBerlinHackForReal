@@ -126,6 +126,7 @@ Der Plan:
 - Triff an jedem Tag den angegebenen Bedarf auf etwa 10 % genau. Die App addiert deine kcal-Angaben selbst und zeigt sie neben dem Bedarf, rechne also ehrlich.
 - Mengen in days gelten pro Person; Mengen in shopping für die ganze Gruppe und die ganze Tour.
 - Übernachtung auf Hütte oder im Hotel: Abendessen am Ankunftstag und Frühstück am nächsten Morgen gibt es dort (origin "unterkunft", realistisch geschätzte kcal, z. B. Halbpension); sie kommen nicht in die Einkaufsliste. Sag das im Tageshinweis.
+- Letzter Tag ohne Übernachtung: Das Abendessen findet nach der Tour zu Hause oder im Tal statt (origin "unterwegs kaufen"), es wird nicht eingepackt und nicht eingekauft. Das Frühstück am ersten Tag gibt es vor dem Start (origin "mitnehmen").
 - Getragenes Essen kaloriendicht (Richtwert mindestens 400 kcal pro 100 g). Warme Mahlzeiten aus eigenem Vorrat nur bei Zeltübernachtung (Kocher).
 - Unterwegs: bei mehr als zwei Stunden Anstrengung 30–60 g Kohlenhydrate pro Stunde. Gels nur bei langen, steilen Anstiegen oder als Reserve; sag ehrlich, wenn sie nicht nötig sind.
 - Ernährungsweise und Allergien aus dem Profil sind verbindlich.
@@ -266,6 +267,7 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
           schema: tierSchema,
           timeoutMs: 40_000,
           temperature: 0,
+          thinking: 'low',
         },
         abort,
       );
@@ -314,6 +316,7 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
               ].join('\n\n'),
               schema: gearSchema,
               timeoutMs: 30_000,
+              thinking: 'low',
             },
             abort,
           );
@@ -427,6 +430,7 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
           schema: mealSchema,
           timeoutMs: 75_000,
           temperature: 0.3,
+          thinking: 'low',
         },
         abort,
       );
