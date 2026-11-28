@@ -313,6 +313,8 @@ const stopAt = (t: Trail, position: Position): TrailPlace | undefined =>
   t.places.find((place) => place.kind === 'haltestelle' && haversineM(place.position, position) < 100);
 
 interface Way {
+  /** Ways down only: where it ends. */
+  to?: Position;
   /** The stop a way down ends at, when the tour has its timetable. */
   stop?: TrailPlace;
   /** Ways down only: from the junction to where it ends. */
@@ -359,6 +361,7 @@ function ways(c: Context): Way[] {
       const stop = stopAt(t, exit.toPosition);
       return {
         ...(stop ? { stop } : {}),
+        to: exit.toPosition,
         geometry: exit.geometry,
         name: m.wayDown(exit.label, !ahead),
         km: Math.abs(junction.km - h.p.km) + exit.lengthKm,
@@ -374,7 +377,12 @@ function ways(c: Context): Way[] {
 
 /** The three best ways, plus the quickest one to a stop with service when none of them ends at one. */
 function chosenWays(c: Context, kind: 'kurz' | 'sanft'): Way[] {
-  const list = ways(c).sort((a, b) => (kind === 'kurz' ? a.minutes - b.minutes : a.down - b.down));
+  const sorted = ways(c).sort((a, b) => (kind === 'kurz' ? a.minutes - b.minutes : a.down - b.down));
+  // one line per destination: the best way to it
+  const list = sorted.filter(
+    (way, index) =>
+      !way.to || !sorted.slice(0, index).some((other) => other.to && haversineM(other.to, way.to!) < 150),
+  );
   const shown = list.slice(0, 3);
   const served = (way: Way) => way.stop?.availability === 'available' && way.stop.departures !== undefined;
   const train = shown.some(served) ? undefined : list.find(served);
@@ -601,10 +609,11 @@ function arrival(c: Context, command: CommandOf<'ankunft'>): Partial<Answer> {
     if (!t.savedKinds.has('huette')) {
       return { title: m.arrivalTitle, lines: [m.placesNotSaved(many)], gaps: [...h.gaps, m.absenceIsNotProof] };
     }
-    // the hut the day started from does not count as the next one
-    const hut = t.places
+    // the hut the day started from does not count as the next one; huts on the route come before detours
+    const ahead = t.places
       .filter((place) => place.kind === 'huette' && place.km >= h.p.km && !(h.p.km < 0.3 && place.km < 0.3))
-      .sort((a, b) => a.km - b.km)[0];
+      .sort((a, b) => a.km - b.km);
+    const hut = ahead.find((place) => place.offRouteM <= 300) ?? ahead[0];
     if (hut === undefined) {
       return { title: m.arrivalTitle, lines: [m.noneSaved(many, 'voraus')], gaps: [...h.gaps, m.absenceIsNotProof] };
     }
@@ -643,10 +652,10 @@ function arrival(c: Context, command: CommandOf<'ankunft'>): Partial<Answer> {
   };
 }
 
-/** The next saved pass on the route ahead (within 150 m of it). */
+/** The next saved pass on the route ahead (within 300 m of it). */
 function nextPass(t: Trail, km: number): TrailPlace | undefined {
   return t.places
-    .filter((place) => place.kind === 'pass' && place.offRouteM <= 150 && place.km >= km - 0.05)
+    .filter((place) => place.kind === 'pass' && place.offRouteM <= 300 && place.km >= km - 0.05)
     .sort((a, b) => a.km - b.km)[0];
 }
 
