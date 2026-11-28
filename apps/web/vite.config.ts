@@ -13,9 +13,12 @@ function wanderTheme(): Plugin {
   };
 }
 
+/** apps/api; without keys it answers from the recorded Zermatt → Schwarzsee responses. */
+const API = process.env.WANDER_API_URL ?? 'http://127.0.0.1:8787';
+
 export default defineConfig({
   plugins: [react(), wanderTheme()],
-  server: { port: 5173, strictPort: false },
-  preview: { port: 4173, strictPort: true },
+  server: { port: 5173, strictPort: false, proxy: { '/forecast': API } },
+  preview: { port: 4173, strictPort: true, proxy: { '/forecast': API } },
   build: { target: 'es2023', chunkSizeWarningLimit: 1300 },
 });
