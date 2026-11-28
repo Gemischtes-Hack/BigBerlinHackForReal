@@ -7,6 +7,9 @@ import type { ForecastDeps } from './forecast/routes.ts';
 // route-planning
 import { registerPlanningRoutes } from './planning/routes.ts';
 import { configFromEnv } from './planning/providers.ts';
+// private-access
+import { registerAuth, type AuthOptions } from './auth/routes.ts';
+import { serveWeb } from './auth/static.ts';
 
 /** The shared synthetic example from tour-contract. */
 export function loadExampleTour(): Tour {
@@ -15,8 +18,10 @@ export function loadExampleTour(): Tour {
 
 export const RECORDED_DIR = new URL('../recorded/zermatt-schwarzsee/', import.meta.url).pathname;
 
-export function buildApp(deps: Partial<ForecastDeps> = {}): FastifyInstance {
+export function buildApp(deps: Partial<ForecastDeps> = {}, access: { auth?: AuthOptions; webDist?: string } = {}): FastifyInstance {
   const app = Fastify({ logger: false });
+  if (access.auth) registerAuth(app, access.auth); // private-access: guards every later route
+  if (access.webDist) serveWeb(app, access.webDist);
   app.get('/health', async () => ({ ok: true }));
   registerForecastRoutes(app, {
     tour: deps.tour ?? loadExampleTour(),
