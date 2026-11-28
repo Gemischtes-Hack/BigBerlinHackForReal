@@ -4,6 +4,7 @@
 - [ ] 1.2 Route on a real trail network, deduplicate and measure stops, stages, equipment including owned gear, and provisions.
 - [ ] 1.3 Stream progress, implement bounded fallback and cancellation, retain the prior revision.
 - [ ] 1.4 Parse bounded GPX input, preserve track segments and send valid geometry through the shared assessment.
+- [ ] 1.5 Add a Tavily adapter in apps/api that finds source pages for named huts and destinations. Record each page's URL and retrieval time as evidence. Never treat a found page as proof of access or opening status, and keep planning working when Tavily is unavailable.
 
 ## 2. Handoff
 
