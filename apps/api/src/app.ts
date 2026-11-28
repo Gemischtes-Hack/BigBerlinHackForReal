@@ -23,7 +23,8 @@ export function buildApp(deps: Partial<ForecastDeps> = {}): FastifyInstance {
     recordedDir: deps.recordedDir ?? RECORDED_DIR,
   });
   registerRegionalRoutes(app, {
-    fetch: deps.fetch ?? ((url, init) => fetch(url, init)),
+    // Overpass answers 406 without a User-Agent.
+    fetch: deps.fetch ?? ((url, init) => fetch(url, { ...init, headers: { 'User-Agent': 'wander-prototype/0.0' } })),
     now: deps.now ?? Date.now,
     recordedDir: new URL('../recorded/regional/', import.meta.url).pathname,
   });
