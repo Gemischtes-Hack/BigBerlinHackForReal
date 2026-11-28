@@ -1,4 +1,5 @@
-import type { OvernightType } from '@wander/planning';
+import { isAccountRoute } from '../planning/client.ts';
+import type { TripMeta } from '@wander/planning';
 import type { Tour } from '@wander/contracts';
 
 /**
@@ -9,6 +10,8 @@ import type { Tour } from '@wander/contracts';
  */
 const KEY = 'wander.planned-tours.v1';
 const LIMIT = 10;
+const activeAccountTours = new Map<string, Tour>();
+const activeAccountTrips = new Map<string, PlannedTrip>();
 
 function read(): Tour[] {
   try {
@@ -20,16 +23,23 @@ function read(): Tour[] {
   }
 }
 
+export const legacyBrowserTours = () => read().filter((route) => !isAccountRoute(route.id));
+
 export function plannedTour(id: string): Tour | undefined {
-  return read().find((tour) => tour.id === id);
+  return isAccountRoute(id) ? activeAccountTours.get(id) : read().find((tour) => tour.id === id);
 }
 
 /** The most recently opened planned tour. */
 export function latestPlannedTour(): Tour | undefined {
-  return read()[0];
+  return [...activeAccountTours.values()].at(-1) ?? read()[0];
 }
 
 export function rememberPlannedTour(tour: Tour): void {
+  if (isAccountRoute(tour.id)) {
+    activeAccountTours.delete(tour.id);
+    activeAccountTours.set(tour.id, tour);
+    return;
+  }
   const next = [tour, ...read().filter((entry) => entry.id !== tour.id)].slice(0, LIMIT);
   try {
     localStorage.setItem(KEY, JSON.stringify(next));
@@ -48,15 +58,7 @@ export const mapHash = (tourId: string) => `#karte/${encodeURIComponent(tourId)}
  */
 const TRIP_KEY = 'wander.planned-trips.v1';
 
-export interface PlannedTrip {
-  days: number;
-  groupSize: number;
-  children: boolean;
-  /** Overnight after each day, from the planner (gear and meals depend on it). */
-  overnights?: OvernightType[];
-  /** Region named in the request. */
-  region?: string;
-}
+export type PlannedTrip = TripMeta;
 
 function readTrips(): Record<string, PlannedTrip> {
   try {
@@ -69,10 +71,14 @@ function readTrips(): Record<string, PlannedTrip> {
 }
 
 export function plannedTrip(tourId: string): PlannedTrip | undefined {
-  return readTrips()[tourId];
+  return isAccountRoute(tourId) ? activeAccountTrips.get(tourId) : readTrips()[tourId];
 }
 
 export function rememberPlannedTrip(tourId: string, trip: PlannedTrip): void {
+  if (isAccountRoute(tourId)) {
+    activeAccountTrips.set(tourId, trip);
+    return;
+  }
   const kept = new Set(read().map((tour) => tour.id));
   const next = Object.fromEntries(Object.entries({ ...readTrips(), [tourId]: trip }).filter(([id]) => kept.has(id) || id === tourId));
   try {
@@ -80,4 +86,9 @@ export function rememberPlannedTrip(tourId: string, trip: PlannedTrip): void {
   } catch {
     // Same as the tour: the trip data still applies for this page view.
   }
+}
+
+export function forgetPlannedTour(id: string): void {
+  activeAccountTours.delete(id);
+  activeAccountTrips.delete(id);
 }

@@ -28,6 +28,7 @@ export interface PlannerInfo {
 }
 
 export interface PlanResult extends Plan {
+  routeIds?: Record<string, string>;
   sentence?: string;
   profile?: HikerProfile;
   intentSource: 'gemini' | 'regeln';
@@ -51,7 +52,7 @@ export type OnProgress = (step: string, detail?: string) => void;
 async function post(path: string, body: unknown, signal: AbortSignal, onProgress: OnProgress): Promise<PlanResult> {
   const res = await fetch(`${PLANNING_API}${path}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-wander-request-id': crypto.randomUUID() },
     body: JSON.stringify(body),
     signal,
   });
@@ -94,3 +95,20 @@ export async function requestTour(plan: PlanResult, itineraryId: string, signal?
   const days = body.tour.stages.length;
   return { tour: body.tour, trip: body.trip ?? { days, groupSize: plan.intent.groupSize?.value ?? 1, children: plan.intent.children?.value ?? false } };
 }
+
+export const isAccountRoute = (id: string) => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
+
+async function tourApi<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${PLANNING_API}/tours${path}`, { cache: 'no-store', ...init });
+  if (!response.ok) throw new Error(response.status === 404 ? 'Tour im Konto nicht gefunden.' : 'Keine Verbindung zur Tourenbibliothek.');
+  return response.status === 204 ? undefined as T : await response.json() as T;
+}
+
+export const listAccountTours = (offset = 0) => tourApi<{ tours: import('@wander/planning').AccountTourSummary[]; next: number | null }>(`?offset=${offset}`);
+export const openAccountTour = (id: string, signal?: AbortSignal) => tourApi<{ tour: ContractTour; trip: TripMeta; savedAt: string | null }>(`/${encodeURIComponent(id)}`, signal ? { signal } : undefined);
+export const saveAccountTour = (id: string) => tourApi<void>(`/${encodeURIComponent(id)}/saved`, { method: 'PUT' });
+export const deleteAccountTour = (id: string) => tourApi<void>(`/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
+export const importAccountTour = (tour: ContractTour) => tourApi<{ id: string }>('/import', {
+  method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tour }),
+});

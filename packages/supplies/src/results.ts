@@ -43,3 +43,13 @@ export interface ProfileDocument {
   gear: MyGearItem[];
   updatedAt?: string;
 }
+
+export interface StoredSupply<T> {
+  generatedAt: string;
+  result: T;
+}
+
+export interface TourSupplyResults {
+  gear?: StoredSupply<GearResult>;
+  meals?: StoredSupply<MealsResult>;
+}

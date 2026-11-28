@@ -72,13 +72,15 @@ export function loadRecorded(tour: Tour, directory: string, fallbackReason: stri
 
 export async function loadInputs(
   tour: Tour,
-  options: { mode: SourceMode; fetch: Fetch; nowMs: number; recordedDir: string },
+  options: { mode: SourceMode; fetch: Fetch; nowMs: number; recordedDir: string; departureMs?: number },
 ): Promise<ForecastInputs> {
   if (options.mode === 'recorded') return loadRecorded(tour, options.recordedDir);
 
   const [ensembles, slf] = await Promise.all([
-    fetchEnsembles(tour, { fetch: options.fetch, nowMs: options.nowMs }),
-    fetchSlf(tour, { fetch: options.fetch, nowMs: options.nowMs }),
+    fetchEnsembles(tour, options),
+    options.departureMs !== undefined && options.departureMs > options.nowMs + 3 * 86_400_000
+      ? Promise.resolve({ input: unavailableBulletin(options.nowMs, 'Abfahrt liegt außerhalb der Gültigkeit aktueller Lawinenbulletins.') })
+      : fetchSlf(tour, { fetch: options.fetch, nowMs: options.nowMs }),
   ]);
   if (options.mode === 'auto' && ensembles.every((entry) => entry.failed)) {
     return loadRecorded(tour, options.recordedDir, 'Open-Meteo war nicht erreichbar. Gezeigt wird die Aufzeichnung.');

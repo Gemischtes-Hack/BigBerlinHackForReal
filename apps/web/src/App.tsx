@@ -1,3 +1,8 @@
+import type { RouteBulletinSummary } from '@wander/regional';
+import { FORECAST_HORIZON_DAYS, type SeasonalOutlook } from '@wander/forecast';
+import { SeasonalCard } from './forecast/SeasonalCard.tsx';
+import type { Tour } from '@wander/contracts';
+import { isAccountRoute, openAccountTour, saveAccountTour } from './planning/client.ts';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { Tour as ContractTour } from '@wander/contracts';
 import { applyVerdict, fetchStart, forecastTourView } from './forecast/overlay.ts';
@@ -13,7 +18,7 @@ import { Sheet, type SheetPosition } from './panels/Sheet.tsx';
 import { EvidenceNote, HazardList, Metrics, StageSwitcher, TourHeader } from './panels/StagePanels.tsx';
 import { PoiList } from './panels/PoiList.tsx';
 import { SelectionProvider, useSelection } from './state/SelectionProvider.tsx';
-import { latestPlannedTour, plannedTour, plannedTrip } from './tour/planned.ts';
+import { rememberPlannedTour, rememberPlannedTrip, latestPlannedTour, plannedTour, plannedTrip } from './tour/planned.ts';
 import { isExampleName, loadExampleTour, readTour, type TourProblem } from './tour/source.ts';
 import { COMPACT_QUERY, useMediaQuery, usePreferences } from './ui/hooks.ts';
 import { canUseWebGL } from './map/webgl.ts';
@@ -161,13 +166,16 @@ function TourProblemScreen({ problem }: { problem: TourProblem }) {
 /** Asks the API for the start verdict at the shifted departure; keeps the last answer while the next one loads. */
 function useStartForecast(enabled: boolean, shiftMin: number, tour?: ContractTour): ForecastState {
   const [state, setState] = useState<ForecastState>({ status: 'loading', data: null });
+  const source = useRef(tour);
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
-    setState((previous) => ({ status: 'loading', data: previous.data }));
+    const sameRoute = source.current === tour;
+    source.current = tour;
+    setState((previous) => ({ status: 'loading', data: sameRoute ? previous.data : null }));
     const timer = window.setTimeout(() => {
       fetchStart(shiftMin, controller.signal, tour)
-        .then((data) => setState({ status: 'ready', data }))
+        .then((data) => { if (!controller.signal.aborted) setState({ status: 'ready', data }); })
         .catch((error: unknown) => {
           if (controller.signal.aborted) return;
           setState({
@@ -182,7 +190,7 @@ function useStartForecast(enabled: boolean, shiftMin: number, tour?: ContractTou
       window.clearTimeout(timer);
     };
   }, [enabled, shiftMin, tour]);
-  return state;
+  return source.current === tour ? state : { status: 'loading', data: null };
 }
 
 /**
@@ -192,9 +200,49 @@ function useStartForecast(enabled: boolean, shiftMin: number, tour?: ContractTou
  */
 export function App({ tourId }: { tourId?: string | undefined }) {
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
-  const planned = useMemo(() => (tourId ? plannedTour(tourId) : params.get('example') === null ? latestPlannedTour() : undefined), [tourId, params]);
+  const cached = useMemo(() => (tourId ? plannedTour(tourId) : params.get('example') === null ? latestPlannedTour() : undefined), [tourId, params]);
+  const [remote, setRemote] = useState<Tour | undefined>();
+  const [routeError, setRouteError] = useState<string>();
+  const [saved, setSaved] = useState(false);
+  const planned = remote ?? cached;
+  useEffect(() => {
+    if (!tourId || !isAccountRoute(tourId) || cached) return;
+    const controller = new AbortController();
+    void openAccountTour(tourId, controller.signal).then(({ tour, trip, savedAt }) => {
+      if (controller.signal.aborted) return;
+      rememberPlannedTour(tour);
+      rememberPlannedTrip(tour.id, trip);
+      setSaved(Boolean(savedAt));
+      setRemote(tour);
+    }).catch((error: Error) => {
+      if (!controller.signal.aborted) setRouteError(error.message);
+    });
+    return () => controller.abort();
+  }, [tourId, cached]);
+  const [enriched, setEnriched] = useState<Tour>();
+  const [regional, setRegional] = useState<RouteBulletinSummary>();
+  const [checkingTerrain, setCheckingTerrain] = useState(false);
+  useEffect(() => {
+    if (!planned || !isAccountRoute(planned.id)) return;
+    const controller = new AbortController();
+    setCheckingTerrain(true);
+    const post = (path: string) => fetch(path, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tour: planned }),
+      signal: controller.signal,
+    }).then(async (response) => { if (response.ok) return response.json() as Promise<unknown>; });
+    void post('/api/planning/enrich').then((body) => {
+      if (!controller.signal.aborted && body) setEnriched((body as { tour: Tour }).tour);
+    }).catch(() => undefined).finally(() => {
+      if (!controller.signal.aborted) setCheckingTerrain(false);
+    });
+    void post('/api/forecast/region').then((body) => {
+      if (!controller.signal.aborted && body) setRegional(body as RouteBulletinSummary);
+    }).catch(() => undefined);
+    return () => controller.abort();
+  }, [planned]);
+  const assessedRoute = enriched?.id === planned?.id ? enriched : planned;
   const loaded = useMemo(() => {
-    if (planned) return readTour(planned);
+    if (assessedRoute) return readTour(assessedRoute);
     if (tourId) {
       return {
         ok: false as const,
@@ -203,23 +251,63 @@ export function App({ tourId }: { tourId?: string | undefined }) {
     }
     const name = params.get('example');
     return loadExampleTour(isExampleName(name) ? name : 'shared');
-  }, [planned, tourId, params]);
+  }, [assessedRoute, tourId, params]);
   const withForecast = planned !== undefined || (params.get('forecast') === '1' && params.get('example') === null);
   const [shiftMin, setShiftMin] = useState(0);
-  const forecast = useStartForecast(withForecast, shiftMin, planned);
-  const forecastTour = useMemo(() => (forecast.data ? forecastTourView(forecast.data.verdict, planned) : null), [forecast.data, planned]);
+  const forecast = useStartForecast(withForecast, shiftMin, assessedRoute);
+  const farOut = Boolean(planned && Date.parse(planned.stages[0]!.departureAt) > Date.now() + FORECAST_HORIZON_DAYS * 86_400_000);
+  const [seasonal, setSeasonal] = useState<SeasonalOutlook>();
+  const [seasonalRequested, setSeasonalRequested] = useState(false);
+  const [seasonalError, setSeasonalError] = useState(false);
+  useEffect(() => {
+    if (!planned || (!farOut && !seasonalRequested)) return;
+    const controller = new AbortController();
+    setSeasonalError(false);
+    void fetch('/api/forecast/seasonal', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tour: planned }),
+      signal: controller.signal,
+    }).then(async (response) => {
+      if (!response.ok) throw new Error('Saisonwerte derzeit nicht verfügbar');
+      return await response.json() as SeasonalOutlook;
+    }).then((data) => {
+      if (!controller.signal.aborted) setSeasonal(data);
+    }).catch(() => { if (!controller.signal.aborted) setSeasonalError(true); });
+    return () => controller.abort();
+  }, [planned, farOut, seasonalRequested]);
+  const forecastTour = useMemo(() => (forecast.data ? forecastTourView(forecast.data.verdict, assessedRoute) : null), [forecast.data, assessedRoute]);
   // What gets saved: the planned tour with the forecast it was checked against.
-  const toSave = useMemo(() => (planned && forecast.data ? applyVerdict(planned, forecast.data.verdict) : planned), [planned, forecast.data]);
-  if (!loaded.ok) return <TourProblemScreen problem={loaded.problem} />;
+  const toSave = useMemo(() => (assessedRoute && forecast.data ? applyVerdict(assessedRoute, forecast.data.verdict) : assessedRoute), [assessedRoute, forecast.data]);
+  if (tourId && isAccountRoute(tourId) && !planned && !routeError) return <p role="status">Tour wird geladen …</p>;
+  if (!loaded.ok) return <TourProblemScreen problem={routeError ? { ...loaded.problem, explanation: routeError } : loaded.problem} />;
   return (
     <SelectionProvider tour={forecastTour ?? loaded.tour}>
       <Workspace
-        forecast={withForecast ? <ForecastPanel state={forecast} shiftMin={shiftMin} onShift={setShiftMin} /> : null}
+        forecast={withForecast ? <>
+          <ForecastPanel state={forecast} shiftMin={shiftMin} onShift={setShiftMin} farOut={farOut} />
+          {checkingTerrain && <p role="status">Gelände und Orte entlang der Route werden geprüft …</p>}
+          {regional && regional.status !== 'unsupported_region' && <details className="forecast-details">
+            <summary>{regional.stages.length ? 'Regionales Lawinenbulletin' : 'Regionales Lawinenbulletin nicht geprüft'}</summary>
+            {regional.status === 'unavailable' && <p>Der regionale Lawinenwarndienst ist gerade nicht erreichbar.</p>}
+            {regional.status === 'not_checked' && <p>Für diese Etappen und Zeiten liegt keine passende regionale Meldung vor.</p>}
+            {regional.stages.length > 0 && <ul>{regional.stages.map((stage) =>
+              <li key={stage.id}>Etappe {(planned?.stages.findIndex((candidate) => candidate.id === stage.id) ?? -1) + 1}: regionale Stufe {stage.maxLevel}/5, gültig bis {new Date(stage.validUntil).toLocaleString('de-DE', { timeZone: planned?.timeZone })}. Die lokale Hanglage kann abweichen.</li>)}</ul>}
+            <a href={regional.sourceUrl}>{regional.providerName}</a>
+          </details>}
+          {seasonal ? <SeasonalCard data={seasonal} /> : planned && (farOut || seasonalRequested) ? (
+            <p role="status">{seasonalError ? 'Saisonwerte sind derzeit nicht verfügbar.' : 'Saisonwerte werden geladen …'}</p>
+          ) : planned && forecast.data?.verdict.reasons.some(({ code }) => code === 'no_reaching_ensemble') ? (
+            <button type="button" className="segment" onClick={() => setSeasonalRequested(true)}>Historische Saisonwerte anzeigen</button>
+          ) : null}
+        </> : null}
         action={
           toSave ? (
             <span className="tour-actions">
-              <SuppliesButton trip={tripFromTour(toSave, planned ? plannedTrip(planned.id) : undefined)} />
-              <SaveOffline tour={toSave} ready={forecast.status !== 'loading'} />
+              <SuppliesButton routeId={isAccountRoute(toSave.id) ? toSave.id : undefined} trip={tripFromTour(toSave, plannedTrip(toSave.id))} />
+              {isAccountRoute(toSave.id) && <button className="save-offline" type="button" disabled={saved} onClick={() => {
+                void saveAccountTour(toSave.id).then(() => { setSaved(true); setRouteError(undefined); }).catch((error: Error) => setRouteError(error.message));
+              }}>{saved ? 'Im Konto gespeichert' : 'Im Konto speichern'}</button>}
+              {routeError && <span role="alert">{routeError}</span>}
+              <SaveOffline tour={toSave} ready={forecast.status !== 'loading' && !checkingTerrain} seasonal={seasonal} />
             </span>
           ) : null
         }

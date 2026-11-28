@@ -30,15 +30,17 @@ export function devVerifier(log: (line: string) => void = console.log): Verifier
 }
 
 /** Creates the documented test account once; an existing one is left untouched. */
-export function seedTestUser(users: UserStore): void {
-  if (users.byEmail(TEST_USER.email)) return;
-  users.add({
+export function seedTestUser(users: UserStore): void | Promise<void> {
+  const existing = users.byEmail(TEST_USER.email);
+  const seed = () => users.add({
     id: newUserId(),
     email: TEST_USER.email,
     passwordHash: hashPassword(TEST_USER.password),
     phone: TEST_USER.phone,
     createdAt: new Date().toISOString(),
   });
+  if (existing instanceof Promise) return existing.then((user) => user ? undefined : seed());
+  return existing ? undefined : seed();
 }
 
 export const isLoopback = (host: string) => /^(localhost|127\.0\.0\.1|::1|\[::1\])$/.test(host);

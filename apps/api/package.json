@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node --env-file-if-exists=.env.local src/server.ts",
+    "migrate:accounts": "node --env-file-if-exists=.env.local scripts/migrate-accounts.ts",
     "record": "node scripts/record.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node --test \"test/**/*.test.ts\"",
@@ -15,13 +16,18 @@
     "@wander/community": "0.0.0",
     "@wander/contracts": "0.0.0",
     "@wander/forecast": "0.0.0",
-    "fastify": "5.12.8",
+    "@wander/offline": "^0.0.0",
     "@wander/planning": "0.0.0",
     "@wander/regional": "0.0.0",
-    "@wander/supplies": "0.0.0"
+    "@wander/supplies": "0.0.0",
+    "fastify": "5.12.8",
+    "pg": "8.16.3",
+    "tz-lookup": "6.1.25"
   },
   "devDependencies": {
     "@types/node": "24.19.4",
+    "@types/pg": "8.15.5",
+    "@types/tz-lookup": "6.1.2",
     "typescript": "7.0.2"
   }
 }

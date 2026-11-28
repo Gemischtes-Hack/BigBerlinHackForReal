@@ -21,8 +21,10 @@ test('a 15 minute earlier start is withheld and its timed hazard shows on map an
   await expect(forecast).toHaveAttribute('data-suggested', 'true');
   await expect(page.getByTestId('forecast-source')).toContainText('Aufzeichnung vom 28.11. 15:22 Uhr');
 
-  await forecast.getByRole('button', { name: '−15' }).click();
-  await expect(page.getByTestId('forecast-answer')).toHaveText(/^Kein Vorschlag, weil Start vor Sonnenaufgang/);
+  await forecast.getByText(/Start .* Uhr · ändern/).click();
+  await page.getByTestId('departure-shift').focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByTestId('forecast-answer')).toHaveText(/^Keine Startempfehlung/);
   await expect(page.getByTestId('departure-shift')).toHaveValue('-15');
 
   const timed = page.getByTestId('timed-hazards').getByRole('button').first();

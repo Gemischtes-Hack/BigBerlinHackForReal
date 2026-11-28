@@ -4,7 +4,7 @@ import { useSelection } from '../state/SelectionProvider.tsx';
 import { bounds, nearestOnLine, type Point } from '../tour/geometry.ts';
 import { CloseIcon, TargetIcon } from '../ui/icons.tsx';
 import { useReducedMotion, type Basemap } from '../ui/hooks.ts';
-import { BASEMAP_OPTIONS, touchesSwitzerland } from './basemaps.ts';
+import { customSatellite, withinSwissImagery } from './basemaps.ts';
 import { FallbackMap } from './FallbackMap.tsx';
 import { MapOverlay } from './MapOverlay.tsx';
 import type { MapHandle } from './MapLibreMap.tsx';
@@ -64,13 +64,14 @@ export function MapView({ insets, theme, basemap }: { insets: Insets; theme: The
   }, []);
 
   const route = useMemo(() => routeParts(tour.stages, stage, selection.hazardId), [tour.stages, stage, selection.hazardId]);
-  // A Swiss-only basemap says so when the stage lies outside its coverage;
-  // the topographic map underneath then carries the view.
-  const swissOnly = BASEMAP_OPTIONS.find((option) => option.value === basemap)?.swissOnly ?? false;
-  const outsideCoverage = useMemo(
-    () => swissOnly && route.line.coordinates.length > 0 && !touchesSwitzerland(bounds(route.line.coordinates)),
-    [swissOnly, route.line.coordinates],
-  );
+  const [failedSource, setFailedSource] = useState<string>();
+  useEffect(() => { setFailedSource(undefined); }, [basemap, stage.id]);
+  const outsideCoverage = basemap === 'aerial' && !customSatellite && !withinSwissImagery(bounds(route.line.coordinates));
+  const effectiveBasemap = outsideCoverage || (basemap === 'aerial' && failedSource === 'aerial')
+    ? 'topo' : basemap === 'topo' && failedSource === 'topo' ? 'simple' : basemap;
+  const onBasemapError = useCallback((source: string) => {
+    if (source === 'aerial' || source === 'topo') setFailedSource(source);
+  }, []);
 
   // The plain map hands over to the WebGL map when it has loaded; only the
   // renderer that is still current may clear the surface on its way out.
@@ -127,7 +128,7 @@ export function MapView({ insets, theme, basemap }: { insets: Insets; theme: The
   const plain = <FallbackMap route={route} insets={free} register={register} onTap={onTap} />;
 
   return (
-    <div className="map" data-renderer={renderer.kind} data-basemap={renderer.kind === 'webgl' ? basemap : 'none'}>
+    <div className="map" data-renderer={renderer.kind} data-basemap={renderer.kind === 'webgl' ? effectiveBasemap : 'none'}>
       {renderer.kind === 'webgl' ? (
         <MapBoundary onError={onFail}>
           <Suspense fallback={plain}>
@@ -136,7 +137,8 @@ export function MapView({ insets, theme, basemap }: { insets: Insets; theme: The
             route={route}
             stageId={stage.id}
             theme={theme}
-            basemap={basemap}
+            basemap={effectiveBasemap}
+            onBasemapError={onBasemapError}
             insets={insets}
             reducedMotion={reducedMotion}
             camera={camera}
@@ -163,9 +165,9 @@ export function MapView({ insets, theme, basemap }: { insets: Insets; theme: The
         <TerrainControls camera={camera} slope={slope} fallbackNotice={terrainNotice} onCamera={chooseCamera} onSlope={setSlope} />
       )}
 
-      {renderer.kind === 'webgl' && outsideCoverage && (
+      {renderer.kind === 'webgl' && (outsideCoverage || basemap === 'aerial' && failedSource === 'aerial') && (
         <p className="panel basemap-notice" role="status" data-testid="basemap-notice">
-          Swisstopo deckt nur die Schweiz ab. Hier zeigt die Karte Topo (OpenTopoMap).
+          {outsideCoverage ? 'Für diese Etappe stehen keine Satellitenbilder zur Verfügung. Die Karte zeigt Einfach.' : 'Satellitenbilder konnten nicht geladen werden. Die Karte zeigt Einfach.'}
         </p>
       )}
 

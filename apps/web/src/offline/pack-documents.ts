@@ -15,6 +15,8 @@ export const PACK_PATHS = {
   route: 'route.geojson',
   map: 'map.json',
   bulletin: 'bulletin.json',
+  supplies: 'supplies.json',
+  seasonal: 'seasonal.json',
 } as const;
 
 export interface MapLayerDescriptor {
@@ -30,7 +32,7 @@ export interface MapDescriptor {
   schema: typeof MAP_SCHEMA;
   bounds: [west: number, south: number, east: number, north: number];
   basemap: MapLayerDescriptor;
-  terrain: MapLayerDescriptor & { encoding: 'terrarium' | 'mapbox' };
+  terrain?: MapLayerDescriptor & { encoding: 'terrarium' | 'mapbox' };
   /** True when tiles are generated example data. */
   synthetic: boolean;
   notice: string | null;
@@ -68,7 +70,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export function readMapDescriptor(input: unknown): MapDescriptor {
-  if (!isRecord(input) || input.schema !== MAP_SCHEMA || !Array.isArray(input.bounds) || !isRecord(input.basemap) || !isRecord(input.terrain)) {
+  if (!isRecord(input) || input.schema !== MAP_SCHEMA || !Array.isArray(input.bounds) || !isRecord(input.basemap) || (input.terrain !== undefined && !isRecord(input.terrain))) {
     throw new PackDocumentError('Die Kartenbeschreibung dieses Pakets ist nicht lesbar.');
   }
   return input as unknown as MapDescriptor;

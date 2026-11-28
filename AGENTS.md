@@ -1,6 +1,6 @@
 # Agent instructions
 
-Read README.md, docs/roadmap.md and CONTRIBUTING.md. Take one claimed OpenSpec change and follow its proposal, design, scenarios and unchecked tasks. During planning-only assignments edit configuration and specs only. Start application work when assigned implementation.
+Read README.md, docs/product-status.md, docs/roadmap.md and CONTRIBUTING.md. Use docs/product-status.md as the source for current user-visible functionality and verification. Update it in the same PR when either changes. Use docs/roadmap.md for delivery order and OpenSpec for requirements and tasks. Take one claimed OpenSpec change and follow its proposal, design, scenarios and unchecked tasks. During planning-only assignments edit specs, configuration and project documentation only. Start application work when assigned implementation.
 
 Keep business rules in shared packages; put provider calls and secrets in apps/api. Use the route’s local time and the contract’s units. Preserve model identity, stale observations, unsupported regions and unavailable evidence through online and offline paths. Use the shared visual roles and accessible map interactions in docs/design.md.
 

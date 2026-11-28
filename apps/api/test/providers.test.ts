@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { RECORDED_DIR, loadExampleTour } from '../src/app.ts';
 import { readGzipJson } from '../src/forecast/inputs.ts';
-import { ENSEMBLE_MODELS, ProviderError, anchorsFor, ensembleUrl, parseEnsemble } from '../src/providers/open-meteo.ts';
+import { ENSEMBLE_MODELS, ProviderError, anchorsFor, ensembleUrl, fetchEnsembles, parseEnsemble } from '../src/providers/open-meteo.ts';
 import { parseSlf } from '../src/providers/slf.ts';
 
 const tour = loadExampleTour();
@@ -75,4 +75,21 @@ test('the recorded SLF bulletin places the tour in Zermatt with its rating and p
 test('a bulletin without entries for the tour is unsupported region, malformed input is rejected', () => {
   assert.equal(parseSlf({ type: 'FeatureCollection', features: [] }, tour, NOW).evidence.status, 'unsupported_region');
   assert.throws(() => parseSlf({ nope: true }, tour, NOW), ProviderError);
+});
+
+test('forecast requests share one in-flight burst and honor the rate-limit cooldown', async () => {
+  let calls = 0;
+  const fetch = async () => {
+    calls++;
+    return new Response('{}', { status: 429, headers: { 'retry-after': '120' } });
+  };
+  const [a, b] = await Promise.all([fetchEnsembles(tour, { fetch, nowMs: NOW }), fetchEnsembles(tour, { fetch, nowMs: NOW })]);
+  assert.ok(calls <= 2);
+  assert.ok(a.every(({ input }) => input.evidence.status === 'unavailable' && input.evidence.detail?.includes('429')));
+  assert.deepEqual(a, b);
+  const after = calls;
+  await fetchEnsembles(tour, { fetch, nowMs: NOW + 60_000 });
+  assert.equal(calls, after);
+  await fetchEnsembles(tour, { fetch, nowMs: NOW + 60_000, departureMs: NOW + 180 * 86_400_000 });
+  assert.equal(calls, after);
 });

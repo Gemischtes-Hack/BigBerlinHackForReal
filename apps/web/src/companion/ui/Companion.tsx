@@ -1,3 +1,7 @@
+import { loadLibrary, PACK_PATHS } from '../../offline/index.ts';
+import { MapPanel } from '../../offline/ui/MapPanel.tsx';
+import { useNow, useOfflineValue } from '../../offline/ui/useOffline.ts';
+import { loadCompanionMap } from '../../offline/ui/companion-map.ts';
 import type { Answer, EmergencyInfo, LoadState } from '@wander/offline/companion';
 import { useState, type FormEvent } from 'react';
 import { useCompanion } from './useCompanion.ts';
@@ -116,7 +120,16 @@ function EmergencyView({ info, onClose, lang }: { info: EmergencyInfo; onClose: 
 }
 
 export function Companion() {
-  const companion = useCompanion();
+  const library = useOfflineValue(loadLibrary, []);
+  const downloaded = (library.value ?? []).filter((row) => row.health.state === 'complete' && row.entry.active);
+  const [selection, setSelection] = useState<string>();
+  const tourId = downloaded.find(({ entry }) => entry.tourId === selection)?.entry.tourId ??
+    downloaded.find(({ entry }) => entry.active?.manifest.assets.some(({ path }) => path === PACK_PATHS.map))?.entry.tourId ??
+    downloaded[0]?.entry.tourId;
+  const companion = useCompanion(tourId);
+  const map = useOfflineValue(() => tourId ? loadCompanionMap(tourId) : Promise.resolve(undefined), [tourId]);
+  const now = useNow();
+  const location = companion.reading.location;
   const [text, setText] = useState('');
   const [emergency, setEmergency] = useState(false);
   const exchange = companion.exchange;
@@ -145,6 +158,21 @@ export function Companion() {
         </button>
       </header>
 
+      <section className="companion-map" aria-label="Offline-Karte">
+        {downloaded.length > 1 && <label>Heruntergeladene Tour
+          <select value={tourId} onChange={(event) => setSelection(event.currentTarget.value)} disabled={companion.busy}>
+            {downloaded.map(({ entry }) => <option value={entry.tourId} key={entry.tourId}>{entry.title}</option>)}
+          </select>
+        </label>}
+        {map.value && map.value.tourId === tourId
+          ? <MapPanel key={`${tourId}-${map.value.version}`} {...map.value} marker={undefined} location={location?.position.slice(0, 2) as [number, number] | undefined} />
+          : !library.loading && <p>{tourId ? 'Dieser Download enthält keine Offline-Karte.' : 'Lade unter Meine Touren eine Karte für unterwegs herunter.'}</p>}
+        <p className="companion-position" role="status">
+          {location ? `Standort vor ${Math.max(0, Math.round((now.getTime() - Date.parse(location.measuredAt ?? now.toISOString())) / 60_000))} min gemessen${location.accuracyM === null ? '' : ` · Genauigkeit ±${Math.round(location.accuracyM)} m`}`
+            : companion.reading.status === 'denied' ? 'Standortfreigabe fehlt.'
+            : companion.reading.status === 'pending' ? 'Standort wird gesucht …' : 'Standort derzeit nicht verfügbar.'}
+        </p>
+      </section>
       <form className="panel companion-ask" onSubmit={submit}>
         <label htmlFor="companion-input" className="visually-hidden">
           Frage

@@ -1,0 +1,29 @@
+## ADDED Requirements
+
+### Requirement: Planner-led navigation and compact route conditions
+The app SHALL start at Planen for fresh visits, keep explicit route and offline links valid, and fetch regional evidence behind the selected route. It SHALL present route conditions and optional departure editing in a compact, accessible surface.
+
+#### Scenario: Start at Planen on a narrow screen
+- **WHEN** a user opens the root URL on a narrow screen at any supported value of the day, group or child controls
+- **THEN** Planen appears and labels including Auto and the increment buttons fit within their controls
+- **AND** standalone Regionen navigation is absent
+
+#### Scenario: Open a route or an old regional link
+- **WHEN** a user opens a shared map or downloaded-tour link
+- **THEN** the app honors the target and the route inspector shows a concise coverage summary with details available on demand
+- **WHEN** the user opens an old Regionen link
+- **THEN** the app opens Planen
+
+### Requirement: Offline map with questions and location
+Unterwegs SHALL make the downloaded map its primary surface, show available device location with update age and accuracy, and keep questions and emergency actions accessible without a network.
+
+#### Scenario: Follow a route and ask a question in airplane mode
+- **WHEN** a user selects a downloaded route in Unterwegs with the network unavailable
+- **THEN** the map shows the route and the device position when a fix is available
+- **AND** the question control can answer from local evidence, with sources and age or a missing-information explanation
+
+#### Scenario: Location denied or emergency question
+- **WHEN** the device denies location or has no fix
+- **THEN** the map and questions stay usable and the missing position is explicit
+- **WHEN** a question triggers an emergency rule
+- **THEN** the emergency action takes priority independently of the model

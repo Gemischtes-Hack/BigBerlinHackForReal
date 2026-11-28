@@ -29,11 +29,12 @@ interface Props {
   attribution: string[];
   /** Position highlighted from the profile. */
   marker: [number, number] | undefined;
+  location?: [number, number] | undefined;
 }
 
 /** Colours are the light-theme roles of docs/design.md; they move to packages/theme with the map workspace. */
 function buildStyle({ tourId, overlay, descriptor }: Props): StyleSpecification {
-  const dem = {
+  const dem = descriptor.terrain && {
     type: 'raster-dem' as const,
     tiles: [packAssetUrl(tourId, descriptor.terrain.tiles)],
     tileSize: descriptor.terrain.tileSize,
@@ -54,15 +55,14 @@ function buildStyle({ tourId, overlay, descriptor }: Props): StyleSpecification 
         bounds: descriptor.bounds,
       },
       // MapLibre wants separate sources for shading and for the 3D surface.
-      hillshade: dem,
-      terrain: dem,
+      ...(dem ? { hillshade: dem, terrain: dem } : {}),
       // Handed over as an object read from device storage, so the map's worker needs no network path of its own.
       tour: { type: 'geojson', data: overlay as unknown as GeoJSONSourceSpecification['data'] },
     },
     layers: [
       { id: 'land', type: 'background', paint: { 'background-color': '#E8EBDE' } },
       { id: 'basemap', type: 'raster', source: 'basemap' },
-      { id: 'hillshade', type: 'hillshade', source: 'hillshade', paint: { 'hillshade-exaggeration': 0.3, 'hillshade-shadow-color': '#506457' } },
+      ...(dem ? [{ id: 'hillshade', type: 'hillshade' as const, source: 'hillshade', paint: { 'hillshade-exaggeration': 0.3, 'hillshade-shadow-color': '#506457' } }] : []),
       {
         id: 'route-casing',
         type: 'line',
@@ -117,10 +117,11 @@ export function MapPanel(props: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | undefined>(undefined);
   const markerRef = useRef<Marker | undefined>(undefined);
+  const liveMarker = useRef<Marker | undefined>(undefined);
   const [state, setState] = useState<'loading' | 'ready' | 'unsupported'>('loading');
   const [failedTiles, setFailedTiles] = useState(0);
   const [relief, setRelief] = useState(false);
-  const { tour, descriptor, attribution, marker } = props;
+  const { tour, descriptor, attribution, marker, location } = props;
 
   useEffect(() => {
     if (!container.current) return undefined;
@@ -162,6 +163,7 @@ export function MapPanel(props: Props) {
     return () => {
       mapRef.current = undefined;
       markerRef.current = undefined;
+      liveMarker.current = undefined;
       map.remove();
     };
     // The panel is remounted (keyed by pack version) when the tour changes.
@@ -179,6 +181,20 @@ export function MapPanel(props: Props) {
     markerRef.current ??= new Marker({ element: pin('offline-map-pin offline-map-pin--cursor', ''), anchor: 'center' }).setLngLat(marker).addTo(map);
     markerRef.current.setLngLat(marker);
   }, [marker]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (!location) {
+      liveMarker.current?.remove();
+      liveMarker.current = undefined;
+      return;
+    }
+    const element = pin('offline-map-pin offline-map-pin--location', '●');
+    element.setAttribute('aria-label', 'Aktueller Standort');
+    liveMarker.current ??= new Marker({ element, anchor: 'center' }).setLngLat(location).addTo(map);
+    liveMarker.current.setLngLat(location);
+  }, [location]);
 
   const toggleRelief = () => {
     const map = mapRef.current;
@@ -200,9 +216,9 @@ export function MapPanel(props: Props) {
   return (
     <div className="offline-map" data-testid="map" data-map-state={state} data-failed-tiles={failedTiles}>
       <div ref={container} className="offline-map__canvas" role="region" aria-label={`Karte der Tour ${tour.title}`} />
-      <button type="button" className="button offline-map__relief" aria-pressed={relief} onClick={toggleRelief} data-testid="relief">
+      {descriptor.terrain && <button type="button" className="button offline-map__relief" aria-pressed={relief} onClick={toggleRelief} data-testid="relief">
         Gelände 3D
-      </button>
+      </button>}
       {failedTiles > 0 ? (
         <p className="notice notice--caution offline-map__warning" role="status">
           Einige Kartenkacheln fehlen auf dem Gerät.

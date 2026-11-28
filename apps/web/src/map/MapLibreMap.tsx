@@ -9,7 +9,6 @@ import type { Basemap } from '../ui/hooks.ts';
 import { attachMetaDrag, isApplePlatform, type MetaDrag } from './cameraGestures.ts';
 import type { RouteParts } from './routeData.ts';
 import { buildStyle, SOURCES } from './style.ts';
-import { registerSwissTiles } from './swissTiles.ts';
 import { createEmitter, type Insets, type Surface } from './surface.ts';
 import { watchFrames } from './terrain/performance.ts';
 import { loadSlopeTile, SLOPE_PROTOCOL, withTerrain, type Camera } from './terrain/terrainStyle.ts';
@@ -29,7 +28,6 @@ const elevation = new mlcontour.DemSource({
 });
 elevation.setupMaplibre(maplibregl);
 
-registerSwissTiles();
 
 // Slope classes are coloured in the browser from the same keyless elevation tiles.
 maplibregl.addProtocol(SLOPE_PROTOCOL, async (params, abort) => ({ data: await loadSlopeTile(params.url, abort.signal) }));
@@ -111,6 +109,7 @@ export interface MapLibreMapProps {
   onTap(point: Point): void;
   onUserMoved(moved: boolean): void;
   onFail(reason: string): void;
+  onBasemapError(source: string): void;
 }
 
 function padding(map: maplibregl.Map, insets: Insets) {
@@ -159,8 +158,8 @@ export default function MapLibreMap(props: MapLibreMapProps) {
     withTerrain(buildStyle({ ...input, contours: CONTOURS }), { ...input, demTiles: CONTOURS.demTiles });
 
   // Values the long-lived map callbacks read at call time.
-  const latest = useRef({ route, insets, reducedMotion, onTap, onUserMoved, onFail, onCameraFallback: props.onCameraFallback });
-  latest.current = { route, insets, reducedMotion, onTap, onUserMoved, onFail, onCameraFallback: props.onCameraFallback };
+  const latest = useRef({ route, insets, reducedMotion, onTap, onUserMoved, onFail, onCameraFallback: props.onCameraFallback, onBasemapError: props.onBasemapError });
+  latest.current = { route, insets, reducedMotion, onTap, onUserMoved, onFail, onCameraFallback: props.onCameraFallback, onBasemapError: props.onBasemapError };
 
   const fit = (animate: boolean) => {
     const map = mapRef.current;
@@ -261,7 +260,9 @@ export default function MapLibreMap(props: MapLibreMapProps) {
     map.on('movestart', moved);
 
     // A tile or glyph that fails to load must never take the route down with it.
-    map.on('error', (event) => console.debug('[map]', event.error?.message ?? event));
+    map.on('error', (event) => {
+      if ('sourceId' in event && typeof event.sourceId === 'string') latest.current.onBasemapError(event.sourceId);
+    });
     map.once('load', () => container.setAttribute('data-map-state', 'ready'));
 
     fit(false);

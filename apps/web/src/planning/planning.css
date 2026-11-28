@@ -409,7 +409,7 @@
 /* Trip fields: days, group, children, start date */
 .trip-fields {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
   gap: 8px;
   margin: 0;
   padding: 0;
@@ -439,16 +439,15 @@
 }
 
 .trip-stepper {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(24px, 1fr) minmax(3ch, auto) minmax(24px, 1fr);
   align-items: center;
-  justify-content: space-between;
   gap: 2px;
 }
 
 .trip-stepper button {
-  flex: none;
-  width: 28px;
-  height: 28px;
+  width: 100%;
+  height: 32px;
   border: 0;
   border-radius: 8px;
   background: var(--plan-soft);
@@ -731,8 +730,7 @@
   }
 
   .trip-field {
-    grid-template-columns: auto 1fr;
-    align-items: center;
+    grid-template-columns: minmax(0, 1fr);
     gap: 4px 8px;
     padding: 6px 8px;
   }

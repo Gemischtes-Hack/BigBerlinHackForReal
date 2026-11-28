@@ -184,3 +184,8 @@
 .companion-position {
   font-size: var(--font-size-label);
 }
+
+.companion > .companion-map { max-width: 960px; }
+.companion-map label { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-bottom: var(--space-sm); }
+.companion-map .offline-map { height: clamp(210px, 43dvh, 540px); }
+.companion-map .offline-map-pin--location { min-width: 1.25rem; height: 1.25rem; padding: 0; background: #245fc8; }

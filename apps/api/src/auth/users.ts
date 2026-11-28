@@ -12,9 +12,9 @@ export interface User {
 }
 
 export interface UserStore {
-  byEmail(email: string): User | undefined;
-  byId(id: string): User | undefined;
-  add(user: User): void;
+  byEmail(email: string): User | undefined | Promise<User | undefined>;
+  byId(id: string): User | undefined | Promise<User | undefined>;
+  add(user: User): void | Promise<void>;
 }
 
 export const normalizeEmail = (email: string) => email.trim().toLowerCase();

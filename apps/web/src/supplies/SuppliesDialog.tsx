@@ -7,7 +7,7 @@ import { TripSupplies } from './TripSupplies.tsx';
  * dialog, so planner and map keep their layout. Native <dialog> gives focus
  * trapping and Escape for free.
  */
-export function SuppliesButton({ trip, className = 'supplies-open' }: { trip: TripSummary; className?: string }) {
+export function SuppliesButton({ trip, routeId, className = 'supplies-open' }: { trip: TripSummary; routeId?: string | undefined; className?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
 
@@ -39,7 +39,7 @@ export function SuppliesButton({ trip, className = 'supplies-open' }: { trip: Tr
             ×
           </button>
         </div>
-        {open ? <TripSupplies trip={trip} /> : null}
+        {open ? <TripSupplies key={routeId ?? trip.title} trip={trip} routeId={routeId} /> : null}
       </dialog>
     </>
   );

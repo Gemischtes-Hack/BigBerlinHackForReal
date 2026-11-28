@@ -24,15 +24,15 @@ npm run dev
 
 Open [http://localhost:5173/](http://localhost:5173/), or use the URL Vite prints if that port is busy. Sign in with `test@wander.local` and password `wander-test`, then enter code `000000`. You can also select **Konto erstellen** and use the same code for a test account. Test accounts are stored in the ignored file `apps/api/data/users.dev.json` by default.
 
-In **Karte**, choose an **Etappe** and select a hazard on the map or in the panel to see it highlighted along the elevation profile.
+Wander starts in **Planen**. Open a proposed route with **Auf der Karte prüfen**. In **Karte**, choose an **Etappe** and select a hazard on the map or in the panel to see it highlighted along the elevation profile. Use `/?example=shared` to open the bundled example directly.
 
 | Path | What to try |
 |---|---|
-| `/#/` | Open the offline library and browse the prepared tours. Use the production preview below to test reopening them offline. |
-| `/#/unterwegs` | Ask **Wie weit ist es noch?** about a saved tour or the bundled example. The answer shows its sources and any gaps. |
+| `/#/` | Browse generated and saved account tours in **Meine Touren**. The download badge refers to this device. Use the production preview below to test prepared packs offline. |
+| `/#/unterwegs` | Open a downloaded map and ask **Wie weit ist es noch?**. Location stays on the device. The answer shows its sources and any gaps. |
 | `/#profil` | Open **Profil & Gear** from the account menu. Enter the details used by the food planner and manage your gear. |
 
-To try a multi-day tour, open **Planen** and enter `2 Tage Hüttenwanderung ab Zermatt zu zweit`. Try **Ausrüstung & Essen**, open an itinerary with **Auf der Karte prüfen**, then select **Offline speichern** and find it under **Meine Touren**. To develop the UI with just the example and bundled tours, stop the API and run `npm run dev -w @wander/web`.
+To try a multi-day tour, enter `2 Tage Hüttenwanderung ab Zermatt zu zweit`. Try **Ausrüstung & Essen** and open an itinerary with **Auf der Karte prüfen**. Use **Im Konto speichern** to mark it as saved, or **Offline speichern** to download it to this device. To develop with just the example and bundled tours, stop the API and run `npm run dev -w @wander/web`.
 
 ### Save and reopen a tour offline
 
@@ -47,17 +47,26 @@ npm run preview -w @wander/web
 
 For an iPhone, use an HTTPS origin and install Wander from Safari with **Zum Home-Bildschirm**. The phone setup and airplane-mode checklist are in the [offline acceptance record](docs/offline-acceptance.md).
 
+For a planned route download, serve the production build from the API and configure a source you can distribute offline. Set `OFFLINE_MAP_TILE_URL` to a 256 px PNG tile template with `{z}`, `{x}` and `{y}`, and supply `OFFLINE_MAP_ATTRIBUTION`, `OFFLINE_MAP_LICENSE` and `OFFLINE_MAP_TERMS_URL` in `apps/api/.env.local`. Each advertised zoom level covers a padded area around the route. Downloads include **Einfach** only. Public OpenTopoMap and OpenStreetMap tile servers are for online viewing in Wander. For local testing of the full flow, run the API in loopback test mode after building: `WANDER_DEV=1 HOST=127.0.0.1 npm run start -w @wander/api`.
+
+**Satellit** uses SWISSIMAGE in its supported area by default. To use a different licensed online source, set `VITE_SATELLITE_TILE_URL` and `VITE_SATELLITE_ATTRIBUTION` in the web build environment. Both values are public. If the imagery is unavailable, the app shows **Einfach**.
+
 ## API and signed-in web demo
 
-For hosted sign-in, use the root [environment example](.env.example) to fill in the ignored file `apps/api/.env.local`. The API requires these three values outside local test mode.
+For hosted sign-in, use the root [environment example](.env.example) to fill in the ignored file `apps/api/.env.local`. Set these values outside local test mode.
 
 | Variable | Value |
 |---|---|
 | `SESSION_SECRET` | Generate a random value with `node --input-type=module -e "import { randomBytes } from 'node:crypto'; console.log(randomBytes(32).toString('hex'))"`. |
 | `VONAGE_API_KEY` | API key for the account used by Vonage Verify. |
 | `VONAGE_API_SECRET` | API secret for that account. |
+| `DATABASE_URL` | PostgreSQL connection URL for accounts, profile, gear and tours. Store it in the host secret store when deploying. |
+
+Local `npm run dev` uses ignored JSON files by default. Set `WANDER_DEV_DATABASE_URL` to a separate development PostgreSQL database to test the same storage path with the seeded test account. On hosted migration, back up the old user and profile files and run `npm run migrate:accounts -w @wander/api -- /absolute/path/users.json /absolute/path/profiles.json`. The migration preserves account IDs, checks profile ownership and leaves existing database records intact.
 
 Optional server-side values are `GEMINI_API_KEY` for interpreting free-text requests, `TAVILY_API_KEY` for finding source pages, and `GRADIUM_API_KEY` for speech transcription. Planning uses a rules-based parser without Gemini and still needs network access to geocoding and routing services. Keep credentials in the API environment.
+
+Set `OPEN_METEO_API_KEY` to use the dedicated Open-Meteo endpoints on a plan that covers ensembles and historical weather. `WANDER_OVERPASS_URL` makes the route enrichment try your Overpass instance first.
 
 Build the browser app, then start Fastify. The web app calls the API on the same origin so requests carry the sign-in cookie. Run `npm run start -w @wander/api` on its own if you only need the API.
 
@@ -72,9 +81,9 @@ Open [http://127.0.0.1:8787/](http://127.0.0.1:8787/). Create an account with an
 
 | Path | What to try |
 |---|---|
-| `/?forecast=1` | Move the start-time slider and inspect the start assessment, model results, and evidence. |
+| `/?forecast=1` | Open the example's start assessment. Use **Start … Uhr · ändern** to adjust departure and **Modelle, Lücken und Quelle** to see details. |
 | `/#plan` | Enter `Rundweg am Spitzingsee, 12 km, zum Soinsee und zur Rotwandhütte` and select **Planen**. Review the editable assumptions, compare measured alternatives, or try **Kürzer** and **Rückgängig**. |
-| `/#regional` | Select a preset route to inspect avalanche, glacier, and hut evidence. Choose **Aufzeichnung** to load the recorded responses. |
+| `/#karte/<id>` | Inspect a planned route's weather, terrain, places and applicable bulletins. Dates beyond the forecast horizon show historical seasonal context where available. |
 | `/#plan` or `/#voice` | Choose **Sprechen**, allow microphone access, stop the recording, and edit the transcript before submitting the plan. You can type the request directly if transcription is unavailable. |
 | `/community` | Browse shared routes. The JSON listing is at `/community/routes`. |
 
@@ -113,7 +122,8 @@ npm run spec:check
 
 | To understand | Read |
 |---|---|
-| Which change to claim and what blocks integration | [Delivery board](docs/roadmap.md) |
+| What works on main and how to try it | [Product status](docs/product-status.md) |
+| What is proposed and what blocks integration | [Delivery plan](docs/roadmap.md) |
 | Where code belongs and how the clients exchange data | [Architecture](docs/architecture.md) |
 | Map layout, themes and interaction | [Design direction](docs/design.md) |
 | Prototype evidence and sponsor deliverables | [Project brief](docs/brief.md) |

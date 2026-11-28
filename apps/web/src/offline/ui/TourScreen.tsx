@@ -1,3 +1,7 @@
+import type { TourSupplyResults, TripSummary } from '@wander/supplies';
+import type { SeasonalOutlook } from '@wander/forecast';
+import { SeasonalCard } from '../../forecast/SeasonalCard.tsx';
+import { TripSupplies } from '../../supplies/TripSupplies.tsx';
 import { useState } from 'react';
 
 import { hazardPassage, isEvidenceAvailable, parseTour, toGeoJson } from '@wander/contracts';
@@ -165,6 +169,8 @@ interface PackDocuments {
   overlay: TourFeatureCollection | undefined;
   descriptor: MapDescriptor | undefined;
   bulletin: PackBulletin | undefined;
+  supplies: { results: TourSupplyResults; trip: TripSummary } | undefined;
+  seasonal: SeasonalOutlook | undefined;
   /** Pack documents that are present but unreadable. */
   problems: string[];
 }
@@ -186,6 +192,8 @@ async function readDocuments(tourId: string): Promise<PackDocuments> {
     overlay: await optional(PACK_PATHS.route, (raw) => raw as TourFeatureCollection),
     descriptor: await optional(PACK_PATHS.map, readMapDescriptor),
     bulletin: await optional(PACK_PATHS.bulletin, readBulletin),
+    supplies: await optional(PACK_PATHS.supplies, (raw) => raw as NonNullable<PackDocuments['supplies']>),
+    seasonal: await optional(PACK_PATHS.seasonal, (raw) => raw as SeasonalOutlook),
     problems,
   };
 }
@@ -318,6 +326,8 @@ export function TourScreen({ tourId }: { tourId: string }) {
             <Profile tour={tour} distanceM={distanceM} onDistance={setDistanceM} />
           </section>
 
+          {loaded.seasonal && <SeasonalCard data={loaded.seasonal} />}
+          {loaded.supplies && <TripSupplies key={active.manifest.packVersion} trip={loaded.supplies.trip} snapshot={loaded.supplies.results} />}
           <PoiSection tour={tour} onDistance={setDistanceM} />
 
           <section aria-labelledby="stages-heading">

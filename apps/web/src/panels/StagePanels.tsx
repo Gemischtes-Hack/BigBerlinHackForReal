@@ -139,7 +139,9 @@ export function HazardList() {
       )}
 
       {stage.unassessed.length > 0 && (
-        <ul className="unassessed-list" aria-label="Nicht geprüfte Abschnitte" data-testid="unassessed">
+        <details className="forecast-details">
+          <summary>{stage.unassessed.length} ungeprüfte Abschnitte und Themen</summary>
+          <ul className="unassessed-list" aria-label="Nicht geprüfte Abschnitte" data-testid="unassessed">
           {stage.unassessed.map((entry) => (
             <li key={`${entry.evidenceId}-${entry.fromM}-${entry.categories.join(",")}`}>
               <strong>Nicht geprüft · {format.kmRange(entry.fromM, entry.toM)}</strong>
@@ -147,7 +149,8 @@ export function HazardList() {
               <span>{entry.reason}</span>
             </li>
           ))}
-        </ul>
+          </ul>
+        </details>
       )}
     </>
   );

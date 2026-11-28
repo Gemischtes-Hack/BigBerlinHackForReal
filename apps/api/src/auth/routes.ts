@@ -88,10 +88,10 @@ export function registerAuth(app: FastifyInstance, options: AuthOptions): void {
   };
 
   const secure = (request: FastifyRequest) => request.protocol === 'https' || !/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(request.host);
-  const sessionUser = (request: FastifyRequest): { session: { id: string; expiresAt: number }; user: User } | null => {
+  const sessionUser = async (request: FastifyRequest): Promise<{ session: { id: string; expiresAt: number }; user: User } | null> => {
     const found = readSession(options.sessionSecret, parseCookies(request.headers.cookie)[SESSION_COOKIE], now());
     if (!found || revoked.has(found.id)) return null;
-    const user = users.byId(found.userId);
+    const user = await users.byId(found.userId);
     return user ? { session: found, user } : null;
   };
   const html = (reply: FastifyReply, status: number, body: string) =>
@@ -101,7 +101,7 @@ export function registerAuth(app: FastifyInstance, options: AuthOptions): void {
   app.addHook('onRequest', async (request, reply) => {
     const path = request.url.split('?')[0] ?? '/';
     if (PUBLIC.some((pattern) => pattern.test(path))) return;
-    const found = sessionUser(request);
+    const found = await sessionUser(request);
     if (found) {
       request.account = { id: found.user.id, email: found.user.email };
       return;
@@ -112,7 +112,7 @@ export function registerAuth(app: FastifyInstance, options: AuthOptions): void {
   });
 
   app.get('/api/auth/session', async (request, reply) => {
-    const found = sessionUser(request);
+    const found = await sessionUser(request);
     if (!found) return reply.code(401).header('cache-control', 'no-store').send({ authenticated: false, login: '/api/auth/login' });
     return reply.header('cache-control', 'no-store').send({
       authenticated: true,
@@ -149,7 +149,7 @@ export function registerAuth(app: FastifyInstance, options: AuthOptions): void {
   }
 
   app.get('/api/auth/login', async (request, reply) => {
-    if (sessionUser(request)) return reply.redirect('/', 303);
+    if (await sessionUser(request)) return reply.redirect('/', 303);
     return html(reply, 200, loginPage(context));
   });
 
@@ -157,7 +157,7 @@ export function registerAuth(app: FastifyInstance, options: AuthOptions): void {
     const failures = counter(passwordFailures, request.ip);
     const email = normalizeEmail(String(request.body?.email ?? ''));
     if (failures.count >= maxPasswordAttempts) return html(reply, 429, loginPage(context, 'Zu viele Fehlversuche. Bitte später erneut versuchen.', email));
-    const user = users.byEmail(email);
+    const user = await users.byEmail(email);
     const passwordOk = verifyPassword(String(request.body?.password ?? ''), user?.passwordHash ?? DUMMY_HASH);
     if (!user || !passwordOk) {
       failures.bump();
@@ -178,7 +178,7 @@ export function registerAuth(app: FastifyInstance, options: AuthOptions): void {
     if (!EMAIL.test(email)) return html(reply, 400, again('Bitte eine gültige E-Mail-Adresse angeben.'));
     if (password.length < MIN_PASSWORD) return html(reply, 400, again(`Das Passwort braucht mindestens ${MIN_PASSWORD} Zeichen.`));
     if (!/^\d{8,15}$/.test(phone)) return html(reply, 400, again('Handynummer im internationalen Format angeben, z. B. +49 170 1234567.'));
-    if (users.byEmail(email)) return html(reply, 409, again('Für diese E-Mail gibt es schon ein Konto. Bitte anmelden.'));
+    if (await users.byEmail(email)) return html(reply, 409, again('Für diese E-Mail gibt es schon ein Konto. Bitte anmelden.'));
     return startChallenge(request, reply, phone, { kind: 'register', email, passwordHash: hashPassword(password), phone }, again);
   });
 
@@ -214,9 +214,14 @@ export function registerAuth(app: FastifyInstance, options: AuthOptions): void {
     if (challenge.pending.kind === 'register') {
       const { email, passwordHash, phone } = challenge.pending;
       // Two sign-ups for one e-mail can race; the first confirmed one wins.
-      if (users.byEmail(email)) return html(reply.header('set-cookie', clear), 409, messagePage(context, 'Für diese E-Mail gibt es schon ein Konto.', 'Anmelden'));
+      if (await users.byEmail(email)) return html(reply.header('set-cookie', clear), 409, messagePage(context, 'Für diese E-Mail gibt es schon ein Konto.', 'Anmelden'));
       userId = newUserId();
-      users.add({ id: userId, email, passwordHash, phone, createdAt: new Date(now()).toISOString() });
+      try {
+        await users.add({ id: userId, email, passwordHash, phone, createdAt: new Date(now()).toISOString() });
+      } catch (error) {
+        if (!(error instanceof Error) || error.message !== 'email-taken') throw error;
+        return html(reply.header('set-cookie', clear), 409, messagePage(context, 'Für diese E-Mail gibt es schon ein Konto.', 'Anmelden'));
+      }
     } else {
       userId = challenge.pending.userId;
     }
@@ -225,7 +230,7 @@ export function registerAuth(app: FastifyInstance, options: AuthOptions): void {
     return reply.redirect('/', 303);
   });
 
-  app.get('/api/auth/logout', async (request, reply) => html(reply, 200, logoutPage(context, sessionUser(request)?.user.email)));
+  app.get('/api/auth/logout', async (request, reply) => html(reply, 200, logoutPage(context, (await sessionUser(request))?.user.email)));
 
   app.post('/api/auth/logout', async (request, reply) => {
     const found = readSession(options.sessionSecret, parseCookies(request.headers.cookie)[SESSION_COOKIE], now());

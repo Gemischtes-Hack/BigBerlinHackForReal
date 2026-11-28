@@ -42,6 +42,8 @@ export const OVERPASS_ENDPOINTS = [
 /** Serves Switzerland only, but fast; asked first for Swiss routes. */
 const SWISS_ENDPOINT = 'https://overpass.osm.ch/api/interpreter';
 const HEDGE_MS = 4000;
+const FAILURE_RETRY_MS = 60_000;
+const mapFailures = new Map<string, { until: number; result: MapData }>();
 
 function overpassEndpoints([w, s, e, n]: [number, number, number, number]): string[] {
   const swiss = w > 5.9 && e < 10.5 && s > 45.8 && n < 47.85;
@@ -214,8 +216,11 @@ async function fetchMapData(deps: EnrichDeps, lines: readonly Position[][]): Pro
 async function askOverpass(deps: EnrichDeps, lines: readonly Position[][]): Promise<MapData> {
   const query = corridorQuery(lines);
   const key = createHash('sha256').update(query).digest('hex');
+  const recent = mapFailures.get(key);
+  if (recent && deps.now() < recent.until) return recent.result;
   const [w, s, e, n] = bboxOf(lines.flat());
-  const endpoints = overpassEndpoints([w, s, e, n]);
+  const preferred = process.env['WANDER_OVERPASS_URL'];
+  const endpoints = [...new Set([...(preferred ? [preferred] : []), ...overpassEndpoints([w, s, e, n])])];
   return remember(mapCache, key, deps.now(), 40, async () => {
     const budget = AbortSignal.timeout(deps.timeoutMs);
     const stop = new AbortController();
@@ -261,7 +266,11 @@ async function askOverpass(deps: EnrichDeps, lines: readonly Position[][]): Prom
     try {
       return await Promise.any(attempts);
     } catch {
-      return { error: errors.length > 0 ? errors.join('; ') : 'Zeitbudget aufgebraucht' };
+      const result = { error: errors.length > 0 ? errors.join('; ') : 'Zeitbudget aufgebraucht' };
+      mapFailures.delete(key);
+      mapFailures.set(key, { until: deps.now() + FAILURE_RETRY_MS, result });
+      if (mapFailures.size > 40) mapFailures.delete(mapFailures.keys().next().value!);
+      return result;
     }
   }, (result) => !('error' in result));
 }
@@ -331,6 +340,7 @@ async function fetchSlopes(deps: EnrichDeps, lines: readonly { stageId: string; 
 /** Forgets cached map answers and tiles (tests, or after a provider outage). */
 export function clearEnrichCaches(): void {
   mapCache.clear();
+  mapFailures.clear();
   recentGood.splice(0);
   tileCache.clear();
 }
@@ -373,7 +383,7 @@ export async function enrichTour(tour: Tour, deps: EnrichDeps): Promise<Tour> {
     const enriched = enrichWith(tour, data);
     const check = parseTour(JSON.parse(JSON.stringify(enriched)));
     if (check.outcome === 'invalid' || check.outcome === 'incompatible') {
-      console.warn('[enrich] result does not validate, tour left unchanged', JSON.stringify(check).slice(0, 400));
+      console.warn('[enrich] result does not validate, tour left unchanged');
       return tour;
     }
     return enriched;

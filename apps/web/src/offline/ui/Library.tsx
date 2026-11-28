@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AccountTours } from './AccountTours.tsx';
 
 import type { TransferReason, VerifyReport } from '@wander/offline';
 
@@ -198,12 +199,16 @@ export function Library() {
   const device = useOfflineValue(readDeviceState, []);
 
   const rows = library.value ?? [];
+  const [listed, setListed] = useState<Set<string>>(() => new Set());
+  const deviceRows = online ? rows.filter((row) => !listed.has(row.entry.tourId)) : rows;
+  const downloads = new Set(rows.filter((row) => row.health.state === 'complete').map((row) => row.entry.tourId));
   const savedIds = new Set(rows.map((row) => row.entry.tourId));
   const catalogById = new Map((catalog.value ?? []).map((tour) => [tour.tourId, tour]));
   const notSaved = (catalog.value ?? []).filter((tour) => !savedIds.has(tour.tourId));
 
   return (
     <main className="page">
+      <AccountTours downloads={downloads} online={online} onListed={setListed} />
       <section aria-labelledby="saved-heading">
         <h2 id="saved-heading">Auf diesem Gerät</h2>
         {library.error ? (
@@ -211,13 +216,13 @@ export function Library() {
             Die Bibliothek konnte nicht gelesen werden: {library.error}
           </p>
         ) : null}
-        {rows.length === 0 && !library.loading && !library.error ? (
+        {deviceRows.length === 0 && !library.loading && !library.error ? (
           <p className="empty" data-testid="library-empty">
             Noch keine Tour gespeichert. Gespeicherte Touren lassen sich ohne Empfang öffnen.
           </p>
         ) : null}
         <ul className="cards" data-testid="library">
-          {rows.map((row) => (
+          {deviceRows.map((row) => (
             <SavedTour key={row.entry.tourId} row={row} catalogTour={catalogById.get(row.entry.tourId)} online={online} />
           ))}
         </ul>

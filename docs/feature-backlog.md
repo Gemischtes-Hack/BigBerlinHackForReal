@@ -1,6 +1,6 @@
 # Feature backlog
 
-Features that existed in the [November proof of concept](https://github.com/Gemischtes-Hack/wander-tourenplaner) but are not yet covered in this repository, neither on `main` nor in an open PR. Each entry names the roadmap change it belongs to and a short implementation sketch. Open PRs on 28 Nov: #4, #9, #10, #11, #12, #13, #14, #15.
+Ideas and follow-ups from the [November proof of concept](https://github.com/Gemischtes-Hack/wander-tourenplaner). Some have partial implementations. See [Product status](product-status.md) for current behavior. The [active proposal](../openspec/changes/tour-planning-reliability/proposal.md) owns the planned alternative, route evidence, weather and offline map improvements.
 
 ## Planning
 
@@ -68,6 +68,3 @@ Features that existed in the [November proof of concept](https://github.com/Gemi
 
 ### Apple Watch push-to-talk (watch-and-fitness)
 - watchOS app: press, dictate, get a short answer with haptics; emergencies show a 112 screen. Talks to the iPhone app via WatchConnectivity, or to the API online. Blocked on enabling Developer Mode on the watch.
-
-### Voice input (voice-input) and private access (private-access)
-- On the roadmap, not started: Gradium voice for planning, Vonage for hosted access.

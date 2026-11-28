@@ -1,6 +1,7 @@
-import type { Position } from '@wander/contracts';
-import type { ProviderCheck, RouteLine, WarningRegion } from '@wander/regional';
-import { lineBbox } from '@wander/regional';
+import { inRegion } from '@wander/forecast';
+import type { Position, Tour } from '@wander/contracts';
+import type { ProviderCheck, RouteBulletinSummary, RouteLine, WarningRegion } from '@wander/regional';
+import { bboxOf, lineBbox } from '@wander/regional';
 import { ProviderError } from '../providers/open-meteo.ts';
 import type { Fetch } from '../providers/open-meteo.ts';
 import { SLF_BULLETIN_URL } from '../providers/slf.ts';
@@ -187,4 +188,40 @@ export function warningChecks(raw: RawWarning, checkedAtMs: number): ProviderChe
       raw.albina === null ? [] : albinaRegions(raw.albina.bulletins, raw.albina.outlines),
     ),
   ];
+}
+
+const albinaCache = new WeakMap<Fetch, { at: number; regions: Promise<WarningRegion[]> }>();
+
+/** Official regional levels as context. The detailed start rule keeps its separate elevation and timing assessment. */
+export async function routeAlbina(fetch: Fetch, tour: Tour, nowMs: number): Promise<RouteBulletinSummary> {
+  const base = { providerName: ALBINA_NAME, sourceUrl: 'https://avalanche.report/', checkedAt: new Date(nowMs).toISOString() };
+  const [west, south, east, north] = bboxOf(tour.stages.flatMap((stage) => stage.profile.map(({ position }) => position)));
+  if (east < 10 || west > 13.5 || south > 48 || north < 45.5) return { ...base, status: 'unsupported_region', stages: [] };
+  if (Date.parse(tour.stages[0]?.departureAt ?? tour.generatedAt) > nowMs + 3 * 86_400_000) {
+    return { ...base, status: 'not_checked', stages: [] };
+  }
+  let cached = albinaCache.get(fetch);
+  if (!cached || nowMs - cached.at >= 10 * 60_000) {
+    const regions = Promise.all([
+      getJson(fetch, ALBINA_BULLETIN_URL),
+      Promise.all(Object.values(ALBINA_REGION_FILES).map((url) => getJson(fetch, url))),
+    ]).then(([warnings, shapes]) => albinaRegions(warnings, shapes));
+    cached = { at: nowMs, regions };
+    albinaCache.set(fetch, cached);
+  }
+  try {
+    const regions = await cached.regions;
+    const stages = tour.stages.flatMap((stage) => {
+      const departure = Date.parse(stage.departureAt);
+      const arrival = Date.parse(stage.arrivalAt);
+      const applicable = regions.filter((region) => region.validFromMs <= arrival && region.validUntilMs > departure &&
+        stage.profile.some(({ position }) => inRegion(position, { id: region.regionId, name: region.regionName, polygons: region.polygons })));
+      applicable.sort((a, b) => b.maxLevel - a.maxLevel);
+      const first = applicable[0];
+      return first ? [{ id: stage.id, maxLevel: first.maxLevel, validFrom: new Date(first.validFromMs).toISOString(), validUntil: new Date(first.validUntilMs).toISOString() }] : [];
+    });
+    return { ...base, checkedAt: new Date(cached.at).toISOString(), status: stages.length ? 'ok' : 'not_checked', stages };
+  } catch {
+    return { ...base, status: 'unavailable', stages: [] };
+  }
 }

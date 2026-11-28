@@ -1500,3 +1500,26 @@ button {
   overflow: hidden;
   clip-path: inset(50%);
 }
+
+.app[data-layout='compact'] .tour-header[data-has-action] {
+  max-width: none;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.app[data-layout='compact'] .tour-header[data-has-action] .tour-when {
+  grid-row: 2;
+}
+
+.app[data-layout='compact'] .tour-header-action {
+  grid-column: 1;
+  grid-row: 3;
+  margin-top: var(--space-xs);
+}
+
+.tour-actions {
+  flex-wrap: wrap;
+}
+
+.save-offline-wrap [aria-label='Downloadgröße'] {
+  color: var(--color-text-secondary);
+}

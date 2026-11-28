@@ -1,5 +1,13 @@
 # Offline tours: acceptance record
 
+## Planned-route browser verification
+
+On 2026-11-28, the `feat/tour-planning-reliability` production preview ran in Chrome 158 on macOS 15.8.3 at 320 px. The run used a synthetic route, synthetic map tiles, a simulated position and stubbed API responses. It downloaded the account route, then forced a tile HTTP 502 during refresh. The app showed the download error and kept the prior pack. With the browser network disabled and request stubs removed, a new tab opened **Unterwegs**, drew the stored map and simulated position, and answered a question from local data. Evidence in the fixture remained tied to its October 2026 dates.
+
+Actual iPhone airplane-mode acceptance and validation against the deployed tile source are open. Record the device, build, network state and displayed data age in the next run. [Planned-route scenarios](../openspec/changes/tour-planning-reliability/tasks.md#4-handoff)
+
+## Existing prepared-pack verification
+
 Change `offline-tours`, issue #3. This file records which checks ran where. The delta spec asks for a cold launch in airplane mode on an actual phone; a desktop browser with its network switched off is a simulation of that and is listed separately.
 
 **State on 2026-11-28: no check has been run on an actual iPhone.** The right-hand column is empty until someone runs the checklist below and fills it in.

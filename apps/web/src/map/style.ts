@@ -1,14 +1,7 @@
 import { colors, mix, type ThemeName } from '@wander/theme';
 import type { LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
-import { SWISS_BOUNDS, type Basemap } from './basemaps.ts';
+import { customSatellite, SWISS_BOUNDS, type Basemap } from './basemaps.ts';
 import type { RouteParts } from './routeData.ts';
-
-/**
- * swisstopo tiles go through this protocol, which turns the blank tiles
- * outside Switzerland into transparent ones (see swissTiles.ts), so the
- * topographic map underneath shows through instead of a white field.
- */
-export const SWISS_PROTOCOL = 'wander-ch';
 
 /**
  * Keyless sources. Attribution strings follow each provider's wording; terms
@@ -21,11 +14,6 @@ export const SOURCES = {
     maxzoom: 17,
     attribution:
       'Kartendaten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap-Mitwirkende</a>, SRTM | Kartendarstellung: © <a href="https://opentopomap.org" target="_blank" rel="noreferrer">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">CC-BY-SA</a>)',
-  },
-  swisstopo: {
-    tiles: `${SWISS_PROTOCOL}://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg`,
-    maxzoom: 18,
-    attribution: 'Landeskarte: <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noreferrer">© swisstopo</a>',
   },
   vector: {
     tileJson: 'https://tiles.openfreemap.org/planet',
@@ -69,7 +57,7 @@ export function buildStyle({ theme, basemap, route, contours }: StyleInput): Sty
   const aerial = basemap === 'aerial';
   const simple = basemap === 'simple';
   /** Topo and swisstopo bring their own paths, names and relief. */
-  const printed = basemap === 'topo' || basemap === 'swisstopo';
+  const printed = basemap === 'topo';
   const dark = theme === 'dark';
 
   // Map-only tones are blends of the semantic roles, so both themes stay in
@@ -99,23 +87,14 @@ export function buildStyle({ theme, basemap, route, contours }: StyleInput): Sty
   if (printed) {
     sources.topo = { type: 'raster', tiles: [...SOURCES.topo.tiles], tileSize: 256, maxzoom: SOURCES.topo.maxzoom, attribution: SOURCES.topo.attribution };
   }
-  if (basemap === 'swisstopo') {
-    sources.swisstopo = {
-      type: 'raster',
-      tiles: [SOURCES.swisstopo.tiles],
-      tileSize: 256,
-      maxzoom: SOURCES.swisstopo.maxzoom,
-      bounds: [...SWISS_BOUNDS],
-      attribution: SOURCES.swisstopo.attribution,
-    };
-  }
   if (aerial) {
     sources.aerial = {
       type: 'raster',
-      tiles: [SOURCES.aerial.tiles],
+      tiles: [customSatellite?.tiles ?? SOURCES.aerial.tiles],
       tileSize: 256,
       maxzoom: SOURCES.aerial.maxzoom,
-      attribution: SOURCES.aerial.attribution,
+      attribution: customSatellite?.attribution ?? SOURCES.aerial.attribution,
+      ...(customSatellite ? {} : { bounds: [...SWISS_BOUNDS] }),
     };
   }
   if (contours) {
@@ -144,9 +123,6 @@ export function buildStyle({ theme, basemap, route, contours }: StyleInput): Sty
   const terrain: LayerSpecification[] = printed
     ? [
         { id: 'topo', type: 'raster', source: 'topo', paint: rasterPaint },
-        ...(basemap === 'swisstopo'
-          ? ([{ id: 'swisstopo', type: 'raster', source: 'swisstopo', paint: rasterPaint }] satisfies LayerSpecification[])
-          : []),
       ]
     : aerial
     ? [{ id: 'aerial', type: 'raster', source: 'aerial', paint: { 'raster-fade-duration': 0 } }]

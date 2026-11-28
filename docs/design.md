@@ -2,7 +2,9 @@
 
 ![Map-first reference with desktop inspector and mobile bottom sheet](map-reference.png)
 
-Open on the topographic map. In the reference, Zermatt → Schwarzsee anchors the header, a compact inspector holds distance, ascent and walking time, and a horizontal elevation profile follows the route. Selecting an interval should identify the same place on all three surfaces. The planning prompt belongs in a compact input that opens editable fields.
+The map reference shows Zermatt → Schwarzsee, a compact inspector for distance, ascent and walking time, and an elevation profile. Selecting an interval should identify the same place on all three surfaces.
+
+The [proposed planner and field flow](../openspec/changes/tour-planning-reliability/design.md#maps-and-field-experience) opens the app on **Planen**. The map inspector summarizes coverage and planned departure with details and editing on demand. On a download, **Unterwegs** leads with the standard map and current position, alongside the question control. Keep both controls reachable by keyboard and touch.
 
 On desktop, float the inspector at the left and layer controls at the top right. On mobile, use a draggable sheet with collapsed, metrics and detail positions. Offer buttons for the same transitions, keep current selection when resizing and leave room for attribution and device safe areas.
 

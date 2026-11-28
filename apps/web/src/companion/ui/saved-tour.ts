@@ -12,10 +12,10 @@ export interface SavedTourOrigin {
  * The tour the companion answers from: the first complete pack saved on this
  * device, read from device storage without network; otherwise the shared example.
  */
-export function savedTourSource(onOrigin: (origin: SavedTourOrigin) => void): TourSource {
+export function savedTourSource(onOrigin: (origin: SavedTourOrigin) => void, tourId?: string): TourSource {
   return tourSource(async (): Promise<StoredDocument | null> => {
     const rows = await loadLibrary().catch(() => []);
-    for (const row of rows) {
+    for (const row of rows.filter((entry) => !tourId || entry.entry.tourId === tourId)) {
       const active = row.entry.active;
       if (row.health.state !== 'complete' || !active) continue;
       const document = await readPackJson(row.entry.tourId, PACK_PATHS.tour);

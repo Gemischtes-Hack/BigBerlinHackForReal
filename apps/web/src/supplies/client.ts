@@ -1,4 +1,4 @@
-import type { GearResult, MealsResult, MyGearItem, Profile, ProfileDocument, SuppliesEvent, TripSummary } from '@wander/supplies';
+import type { GearResult, MealsResult, MyGearItem, Profile, ProfileDocument, SuppliesEvent, TourSupplyResults, TripSummary } from '@wander/supplies';
 
 /** Same-origin API (dev proxy and hosted); provider keys stay in apps/api. */
 const API = '/api';
@@ -46,10 +46,10 @@ export async function saveGear(gear: MyGearItem[]): Promise<MyGearItem[]> {
 }
 
 /** Reads the NDJSON stream of a supplies route; progress lines go to `onProgress`. */
-async function streamed<T>(path: string, trip: TripSummary, signal: AbortSignal, onProgress: (step: string, detail?: string) => void): Promise<T> {
+async function streamed<T>(path: string, trip: TripSummary, signal: AbortSignal, onProgress: (step: string, detail?: string) => void, routeId?: string): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${API}${path}`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trip }), signal });
+    res = await fetch(`${API}${path}`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trip, routeId }), signal });
   } catch (error) {
     if (signal.aborted) throw error;
     throw new SuppliesError('offline', 'Keine Verbindung zum Server. Bitte prüfe deine Internetverbindung.');
@@ -73,8 +73,10 @@ async function streamed<T>(path: string, trip: TripSummary, signal: AbortSignal,
   throw new SuppliesError('incomplete', 'Die Antwort kam unvollständig an. Bitte erneut versuchen.');
 }
 
-export const requestGear = (trip: TripSummary, signal: AbortSignal, onProgress: (step: string, detail?: string) => void) =>
-  streamed<GearResult>('/supplies/gear', trip, signal, onProgress);
+export const requestGear = (trip: TripSummary, signal: AbortSignal, onProgress: (step: string, detail?: string) => void, routeId?: string) =>
+  streamed<GearResult>('/supplies/gear', trip, signal, onProgress, routeId);
 
-export const requestMeals = (trip: TripSummary, signal: AbortSignal, onProgress: (step: string, detail?: string) => void) =>
-  streamed<MealsResult>('/supplies/meals', trip, signal, onProgress);
+export const requestMeals = (trip: TripSummary, signal: AbortSignal, onProgress: (step: string, detail?: string) => void, routeId?: string) =>
+  streamed<MealsResult>('/supplies/meals', trip, signal, onProgress, routeId);
+
+export const loadTourSupplies = (id: string) => call<TourSupplyResults>(`/tours/${encodeURIComponent(id)}/supplies`, { signal: AbortSignal.timeout(10000) });

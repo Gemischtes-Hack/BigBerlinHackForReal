@@ -33,12 +33,12 @@ export class RouteCache {
   static key(points: readonly [number, number][]): string {
     return points.map(([lon, lat]) => `${lon.toFixed(5)},${lat.toFixed(5)}`).join('|');
   }
-  route(points: [number, number][], abort: AbortSignal): Promise<Coord[]> {
-    const key = RouteCache.key(points);
+  route(points: [number, number][], abort: AbortSignal, alternative = 0): Promise<Coord[]> {
+    const key = `${alternative}:${RouteCache.key(points)}`;
     let hit = this.#routes.get(key);
     if (!hit) {
       this.calls += 1;
-      hit = brouter(this.cfg, this.f, points, 0, abort).then((track) => {
+      hit = brouter(this.cfg, this.f, points, alternative, abort).then((track) => {
         if (track.coordinates.length < 2) throw new Error('Keine Route gefunden');
         return track.coordinates;
       });
@@ -253,6 +253,7 @@ export async function runAgent(
   let toolCalls = 0;
   let nudges = 0;
   let corrected = false;
+  let unusable = false;
   let accepted: { draft: PlanDraft; problems: string[] } | null = null;
   const webSources: AgentResult['webSources'] = [];
   const maxSteps = Math.max(4, cfg.agentMaxSteps);
@@ -315,7 +316,15 @@ export async function runAgent(
         return { results: hits, note: 'Gefundene Seiten sind Hinweise, kein Beleg für Öffnung oder Zugang.' };
       }
       case 'submit_plan': {
-        const checked = validateDraft(args, wanted);
+        let checked: ReturnType<typeof validateDraft>;
+        try {
+          checked = validateDraft(args, wanted);
+        } catch (error) {
+          unusable = corrected;
+          corrected = true;
+          progress('agent', 'Zahl der Etappen wird korrigiert');
+          return { accepted: false, problems: [(error as Error).message], hint: `Jede Variante braucht genau ${wanted} Tage.` };
+        }
         if (checked.problems.length > 0 && !corrected) {
           corrected = true;
           progress('agent', 'Plan wird korrigiert');
@@ -330,7 +339,7 @@ export async function runAgent(
     }
   };
 
-  for (let step = 0; step < maxSteps && !accepted; step++) {
+  for (let step = 0; step < maxSteps && !accepted && !unusable; step++) {
     if (abort.aborted) throw new Error('abgebrochen');
     if (step === 0) progress('agent', 'KI plant die Tour');
     const turnStarted = deps.now();

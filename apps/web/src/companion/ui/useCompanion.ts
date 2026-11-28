@@ -8,7 +8,7 @@ import { savedTourSource, type SavedTourOrigin } from './saved-tour.ts';
 
 const config = readCompanionConfig(import.meta.env as Record<string, string | undefined>, wasmUrl);
 
-export function useCompanion() {
+export function useCompanion(tourId?: string) {
   const [origin, setOrigin] = useState<SavedTourOrigin | null>(null);
   const [reading, setReading] = useState<LocationReading>({ location: null, status: 'pending' });
   const [model, setModel] = useState<LoadState>({ state: 'idle' });
@@ -16,14 +16,19 @@ export function useCompanion() {
   const [busy, setBusy] = useState(false);
   const engine = useRef<CompanionEngine | null>(null);
 
+  const source = useMemo(() => savedTourSource(setOrigin, tourId), [tourId]);
+  useEffect(() => {
+    setExchange(null);
+    void source.active().catch(() => undefined);
+  }, [source]);
   const companion = useMemo(
     () =>
       createCompanion({
-        source: savedTourSource(setOrigin),
+        source,
         engine: () => engine.current,
         timeoutMs: config.timeoutMs,
       }),
-    [],
+    [source],
   );
 
   useEffect(() => watchLocation(setReading), []);

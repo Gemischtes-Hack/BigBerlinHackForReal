@@ -1,3 +1,5 @@
+import { routeAlbina } from '../regional/warning.ts';
+import { seasonalForTour } from '../providers/seasonal.ts';
 import type { FastifyInstance } from 'fastify';
 import { parseTour, type Tour } from '@wander/contracts';
 import type { Pace } from '@wander/forecast';
@@ -84,12 +86,14 @@ export function registerForecastRoutes(app: FastifyInstance, deps: ForecastDeps)
       const parsed = parseTour(request.body.tour);
       if (parsed.outcome !== 'complete' && parsed.outcome !== 'partial') return reply.code(422).send({ error: 'invalid-tour', outcome: parsed.outcome });
       const given = parsed.tour;
-      const inputs = await loadInputs(given, { mode: 'live', fetch: deps.fetch, nowMs: deps.now(), recordedDir: deps.recordedDir });
+      const departureMs = Date.parse(given.stages[0]?.departureAt ?? given.generatedAt);
+      const shift = request.body.departureShiftMin ?? 0;
+      const inputs = await loadInputs(given, { mode: 'live', fetch: deps.fetch, nowMs: deps.now(), recordedDir: deps.recordedDir, departureMs: departureMs + shift * 60_000 });
       const verdict = assessStart(
         { tour: given, models: inputs.models, bulletins: inputs.bulletins },
         {
-          departureAt: Date.parse(given.stages[0]?.departureAt ?? given.generatedAt),
-          departureShiftMin: request.body.departureShiftMin ?? 0,
+          departureAt: departureMs,
+          departureShiftMin: shift,
           pace: request.body.pace ?? 'normal',
           now: inputs.nowMs,
         },
@@ -97,6 +101,18 @@ export function registerForecastRoutes(app: FastifyInstance, deps: ForecastDeps)
       return { ...sourceInfo(inputs), synthetic: given.synthetic, tourId: given.id, verdict };
     },
   );
+
+  app.post<{ Body: { tour?: unknown } }>('/forecast/region', { bodyLimit: 2 * 1024 * 1024 }, async (request, reply) => {
+    const parsed = parseTour(request.body?.tour);
+    if (parsed.outcome !== 'complete' && parsed.outcome !== 'partial') return reply.code(422).send({ error: 'invalid-tour' });
+    return reply.header('cache-control', 'no-store').send(await routeAlbina(deps.fetch, parsed.tour, deps.now()));
+  });
+
+  app.post<{ Body: { tour?: unknown } }>('/forecast/seasonal', { bodyLimit: 2 * 1024 * 1024 }, async (request, reply) => {
+    const parsed = parseTour(request.body?.tour);
+    if (parsed.outcome !== 'complete' && parsed.outcome !== 'partial') return reply.code(422).send({ error: 'invalid-tour' });
+    return reply.header('cache-control', 'no-store').send(await seasonalForTour(parsed.tour, deps.fetch, deps.now()));
+  });
 
   app.get<{ Querystring: { source: SourceMode; pace: Pace; days: number } }>(
     '/forecast/example/windows',

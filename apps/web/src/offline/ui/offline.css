@@ -255,7 +255,7 @@ body:has(> #root > .offline-app) {
   gap: 1rem;
 }
 
-.offline-app .offline-map {
+:is(.offline-app, .companion) .offline-map {
   position: relative;
   height: min(52vh, 28rem);
   border: 1px solid var(--contour);
@@ -264,12 +264,12 @@ body:has(> #root > .offline-app) {
   background: #e8ebde;
 }
 
-.offline-app .offline-map__canvas {
+:is(.offline-app, .companion) .offline-map__canvas {
   position: absolute;
   inset: 0;
 }
 
-.offline-app .offline-map__relief {
+:is(.offline-app, .companion) .offline-map__relief {
   position: absolute;
   top: 0.6rem;
   left: 0.6rem;
@@ -278,20 +278,20 @@ body:has(> #root > .offline-app) {
   color: #17231e;
 }
 
-.offline-app .offline-map__relief[aria-pressed='true'] {
+:is(.offline-app, .companion) .offline-map__relief[aria-pressed='true'] {
   background: #1c6c50;
   border-color: #1c6c50;
   color: #ffffff;
 }
 
-.offline-app .offline-map__warning {
+:is(.offline-app, .companion) .offline-map__warning {
   position: absolute;
   left: 0.6rem;
   bottom: 0.6rem;
   right: 3rem;
 }
 
-.offline-app .offline-map-pin {
+:is(.offline-app, .companion) .offline-map-pin {
   display: grid;
   place-items: center;
   min-width: 1.5rem;
@@ -305,11 +305,11 @@ body:has(> #root > .offline-app) {
   font-weight: 700;
 }
 
-.offline-app .offline-map-pin--end {
+:is(.offline-app, .companion) .offline-map-pin--end {
   background: #17231e;
 }
 
-.offline-app .offline-map-pin--cursor {
+:is(.offline-app, .companion) .offline-map-pin--cursor {
   min-width: 1rem;
   width: 1rem;
   height: 1rem;
