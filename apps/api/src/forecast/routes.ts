@@ -1,0 +1,116 @@
+import type { FastifyInstance } from 'fastify';
+import type { Tour } from '@wander/contracts';
+import type { Pace } from '@wander/forecast';
+import { addDays, assessStart, findWindows, localClock, localDate, zonedToUtc } from '@wander/forecast';
+import type { Fetch } from '../providers/open-meteo.ts';
+import { loadInputs } from './inputs.ts';
+import type { ForecastInputs, SourceMode } from './inputs.ts';
+
+export interface ForecastDeps {
+  tour: Tour;
+  fetch: Fetch;
+  now: () => number;
+  recordedDir: string;
+}
+
+const sourceSchema = { type: 'string', enum: ['live', 'recorded', 'auto'], default: 'auto' } as const;
+const paceSchema = { type: 'string', enum: ['normal', 'leisurely', 'child'], default: 'normal' } as const;
+
+function sourceInfo(inputs: ForecastInputs) {
+  return {
+    source: inputs.source,
+    recordedAt: inputs.recordedAt,
+    fallbackReason: inputs.fallbackReason,
+    synthetic: false,
+  };
+}
+
+/** Forecast endpoints for the example tour. A POST for arbitrary tours follows once tour-contract parsing is merged. */
+export function registerForecastRoutes(app: FastifyInstance, deps: ForecastDeps): void {
+  const { tour } = deps;
+  const plannedLocal = localClock(Date.parse(tour.stages[0]?.departureAt ?? tour.generatedAt), tour.timeZone);
+
+  app.get<{
+    Querystring: { source: SourceMode; pace: Pace; date?: string; time?: string; departureShiftMin: number };
+  }>(
+    '/forecast/example/start',
+    {
+      schema: {
+        querystring: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            source: sourceSchema,
+            pace: paceSchema,
+            date: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
+            time: { type: 'string', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' },
+            departureShiftMin: { type: 'integer', minimum: -720, maximum: 720, default: 0 },
+          },
+        },
+      },
+    },
+    async (request) => {
+      const q = request.query;
+      const inputs = await loadInputs(tour, { mode: q.source, fetch: deps.fetch, nowMs: deps.now(), recordedDir: deps.recordedDir });
+      // Default: tomorrow, in the tour's zone, at the planned local start time.
+      const date = q.date ?? addDays(localDate(inputs.nowMs, tour.timeZone), 1);
+      const [hour, minute] = (q.time ?? plannedLocal).split(':').map(Number) as [number, number];
+      const verdict = assessStart(
+        { tour, models: inputs.models, bulletins: inputs.bulletins },
+        { departureAt: zonedToUtc(date, hour, minute, tour.timeZone), departureShiftMin: q.departureShiftMin, pace: q.pace, now: inputs.nowMs },
+      );
+      return { ...sourceInfo(inputs), tourId: tour.id, verdict };
+    },
+  );
+
+  app.get<{ Querystring: { source: SourceMode; pace: Pace; days: number } }>(
+    '/forecast/example/windows',
+    {
+      schema: {
+        querystring: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            source: sourceSchema,
+            pace: paceSchema,
+            days: { type: 'integer', minimum: 1, maximum: 15, default: 15 },
+          },
+        },
+      },
+    },
+    async (request) => {
+      const q = request.query;
+      const inputs = await loadInputs(tour, { mode: q.source, fetch: deps.fetch, nowMs: deps.now(), recordedDir: deps.recordedDir });
+      const result = findWindows(
+        { tour, models: inputs.models, bulletins: inputs.bulletins },
+        { now: inputs.nowMs, pace: q.pace, days: q.days },
+      );
+      const sample = result.candidates[0]?.verdict;
+      return {
+        ...sourceInfo(inputs),
+        tourId: tour.id,
+        pace: q.pace,
+        windows: result.windows,
+        days: result.days,
+        // Full verdicts per start are available from /start; here only the outcome.
+        candidates: result.candidates.map((candidate) => ({
+          date: candidate.date,
+          local: candidate.local,
+          startAt: candidate.startAt,
+          suggested: candidate.verdict.suggested,
+          weakestSharePercent: candidate.verdict.weakest?.sharePercent ?? null,
+          reasons: candidate.verdict.reasons.map((reason) => reason.code),
+        })),
+        models: sample?.models.map(({ evidenceId, modelName, product, runs, outcome, reason }) => ({
+          evidenceId,
+          modelName,
+          product,
+          runs,
+          outcomeAtFirstStart: outcome,
+          reason,
+        })) ?? [],
+        evidence: inputs.models.map((model) => model.evidence).concat(inputs.bulletins.map((bulletin) => bulletin.evidence)),
+      };
+    },
+  );
+}
