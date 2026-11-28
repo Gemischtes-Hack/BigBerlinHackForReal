@@ -30,12 +30,12 @@ export default defineConfig({
     __SHELL__: JSON.stringify({ buildId: digest.digest('hex').slice(0, 16), files: files.map((path) => `/${path}`) }),
   },
   build: {
-    target: 'safari16',
+    target: 'es2023',
     outDir: 'dist',
     emptyOutDir: false,
     sourcemap: false,
     lib: {
-      entry: resolve(import.meta.dirname, 'src/offline/sw.ts'),
+      entry: resolve(import.meta.dirname, 'sw/sw.ts'),
       formats: ['es'],
       fileName: () => 'sw.js',
     },

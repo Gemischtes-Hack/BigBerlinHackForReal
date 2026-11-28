@@ -1,19 +1,14 @@
-import { defineConfig } from 'vite';
+import { defineConfig, mergeConfig } from 'vite';
 
-export default defineConfig({
-  define: {
-    // Shown on the diagnostics screen so an acceptance record names the build it ran.
-    __BUILD_ID__: JSON.stringify(new Date().toISOString().slice(0, 16) + 'Z'),
-  },
-  build: {
-    target: 'safari16',
-    sourcemap: false,
-  },
-  preview: {
-    host: '127.0.0.1',
-    port: 4173,
-    strictPort: true,
-    // An iPhone needs HTTPS to register the service worker; docs/offline-acceptance.md reaches this preview through a tunnel.
-    allowedHosts: ['.trycloudflare.com'],
-  },
-});
+import { offlineShell } from './vite.offline.ts';
+
+// Placeholder shell config until the map workspace (lane A) lands its own.
+// The only offline-tours addition a shell config needs is the mergeConfig with offlineShell.
+export default mergeConfig(
+  defineConfig({
+    server: { port: 5173, strictPort: false },
+    preview: { port: 4173, strictPort: true },
+    build: { target: 'es2023', chunkSizeWarningLimit: 1600 },
+  }),
+  offlineShell,
+);

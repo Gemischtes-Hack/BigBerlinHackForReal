@@ -15,8 +15,8 @@ import {
   removeTour,
   saveRequestFor,
   saveTour,
-} from '../offline/client.ts';
-import type { CatalogTour, LibraryRow } from '../offline/client.ts';
+} from '../client.ts';
+import type { CatalogTour, LibraryRow } from '../client.ts';
 import { formatBytes, formatInstant, formatKm, formatMetres } from './format.ts';
 import { useOfflineValue, useOnline } from './useOffline.ts';
 

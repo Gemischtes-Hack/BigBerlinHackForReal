@@ -1,5 +1,9 @@
-/* Semantic roles from docs/design.md. They move to packages/theme with the map workspace. */
-:root {
+/*
+ * Styles of the offline-tours screens, scoped to .offline-app so they cannot
+ * leak into the map workspace. The colour roles repeat docs/design.md and
+ * move to packages/theme once that package is on main.
+ */
+.offline-app {
   color-scheme: light dark;
   --land: #e8ebde;
   --contour: #afbea6;
@@ -19,7 +23,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  .offline-app {
     --land: #202b27;
     --contour: #506457;
     --inspector: #17221e;
@@ -34,49 +38,54 @@
   }
 }
 
-* {
+.offline-app * {
   box-sizing: border-box;
 }
 
-body {
-  margin: 0;
+.offline-app {
+  min-height: 100dvh;
   background: var(--land);
   color: var(--text);
 }
 
-h1,
-h2,
-h3,
-p,
-ul,
-ol,
-dl {
+/* Only where the offline screens are the whole page: no page margin around them. */
+body:has(> #root > .offline-app) {
   margin: 0;
 }
 
-h1 {
+.offline-app h1,
+.offline-app h2,
+.offline-app h3,
+.offline-app p,
+.offline-app ul,
+.offline-app ol,
+.offline-app dl {
+  margin: 0;
+}
+
+.offline-app h1 {
   font-size: 1.15rem;
 }
 
-h2 {
+.offline-app h2 {
   font-size: 1.3rem;
   margin-bottom: 0.6rem;
 }
 
-h3 {
+.offline-app h3 {
   font-size: 1.05rem;
 }
 
-a {
+.offline-app a {
   color: var(--route);
 }
 
-:focus-visible {
+.offline-app :focus-visible {
   outline: 3px solid var(--route);
   outline-offset: 2px;
 }
 
-.bar {
+.offline-app .bar {
   position: sticky;
   top: 0;
   z-index: 5;
@@ -88,22 +97,22 @@ a {
   border-bottom: 1px solid var(--contour);
 }
 
-.bar h1 {
+.offline-app .bar h1 {
   flex: 1;
 }
 
-.bar h1 a {
+.offline-app .bar h1 a {
   color: inherit;
   text-decoration: none;
 }
 
-.bar__link {
+.offline-app .bar__link {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
 }
 
-.page {
+.offline-app .page {
   display: grid;
   gap: 1.5rem;
   max-width: 46rem;
@@ -111,19 +120,19 @@ a {
   padding: 1rem calc(1rem + env(safe-area-inset-right)) calc(2rem + env(safe-area-inset-bottom)) calc(1rem + env(safe-area-inset-left));
 }
 
-.page section {
+.offline-app .page section {
   display: grid;
   gap: 0.6rem;
 }
 
-.cards {
+.offline-app .cards {
   display: grid;
   gap: 0.75rem;
   padding: 0;
   list-style: none;
 }
 
-.card {
+.offline-app .card {
   display: grid;
   gap: 0.5rem;
   padding: 0.9rem 1rem;
@@ -132,13 +141,13 @@ a {
   border-radius: 12px;
 }
 
-.meta,
-.empty {
+.offline-app .meta,
+.offline-app .empty {
   color: var(--text-secondary);
   font-size: 0.88rem;
 }
 
-.tag {
+.offline-app .tag {
   display: inline-block;
   padding: 0.05rem 0.5rem;
   border: 1px solid var(--contour);
@@ -148,17 +157,17 @@ a {
   white-space: nowrap;
 }
 
-.tag--ok {
+.offline-app .tag--ok {
   border-color: var(--route);
   color: var(--route);
 }
 
-.tag--caution {
+.offline-app .tag--caution {
   border-color: var(--caution);
   color: var(--caution);
 }
 
-.notice {
+.offline-app .notice {
   padding: 0.6rem 0.75rem;
   border-left: 4px solid var(--contour);
   border-radius: 6px;
@@ -166,28 +175,28 @@ a {
   font-size: 0.92rem;
 }
 
-.notice > * + * {
+.offline-app .notice > * + * {
   margin-top: 0.35rem;
 }
 
-.notice--caution {
+.offline-app .notice--caution {
   border-left-color: var(--caution);
   background: var(--caution-wash);
 }
 
-.notice--hazard {
+.offline-app .notice--hazard {
   border-left-color: var(--hazard);
   background: var(--hazard-wash);
 }
 
-.actions,
-.confirm {
+.offline-app .actions,
+.offline-app .confirm {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
 
-.button {
+.offline-app .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -203,44 +212,44 @@ a {
   cursor: pointer;
 }
 
-.button--primary {
+.offline-app .button--primary {
   background: var(--route);
   color: var(--on-route);
 }
 
-.button--quiet {
+.offline-app .button--quiet {
   border-color: var(--contour);
   color: var(--text);
   font-weight: 500;
 }
 
-.button--danger {
+.offline-app .button--danger {
   border-color: var(--hazard);
   color: var(--hazard);
 }
 
-.button:disabled {
+.offline-app .button:disabled {
   opacity: 0.55;
   cursor: default;
 }
 
-progress {
+.offline-app progress {
   width: 100%;
   accent-color: var(--route);
 }
 
-.back {
+.offline-app .back {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   justify-self: start;
 }
 
-.page--tour {
+.offline-app .page--tour {
   gap: 1rem;
 }
 
-.map {
+.offline-app .map {
   position: relative;
   height: min(52vh, 28rem);
   border: 1px solid var(--contour);
@@ -249,12 +258,12 @@ progress {
   background: #e8ebde;
 }
 
-.map__canvas {
+.offline-app .map__canvas {
   position: absolute;
   inset: 0;
 }
 
-.map__relief {
+.offline-app .map__relief {
   position: absolute;
   top: 0.6rem;
   left: 0.6rem;
@@ -263,20 +272,20 @@ progress {
   color: #17231e;
 }
 
-.map__relief[aria-pressed='true'] {
+.offline-app .map__relief[aria-pressed='true'] {
   background: #1c6c50;
   border-color: #1c6c50;
   color: #ffffff;
 }
 
-.map__warning {
+.offline-app .map__warning {
   position: absolute;
   left: 0.6rem;
   bottom: 0.6rem;
   right: 3rem;
 }
 
-.map-pin {
+.offline-app .map-pin {
   display: grid;
   place-items: center;
   min-width: 1.5rem;
@@ -290,11 +299,11 @@ progress {
   font-weight: 700;
 }
 
-.map-pin--end {
+.offline-app .map-pin--end {
   background: #17231e;
 }
 
-.map-pin--cursor {
+.offline-app .map-pin--cursor {
   min-width: 1rem;
   width: 1rem;
   height: 1rem;
@@ -303,7 +312,7 @@ progress {
   border: 4px solid #17231e;
 }
 
-.profile {
+.offline-app .profile {
   display: grid;
   gap: 0.4rem;
   padding: 0.75rem;
@@ -312,86 +321,86 @@ progress {
   border-radius: 12px;
 }
 
-.profile svg {
+.offline-app .profile svg {
   width: 100%;
   height: auto;
 }
 
-.profile__area {
+.offline-app .profile__area {
   fill: var(--route);
   opacity: 0.16;
 }
 
-.profile__line {
+.offline-app .profile__line {
   fill: none;
   stroke: var(--route);
   stroke-width: 2.5;
   stroke-linejoin: round;
 }
 
-.profile__break {
+.offline-app .profile__break {
   stroke: var(--contour);
   stroke-dasharray: 3 3;
 }
 
-.profile__cursor {
+.offline-app .profile__cursor {
   stroke: var(--text);
   stroke-width: 2;
 }
 
-.profile__hazard rect {
+.offline-app .profile__hazard rect {
   fill: var(--caution);
   opacity: 0.22;
 }
 
-.profile__hazard--hazard rect {
+.offline-app .profile__hazard--hazard rect {
   fill: var(--hazard);
 }
 
-.profile__hazard text {
+.offline-app .profile__hazard text {
   fill: var(--caution);
   font-size: 13px;
 }
 
-.profile__hazard--hazard text {
+.offline-app .profile__hazard--hazard text {
   fill: var(--hazard);
 }
 
-.profile__axis {
+.offline-app .profile__axis {
   fill: var(--text-secondary);
   font-size: 11px;
 }
 
-.profile input[type='range'] {
+.offline-app .profile input[type='range'] {
   width: 100%;
   min-height: 44px;
   accent-color: var(--route);
 }
 
-.profile__readout {
+.offline-app .profile__readout {
   font-variant-numeric: tabular-nums;
   font-size: 0.92rem;
 }
 
-.evidence {
+.offline-app .evidence {
   display: grid;
   gap: 0.3rem;
   padding-top: 0.5rem;
   border-top: 1px solid var(--contour);
 }
 
-.evidence__meta {
+.offline-app .evidence__meta {
   display: grid;
   gap: 0.2rem;
 }
 
-.sources {
+.offline-app .sources {
   padding-left: 1.1rem;
   color: var(--text-secondary);
   font-size: 0.88rem;
 }
 
-.facts {
+.offline-app .facts {
   display: grid;
   grid-template-columns: minmax(8rem, 14rem) 1fr;
   gap: 0.35rem 1rem;
@@ -402,16 +411,16 @@ progress {
   font-size: 0.92rem;
 }
 
-.facts dt {
+.offline-app .facts dt {
   color: var(--text-secondary);
 }
 
-.facts dd {
+.offline-app .facts dd {
   margin: 0;
   overflow-wrap: anywhere;
 }
 
-.record {
+.offline-app .record {
   max-height: 24rem;
   overflow: auto;
   margin: 0;
@@ -423,33 +432,33 @@ progress {
 }
 
 @media (max-width: 32rem) {
-  .facts {
+  .offline-app .facts {
     grid-template-columns: 1fr;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
+  .offline-app * {
     scroll-behavior: auto !important;
     transition: none !important;
   }
 }
 
-.evidence__source + .evidence__source {
+.offline-app .evidence__source + .evidence__source {
   margin-top: 0.5rem;
 }
 
-.evidence__source {
+.offline-app .evidence__source {
   display: grid;
   gap: 0.3rem;
 }
 
-.notice ul,
-.plain {
+.offline-app .notice ul,
+.offline-app .plain {
   padding-left: 1.1rem;
 }
 
-.card.plain {
+.offline-app .card.plain {
   padding-left: 2rem;
   list-style: disc;
 }

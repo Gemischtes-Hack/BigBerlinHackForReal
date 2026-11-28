@@ -4,13 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prepare:assets": "node scripts/build-icons.ts && node scripts/build-packs.ts",
-    "dev": "npm run prepare:assets && vite",
-    "build": "npm run prepare:assets && vite build && vite build --config vite.sw.config.ts",
+    "offline:assets": "node scripts/build-icons.ts && node scripts/build-packs.ts",
+    "dev": "npm run offline:assets && vite",
+    "build": "npm run offline:assets && vite build && npm run build:sw",
+    "build:sw": "vite build --config vite.sw.config.ts",
     "preview": "vite preview",
-    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.sw.json",
-    "test:e2e": "playwright test",
-    "check": "npm run typecheck"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p sw/tsconfig.json && tsc --noEmit -p scripts/tsconfig.json && tsc --noEmit -p e2e-offline/tsconfig.json",
+    "test:e2e:offline": "playwright test --config playwright.offline.config.ts",
+    "check": "npm run typecheck && npm run build"
   },
   "dependencies": {
     "@wander/contracts": "*",

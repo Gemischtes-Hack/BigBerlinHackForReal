@@ -81,6 +81,8 @@ export function getShellState(): { state: ShellState; error?: string } {
 
 /** Run once on launch: registers the service worker and names downloads the last session left unfinished. */
 export async function startOffline(): Promise<void> {
+  // Reachable from the console and from acceptance tests; holds no secrets.
+  (window as unknown as { wanderOffline: unknown }).wanderOffline = { saveTour, loadLibrary, removeAllTours, readDeviceState };
   void recoverInterruptedTransfers(deps).then((recovered) => {
     if (recovered.length > 0) announceChange();
   });

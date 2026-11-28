@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { subscribe } from '../offline/client.ts';
+import { subscribe } from '../client.ts';
 
 export interface Loaded<T> {
   value: T | undefined;

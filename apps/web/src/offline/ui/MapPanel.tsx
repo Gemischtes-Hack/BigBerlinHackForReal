@@ -5,11 +5,17 @@ import type { GeoJSONSourceSpecification, StyleSpecification } from 'maplibre-gl
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 
-import { packAssetUrl } from '../offline/client.ts';
+import { packAssetUrl } from '../client.ts';
 import type { Tour, TourFeatureCollection } from '@wander/contracts';
 
-import type { MapDescriptor } from '../offline/pack-documents.ts';
-import { routeBounds } from '../offline/tour-distance.ts';
+import type { MapDescriptor } from '../pack-documents.ts';
+import { routeBounds } from '../tour-distance.ts';
+
+/**
+ * PLACEHOLDER map for the offline tour view. The map workspace (lane A) owns the
+ * map; its component replaces this one and keeps reading tiles through
+ * `packAssetUrl` and the pack's map descriptor.
+ */
 
 // The worker script is a build asset, so the service worker can serve it without a network.
 setWorkerUrl(workerUrl);

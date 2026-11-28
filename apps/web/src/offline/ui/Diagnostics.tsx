@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { loadLibrary, readDeviceState } from '../offline/client.ts';
+import { loadLibrary, readDeviceState } from '../client.ts';
 import { formatBytes, formatInstant } from './format.ts';
 import { useOfflineValue, useOnline } from './useOffline.ts';
 

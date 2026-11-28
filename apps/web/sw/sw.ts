@@ -12,7 +12,7 @@
  */
 import type { PackAsset, PackManifest } from '@wander/contracts';
 
-import { ASSET_CACHE, ASSET_PREFIX, CHANNEL_NAME, idbLibrary } from './web-adapters.ts';
+import { ASSET_CACHE, ASSET_PREFIX, CHANNEL_NAME, idbLibrary } from '../src/offline/web-adapters.ts';
 
 declare const self: ServiceWorkerGlobalScope;
 /** Injected by vite.sw.config.ts after the app build. */

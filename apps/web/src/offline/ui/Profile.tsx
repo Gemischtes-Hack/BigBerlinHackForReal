@@ -1,6 +1,6 @@
 import type { Tour } from '@wander/contracts';
 
-import { locate, stageOffsets, totalDistanceM } from '../offline/tour-distance.ts';
+import { locate, stageOffsets, totalDistanceM } from '../tour-distance.ts';
 import { formatClock, formatKm, formatMetres, formatNumber, zoneAbbreviation } from './format.ts';
 
 const WIDTH = 600;
@@ -14,7 +14,11 @@ interface Props {
   onDistance: (distanceM: number) => void;
 }
 
-/** Elevation over distance for the whole tour, with stage breaks, hazard stretches and a scrubber. */
+/**
+ * PLACEHOLDER elevation profile: elevation over distance for the whole tour, with
+ * stage breaks, hazard stretches and a scrubber. The map workspace (lane A)
+ * owns the profile; its component replaces this one.
+ */
 export function Profile({ tour, distanceM, onDistance }: Props) {
   const offsets = stageOffsets(tour);
   const offsetOf = new Map(offsets.map(({ stage, offsetM }) => [stage.id, offsetM]));

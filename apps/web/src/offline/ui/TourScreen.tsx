@@ -4,10 +4,10 @@ import { hazardPassage, isEvidenceAvailable, parseTour, toGeoJson } from '@wande
 import type { Evidence, Stage, Tour, TourFeatureCollection, TourParseResult } from '@wander/contracts';
 import { ageMs, attributions, freshnessOf } from '@wander/offline';
 
-import { openTour, readPackJson } from '../offline/client.ts';
-import { PACK_PATHS, readBulletin, readMapDescriptor } from '../offline/pack-documents.ts';
-import type { MapDescriptor, PackBulletin } from '../offline/pack-documents.ts';
-import { locate } from '../offline/tour-distance.ts';
+import { openTour, readPackJson } from '../client.ts';
+import { PACK_PATHS, readBulletin, readMapDescriptor } from '../pack-documents.ts';
+import type { MapDescriptor, PackBulletin } from '../pack-documents.ts';
+import { locate } from '../tour-distance.ts';
 import { REASON_TEXT } from './Library.tsx';
 import { MapPanel } from './MapPanel.tsx';
 import { Profile } from './Profile.tsx';
