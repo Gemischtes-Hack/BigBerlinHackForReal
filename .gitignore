@@ -18,3 +18,6 @@ apps/web/public/packs/
 apps/web/public/icons/
 apps/web/test-results/
 apps/web/playwright-report/
+
+# community-routes: local shared-route store
+apps/api/data/

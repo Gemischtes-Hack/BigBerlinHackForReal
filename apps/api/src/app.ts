@@ -13,6 +13,10 @@ import { serveWeb } from './auth/static.ts';
 // voice-input: Gradium speech-to-text proxy.
 import { registerVoiceRoutes, type VoiceDeps } from './voice/routes.ts';
 import { registerRegionalRoutes } from './regional/routes.ts';
+// community-routes
+import { registerCommunityRoutes } from './community/routes.ts';
+import type { CommunityDeps } from './community/routes.ts';
+import { JsonFileStore } from './community/store.ts';
 
 /** The shared synthetic example from tour-contract. */
 export function loadExampleTour(): Tour {
@@ -21,9 +25,12 @@ export function loadExampleTour(): Tour {
 
 export const RECORDED_DIR = new URL('../recorded/zermatt-schwarzsee/', import.meta.url).pathname;
 
+export const COMMUNITY_STORE_PATH = process.env['COMMUNITY_STORE_PATH'] ?? new URL('../data/community-routes.json', import.meta.url).pathname;
+
 export function buildApp(
   deps: Partial<ForecastDeps> & { voice?: Partial<VoiceDeps> } = {},
   access: { auth?: AuthOptions; webDist?: string } = {},
+  community: Partial<CommunityDeps> = {},
 ): FastifyInstance {
   const app = Fastify({ logger: false });
   if (access.auth) registerAuth(app, access.auth); // private-access: guards every later route
@@ -43,6 +50,11 @@ export function buildApp(
     fetch: deps.fetch ?? ((url, init) => fetch(url, { ...init, headers: { 'User-Agent': 'wander-prototype/0.0' } })),
     now: deps.now ?? Date.now,
     recordedDir: new URL('../recorded/regional/', import.meta.url).pathname,
+  });
+  registerCommunityRoutes(app, {
+    store: community.store ?? new JsonFileStore(COMMUNITY_STORE_PATH),
+    defaultTour: community.defaultTour ?? loadExampleTour(),
+    now: community.now ?? Date.now,
   });
   return app;
 }
