@@ -49,13 +49,13 @@ For an iPhone, use an HTTPS origin and install Wander from Safari with **Zum Hom
 
 For an account tour, build the web app and run it from the API on the same origin. On loopback, use `WANDER_DEV=1 HOST=127.0.0.1 npm run start -w @wander/api`. In **Karte**, choose **Offline speichern**, confirm the size, then use **Tour starten**. The download contains a route corridor of OpenFreeMap vector tiles, geometry and profile, and available condition, POI and supply snapshots. Most short routes download through zoom 14. Long routes use a smaller maximum zoom. The production app shell and packages open without a connection, and the account list refreshes when the connection returns.
 
-**Einfach** uses OpenTopoMap online and a simplified OpenFreeMap style in downloads. For high-resolution **Satellit**, enable the Maps JavaScript API on a billing-enabled Google Cloud project. Create a browser key restricted to the API and the expected website referrers, set `VITE_GOOGLE_MAPS_BROWSER_KEY` in `apps/web/.env.local` or the web build environment, then restart Vite or rebuild. Google supplies the most detailed imagery available for the location. Alternatively, set `VITE_SATELLITE_TILE_URL` and `VITE_SATELLITE_ATTRIBUTION` for a licensed online raster service. Without a working imagery provider, Wander shows **Einfach**. Satellite imagery is available online only. [Google Maps JavaScript setup](https://developers.google.com/maps/documentation/javascript/get-api-key)
+**Einfach** uses OpenTopoMap online and a simplified OpenFreeMap style in downloads. For local **Satellit** testing, use a Google Maps Demo Key. For production, enable billing and use a browser key restricted to the Maps JavaScript API and your website referrers. Set `VITE_GOOGLE_MAPS_BROWSER_KEY` in `apps/web/.env.local` or the web build environment. Vite reads the web workspace’s env file at startup. Restart Vite for development, or rebuild for preview and Fastify. Google supplies the most detailed imagery available for the location. Alternatively, set `VITE_SATELLITE_TILE_URL` and `VITE_SATELLITE_ATTRIBUTION` for a licensed online raster service. Without a working imagery provider, Wander shows **Einfach**. Satellite imagery is available online only. [Google Maps JavaScript setup](https://developers.google.com/maps/documentation/javascript/get-api-key)
 
 To use a different source for downloads, set `OFFLINE_MAP_TILE_URL` to a licensed 256 px PNG tile template with `{z}`, `{x}` and `{y}`, together with `OFFLINE_MAP_ATTRIBUTION`, `OFFLINE_MAP_LICENSE` and `OFFLINE_MAP_TERMS_URL`. [OpenFreeMap terms](https://openfreemap.org/tos/)
 
 ## API and signed-in web demo
 
-For hosted sign-in, use the root [environment example](.env.example) to fill in the ignored file `apps/api/.env.local`. Set these values outside local test mode.
+For hosted sign-in, copy the API settings you need from the [environment example](.env.example) into the ignored file `apps/api/.env.local`. Put the example’s public browser settings in `apps/web/.env.local`. Set the following API values outside local test mode.
 
 | Variable | Value |
 |---|---|
