@@ -1,7 +1,7 @@
 ## 1. Delivery
 
-- [ ] 1.1 Implement password gate, Vonage second factor, expiry, attempt limits and logout.
-- [ ] 1.2 Exercise expired, reused and rate-limited codes using provider test fixtures.
+- [x] 1.1 Implement password gate, Vonage second factor, expiry, attempt limits and logout.
+- [x] 1.2 Exercise expired, reused and rate-limited codes using provider test fixtures.
 
 ## 2. Handoff
 
