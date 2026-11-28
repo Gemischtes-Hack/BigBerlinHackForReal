@@ -4,6 +4,7 @@ import { useOnline } from '../../offline/ui/useOffline.ts';
 import { MicIcon } from '../../ui/icons.tsx';
 import type { VoiceStore } from '../../voice/offline/offline.ts';
 import { thinkingChime } from '../../voice/player.ts';
+import { CHIPS_BY_STAGE } from '../kesch-chips.ts';
 import { CompanionMap } from './CompanionMap.tsx';
 import { TOUR_CHOICES, type TourChoice } from './saved-tour.ts';
 import { useCompanion } from './useCompanion.ts';
@@ -279,6 +280,11 @@ export function Companion() {
   const noteFocus = note && shownNote === note.text ? note.focus : null;
   const focus =
     noteFocus ?? (exchange && !companion.busy ? (exchange.answer.focus ?? companion.baseFocus) : companion.baseFocus);
+  // on the Kesch-Trek the chips the model maps reliably for this stage
+  const chips =
+    companion.choice === 'kesch' && companion.stages
+      ? (CHIPS_BY_STAGE[companion.stages.index + 1] ?? []).map((chip) => chip.label)
+      : CHIPS;
   const totalKm = tour ? tour.stages.reduce((sum, stage) => sum + stage.distanceM, 0) / 1000 : 0;
   const hereKm = focus?.here.km ?? 0;
 
@@ -390,7 +396,7 @@ export function Companion() {
 
         <form className="companion-ask" onSubmit={submit}>
           <div className="companion-chips" role="group" aria-label="Beispielfragen">
-            {CHIPS.map((chip) => (
+            {chips.map((chip) => (
               <button
                 key={chip}
                 type="button"
