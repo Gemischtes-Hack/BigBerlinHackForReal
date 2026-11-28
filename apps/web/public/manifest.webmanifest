@@ -3,7 +3,7 @@
   "short_name": "Wander",
   "description": "Wandertouren planen und ohne Empfang wieder öffnen.",
   "lang": "de",
-  "start_url": "/",
+  "start_url": "/#/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#E8EBDE",

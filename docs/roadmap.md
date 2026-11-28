@@ -10,6 +10,7 @@ A owns map and interaction, B owns planning and evidence, C owns offline and acc
 | [forecast-assessment](../openspec/changes/forecast-assessment/tasks.md) | B | Demo | tour-contract |
 | [offline-tours](../openspec/changes/offline-tours/tasks.md) | C | Demo | tour-contract |
 | [field-companion](../openspec/changes/field-companion/tasks.md) | C | Demo | offline-tours |
+| [companion-model](../openspec/changes/companion-model/tasks.md) | C | Demo | None |
 | [private-access](../openspec/changes/private-access/tasks.md) | C | Demo | tour-contract |
 | [voice-input](../openspec/changes/voice-input/tasks.md) | A | Demo extension | route-planning |
 | [regional-evidence](../openspec/changes/regional-evidence/tasks.md) | B | Expansion | forecast-assessment |

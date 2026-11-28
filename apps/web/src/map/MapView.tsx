@@ -1,0 +1,152 @@
+import { Component, lazy, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { ThemeName } from '@wander/theme';
+import { useSelection } from '../state/SelectionProvider.tsx';
+import { nearestOnLine, type Point } from '../tour/geometry.ts';
+import { CloseIcon, TargetIcon } from '../ui/icons.tsx';
+import { useReducedMotion, type Basemap } from '../ui/hooks.ts';
+import { FallbackMap } from './FallbackMap.tsx';
+import { MapOverlay } from './MapOverlay.tsx';
+import type { MapHandle } from './MapLibreMap.tsx';
+import { routeParts } from './routeData.ts';
+import { SurfaceContext, type Insets, type Surface } from './surface.ts';
+import { canUseWebGL, fallbackRequested } from './webgl.ts';
+
+// MapLibre is the bulk of the bundle; the plain map carries the route until it arrives.
+const MapLibreMap = lazy(() => import('./MapLibreMap.tsx'));
+
+/** Turns a failed chunk download or a render error in the WebGL map into the plain map. */
+class MapBoundary extends Component<{ onError(reason: string): void; children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override componentDidCatch(error: Error) {
+    this.props.onError(error.message);
+  }
+  override render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+/** How close to the route a tap has to land, in pixels. Sized for a fingertip. */
+const TAP_TOLERANCE_PX = 24;
+
+type Renderer = { kind: 'webgl' } | { kind: 'fallback'; reason: 'unsupported' | 'requested' | 'failed' };
+
+export function MapView({ insets, theme, basemap }: { insets: Insets; theme: ThemeName; basemap: Basemap }) {
+  const { tour, stage, selection, dispatch } = useSelection();
+  const reducedMotion = useReducedMotion();
+  const [renderer, setRenderer] = useState<Renderer>(() =>
+    canUseWebGL() ? { kind: 'webgl' } : { kind: 'fallback', reason: fallbackRequested() ? 'requested' : 'unsupported' },
+  );
+  const [surface, setSurface] = useState<Surface | null>(null);
+  const [userMoved, setUserMoved] = useState(false);
+  const mapHandle = useRef<MapHandle>(null);
+
+  const route = useMemo(() => routeParts(tour.stages, stage, selection.hazardId), [tour.stages, stage, selection.hazardId]);
+
+  // The plain map hands over to the WebGL map when it has loaded; only the
+  // renderer that is still current may clear the surface on its way out.
+  const register = useCallback((next: Surface) => {
+    setSurface(next);
+    return () => setSurface((current) => (current === next ? null : current));
+  }, []);
+
+  const lineRef = useRef(route.line);
+  lineRef.current = route.line;
+  const surfaceRef = useRef(surface);
+  surfaceRef.current = surface;
+
+  const onTap = useCallback(
+    (point: Point) => {
+      const current = surfaceRef.current;
+      if (!current) return;
+      const line = lineRef.current;
+      const hit = nearestOnLine(line.coordinates.map(current.project), line.at, point);
+      if (hit && hit.offsetPx <= TAP_TOLERANCE_PX) dispatch({ type: 'tap', distanceM: hit.distanceM });
+    },
+    [dispatch],
+  );
+
+  const onFail = useCallback((reason: string) => {
+    console.warn('[map] WebGL map could not start, showing the plain map:', reason);
+    setRenderer({ kind: 'fallback', reason: 'failed' });
+  }, []);
+
+  // The plain-map notice takes the top of the free space; the route and the
+  // callout are laid out below it.
+  const noticeRef = useRef<HTMLDivElement>(null);
+  const [noticeHeight, setNoticeHeight] = useState(0);
+  const [noticeDismissed, setNoticeDismissed] = useState(false);
+  const showNotice = renderer.kind === 'fallback' && !noticeDismissed;
+  useLayoutEffect(() => {
+    const notice = noticeRef.current;
+    if (!notice) {
+      setNoticeHeight(0);
+      return;
+    }
+    const measure = () => setNoticeHeight(notice.offsetHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(notice);
+    return () => observer.disconnect();
+  }, [showNotice]);
+
+  const free = useMemo<Insets>(
+    () => (noticeHeight > 0 ? { ...insets, top: insets.top + noticeHeight + 8 } : insets),
+    [insets, noticeHeight],
+  );
+
+  const plain = <FallbackMap route={route} insets={free} register={register} onTap={onTap} />;
+
+  return (
+    <div className="map" data-renderer={renderer.kind} data-basemap={renderer.kind === 'webgl' ? basemap : 'none'}>
+      {renderer.kind === 'webgl' ? (
+        <MapBoundary onError={onFail}>
+          <Suspense fallback={plain}>
+          <MapLibreMap
+            ref={mapHandle}
+            route={route}
+            stageId={stage.id}
+            theme={theme}
+            basemap={basemap}
+            insets={insets}
+            reducedMotion={reducedMotion}
+            register={register}
+            onTap={onTap}
+            onUserMoved={setUserMoved}
+            onFail={onFail}
+          />
+          </Suspense>
+        </MapBoundary>
+      ) : (
+        plain
+      )}
+
+      {surface && (
+        <SurfaceContext value={surface}>
+          <MapOverlay line={route.line} insets={free} />
+        </SurfaceContext>
+      )}
+
+      {renderer.kind === 'webgl' && userMoved && (
+        <button type="button" className="panel show-route" onClick={() => mapHandle.current?.showRoute()}>
+          <TargetIcon size={18} />
+          Route zeigen
+        </button>
+      )}
+
+      {renderer.kind === 'fallback' && showNotice && (
+        <div ref={noticeRef} className="panel map-notice" data-testid="fallback-notice">
+          <p role="status">
+            <strong>Vereinfachte Karte</strong> ohne Geländehintergrund
+            {renderer.reason === 'requested' ? '' : ' (WebGL ist hier nicht verfügbar)'}. Route, Hinweise und Höhenprofil bleiben nutzbar.
+          </p>
+          <button type="button" className="icon-button" aria-label="Hinweis zur vereinfachten Karte schließen" onClick={() => setNoticeDismissed(true)}>
+            <CloseIcon size={16} />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

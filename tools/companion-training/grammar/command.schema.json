@@ -1,0 +1,285 @@
+{
+  "type": "object",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "befehl": {
+          "const": "verspaetung"
+        },
+        "minuten": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1440
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "richtung": {
+          "enum": [
+            "spaeter",
+            "frueher"
+          ]
+        }
+      },
+      "required": [
+        "befehl",
+        "minuten",
+        "richtung"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "befehl": {
+          "const": "pause"
+        },
+        "minuten": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1440
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "befehl",
+        "minuten"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "befehl": {
+          "const": "abstieg"
+        },
+        "grund": {
+          "anyOf": [
+            {
+              "enum": [
+                "schmerz",
+                "muede",
+                "wetter",
+                "zeit"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "art": {
+          "enum": [
+            "kurz",
+            "sanft"
+          ]
+        }
+      },
+      "required": [
+        "befehl",
+        "grund",
+        "art"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "befehl": {
+          "const": "umkehr"
+        }
+      },
+      "required": [
+        "befehl"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "befehl": {
+          "const": "tageslicht"
+        },
+        "frage": {
+          "enum": [
+            "dunkel",
+            "hell",
+            "ankunft"
+          ]
+        }
+      },
+      "required": [
+        "befehl",
+        "frage"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "befehl": {
+          "const": "finde"
+        },
+        "was": {
+          "enum": [
+            "wasser",
+            "huette",
+            "einkehr",
+            "unterstand",
+            "haltestelle",
+            "wc"
+          ]
+        },
+        "richtung": {
+          "enum": [
+            "egal",
+            "voraus",
+            "zurueck"
+          ]
+        }
+      },
+      "required": [
+        "befehl",
+        "was",
+        "richtung"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "befehl": {
+          "const": "ankunft"
+        },
+        "ziel": {
+          "enum": [
+            "ende",
+            "hoechster_punkt",
+            "huette"
+          ]
+        }
+      },
+      "required": [
+        "befehl",
+        "ziel"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "befehl": {
+          "const": "rest"
+        },
+        "was": {
+          "enum": [
+            "strecke",
+            "zeit",
+            "aufstieg",
+            "abstieg"
+          ]
+        }
+      },
+      "required": [
+        "befehl",
+        "was"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "befehl": {
+          "const": "position"
+        },
+        "was": {
+          "enum": [
+            "ort",
+            "hoehe"
+          ]
+        }
+      },
+      "required": [
+        "befehl",
+        "was"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "befehl": {
+          "const": "wetter"
+        },
+        "wann": {
+          "enum": [
+            "jetzt",
+            "spaeter",
+            "hoechster_punkt",
+            "ende"
+          ]
+        }
+      },
+      "required": [
+        "befehl",
+        "wann"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "befehl": {
+          "const": "stellen"
+        }
+      },
+      "required": [
+        "befehl"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "befehl": {
+          "const": "notfall"
+        }
+      },
+      "required": [
+        "befehl"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "befehl": {
+          "const": "unklar"
+        },
+        "grund": {
+          "enum": [
+            "unverstaendlich",
+            "ausserhalb",
+            "beurteilung"
+          ]
+        }
+      },
+      "required": [
+        "befehl",
+        "grund"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

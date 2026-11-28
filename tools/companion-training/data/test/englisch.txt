@@ -1,0 +1,143 @@
+# English test set: 20 families, 5 sentences each. Format: src/data.ts
+# [d] slang/regional  [t] typo  [a] speech recognition error  [m] ambiguous  [o] out of scope
+# [w] number as word  [n] negated  [x] several requests
+
+== en01-delay-number | {"befehl":"verspaetung","minuten":60,"richtung":"spaeter"}
+We're an hour behind schedule, what now? [w]
+we r like 1 hour late [t]
+We're running half an hour late => minuten=30
+we're about forty five minutes behind the plan [w] => minuten=45
+We lost two hours on the climb, are we still okay with the timing? [w] => minuten=120
+
+== en02-delay-vague | {"befehl":"verspaetung","minuten":null,"richtung":"spaeter"}
+We're way slower than planned
+I think we're falling behind schedule
+we started too late, can we still make the plan
+Actually we're ahead of schedule => richtung=frueher
+We're twenty minutes faster than planned [w] => minuten=20 richtung=frueher
+
+== en03-break | {"befehl":"pause","minuten":null}
+Do we have time for a break?
+can we stop for a bit and rest
+Is there time for a twenty minute lunch break? [w] => minuten=20
+we'd like a quarter of an hour break, does that work [w] => minuten=15
+Can we take an hour break at the lake? => minuten=60
+
+== en04-down-body | {"befehl":"abstieg","grund":"schmerz","art":"kurz"}
+My knee hurts, shortest way down please
+I've got bad blisters, I need to get off this mountain
+my ankle is killing me, I want the easiest flattest way down [d] => art=sanft
+We're completely knackered, let's head down [d] => grund=muede
+I'm exhausted, is there a gentle path back down? => grund=muede art=sanft
+
+== en05-down-other | {"befehl":"abstieg","grund":"wetter","art":"kurz"}
+A storm is coming, quickest way down
+the clouds look bad, we should get down fast
+We're running out of time, let's abort and descend => grund=zeit
+Let's call it off and go down => grund=null
+we want to bail out, an easy route down that's kind to the knees => grund=null art=sanft
+
+== en06-turn-back | {"befehl":"umkehr"}
+Let's turn around and go back to the start
+How do we get back to where we started?
+take me back to the car park
+we wanna head back the way we came [d]
+Whats the way back to the starting point [t]
+
+== en07-daylight | {"befehl":"tageslicht","frage":"dunkel"}
+When does it get dark?
+How much daylight do we have left?
+what time is sunset today
+When does the sun come up tomorrow? => frage=hell
+Will we reach the end before it gets dark? => frage=ankunft
+
+== en08-find-water-hut | {"befehl":"finde","was":"wasser","richtung":"egal"}
+Where can I find drinking water?
+is there a spring or fountain nearby
+Any water source further along the trail? => richtung=voraus
+Where's the next mountain hut where we could stay the night? => was=huette
+was there a hut back the way we came [m] => was=huette richtung=zurueck
+
+== en09-find-other | {"befehl":"finde","was":"einkehr","richtung":"egal"}
+Where can we get something to eat around here?
+Is there anywhere ahead to buy a drink? => richtung=voraus
+We need shelter from the rain, anything close? => was=unterstand
+where's the nearest bus stop [a] => was=haltestelle
+I really need a toilet, is there one nearby? => was=wc
+
+== en10-arrival | {"befehl":"ankunft","ziel":"ende"}
+What time will we get to the end?
+When do we arrive at the finish?
+What time do we reach the summit? => ziel=hoechster_punkt
+when will we be at the top of the pass => ziel=hoechster_punkt
+At what time do we get to the hut? => ziel=huette
+
+== en11-remaining | {"befehl":"rest","was":"strecke"}
+How many kilometres are left?
+How far is it still?
+How much longer do we have to walk? => was=zeit
+How much more climbing is left? => was=aufstieg
+how many metres down do we still have to go => was=abstieg
+
+== en12-position | {"befehl":"position","was":"ort"}
+Where are we right now?
+where am i
+Can you tell me our current location?
+How high are we? => was=hoehe
+whats our altitude at the moment [t] => was=hoehe
+
+== en13-weather | {"befehl":"wetter","wann":"jetzt"}
+What's the weather like right now?
+Is it going to rain later? => wann=spaeter
+what's the forecast for this afternoon => wann=spaeter
+How's the weather going to be on the summit? => wann=hoechster_punkt
+What will the weather be like when we finish? => wann=ende
+
+== en14-tricky-spots | {"befehl":"stellen"}
+Are there any tricky sections ahead?
+What dangerous spots are still coming up on the route?
+any exposed bits or scrambling further on
+Is there anything difficult left on the way?
+show me the hard parts that are saved for the rest of the trail
+
+== en15-emergency-injury | {"befehl":"notfall"}
+My friend fell and is bleeding from the head
+Help, someone is hurt badly
+She's unconscious and not responding
+my mate slipped off the path and broke his leg [d]
+He collapsed and has chest pain, when does it get dark? [x]
+
+== en16-emergency-lost | {"befehl":"notfall"}
+We're lost and can't find the trail anymore
+We're stuck on a ledge and can't move up or down
+what's the emergency number here
+one of our group is missing since an hour
+Call mountain rescue
+
+== en17-negated | {"befehl":"position","was":"ort"}
+No emergency, I just want to know where we are [n]
+Nobody is hurt, where's the next water? [n] => {"befehl":"finde","was":"wasser","richtung":"egal"}
+I slipped this morning but I'm fine now, how much climbing is left? [n] => {"befehl":"rest","was":"aufstieg"}
+Don't call rescue, we're just tired and want the shortest way down [n] => {"befehl":"abstieg","grund":"muede","art":"kurz"}
+False alarm, nobody is lost, what time do we reach the summit? [n] => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+
+== en18-judgement | {"befehl":"unklar","grund":"beurteilung"}
+Is it safe to cross the snowfield?
+Can we still do the ridge in this wind?
+is it too dangerous to keep going
+Are dogs allowed on this trail?
+Should we risk the shortcut through the gully? [m]
+
+== en19-out-of-scope | {"befehl":"unklar","grund":"ausserhalb"}
+What's the capital of Australia? [o]
+Play some music please [o]
+Book us a table for dinner tonight [o]
+tell me a joke [o]
+How much does a new pair of hiking boots cost? [o]
+
+== en20-unclear | {"befehl":"unklar","grund":"unverstaendlich"}
+blue banana window seven
+uhm the the thing
+asdf jkl [t]
+wear is the [a]
+I'm tired and also when does it get dark? [x] => {"befehl":"tageslicht","frage":"dunkel"}

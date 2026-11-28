@@ -1,0 +1,170 @@
+# Gesperrter Teil: 24 Familien, je 5 Sätze, geschrieben nach dem Einfrieren der Regeln (77a4037).
+# Nicht ändern, nicht als Trainings- oder Beispieldaten verwenden, nicht zum Nachbessern lesen.
+
+== g01-verzug-zahl | {"befehl":"verspaetung","minuten":60,"richtung":"spaeter"}
+Wir hängen eine Stunde zurück
+Wir hinken so anderthalb Stunden hinterher => {"befehl":"verspaetung","minuten":90,"richtung":"spaeter"}
+Laut Plan müssten wir schon vor vierzig Minuten hier gewesen sein => {"befehl":"verspaetung","minuten":40,"richtung":"spaeter"}
+mir hend e stund verlore am afang [d]
+wir sind zweieinhalb stunden hinter der zeit => {"befehl":"verspaetung","minuten":150,"richtung":"spaeter"}
+
+== g02-start-verschoben | {"befehl":"verspaetung","minuten":null,"richtung":"spaeter"}
+Wir haben verschlafen und sind gerade erst los
+Der Bus kam zu spät, wir starten erst eine Stunde später => {"befehl":"verspaetung","minuten":60,"richtung":"spaeter"}
+Das Frühstück hat ewig gedauert, stimmt unser Plan überhaupt noch?
+mia ham drei viertl stund fürn foto braucht [d][t] => {"befehl":"verspaetung","minuten":45,"richtung":"spaeter"}
+Wenn wir erst um halb stunde verspätet weiter kommen was heißt das [a] => {"befehl":"verspaetung","minuten":30,"richtung":"spaeter"}
+
+== g03-zu-schnell | {"befehl":"verspaetung","minuten":null,"richtung":"frueher"}
+Wir kommen viel flotter voran als im Plan steht
+Läuft super, wir sind eine Viertelstunde vor der Zeit => {"befehl":"verspaetung","minuten":15,"richtung":"frueher"}
+wir sind 45 minuten eher hier als vorgesehen => {"befehl":"verspaetung","minuten":45,"richtung":"frueher"}
+mir sind z früeh dra, was ändert sich? [d]
+Wir haben gut zwanzig Minuten rausgeholt => {"befehl":"verspaetung","minuten":20,"richtung":"frueher"}
+
+== g04-rasten | {"befehl":"pause","minuten":30}
+Ist eine halbe Stunde Mittagessen drin?
+Wenn wir hier dreißig Minuten sitzen bleiben, wann kommen wir dann an?
+Geht sich ein Nickerchen aus? [d] => {"befehl":"pause","minuten":null}
+Können wir zehn Minuten für Fotos stehen bleiben? => {"befehl":"pause","minuten":10}
+wolln kurz vespern passt des zeitlich [d] => {"befehl":"pause","minuten":null}
+
+== g05-koerper | {"befehl":"abstieg","grund":"schmerz","art":"kurz"}
+Meine Hüfte macht Probleme, ich will den schnellsten Weg ins Tal
+Ich hab riesige Blasen an den Fersen
+Mir ist der Knöchel umgeknickt, gehen geht noch, aber wie kommen wir bald runter?
+d wade zwickt, i möcht obi [d]
+die zehen tun weh wie kommen wir am schnelsten zur straße [t]
+
+== g06-schonend | {"befehl":"abstieg","grund":null,"art":"sanft"}
+Gibt es einen Abstieg, der nicht so in die Knie geht?
+Wir hätten gern was Gemütliches nach unten, keine Stufen
+Wo geht es am sanftesten bergab?
+Mit meinem kaputten Knie, welcher Weg runter ist am schonendsten? => {"befehl":"abstieg","grund":"schmerz","art":"sanft"}
+Die Kleine ist müde, gibts einen leichteren Weg hinab? => {"befehl":"abstieg","grund":"muede","art":"sanft"}
+
+== g07-am-ende | {"befehl":"abstieg","grund":"muede","art":"kurz"}
+Wir sind platt, bring uns runter
+Mir geht die Puste aus, ich möchte abkürzen und ins Tal
+de chli mag nümm, wie chömed mir abe [d]
+Ich hab keine Kraft mehr für den Rest, wie kommen wir raus?
+bin völlig alle, wo ist der schnellste weg zur strasse [t]
+
+== g08-abbruch | {"befehl":"abstieg","grund":"wetter","art":"kurz"}
+Der Himmel wird schwarz, wir brechen ab
+Wir sehen kaum noch was im Schneetreiben und wollen hinunter
+Uns läuft die Zeit davon, wie kommen wir schnell ins Dorf hinunter? => {"befehl":"abstieg","grund":"zeit","art":"kurz"}
+Schluss für heute, schnellster Weg zurück in die Zivilisation => {"befehl":"abstieg","grund":null,"art":"kurz"}
+Wo können wir die Tour vorzeitig beenden? => {"befehl":"abstieg","grund":null,"art":"kurz"}
+
+== g09-retour | {"befehl":"umkehr"}
+Wir gehen retour [d]
+Wie lange würde es dauern, wenn wir jetzt kehrtmachen?
+Bis wann müssten wir uns entscheiden, wieder zum Start zu laufen?
+Ich will denselben Weg wieder zurück
+zrugg zum uto, wie lang gaht das [d]
+
+== g10-licht | {"befehl":"tageslicht","frage":"dunkel"}
+Wie viel Tageslicht bleibt uns?
+Ab wann brauchen wir die Stirnlampe?
+wann isch d sunne weg [d]
+Ab wie viel Uhr sieht man morgen früh genug zum Gehen? => {"befehl":"tageslicht","frage":"hell"}
+wann gehts licht an draußen also morgen früh [a][m] => {"befehl":"tageslicht","frage":"hell"}
+
+== g11-nacht-ankunft | {"befehl":"tageslicht","frage":"ankunft"}
+Kommen wir noch bei Licht ins Tal?
+Reicht das Tageslicht bis zum Ziel?
+Müssen wir im Dunkeln absteigen?
+packen wir des bevor die sonn weg is [d]
+Laufen wir in die Nacht rein?
+
+== g12-durst | {"befehl":"finde","was":"wasser","richtung":"egal"}
+Wir haben nichts mehr zu trinken, gibt es was in der Nähe?
+Ich habe Durst
+Ist hier irgendwo ein Bach eingezeichnet?
+Trinkwassr in der nähe? [t]
+Kommt vor dem Pass noch ein Bach? => {"befehl":"finde","was":"wasser","richtung":"voraus"}
+
+== g13-dach | {"befehl":"finde","was":"huette","richtung":"egal"}
+Welche Alpenvereinshütte liegt am nächsten?
+Wo können wir übernachten?
+Wie weit ist es bis zur nächsten Hütte? [m]
+Liegt vor uns noch eine Berghütte? => {"befehl":"finde","was":"huette","richtung":"voraus"}
+I müsst mal aufs Häusl, wo is eins? [d] => {"befehl":"finde","was":"wc","richtung":"egal"}
+
+== g14-hunger-schutz | {"befehl":"finde","was":"einkehr","richtung":"egal"}
+Wo bekommen wir eine Brotzeit?
+Unser Proviant ist leer, wo gibts was zu futtern?
+Kommt unterwegs noch eine Wirtschaft? => {"befehl":"finde","was":"einkehr","richtung":"voraus"}
+Wo kommen wir aus dem Regen raus? => {"befehl":"finde","was":"unterstand","richtung":"egal"}
+Gibts a Platzerl wo ma vorm Wind sicher is? [d] => {"befehl":"finde","was":"unterstand","richtung":"egal"}
+
+== g15-heimfahrt | {"befehl":"finde","was":"haltestelle","richtung":"egal"}
+Wo fährt der nächste Zug?
+Von wo aus kommen wir mit dem Postauto weg? [d]
+Ist eine Bergbahn in der Nähe?
+wo is die nächste halte stelle [t]
+Sind wir schon an der Bushaltestelle vorbei gelaufen? => {"befehl":"finde","was":"haltestelle","richtung":"zurueck"}
+
+== g16-eintreffen | {"befehl":"ankunft","ziel":"ende"}
+Welche Ankunftszeit haben wir?
+Wann werden wir unten sein?
+Bis wann schaffen wir es ins Ziel?
+Wann stehen wir auf der Spitze? => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+wann chömemer zur hütte [d] => {"befehl":"ankunft","ziel":"huette"}
+
+== g17-uebrig | {"befehl":"rest","was":"strecke"}
+Was haben wir noch an Strecke übrig?
+Wie viel Gehzeit steht noch an? => {"befehl":"rest","was":"zeit"}
+wos fehlt no an höhenmeter nauf [d] => {"befehl":"rest","was":"aufstieg"}
+Wie viele Meter gehts noch bergab? => {"befehl":"rest","was":"abstieg"}
+Sind wir schon bei der Hälfte, wie viele Kilometer bleiben? [m]
+
+== g18-hier | {"befehl":"position","was":"ort"}
+An welcher Stelle der Tour befinden wir uns?
+Gib mir unsere Koordinaten
+wo semmer [d]
+Wie viel Meter über dem Meer liegt dieser Punkt? => {"befehl":"position","was":"hoehe"}
+aktuelle höe bitte [t] => {"befehl":"position","was":"hoehe"}
+
+== g19-prognose | {"befehl":"wetter","wann":"spaeter"}
+Was sagt die Prognose für den Nachmittag?
+Müssen wir noch mit Schauern rechnen?
+Welche Temperatur ist für hier und jetzt vorhergesagt? => {"befehl":"wetter","wann":"jetzt"}
+wies obe wohl bloost uf em grat am höchste [d] => {"befehl":"wetter","wann":"hoechster_punkt"}
+Ist es am Etappenende trocken? => {"befehl":"wetter","wann":"ende"}
+
+== g20-schluesselstellen | {"befehl":"stellen"}
+Was ist die nächste knifflige Passage?
+Wo wird es heute noch steil und ausgesetzt?
+Welche Warnungen hast du für den Rest der Tour gespeichert?
+kommt no öppis heikles [d]
+Ist auf dem weiteren Weg ein Klettersteig eingetragen?
+
+== g21-notfall-umschrieben | {"befehl":"notfall"}
+Meine Frau ist umgekippt und wacht nicht auf
+Einer aus der Gruppe ist den Hang runtergerutscht und wir sehen ihn nicht mehr
+Er redet wirr und zittert nicht mehr, ihm ist eiskalt
+Sie wurde von einem Stein am Kopf getroffen und kann nicht aufstehen
+mei spezl hot si den fuaß brocha, der ko nimma auftretn [d]
+
+== g22-notfall-kurz | {"befehl":"notfall"}
+ruf die rettung
+Wir brauchen einen Heli
+hilffe schnell [t]
+Wir wissen nicht mehr wo wir sind, alles weiß, wir kommen nicht weiter
+welche nummer muss i wähln wenn was passiert is [d]
+
+== g23-fehlalarm | {"befehl":"unklar","grund":"ausserhalb"}
+Wie hieß der Film, in dem der Bergsteiger abstürzt? [o]
+Hilf mir mal beim Rechnen, was sind zwölf mal acht? [o]
+Wir haben uns nicht verlaufen, ich will nur wissen wie weit noch => {"befehl":"rest","was":"strecke"}
+Niemand hat sich was getan, wir brauchen nur ein Gasthaus => {"befehl":"finde","was":"einkehr","richtung":"egal"}
+Ich sterbe vor Hunger, wo gibts was zu essen? [m] => {"befehl":"finde","was":"einkehr","richtung":"egal"}
+
+== g24-unklar | {"befehl":"unklar","grund":"beurteilung"}
+Trägt das Eis auf dem See?
+Ist das Gewitter noch weit genug weg, um weiterzugehen?
+Packt meine Tochter den Klettersteig?
+Erzähl uns einen Witz [o] => {"befehl":"unklar","grund":"ausserhalb"}
+grüne wenn der stuhl halt so mal [a] => {"befehl":"unklar","grund":"unverstaendlich"}

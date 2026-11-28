@@ -70,7 +70,8 @@ export const test = base.extend<{ phone: Phone }>({
         if (options.initScript) await context.addInitScript(options.initScript);
         const page = context.pages()[0] ?? (await context.newPage());
         page.on('pageerror', (error) => testInfo.annotations.push({ type: 'pageerror', description: error.message }));
-        await page.goto(`${server.url}/`);
+        // The library lives under the hash routes; `/` is the map workspace.
+        await page.goto(`${server.url}/#/`);
         return page;
       },
       async kill() {
