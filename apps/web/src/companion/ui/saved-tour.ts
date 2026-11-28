@@ -1,6 +1,7 @@
 import { exampleTour } from '@wander/contracts/fixtures';
 import { tourSource, type StoredDocument, type TourSource } from '@wander/offline/companion';
 import { loadLibrary, PACK_PATHS, readPackJson } from '../../offline/index.ts';
+import { keschForCompanion, type KeschDocument } from '../kesch.ts';
 
 export interface SavedTourOrigin {
   /** "device": saved for the trail through offline-tours; "example": the shared example, not saved. */
@@ -20,49 +21,6 @@ export const TOUR_CHOICES: readonly { id: TourChoice; label: string }[] = [
 const KESCH_URL = '/examples/kesch-trek.tour.json';
 
 const CHOICE_KEY = 'wander-companion-tour';
-
-interface KeschPlace {
-  kind?: string;
-  label?: string;
-  winterRoom?: { exists?: unknown; places?: number | null; status?: string; confirmed?: boolean } | null;
-  [key: string]: unknown;
-}
-
-interface KeschDocument {
-  title?: string;
-  generatedAt: string;
-  places?: KeschPlace[];
-  prep?: {
-    otherPlaces?: KeschPlace[];
-    mobileCoverage?: { gaps4g?: { stageId: string; fromM: number; toM: number }[] };
-  };
-}
-
-/**
- * The Kesch file keeps more than the 1.1 proposal reads: springs, inns and
- * passes under prep.otherPlaces, winter rooms as their own entries, coverage
- * gaps under prep.mobileCoverage. Handed over in the proposed shape.
- */
-function withOtherPlaces(document: KeschDocument): KeschDocument & { coverageGaps: unknown[] } {
-  const huts = (document.places ?? []).map((place): KeschPlace => {
-    const room = place.winterRoom;
-    if (place.kind !== 'hut' || !room) return place;
-    const status = room.status === 'available' || room.status === 'unavailable' ? room.status : 'unknown';
-    return { ...place, winterRoom: { status, places: room.places ?? null, confirmed: room.exists === true } };
-  });
-  // the hut carries its winter room; the separate entry would be a second hut
-  const places = huts.filter((place) => !(place.kind === 'hut' && /^Winterraum /.test(place.label ?? '')));
-  const extra = (document.prep?.otherPlaces ?? []).filter(
-    (place) => place.kind === 'water' || place.kind === 'restaurant' || place.kind === 'pass',
-  );
-  const coverageGaps = (document.prep?.mobileCoverage?.gaps4g ?? []).map((gap) => ({
-    stageId: gap.stageId,
-    fromM: gap.fromM,
-    toM: gap.toM,
-    evidenceId: 'ev-coverage',
-  }));
-  return { ...document, places: [...places, ...extra], coverageGaps };
-}
 
 /** `?tour=kesch` wins, then the last choice on this device, then VITE_COMPANION_DEFAULT_TOUR. */
 export function readTourChoice(): TourChoice {
@@ -96,7 +54,7 @@ export function savedTourSource(onOrigin: (origin: SavedTourOrigin) => void, cho
     if (choice === 'kesch') {
       const document = (await (await fetch(KESCH_URL)).json()) as KeschDocument;
       onOrigin({ kind: 'example', title: document.title ?? 'Kesch-Trek' });
-      return { document: withOtherPlaces(document), savedAt: document.generatedAt };
+      return { document: keschForCompanion(document), savedAt: document.generatedAt };
     }
     const rows = await loadLibrary().catch(() => []);
     for (const row of rows) {
