@@ -9,8 +9,9 @@
  *
  * Pack version 1 carries the published example byte for byte (weather missing
  * on stage 3, one source unreachable). `--refresh` builds version 2 of the same
- * tours from the contract's variant in which every source answered, as a later
- * snapshot would. Output is deterministic and not committed.
+ * tours from the contract's variant in which every source answered, with a
+ * re-rendered basemap, as a later snapshot would: about 2 MB change, enough to
+ * interrupt by hand on a phone. Output is deterministic and not committed.
  *
  * The tour and its overlay come from the contract. Map tiles, terrain tiles and
  * the bulletin are generated here and labelled synthetic: no provider's
@@ -66,7 +67,7 @@ const SYNTHETIC_TERRAIN: SourcePermission = {
 const serialize = (value: unknown) => new TextEncoder().encode(`${JSON.stringify(value, null, 2)}\n`);
 const instant = (ms: number) => new Date(ms).toISOString().replace('.000Z', 'Z');
 
-function mapFiles(bounds: Bounds): PackFile[] {
+function mapFiles(bounds: Bounds, revision: 0 | 1): PackFile[] {
   const descriptor: MapDescriptor = {
     schema: MAP_SCHEMA,
     bounds,
@@ -80,7 +81,7 @@ function mapFiles(bounds: Bounds): PackFile[] {
   ];
   for (const zoom of MAP_ZOOMS) {
     for (const { z, x, y } of tilesCovering(bounds, zoom)) {
-      files.push({ path: `tiles/map/${z}/${x}/${y}.png`, data: renderMapTile(z, x, y), kind: 'basemap', mediaType: 'image/png', permissions: [SYNTHETIC_TERRAIN] });
+      files.push({ path: `tiles/map/${z}/${x}/${y}.png`, data: renderMapTile(z, x, y, revision), kind: 'basemap', mediaType: 'image/png', permissions: [SYNTHETIC_TERRAIN] });
     }
   }
   for (const zoom of DEM_ZOOMS) {
@@ -152,7 +153,7 @@ for (const spec of args.tours.split(',')) {
       { path: PACK_PATHS.tour, data: tourBytes, kind: 'tour', mediaType: 'application/json', permissions: [FIXTURE] },
       { path: PACK_PATHS.route, data: routeBytes, kind: 'route_overlay', mediaType: 'application/geo+json', permissions: [FIXTURE] },
       { path: PACK_PATHS.bulletin, data: serialize(bulletin(tour, args.refresh)), kind: 'bulletin', mediaType: 'application/json', permissions: [FIXTURE] },
-      ...mapFiles(bounds),
+      ...mapFiles(bounds, args.refresh ? 1 : 0),
     ],
   });
 

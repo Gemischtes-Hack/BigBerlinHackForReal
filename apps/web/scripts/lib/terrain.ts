@@ -83,8 +83,11 @@ function mix(a: Rgb, b: Rgb, t: number): Rgb {
   return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 }
 
-/** Tinted relief with 100 m contours, index contours every 500 m. Uses the Land and Contour roles of docs/design.md. */
-export function renderMapTile(z: number, x: number, y: number): Uint8Array {
+/**
+ * Tinted relief with 100 m contours, index contours every 500 m. Uses the Land and Contour roles of docs/design.md.
+ * `revision` 1 draws the contours a shade darker, standing in for a newer map edition with different bytes.
+ */
+export function renderMapTile(z: number, x: number, y: number, revision: 0 | 1 = 0): Uint8Array {
   const side = TILE_SIZE + 1;
   const heights = sampleTile(z, x, y);
   const rgb = new Uint8Array(TILE_SIZE * TILE_SIZE * 3);
@@ -97,7 +100,7 @@ export function renderMapTile(z: number, x: number, y: number): Uint8Array {
       const crosses = (step: number) =>
         Math.floor(here / step) !== Math.floor(right / step) || Math.floor(here / step) !== Math.floor(below / step);
       if (crosses(500)) color = CONTOUR_INDEX;
-      else if (z >= 13 && crosses(100)) color = CONTOUR;
+      else if (z >= 13 && crosses(100)) color = revision === 0 ? CONTOUR : mix(CONTOUR, CONTOUR_INDEX, 0.35);
       rgb.set(color.map(Math.round), (row * TILE_SIZE + col) * 3);
     }
   }

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "offline:assets": "node scripts/build-icons.ts && node scripts/build-packs.ts",
+    "offline:publish-update": "node scripts/build-packs.ts --refresh --out dist/packs",
     "dev": "npm run offline:assets && vite",
     "build": "npm run offline:assets && vite build && npm run build:sw",
     "build:sw": "vite build --config vite.sw.config.ts",
