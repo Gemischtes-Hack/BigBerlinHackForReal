@@ -4,6 +4,7 @@ import type { Tour } from '@wander/contracts';
 import { exampleTour } from '@wander/contracts/fixtures';
 import { registerForecastRoutes } from './forecast/routes.ts';
 import type { ForecastDeps } from './forecast/routes.ts';
+import { registerRegionalRoutes } from './regional/routes.ts';
 
 /** The shared synthetic example from tour-contract. */
 export function loadExampleTour(): Tour {
@@ -20,6 +21,11 @@ export function buildApp(deps: Partial<ForecastDeps> = {}): FastifyInstance {
     fetch: deps.fetch ?? ((url, init) => fetch(url, init)),
     now: deps.now ?? Date.now,
     recordedDir: deps.recordedDir ?? RECORDED_DIR,
+  });
+  registerRegionalRoutes(app, {
+    fetch: deps.fetch ?? ((url, init) => fetch(url, init)),
+    now: deps.now ?? Date.now,
+    recordedDir: new URL('../recorded/regional/', import.meta.url).pathname,
   });
   return app;
 }
