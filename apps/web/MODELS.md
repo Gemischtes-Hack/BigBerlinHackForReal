@@ -4,7 +4,7 @@ Weights are not in git. The app asks for them under `/models/`; whoever hosts th
 
 | File under `/models/` | Size | SHA-256 | Source |
 |---|---|---|---|
-| `wander-lfm2.5-350m-r8-short-Q4_K_M.gguf` | 229 314 720 B | `5d6e095bdffafd834f173075e9387878ac5a550d02c02b878b7bb359759f92f3` | LFM2.5-350M trained on the companion commands (`tools/companion-training`, run r8, short prompt `Befehl als JSON.`), Q4_K_M |
+| `wander-lfm2.5-350m-r11-short-Q4_K_M.gguf` | 229 314 720 B | `af51bf95db3b79273ecac2018edc736c671ea53160664cdda93df8e7b9f7ec7d` | LFM2.5-350M trained on the companion commands (`tools/companion-training`, run r11, short prompt `Befehl als JSON.`), Q4_K_M |
 
 The base model (`VITE_COMPANION_MODEL_URL=base`) still loads from Hugging Face.
 
@@ -14,8 +14,8 @@ A public copy sits in the demo bucket:
 
 ```sh
 mkdir -p ~/wander-models && cd ~/wander-models
-curl -fLO https://storage.googleapis.com/wander-bbh-2026-models/v1/wander-lfm2.5-350m-r8-short-Q4_K_M.gguf
-shasum -a 256 wander-lfm2.5-350m-r8-short-Q4_K_M.gguf
+curl -fLO https://storage.googleapis.com/wander-bbh-2026-models/v1/wander-lfm2.5-350m-r11-short-Q4_K_M.gguf
+shasum -a 256 wander-lfm2.5-350m-r11-short-Q4_K_M.gguf
 ```
 
 ## Serve them

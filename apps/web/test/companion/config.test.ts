@@ -6,7 +6,7 @@ test('without build variables the trained model runs with the short prompt and t
   const config = readCompanionConfig({}, '/assets/wllama.wasm');
   assert.deepEqual(config.model, TRAINED_MODEL);
   assert.equal(config.model.prompt, 'short');
-  assert.equal(config.model.url, '/models/wander-lfm2.5-350m-r8-short-Q4_K_M.gguf');
+  assert.equal(config.model.url, '/models/wander-lfm2.5-350m-r11-short-Q4_K_M.gguf');
   assert.equal(config.loadTimeoutMs, 60_000);
   assert.equal(config.timeoutMs, 8_000);
   assert.equal(config.wasmUrl, '/assets/wllama.wasm');
