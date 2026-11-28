@@ -1,0 +1,402 @@
+import { useState } from 'react';
+
+import { hazardPassage, isEvidenceAvailable, parseTour, toGeoJson } from '@wander/contracts';
+import type { Evidence, Stage, Tour, TourFeatureCollection, TourParseResult } from '@wander/contracts';
+import { ageMs, attributions, freshnessOf } from '@wander/offline';
+
+import { openTour, readPackJson } from '../client.ts';
+import { PACK_PATHS, readBulletin, readMapDescriptor } from '../pack-documents.ts';
+import type { MapDescriptor, PackBulletin } from '../pack-documents.ts';
+import { locate } from '../tour-distance.ts';
+import { REASON_TEXT } from './Library.tsx';
+import { MapPanel } from './MapPanel.tsx';
+import { Profile } from './Profile.tsx';
+import { formatAge, formatBytes, formatClock, formatInstant, formatKm, formatMetres, formatNumber, zoneAbbreviation } from './format.ts';
+import { EVIDENCE_KIND_DE, EVIDENCE_PRODUCT_DE, HAZARD_CATEGORY_DE, evidenceStanding } from './labels.ts';
+import { useNow, useOfflineValue, useOnline } from './useOffline.ts';
+
+/** Source, model, product and every timestamp of one source, with its status judged against the device clock. */
+function EvidenceLine({ evidence, timeZone, now, testId }: { evidence: Evidence; timeZone: string; now: Date; testId?: string }) {
+  const standing = evidenceStanding(evidence, now);
+  const checked = (
+    <>
+      <time dateTime={evidence.checkedAt}>{formatInstant(evidence.checkedAt, timeZone)}</time> ({formatAge(ageMs(evidence.checkedAt, now))})
+    </>
+  );
+  return (
+    <div className="evidence__meta" data-testid={testId} data-status={standing.status}>
+      <p className="meta">
+        <span className={`tag ${standing.label === 'geprüft' ? 'tag--ok' : 'tag--caution'}`}>{standing.label}</span> Quelle: {evidence.provider.name}
+        {evidence.model ? ` · Modell ${evidence.model.name}` : ''} · {EVIDENCE_PRODUCT_DE[evidence.product]}
+        {evidence.synthetic ? ' · erfundene Beispieldaten' : ''}
+      </p>
+      {isEvidenceAvailable(evidence) ? (
+        <p className="meta">
+          Ausgegeben {formatInstant(evidence.issuedAt, timeZone)}. Gültig {formatInstant(evidence.valid.from, timeZone)}
+          {evidence.valid.until ? ` bis ${formatInstant(evidence.valid.until, timeZone)}` : ', ohne Ablauf'}. Abgerufen {checked}.
+        </p>
+      ) : (
+        <p className="meta">Abrufversuch {checked}.</p>
+      )}
+      {evidence.detail ? <p className="meta">{evidence.detail}</p> : null}
+    </div>
+  );
+}
+
+function range(values: number[], unit: string): string {
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  return low === high ? `${formatNumber(low)} ${unit}` : `${formatNumber(low)} bis ${formatNumber(high)} ${unit}`;
+}
+
+/** Weather stored along one stage, per source. Samples without values stay visible as a gap. */
+function StageWeather({ stage, tour, now }: { stage: Stage; tour: Tour; now: Date }) {
+  const sourceIds = [...new Set(stage.profile.map((sample) => sample.weather.evidenceId))];
+  return (
+    <div className="evidence" data-testid={`weather-${stage.id}`}>
+      {sourceIds.map((id) => {
+        const evidence = tour.evidence.find((entry) => entry.id === id);
+        const samples = stage.profile.filter((sample) => sample.weather.evidenceId === id);
+        const values = samples.flatMap((sample) => (sample.weather.values ? [sample.weather.values] : []));
+        const gusts = values.flatMap((value) => (value.windGustKmh === null ? [] : [value.windGustKmh]));
+        const freezing = values.flatMap((value) => (value.freezingLevelM === null ? [] : [value.freezingLevelM]));
+        return (
+          <div key={id} className="evidence__source">
+            {values.length === 0 ? (
+              <p>
+                <span className="tag tag--caution">nicht geprüft</span> Wetter: Für diese Etappe sind keine Werte gespeichert.
+              </p>
+            ) : (
+              <p>
+                Wetter: {range(values.map((value) => value.temperatureC), '°C')} · Wind bis {formatNumber(Math.max(...values.map((value) => value.windSpeedKmh)))} km/h
+                {gusts.length > 0 ? `, Böen bis ${formatNumber(Math.max(...gusts))} km/h` : ''} · Niederschlag bis{' '}
+                {formatNumber(Math.max(...values.map((value) => value.precipitationMmPerH)))} mm/h
+                {freezing.length > 0 ? ` · Nullgradgrenze ${range(freezing, 'm')}` : ''}
+                {values.length < samples.length ? '. Für einen Teil der Etappe fehlen Werte.' : ''}
+              </p>
+            )}
+            {evidence ? <EvidenceLine evidence={evidence} timeZone={tour.timeZone} now={now} /> : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function StageCard({ stage, index, tour, now }: { stage: Stage; index: number; tour: Tour; now: Date }) {
+  const zone = zoneAbbreviation(stage.departureAt, tour.timeZone);
+  return (
+    <li className="card" data-testid={`stage-${stage.id}`}>
+      <h3>
+        Etappe {index + 1}: {stage.name}
+      </h3>
+      <p className="meta">
+        {formatKm(stage.distanceM)} · ↑ {formatMetres(stage.ascentM)} · ↓ {formatMetres(stage.descentM)} · {formatClock(stage.departureAt, tour.timeZone)} bis{' '}
+        {formatClock(stage.arrivalAt, tour.timeZone)} {zone}
+      </p>
+      {tour.hazards
+        .filter((hazard) => hazard.stageId === stage.id)
+        .map((hazard) => {
+          const passage = hazardPassage(tour, hazard);
+          return (
+            <div key={hazard.id} className={`notice notice--${hazard.severity}`} data-testid={`hazard-${hazard.id}`}>
+              <p>
+                <span aria-hidden="true">⚠ </span>
+                <strong>{hazard.title}</strong> ({HAZARD_CATEGORY_DE[hazard.category]}), {formatKm(hazard.fromM)} bis {formatKm(hazard.toM)} der Etappe.
+              </p>
+              {hazard.detail ? <p>{hazard.detail}</p> : null}
+              <p className="meta">
+                Geplante Passage {formatClock(passage.enterAt, tour.timeZone)} bis {formatClock(passage.exitAt, tour.timeZone)} {zone}:{' '}
+                {passage.active ? 'Die Gefahr besteht dann.' : 'Die Gefahr besteht dann laut gespeicherten Daten nicht mehr.'}
+              </p>
+            </div>
+          );
+        })}
+      {tour.unassessed
+        .filter((entry) => entry.stageId === stage.id)
+        .map((entry) => (
+          <p key={`${entry.evidenceId}-${entry.fromM}`} className="notice notice--caution" data-testid={`unassessed-${stage.id}`}>
+            <strong>Nicht geprüft:</strong> {entry.categories.map((category) => HAZARD_CATEGORY_DE[category]).join(', ')}. {entry.reason}
+          </p>
+        ))}
+      <StageWeather stage={stage} tour={tour} now={now} />
+    </li>
+  );
+}
+
+function Bulletin({ bulletin, timeZone, now }: { bulletin: PackBulletin | undefined; timeZone: string; now: Date }) {
+  if (!bulletin || bulletin.status !== 'ok' || !bulletin.valid) {
+    return (
+      <div className="card" data-status={bulletin?.status ?? 'not_checked'}>
+        <p>
+          <span className="tag tag--caution">nicht geprüft</span>{' '}
+          {bulletin?.status === 'unsupported_region' ? 'Für diese Region gibt die Quelle kein Bulletin aus.' : 'Mit dieser Tour ist kein Lawinenbulletin gespeichert.'}
+        </p>
+        {bulletin?.detail ? <p className="meta">{bulletin.detail}</p> : null}
+        {bulletin ? <p className="meta">Abrufversuch {formatInstant(bulletin.checkedAt, timeZone)}.</p> : null}
+      </div>
+    );
+  }
+  const stale = freshnessOf({ validFrom: bulletin.valid.from, validTo: bulletin.valid.until }, now) === 'stale';
+  return (
+    <div className="card" data-status={stale ? 'stale' : 'ok'}>
+      <p>
+        {bulletin.dangerLevel !== null ? <strong>Gefahrenstufe {bulletin.dangerLevel}. </strong> : null}
+        {bulletin.headline} ({bulletin.region})
+      </p>
+      <p className="meta">Ein regionales Bulletin ist eine Eingabe für die eigene Beurteilung im Gelände.</p>
+      <p className="meta">
+        <span className={`tag ${stale ? 'tag--caution' : 'tag--ok'}`}>{stale ? 'veraltet' : 'geprüft'}</span> Quelle: {bulletin.provider.name}
+        {bulletin.synthetic ? ' · erfundene Beispieldaten' : ''}
+      </p>
+      <p className="meta">
+        Ausgegeben {formatInstant(bulletin.issuedAt ?? undefined, timeZone)}. Gültig {formatInstant(bulletin.valid.from, timeZone)} bis{' '}
+        {formatInstant(bulletin.valid.until, timeZone)}. Abgerufen <time dateTime={bulletin.checkedAt}>{formatInstant(bulletin.checkedAt, timeZone)}</time> (
+        {formatAge(ageMs(bulletin.checkedAt, now))}).
+      </p>
+      {bulletin.detail ? <p className="meta">{bulletin.detail}</p> : null}
+    </div>
+  );
+}
+
+interface PackDocuments {
+  parsed: TourParseResult;
+  overlay: TourFeatureCollection | undefined;
+  descriptor: MapDescriptor | undefined;
+  bulletin: PackBulletin | undefined;
+  /** Pack documents that are present but unreadable. */
+  problems: string[];
+}
+
+async function readDocuments(tourId: string): Promise<PackDocuments> {
+  const parsed = parseTour(await readPackJson(tourId, PACK_PATHS.tour));
+  const problems: string[] = [];
+  const optional = async <T,>(path: string, read: (input: unknown) => T): Promise<T | undefined> => {
+    try {
+      const raw = await readPackJson(tourId, path);
+      return raw === undefined ? undefined : read(raw);
+    } catch (error) {
+      problems.push(error instanceof Error ? error.message : String(error));
+      return undefined;
+    }
+  };
+  return {
+    parsed,
+    overlay: await optional(PACK_PATHS.route, (raw) => raw as TourFeatureCollection),
+    descriptor: await optional(PACK_PATHS.map, readMapDescriptor),
+    bulletin: await optional(PACK_PATHS.bulletin, readBulletin),
+    problems,
+  };
+}
+
+export function TourScreen({ tourId }: { tourId: string }) {
+  const online = useOnline();
+  const now = useNow();
+  const row = useOfflineValue(() => openTour(tourId), [tourId]);
+  const packVersion = row.value?.entry.active?.manifest.packVersion;
+  // Depends on the pack version: when an update is activated, the documents are read again.
+  const documents = useOfflineValue(async () => (packVersion === undefined ? undefined : readDocuments(tourId)), [tourId, packVersion]);
+  const [distanceM, setDistanceM] = useState(0);
+
+  if (row.loading && !row.value) return <main className="page" aria-busy="true" />;
+  const entry = row.value?.entry;
+  const active = entry?.active;
+  if (!entry || !active) {
+    return (
+      <main className="page">
+        <p className="notice" role="status" data-testid="tour-missing">
+          Diese Tour ist auf diesem Gerät nicht gespeichert.
+        </p>
+        <a className="button" href="#/">
+          Zur Bibliothek
+        </a>
+      </main>
+    );
+  }
+
+  const loaded = documents.value;
+  const parsed = loaded?.parsed;
+  const readable = parsed && (parsed.outcome === 'complete' || parsed.outcome === 'partial') ? parsed : undefined;
+  const tour = readable?.tour;
+  const transfer = entry.transfer;
+  const sources = attributions(active.manifest);
+
+  return (
+    <main className="page page--tour" data-testid="tour" data-version={active.manifest.packVersion} data-evidence={parsed?.outcome ?? ''}>
+      <a className="back" href="#/">
+        ← Bibliothek
+      </a>
+      <h2>{tour?.title ?? entry.title}</h2>
+      <p className="meta" data-testid="tour-copy">
+        <span className="tag tag--ok">Gespeicherte Kopie</span> <span className="tag">{online ? 'Gerät online' : 'Gerät offline'}</span> Gespeichert{' '}
+        <time dateTime={active.installedAt}>{formatInstant(active.installedAt)}</time> · Datenstand{' '}
+        <time dateTime={active.manifest.createdAt}>{formatInstant(active.manifest.createdAt)}</time> ({formatAge(ageMs(active.manifest.createdAt, now))}) ·{' '}
+        {formatBytes(active.manifest.totalBytes)} · Paketversion {active.manifest.packVersion}
+      </p>
+
+      {transfer?.state === 'failed' ? (
+        <p className="notice notice--caution" role="status" data-testid="tour-transfer-incomplete">
+          <strong>Eine Aktualisierung blieb unvollständig.</strong> {REASON_TEXT[transfer.reason ?? 'network']} Sie sehen die vollständige Version vom{' '}
+          {formatInstant(active.installedAt)}.
+        </p>
+      ) : null}
+      {row.value?.health.state === 'damaged' ? (
+        <p className="notice notice--hazard" role="alert">
+          {row.value.health.missing.length} Dateien dieser Tour fehlen auf dem Gerät. Teile der Ansicht können leer bleiben.
+        </p>
+      ) : null}
+      {documents.error ? (
+        <p className="notice notice--hazard" role="alert" data-testid="tour-unreadable">
+          Die gespeicherte Tour lässt sich nicht lesen: {documents.error}
+        </p>
+      ) : null}
+      {parsed?.outcome === 'incompatible' ? (
+        <p className="notice notice--hazard" role="alert" data-testid="tour-unreadable">
+          {parsed.incompatibility.explanation}
+        </p>
+      ) : null}
+      {parsed?.outcome === 'invalid' ? (
+        <p className="notice notice--hazard" role="alert" data-testid="tour-unreadable">
+          Die gespeicherte Tour entspricht nicht dem Tour-Format ({parsed.issues.length} Abweichungen, erste: {parsed.issues[0]?.path} {parsed.issues[0]?.message}).
+        </p>
+      ) : null}
+      {loaded?.problems.map((problem) => (
+        <p key={problem} className="notice notice--caution" role="status">
+          {problem}
+        </p>
+      ))}
+
+      {tour && loaded && readable ? (
+        <>
+          {tour.synthetic ? (
+            <p className="notice" data-testid="synthetic-notice">
+              Synthetisches Beispiel. Linie, Höhen, Wetter und Einkehr sind erfunden. Nicht zur Navigation verwenden.
+            </p>
+          ) : null}
+          {readable.notices.map((notice) => (
+            <p key={notice.code} className="notice" role="status">
+              {notice.explanation}
+            </p>
+          ))}
+          {readable.outcome === 'partial' ? (
+            <div className="notice notice--caution" data-testid="gaps">
+              <p>
+                <strong>Nicht alles konnte geprüft werden.</strong>
+              </p>
+              <ul>
+                {readable.gaps.map((gap) => (
+                  <li key={gap.evidenceId}>
+                    {EVIDENCE_KIND_DE[gap.kind]}, {gap.model?.name ?? gap.provider.name}: {gap.label}. {gap.detail}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          {loaded.descriptor ? (
+            <>
+              <MapPanel
+                key={active.manifest.packVersion}
+                tourId={tourId}
+                tour={tour}
+                overlay={loaded.overlay ?? toGeoJson(tour)}
+                descriptor={loaded.descriptor}
+                attribution={sources.map((source) => source.attribution)}
+                marker={locate(tour, distanceM).position}
+              />
+              {loaded.descriptor.notice ? <p className="meta">{loaded.descriptor.notice}</p> : null}
+            </>
+          ) : (
+            <p className="notice notice--caution" data-testid="map-absent">
+              Dieses Paket enthält keine Karte. Route, Profil und Bedingungen stehen unten.
+            </p>
+          )}
+
+          <section aria-labelledby="profile-heading">
+            <h3 id="profile-heading">Höhenprofil</h3>
+            <Profile tour={tour} distanceM={distanceM} onDistance={setDistanceM} />
+          </section>
+
+          <section aria-labelledby="stages-heading">
+            <h3 id="stages-heading">Etappen und Wetter</h3>
+            <p className="meta">Alle Zeiten in der Zeitzone der Route ({tour.timeZone}).</p>
+            <ol className="cards">
+              {tour.stages.map((stage, index) => (
+                <StageCard key={stage.id} stage={stage} index={index} tour={tour} now={now} />
+              ))}
+            </ol>
+          </section>
+
+          <section aria-labelledby="bulletin-heading" data-testid="bulletin">
+            <h3 id="bulletin-heading">Lawinenbulletin</h3>
+            <Bulletin bulletin={loaded.bulletin} timeZone={tour.timeZone} now={now} />
+          </section>
+
+          <section aria-labelledby="daylight-heading" data-testid="daylight">
+            <h3 id="daylight-heading">Tageslicht</h3>
+            <div className="card">
+              {tour.daylight.length === 0 ? (
+                <p>
+                  <span className="tag tag--caution">nicht geprüft</span> Für diese Tour ist kein Tageslicht gespeichert.
+                </p>
+              ) : (
+                tour.daylight.map((day) => (
+                  <p key={day.date}>
+                    Sonnenaufgang {formatClock(day.sunriseAt, tour.timeZone)}, Sonnenuntergang {formatClock(day.sunsetAt, tour.timeZone)}{' '}
+                    {zoneAbbreviation(day.sunriseAt, tour.timeZone)} am {day.date.split('-').reverse().join('.')}.
+                  </p>
+                ))
+              )}
+            </div>
+          </section>
+
+          <section aria-labelledby="kit-heading" data-testid="kit-food">
+            <h3 id="kit-heading">Ausrüstung und Verpflegung</h3>
+            <ul className="card plain">
+              {tour.kit.map((item) => (
+                <li key={item.id}>
+                  {item.label} ({item.necessity === 'required' ? 'nötig' : 'empfohlen'}){item.note ? `: ${item.note}` : ''}
+                </li>
+              ))}
+              {tour.food.map((item) => (
+                <li key={item.id}>
+                  {item.label}
+                  {item.type === 'carry'
+                    ? item.amount
+                      ? `: ${formatNumber(item.amount.value)} ${item.amount.unit === 'piece' ? 'Stück' : item.amount.unit} mitnehmen`
+                      : ': mitnehmen'
+                    : `: ${item.availability === 'available' ? 'verfügbar' : item.availability === 'unavailable' ? 'nicht verfügbar' : 'unbekannt'}`}
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section aria-labelledby="evidence-heading" data-testid="evidence">
+            <h3 id="evidence-heading">Quellen der Tour und ihr Stand</h3>
+            <ul className="cards">
+              {tour.evidence.map((evidence) => (
+                <li key={evidence.id} className="card">
+                  <p>
+                    <strong>{EVIDENCE_KIND_DE[evidence.kind]}</strong>
+                  </p>
+                  <EvidenceLine evidence={evidence} timeZone={tour.timeZone} now={now} testId={`evidence-${evidence.id}`} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      ) : null}
+
+      <section aria-labelledby="sources-heading" data-testid="sources">
+        <h3 id="sources-heading">Offline-Rechte der gespeicherten Daten</h3>
+        <ul className="sources">
+          {sources.map((source) => (
+            <li key={`${source.providerId}-${source.attribution}`}>
+              {source.attribution} ({source.providerName}). Lizenz: {source.license}. Offline-Nutzung erlaubt.
+            </li>
+          ))}
+        </ul>
+      </section>
+    </main>
+  );
+}

@@ -1,0 +1,2027 @@
+{
+  "schema": "wander.tour",
+  "schemaVersion": "1.0.0",
+  "id": "example-zermatt-schwarzsee-complete",
+  "title": "Zermatt → Schwarzsee",
+  "synthetic": true,
+  "generatedAt": "2026-10-09T18:10:00Z",
+  "timeZone": "Europe/Zurich",
+  "stages": [
+    {
+      "id": "stage-1",
+      "name": "Zermatt → Furi",
+      "from": {
+        "name": "Zermatt",
+        "position": [
+          7.748,
+          46.0242
+        ],
+        "elevationM": 1608
+      },
+      "to": {
+        "name": "Furi",
+        "position": [
+          7.73,
+          46.0015
+        ],
+        "elevationM": 1867
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            7.748,
+            46.0242
+          ],
+          [
+            7.7476,
+            46.0215
+          ],
+          [
+            7.7471,
+            46.0188
+          ],
+          [
+            7.7462,
+            46.016
+          ],
+          [
+            7.7448,
+            46.0132
+          ],
+          [
+            7.7431,
+            46.0108
+          ],
+          [
+            7.741,
+            46.0089
+          ],
+          [
+            7.7389,
+            46.0073
+          ],
+          [
+            7.7366,
+            46.0061
+          ],
+          [
+            7.7349,
+            46.0047
+          ],
+          [
+            7.733,
+            46.0034
+          ],
+          [
+            7.7314,
+            46.0023
+          ],
+          [
+            7.73,
+            46.0015
+          ]
+        ]
+      },
+      "distanceM": 3003,
+      "ascentM": 263,
+      "descentM": 4,
+      "departureAt": "2026-10-10T06:00:00Z",
+      "arrivalAt": "2026-10-10T07:21:49Z",
+      "profile": [
+        {
+          "distanceM": 0,
+          "elevationM": 1608,
+          "position": [
+            7.748,
+            46.0242
+          ],
+          "at": "2026-10-10T06:00:00Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3.5,
+              "windSpeedKmh": 6,
+              "windGustKmh": 10,
+              "precipitationMmPerH": 0.2,
+              "freezingLevelM": 2140
+            }
+          }
+        },
+        {
+          "distanceM": 100,
+          "elevationM": 1609,
+          "position": [
+            7.747867,
+            46.023305
+          ],
+          "at": "2026-10-10T06:01:36Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3.5,
+              "windSpeedKmh": 6,
+              "windGustKmh": 10,
+              "precipitationMmPerH": 0.2,
+              "freezingLevelM": 2140
+            }
+          }
+        },
+        {
+          "distanceM": 200,
+          "elevationM": 1611,
+          "position": [
+            7.747735,
+            46.022411
+          ],
+          "at": "2026-10-10T06:03:18Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3.5,
+              "windSpeedKmh": 6,
+              "windGustKmh": 10,
+              "precipitationMmPerH": 0.2,
+              "freezingLevelM": 2150
+            }
+          }
+        },
+        {
+          "distanceM": 300,
+          "elevationM": 1612,
+          "position": [
+            7.747602,
+            46.021516
+          ],
+          "at": "2026-10-10T06:04:54Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3.5,
+              "windSpeedKmh": 6,
+              "windGustKmh": 10,
+              "precipitationMmPerH": 0.2,
+              "freezingLevelM": 2150
+            }
+          }
+        },
+        {
+          "distanceM": 400,
+          "elevationM": 1615,
+          "position": [
+            7.747438,
+            46.020624
+          ],
+          "at": "2026-10-10T06:06:42Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3.5,
+              "windSpeedKmh": 6,
+              "windGustKmh": 10,
+              "precipitationMmPerH": 0.2,
+              "freezingLevelM": 2150
+            }
+          }
+        },
+        {
+          "distanceM": 500,
+          "elevationM": 1617,
+          "position": [
+            7.747273,
+            46.019732
+          ],
+          "at": "2026-10-10T06:08:24Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3.5,
+              "windSpeedKmh": 6,
+              "windGustKmh": 10,
+              "precipitationMmPerH": 0.2,
+              "freezingLevelM": 2160
+            }
+          }
+        },
+        {
+          "distanceM": 600,
+          "elevationM": 1620,
+          "position": [
+            7.747107,
+            46.01884
+          ],
+          "at": "2026-10-10T06:10:12Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3.5,
+              "windSpeedKmh": 6,
+              "windGustKmh": 10,
+              "precipitationMmPerH": 0.2,
+              "freezingLevelM": 2160
+            }
+          }
+        },
+        {
+          "distanceM": 700,
+          "elevationM": 1624,
+          "position": [
+            7.74683,
+            46.017961
+          ],
+          "at": "2026-10-10T06:12:06Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3.5,
+              "windSpeedKmh": 6,
+              "windGustKmh": 10,
+              "precipitationMmPerH": 0.2,
+              "freezingLevelM": 2160
+            }
+          }
+        },
+        {
+          "distanceM": 800,
+          "elevationM": 1627,
+          "position": [
+            7.746548,
+            46.017083
+          ],
+          "at": "2026-10-10T06:13:54Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3.5,
+              "windSpeedKmh": 6,
+              "windGustKmh": 10,
+              "precipitationMmPerH": 0.2,
+              "freezingLevelM": 2170
+            }
+          }
+        },
+        {
+          "distanceM": 900,
+          "elevationM": 1631,
+          "position": [
+            7.746266,
+            46.016206
+          ],
+          "at": "2026-10-10T06:15:48Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3.5,
+              "windSpeedKmh": 6,
+              "windGustKmh": 10,
+              "precipitationMmPerH": 0.2,
+              "freezingLevelM": 2170
+            }
+          }
+        },
+        {
+          "distanceM": 1000,
+          "elevationM": 1636,
+          "position": [
+            7.745875,
+            46.015349
+          ],
+          "at": "2026-10-10T06:17:48Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3.5,
+              "windSpeedKmh": 6,
+              "windGustKmh": 10,
+              "precipitationMmPerH": 0.2,
+              "freezingLevelM": 2170
+            }
+          }
+        },
+        {
+          "distanceM": 1100,
+          "elevationM": 1642,
+          "position": [
+            7.74545,
+            46.0145
+          ],
+          "at": "2026-10-10T06:19:54Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3.5,
+              "windSpeedKmh": 7,
+              "windGustKmh": 12,
+              "precipitationMmPerH": 0.2,
+              "freezingLevelM": 2180
+            }
+          }
+        },
+        {
+          "distanceM": 1200,
+          "elevationM": 1648,
+          "position": [
+            7.745025,
+            46.01365
+          ],
+          "at": "2026-10-10T06:22:00Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3.5,
+              "windSpeedKmh": 7,
+              "windGustKmh": 12,
+              "precipitationMmPerH": 0.2,
+              "freezingLevelM": 2180
+            }
+          }
+        },
+        {
+          "distanceM": 1300,
+          "elevationM": 1655,
+          "position": [
+            7.744531,
+            46.01282
+          ],
+          "at": "2026-10-10T06:24:12Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3.4,
+              "windSpeedKmh": 7,
+              "windGustKmh": 12,
+              "precipitationMmPerH": 0.2,
+              "freezingLevelM": 2180
+            }
+          }
+        },
+        {
+          "distanceM": 1400,
+          "elevationM": 1663,
+          "position": [
+            7.74396,
+            46.012013
+          ],
+          "at": "2026-10-10T06:26:33Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3.4,
+              "windSpeedKmh": 7,
+              "windGustKmh": 12,
+              "precipitationMmPerH": 0.2,
+              "freezingLevelM": 2190
+            }
+          }
+        },
+        {
+          "distanceM": 1500,
+          "elevationM": 1672,
+          "position": [
+            7.743388,
+            46.011206
+          ],
+          "at": "2026-10-10T06:29:06Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3.4,
+              "windSpeedKmh": 7,
+              "windGustKmh": 12,
+              "precipitationMmPerH": 0.2,
+              "freezingLevelM": 2190
+            }
+          }
+        },
+        {
+          "distanceM": 1600,
+          "elevationM": 1681,
+          "position": [
+            7.742709,
+            46.010446
+          ],
+          "at": "2026-10-10T06:31:39Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3.4,
+              "windSpeedKmh": 7,
+              "windGustKmh": 12,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2200
+            }
+          }
+        },
+        {
+          "distanceM": 1700,
+          "elevationM": 1691,
+          "position": [
+            7.74192,
+            46.009732
+          ],
+          "at": "2026-10-10T06:34:24Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3.3,
+              "windSpeedKmh": 7,
+              "windGustKmh": 12,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2200
+            }
+          }
+        },
+        {
+          "distanceM": 1800,
+          "elevationM": 1700,
+          "position": [
+            7.741131,
+            46.009019
+          ],
+          "at": "2026-10-10T06:36:57Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3.3,
+              "windSpeedKmh": 7,
+              "windGustKmh": 12,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2210
+            }
+          }
+        },
+        {
+          "distanceM": 1900,
+          "elevationM": 1716,
+          "position": [
+            7.740273,
+            46.008346
+          ],
+          "at": "2026-10-10T06:40:54Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3.2,
+              "windSpeedKmh": 7,
+              "windGustKmh": 12,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2210
+            }
+          }
+        },
+        {
+          "distanceM": 2000,
+          "elevationM": 1732,
+          "position": [
+            7.739401,
+            46.007681
+          ],
+          "at": "2026-10-10T06:44:51Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3.2,
+              "windSpeedKmh": 8,
+              "windGustKmh": 14,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2220
+            }
+          }
+        },
+        {
+          "distanceM": 2100,
+          "elevationM": 1746,
+          "position": [
+            7.738459,
+            46.00707
+          ],
+          "at": "2026-10-10T06:48:24Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3.1,
+              "windSpeedKmh": 8,
+              "windGustKmh": 14,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2230
+            }
+          }
+        },
+        {
+          "distanceM": 2200,
+          "elevationM": 1757,
+          "position": [
+            7.737423,
+            46.00653
+          ],
+          "at": "2026-10-10T06:51:21Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3.1,
+              "windSpeedKmh": 8,
+              "windGustKmh": 14,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2230
+            }
+          }
+        },
+        {
+          "distanceM": 2300,
+          "elevationM": 1765,
+          "position": [
+            7.736429,
+            46.005959
+          ],
+          "at": "2026-10-10T06:53:42Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3.1,
+              "windSpeedKmh": 8,
+              "windGustKmh": 14,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2240
+            }
+          }
+        },
+        {
+          "distanceM": 2400,
+          "elevationM": 1761,
+          "position": [
+            7.735594,
+            46.005272
+          ],
+          "at": "2026-10-10T06:55:26Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3.1,
+              "windSpeedKmh": 8,
+              "windGustKmh": 14,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2240
+            }
+          }
+        },
+        {
+          "distanceM": 2500,
+          "elevationM": 1762,
+          "position": [
+            7.734745,
+            46.004594
+          ],
+          "at": "2026-10-10T06:57:02Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3.1,
+              "windSpeedKmh": 8,
+              "windGustKmh": 14,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2240
+            }
+          }
+        },
+        {
+          "distanceM": 2600,
+          "elevationM": 1782,
+          "position": [
+            7.733822,
+            46.003963
+          ],
+          "at": "2026-10-10T07:01:47Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3,
+              "windSpeedKmh": 8,
+              "windGustKmh": 14,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2250
+            }
+          }
+        },
+        {
+          "distanceM": 2700,
+          "elevationM": 1803,
+          "position": [
+            7.7329,
+            46.003331
+          ],
+          "at": "2026-10-10T07:06:44Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 3,
+              "windSpeedKmh": 8,
+              "windGustKmh": 14,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2260
+            }
+          }
+        },
+        {
+          "distanceM": 2800,
+          "elevationM": 1826,
+          "position": [
+            7.73198,
+            46.002699
+          ],
+          "at": "2026-10-10T07:12:05Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 2.9,
+              "windSpeedKmh": 9,
+              "windGustKmh": 15,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2270
+            }
+          }
+        },
+        {
+          "distanceM": 2900,
+          "elevationM": 1847,
+          "position": [
+            7.73103,
+            46.002089
+          ],
+          "at": "2026-10-10T07:17:02Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 2.8,
+              "windSpeedKmh": 9,
+              "windGustKmh": 15,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2280
+            }
+          }
+        },
+        {
+          "distanceM": 3000,
+          "elevationM": 1866,
+          "position": [
+            7.73003,
+            46.001517
+          ],
+          "at": "2026-10-10T07:21:35Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 2.8,
+              "windSpeedKmh": 9,
+              "windGustKmh": 15,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2290
+            }
+          }
+        },
+        {
+          "distanceM": 3003,
+          "elevationM": 1867,
+          "position": [
+            7.73,
+            46.0015
+          ],
+          "at": "2026-10-10T07:21:49Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 2.7,
+              "windSpeedKmh": 9,
+              "windGustKmh": 15,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2290
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-2",
+      "name": "Furi → Hermetje",
+      "from": {
+        "name": "Furi",
+        "position": [
+          7.73,
+          46.0015
+        ],
+        "elevationM": 1867
+      },
+      "to": {
+        "name": "Hermetje",
+        "position": [
+          7.715,
+          45.9985
+        ],
+        "elevationM": 2053
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            7.73,
+            46.0015
+          ],
+          [
+            7.7281,
+            46.0009
+          ],
+          [
+            7.7262,
+            46.0012
+          ],
+          [
+            7.7243,
+            46.0004
+          ],
+          [
+            7.7226,
+            45.9995
+          ],
+          [
+            7.7209,
+            45.9999
+          ],
+          [
+            7.7193,
+            45.999
+          ],
+          [
+            7.7178,
+            45.9983
+          ],
+          [
+            7.7163,
+            45.9988
+          ],
+          [
+            7.715,
+            45.9985
+          ]
+        ]
+      },
+      "distanceM": 1320,
+      "ascentM": 190,
+      "descentM": 4,
+      "departureAt": "2026-10-10T07:36:49Z",
+      "arrivalAt": "2026-10-10T08:25:45Z",
+      "profile": [
+        {
+          "distanceM": 0,
+          "elevationM": 1867,
+          "position": [
+            7.73,
+            46.0015
+          ],
+          "at": "2026-10-10T07:36:49Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 2.9,
+              "windSpeedKmh": 9,
+              "windGustKmh": 15,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2320
+            }
+          }
+        },
+        {
+          "distanceM": 100,
+          "elevationM": 1878,
+          "position": [
+            7.728821,
+            46.001128
+          ],
+          "at": "2026-10-10T07:39:46Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 2.9,
+              "windSpeedKmh": 9,
+              "windGustKmh": 15,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2320
+            }
+          }
+        },
+        {
+          "distanceM": 200,
+          "elevationM": 1890,
+          "position": [
+            7.72761,
+            46.000977
+          ],
+          "at": "2026-10-10T07:42:55Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 2.9,
+              "windSpeedKmh": 9,
+              "windGustKmh": 15,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2330
+            }
+          }
+        },
+        {
+          "distanceM": 300,
+          "elevationM": 1904,
+          "position": [
+            7.726348,
+            46.001177
+          ],
+          "at": "2026-10-10T07:46:28Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 2.8,
+              "windSpeedKmh": 10,
+              "windGustKmh": 17,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2340
+            }
+          }
+        },
+        {
+          "distanceM": 400,
+          "elevationM": 1917,
+          "position": [
+            7.725223,
+            46.000788
+          ],
+          "at": "2026-10-10T07:49:49Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 2.7,
+              "windSpeedKmh": 10,
+              "windGustKmh": 17,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2340
+            }
+          }
+        },
+        {
+          "distanceM": 500,
+          "elevationM": 1930,
+          "position": [
+            7.724128,
+            46.000309
+          ],
+          "at": "2026-10-10T07:53:10Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 2.7,
+              "windSpeedKmh": 10,
+              "windGustKmh": 17,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2350
+            }
+          }
+        },
+        {
+          "distanceM": 600,
+          "elevationM": 1943,
+          "position": [
+            7.723099,
+            45.999764
+          ],
+          "at": "2026-10-10T07:56:31Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 2.6,
+              "windSpeedKmh": 10,
+              "windGustKmh": 17,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2350
+            }
+          }
+        },
+        {
+          "distanceM": 700,
+          "elevationM": 1954,
+          "position": [
+            7.721968,
+            45.999649
+          ],
+          "at": "2026-10-10T07:59:28Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 2.6,
+              "windSpeedKmh": 10,
+              "windGustKmh": 17,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2360
+            }
+          }
+        },
+        {
+          "distanceM": 800,
+          "elevationM": 1961,
+          "position": [
+            7.72077,
+            45.999827
+          ],
+          "at": "2026-10-10T08:01:40Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 2.6,
+              "windSpeedKmh": 10,
+              "windGustKmh": 17,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2360
+            }
+          }
+        },
+        {
+          "distanceM": 900,
+          "elevationM": 1957,
+          "position": [
+            7.719764,
+            45.999261
+          ],
+          "at": "2026-10-10T08:03:24Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 2.7,
+              "windSpeedKmh": 10,
+              "windGustKmh": 17,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2370
+            }
+          }
+        },
+        {
+          "distanceM": 1000,
+          "elevationM": 1968,
+          "position": [
+            7.718721,
+            45.99873
+          ],
+          "at": "2026-10-10T08:06:21Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 2.6,
+              "windSpeedKmh": 10,
+              "windGustKmh": 17,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2370
+            }
+          }
+        },
+        {
+          "distanceM": 1100,
+          "elevationM": 1993,
+          "position": [
+            7.717633,
+            45.998356
+          ],
+          "at": "2026-10-10T08:12:06Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 2.5,
+              "windSpeedKmh": 11,
+              "windGustKmh": 19,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2380
+            }
+          }
+        },
+        {
+          "distanceM": 1200,
+          "elevationM": 2018,
+          "position": [
+            7.716466,
+            45.998745
+          ],
+          "at": "2026-10-10T08:17:51Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 2.4,
+              "windSpeedKmh": 11,
+              "windGustKmh": 19,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2390
+            }
+          }
+        },
+        {
+          "distanceM": 1300,
+          "elevationM": 2047,
+          "position": [
+            7.715246,
+            45.998557
+          ],
+          "at": "2026-10-10T08:24:24Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 2.3,
+              "windSpeedKmh": 11,
+              "windGustKmh": 19,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2400
+            }
+          }
+        },
+        {
+          "distanceM": 1320,
+          "elevationM": 2053,
+          "position": [
+            7.715,
+            45.9985
+          ],
+          "at": "2026-10-10T08:25:45Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 2.3,
+              "windSpeedKmh": 11,
+              "windGustKmh": 19,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2410
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-3",
+      "name": "Hermetje → Schwarzsee",
+      "from": {
+        "name": "Hermetje",
+        "position": [
+          7.715,
+          45.9985
+        ],
+        "elevationM": 2053
+      },
+      "to": {
+        "name": "Schwarzsee",
+        "position": [
+          7.7095,
+          45.9915
+        ],
+        "elevationM": 2583
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            7.715,
+            45.9985
+          ],
+          [
+            7.712,
+            45.9981
+          ],
+          [
+            7.709,
+            45.9976
+          ],
+          [
+            7.7118,
+            45.9968
+          ],
+          [
+            7.7146,
+            45.9961
+          ],
+          [
+            7.7117,
+            45.9954
+          ],
+          [
+            7.7088,
+            45.9948
+          ],
+          [
+            7.7114,
+            45.9941
+          ],
+          [
+            7.714,
+            45.9935
+          ],
+          [
+            7.7118,
+            45.9929
+          ],
+          [
+            7.7096,
+            45.9924
+          ],
+          [
+            7.711,
+            45.9919
+          ],
+          [
+            7.7106,
+            45.9914
+          ],
+          [
+            7.7095,
+            45.9915
+          ]
+        ]
+      },
+      "distanceM": 2468,
+      "ascentM": 530,
+      "descentM": 0,
+      "departureAt": "2026-10-10T08:35:45Z",
+      "arrivalAt": "2026-10-10T10:40:16Z",
+      "profile": [
+        {
+          "distanceM": 0,
+          "elevationM": 2053,
+          "position": [
+            7.715,
+            45.9985
+          ],
+          "at": "2026-10-10T08:35:45Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 2.5,
+              "windSpeedKmh": 11,
+              "windGustKmh": 19,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2430
+            }
+          }
+        },
+        {
+          "distanceM": 100,
+          "elevationM": 2072,
+          "position": [
+            7.713728,
+            45.99833
+          ],
+          "at": "2026-10-10T08:40:18Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 2.3,
+              "windSpeedKmh": 12,
+              "windGustKmh": 20,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2430
+            }
+          }
+        },
+        {
+          "distanceM": 200,
+          "elevationM": 2091,
+          "position": [
+            7.712457,
+            45.998161
+          ],
+          "at": "2026-10-10T08:44:51Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 2.3,
+              "windSpeedKmh": 12,
+              "windGustKmh": 20,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2440
+            }
+          }
+        },
+        {
+          "distanceM": 300,
+          "elevationM": 2110,
+          "position": [
+            7.711193,
+            45.997966
+          ],
+          "at": "2026-10-10T08:49:24Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 2.2,
+              "windSpeedKmh": 12,
+              "windGustKmh": 20,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2450
+            }
+          }
+        },
+        {
+          "distanceM": 400,
+          "elevationM": 2128,
+          "position": [
+            7.709934,
+            45.997756
+          ],
+          "at": "2026-10-10T08:53:45Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 2.2,
+              "windSpeedKmh": 12,
+              "windGustKmh": 20,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2460
+            }
+          }
+        },
+        {
+          "distanceM": 500,
+          "elevationM": 2146,
+          "position": [
+            7.709309,
+            45.997512
+          ],
+          "at": "2026-10-10T08:58:06Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 2.1,
+              "windSpeedKmh": 13,
+              "windGustKmh": 22,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2470
+            }
+          }
+        },
+        {
+          "distanceM": 600,
+          "elevationM": 2165,
+          "position": [
+            7.710506,
+            45.99717
+          ],
+          "at": "2026-10-10T09:02:39Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 2,
+              "windSpeedKmh": 13,
+              "windGustKmh": 22,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2470
+            }
+          }
+        },
+        {
+          "distanceM": 700,
+          "elevationM": 2183,
+          "position": [
+            7.711703,
+            45.996828
+          ],
+          "at": "2026-10-10T09:07:00Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 1.9,
+              "windSpeedKmh": 13,
+              "windGustKmh": 22,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2480
+            }
+          }
+        },
+        {
+          "distanceM": 800,
+          "elevationM": 2203,
+          "position": [
+            7.71292,
+            45.99652
+          ],
+          "at": "2026-10-10T09:11:45Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 1.9,
+              "windSpeedKmh": 13,
+              "windGustKmh": 22,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2490
+            }
+          }
+        },
+        {
+          "distanceM": 900,
+          "elevationM": 2222,
+          "position": [
+            7.714138,
+            45.996215
+          ],
+          "at": "2026-10-10T09:16:18Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 1.8,
+              "windSpeedKmh": 13,
+              "windGustKmh": 22,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2500
+            }
+          }
+        },
+        {
+          "distanceM": 1000,
+          "elevationM": 2241,
+          "position": [
+            7.713841,
+            45.995917
+          ],
+          "at": "2026-10-10T09:20:51Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 1.7,
+              "windSpeedKmh": 14,
+              "windGustKmh": 24,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2510
+            }
+          }
+        },
+        {
+          "distanceM": 1100,
+          "elevationM": 2260,
+          "position": [
+            7.712618,
+            45.995622
+          ],
+          "at": "2026-10-10T09:25:24Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 1.7,
+              "windSpeedKmh": 14,
+              "windGustKmh": 24,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2520
+            }
+          }
+        },
+        {
+          "distanceM": 1200,
+          "elevationM": 2279,
+          "position": [
+            7.71139,
+            45.995336
+          ],
+          "at": "2026-10-10T09:29:57Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 1.6,
+              "windSpeedKmh": 14,
+              "windGustKmh": 24,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2520
+            }
+          }
+        },
+        {
+          "distanceM": 1300,
+          "elevationM": 2298,
+          "position": [
+            7.710149,
+            45.995079
+          ],
+          "at": "2026-10-10T09:34:30Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 1.5,
+              "windSpeedKmh": 14,
+              "windGustKmh": 24,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2530
+            }
+          }
+        },
+        {
+          "distanceM": 1400,
+          "elevationM": 2316,
+          "position": [
+            7.708909,
+            45.994822
+          ],
+          "at": "2026-10-10T09:38:51Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 1.5,
+              "windSpeedKmh": 15,
+              "windGustKmh": 26,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2540
+            }
+          }
+        },
+        {
+          "distanceM": 1500,
+          "elevationM": 2337,
+          "position": [
+            7.709901,
+            45.994503
+          ],
+          "at": "2026-10-10T09:43:48Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 1.4,
+              "windSpeedKmh": 15,
+              "windGustKmh": 26,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2550
+            }
+          }
+        },
+        {
+          "distanceM": 1600,
+          "elevationM": 2357,
+          "position": [
+            7.711109,
+            45.994178
+          ],
+          "at": "2026-10-10T09:48:33Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 1.3,
+              "windSpeedKmh": 15,
+              "windGustKmh": 26,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2560
+            }
+          }
+        },
+        {
+          "distanceM": 1700,
+          "elevationM": 2377,
+          "position": [
+            7.712332,
+            45.993885
+          ],
+          "at": "2026-10-10T09:53:18Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 1.3,
+              "windSpeedKmh": 15,
+              "windGustKmh": 26,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2570
+            }
+          }
+        },
+        {
+          "distanceM": 1800,
+          "elevationM": 2398,
+          "position": [
+            7.713561,
+            45.993601
+          ],
+          "at": "2026-10-10T09:58:15Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 1.2,
+              "windSpeedKmh": 16,
+              "windGustKmh": 27,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2580
+            }
+          }
+        },
+        {
+          "distanceM": 1900,
+          "elevationM": 2420,
+          "position": [
+            7.713226,
+            45.993289
+          ],
+          "at": "2026-10-10T10:03:24Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 1.1,
+              "windSpeedKmh": 16,
+              "windGustKmh": 27,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2590
+            }
+          }
+        },
+        {
+          "distanceM": 2000,
+          "elevationM": 2445,
+          "position": [
+            7.712021,
+            45.99296
+          ],
+          "at": "2026-10-10T10:09:09Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 1,
+              "windSpeedKmh": 16,
+              "windGustKmh": 27,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2600
+            }
+          }
+        },
+        {
+          "distanceM": 2100,
+          "elevationM": 2468,
+          "position": [
+            7.710795,
+            45.992672
+          ],
+          "at": "2026-10-10T10:14:30Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 0.9,
+              "windSpeedKmh": 16,
+              "windGustKmh": 27,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2610
+            }
+          }
+        },
+        {
+          "distanceM": 2200,
+          "elevationM": 2492,
+          "position": [
+            7.709633,
+            45.992388
+          ],
+          "at": "2026-10-10T10:20:03Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 0.8,
+              "windSpeedKmh": 17,
+              "windGustKmh": 29,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2620
+            }
+          }
+        },
+        {
+          "distanceM": 2300,
+          "elevationM": 2524,
+          "position": [
+            7.710785,
+            45.991977
+          ],
+          "at": "2026-10-10T10:27:12Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 0.7,
+              "windSpeedKmh": 17,
+              "windGustKmh": 29,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2630
+            }
+          }
+        },
+        {
+          "distanceM": 2400,
+          "elevationM": 2565,
+          "position": [
+            7.710373,
+            45.991421
+          ],
+          "at": "2026-10-10T10:36:09Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 0.6,
+              "windSpeedKmh": 18,
+              "windGustKmh": 31,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2650
+            }
+          }
+        },
+        {
+          "distanceM": 2468,
+          "elevationM": 2583,
+          "position": [
+            7.7095,
+            45.9915
+          ],
+          "at": "2026-10-10T10:40:16Z",
+          "weather": {
+            "evidenceId": "ev-weather-a",
+            "values": {
+              "temperatureC": 0.4,
+              "windSpeedKmh": 18,
+              "windGustKmh": 31,
+              "precipitationMmPerH": 0,
+              "freezingLevelM": 2650
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "daylight": [
+    {
+      "date": "2026-10-10",
+      "sunriseAt": "2026-10-10T05:39:00Z",
+      "sunsetAt": "2026-10-10T16:53:00Z",
+      "civilDawnAt": "2026-10-10T05:09:00Z",
+      "civilDuskAt": "2026-10-10T17:23:00Z",
+      "evidenceId": "ev-daylight"
+    }
+  ],
+  "hazards": [
+    {
+      "id": "hazard-icing",
+      "category": "icing",
+      "severity": "caution",
+      "title": "Vereisung im Schatten",
+      "detail": "Schattige Passage. Nach Nachtfrost bis etwa 10:00 Uhr glatt.",
+      "stageId": "stage-2",
+      "fromM": 500,
+      "toM": 1000,
+      "window": {
+        "from": null,
+        "until": "2026-10-10T08:00:00Z"
+      },
+      "evidenceIds": [
+        "ev-weather-a",
+        "ev-terrain"
+      ]
+    },
+    {
+      "id": "hazard-exposure",
+      "category": "exposure",
+      "severity": "hazard",
+      "title": "Ausgesetzte Passage",
+      "detail": "Schmaler Pfad über steilem Gelände. Trittsicherheit erforderlich.",
+      "stageId": "stage-3",
+      "fromM": 1500,
+      "toM": 1900,
+      "window": null,
+      "evidenceIds": [
+        "ev-terrain",
+        "ev-route"
+      ]
+    }
+  ],
+  "unassessed": [],
+  "kit": [
+    {
+      "id": "kit-boots",
+      "label": "Feste Bergschuhe",
+      "necessity": "required",
+      "stageIds": [
+        "stage-1",
+        "stage-2",
+        "stage-3"
+      ],
+      "hazardIds": [
+        "hazard-exposure"
+      ],
+      "note": null
+    },
+    {
+      "id": "kit-spikes",
+      "label": "Grödel",
+      "necessity": "recommended",
+      "stageIds": [
+        "stage-2"
+      ],
+      "hazardIds": [
+        "hazard-icing"
+      ],
+      "note": "Für die vereiste Passage am Vormittag."
+    },
+    {
+      "id": "kit-layers",
+      "label": "Warme Schicht und Windjacke",
+      "necessity": "required",
+      "stageIds": [
+        "stage-3"
+      ],
+      "hazardIds": [],
+      "note": null
+    }
+  ],
+  "food": [
+    {
+      "type": "carry",
+      "id": "food-water",
+      "label": "Wasser",
+      "amount": {
+        "value": 1.5,
+        "unit": "l"
+      },
+      "stageIds": [
+        "stage-1",
+        "stage-2",
+        "stage-3"
+      ]
+    },
+    {
+      "type": "carry",
+      "id": "food-lunch",
+      "label": "Mittagessen aus dem Rucksack",
+      "amount": {
+        "value": 1,
+        "unit": "piece"
+      },
+      "stageIds": [
+        "stage-3"
+      ]
+    },
+    {
+      "type": "stop",
+      "id": "food-fountain-furi",
+      "kind": "water",
+      "label": "Brunnen Furi (Beispiel)",
+      "stageId": "stage-1",
+      "distanceM": 3003,
+      "position": [
+        7.73,
+        46.0015
+      ],
+      "availability": "available",
+      "evidenceId": "ev-places"
+    },
+    {
+      "type": "stop",
+      "id": "food-inn-schwarzsee",
+      "kind": "meal",
+      "label": "Berggasthaus Schwarzsee (Beispiel)",
+      "stageId": "stage-3",
+      "distanceM": 2468,
+      "position": [
+        7.7095,
+        45.9915
+      ],
+      "availability": "unknown",
+      "evidenceId": "ev-places"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev-route",
+      "kind": "route",
+      "provider": {
+        "id": "wander-fixture",
+        "name": "Wander Beispieldaten"
+      },
+      "model": null,
+      "product": "map_data",
+      "synthetic": true,
+      "checkedAt": "2026-10-09T18:05:00Z",
+      "coverage": {
+        "extent": "full",
+        "intervals": [
+          {
+            "stageId": "stage-1",
+            "fromM": 0,
+            "toM": 3003
+          },
+          {
+            "stageId": "stage-2",
+            "fromM": 0,
+            "toM": 1320
+          },
+          {
+            "stageId": "stage-3",
+            "fromM": 0,
+            "toM": 2468
+          }
+        ]
+      },
+      "status": "ok",
+      "issuedAt": "2026-10-01T00:00:00Z",
+      "valid": {
+        "from": "2026-10-01T00:00:00Z",
+        "until": null
+      },
+      "detail": "Erfundene Linie, nicht zur Navigation geeignet."
+    },
+    {
+      "id": "ev-terrain",
+      "kind": "terrain",
+      "provider": {
+        "id": "wander-fixture",
+        "name": "Wander Beispieldaten"
+      },
+      "model": null,
+      "product": "map_data",
+      "synthetic": true,
+      "checkedAt": "2026-10-09T18:05:00Z",
+      "coverage": {
+        "extent": "full",
+        "intervals": [
+          {
+            "stageId": "stage-1",
+            "fromM": 0,
+            "toM": 3003
+          },
+          {
+            "stageId": "stage-2",
+            "fromM": 0,
+            "toM": 1320
+          },
+          {
+            "stageId": "stage-3",
+            "fromM": 0,
+            "toM": 2468
+          }
+        ]
+      },
+      "status": "ok",
+      "issuedAt": "2026-10-01T00:00:00Z",
+      "valid": {
+        "from": "2026-10-01T00:00:00Z",
+        "until": null
+      },
+      "detail": "Erfundenes Höhenprofil."
+    },
+    {
+      "id": "ev-daylight",
+      "kind": "daylight",
+      "provider": {
+        "id": "wander",
+        "name": "Wander"
+      },
+      "model": {
+        "id": "noaa-solar-calculator",
+        "name": "NOAA-Sonnenstandsformeln"
+      },
+      "product": "computed",
+      "synthetic": false,
+      "checkedAt": "2026-10-09T18:05:00Z",
+      "coverage": {
+        "extent": "full",
+        "intervals": [
+          {
+            "stageId": "stage-1",
+            "fromM": 0,
+            "toM": 3003
+          },
+          {
+            "stageId": "stage-2",
+            "fromM": 0,
+            "toM": 1320
+          },
+          {
+            "stageId": "stage-3",
+            "fromM": 0,
+            "toM": 2468
+          }
+        ]
+      },
+      "status": "ok",
+      "issuedAt": "2026-10-09T18:05:00Z",
+      "valid": {
+        "from": "2026-10-09T22:00:00Z",
+        "until": "2026-10-10T22:00:00Z"
+      },
+      "detail": "Berechnet für Zermatt am geometrischen Horizont, ohne Abschattung durch Berge."
+    },
+    {
+      "id": "ev-weather-a",
+      "kind": "weather",
+      "provider": {
+        "id": "wander-fixture",
+        "name": "Wander Beispieldaten"
+      },
+      "model": {
+        "id": "example-model-a",
+        "name": "Beispielmodell A"
+      },
+      "product": "deterministic",
+      "synthetic": true,
+      "checkedAt": "2026-10-09T18:05:00Z",
+      "coverage": {
+        "extent": "full",
+        "intervals": [
+          {
+            "stageId": "stage-1",
+            "fromM": 0,
+            "toM": 3003
+          },
+          {
+            "stageId": "stage-2",
+            "fromM": 0,
+            "toM": 1320
+          },
+          {
+            "stageId": "stage-3",
+            "fromM": 0,
+            "toM": 2468
+          }
+        ]
+      },
+      "status": "ok",
+      "issuedAt": "2026-10-09T15:00:00Z",
+      "valid": {
+        "from": "2026-10-09T15:00:00Z",
+        "until": "2026-10-11T00:00:00Z"
+      },
+      "detail": null
+    },
+    {
+      "id": "ev-weather-b",
+      "kind": "weather",
+      "provider": {
+        "id": "wander-fixture",
+        "name": "Wander Beispieldaten"
+      },
+      "model": {
+        "id": "example-model-b",
+        "name": "Beispielmodell B"
+      },
+      "product": "ensemble",
+      "synthetic": true,
+      "checkedAt": "2026-10-09T18:05:00Z",
+      "coverage": {
+        "extent": "full",
+        "intervals": [
+          {
+            "stageId": "stage-1",
+            "fromM": 0,
+            "toM": 3003
+          },
+          {
+            "stageId": "stage-2",
+            "fromM": 0,
+            "toM": 1320
+          },
+          {
+            "stageId": "stage-3",
+            "fromM": 0,
+            "toM": 2468
+          }
+        ]
+      },
+      "status": "ok",
+      "issuedAt": "2026-10-09T15:00:00Z",
+      "valid": {
+        "from": "2026-10-09T15:00:00Z",
+        "until": "2026-10-11T00:00:00Z"
+      },
+      "detail": null
+    },
+    {
+      "id": "ev-places",
+      "kind": "place",
+      "provider": {
+        "id": "wander-fixture",
+        "name": "Wander Beispieldaten"
+      },
+      "model": null,
+      "product": "map_data",
+      "synthetic": true,
+      "checkedAt": "2026-10-09T18:05:00Z",
+      "coverage": {
+        "extent": "full",
+        "intervals": [
+          {
+            "stageId": "stage-1",
+            "fromM": 0,
+            "toM": 3003
+          },
+          {
+            "stageId": "stage-2",
+            "fromM": 0,
+            "toM": 1320
+          },
+          {
+            "stageId": "stage-3",
+            "fromM": 0,
+            "toM": 2468
+          }
+        ]
+      },
+      "status": "ok",
+      "issuedAt": "2026-10-01T00:00:00Z",
+      "valid": {
+        "from": "2026-10-01T00:00:00Z",
+        "until": null
+      },
+      "detail": "Erfundene Einkehr- und Wasserstellen. Öffnungszeiten wurden nicht geprüft."
+    }
+  ]
+}

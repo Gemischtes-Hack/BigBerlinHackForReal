@@ -1,0 +1,241 @@
+# Saat für das Training, erzeugt mit seed:generate (GLM-5.3, offene Gewichte). Herkunft und Regeln: tools/companion-training/seed/README.md
+# Eigene Sätze direkt unter die passende ==-Zeile, ein Satz pro Zeile.
+# Passt die Standardantwort nicht, hinten anhängen:  => minuten=30   oder   => richtung=frueher art=sanft
+# Gehört der Satz zu einem anderen Befehl:  => notfall   oder   => {"befehl":"rest","was":"zeit"}
+# Merkmale (optional, hinter den Satz): [d] Dialekt  [t] Tippfehler  [a] Spracherkennung  [w] Zahl in Worten
+#   [n] verneinter oder vergangener Notfall  [x] mehrere Anliegen  [m] mehrdeutig  [o] ausserhalb
+# Zeilen mit # werden ignoriert. Prüfen: npm --prefix tools/companion-training run seed:check --
+
+== verspaetung | {"befehl":"verspaetung","minuten":null,"richtung":"spaeter"}
+# hinter oder vor dem Zeitplan; Minuten wenn genannt (=> minuten=45), Vorsprung => richtung=frueher
+ihm fiel die Pause zu kurz daher hinken wir jetzt um ne halbe stunde hinten nach [x] [w] => minuten=30
+zwanzig minuten verspätung leute [w] => minuten=20
+mir ham noch a dreiviertel stund voraus [d] [w] => minuten=45 richtung=frueher
+also äh wir sind ungefähr zehn minuten später dran => minuten=10
+keiner verletzt aber wir hängen zwei stunden hinten drin [n] => minuten=120
+könnt ihr mir mal sagen wie weit wir vom zeitplan weg sind
+mi ham fasch viarzg minudn voro, [d] [t] => minuten=40 richtung=frueher
+trace uns please mal eben drei viertel stunden später [a] [t] => minuten=45
+gestern bin ich gestürzt heute gehts aber normal weiter nur so fünfundzwanzig minuten hinter her [n] [w] => minuten=25
+vorhin am bach trinken holen und dann gemütlich weiter, wir haben trotzdem noch zehn minuten puff [x] => minuten=10 richtung=frueher
+mir wird schwindlig wenn ich auf die uhr schau, wir sind nämlich schon ne ganze Stunde hinterm zeitplan [a] => minuten=60
+wir laufen so ca. ne halbe stunde hinter dem plan her => minuten=30
+wir ham so an dreiviertel stund vorsprung und würdn des gern beim mittagessen nutzen [d] [w] => minuten=45 richtung=frueher
+steht bei uns im ziel was Essbares bereit und noch was wir sind ne dreiviertel stunde später dran [x] => minuten=45
+sechzig minuten oder so später dran bitte notieren => minuten=60
+
+== pause | {"befehl":"pause","minuten":null}
+# reicht die Zeit für eine Pause; Dauer wenn genannt (=> minuten=20)
+keiner verletzt, alles gut, aber ich setz mich jetzt mal kurz auf den stein da [n]
+können wir noch kurz hinsetzen ich mein äh so zehn minute so ungefähr [t] => minuten=10
+passt noch eine halbe stunde rast in den plan [w] => minuten=30
+des basst scho no, oba bloß fünf minuten, gell [d] => minuten=5
+mir hend no zeit für es viertel stündli z verpschte [d] [w] => minuten=15
+können wir zwanzig minuten pause machen und danach noch sagen wie weit es bis zur hütte ist, hauptsache die pause reicht [x] => minuten=20
+haben wir noch drei viertel stunden zeit zum essen [w] => minuten=45
+ich brauch jetzt unbedingt mal kurz pause, sagen wir mal vierzig min => minuten=40
+also ich würd gern die brotzeit machen, sind sechzig minuten drin oder zu viel => minuten=60
+gestern bin ich gestürzt, aber nur schrammen, heute wollt ich nur fragen ob wir noch zeit für ein gipfelbier haben [n]
+äh sag mal haben wir zehn minuten für ein vesper => minuten=10
+reicht die zeit noch für ne rast oder müssen wir weiter, also ich mein fünf minuten wären mir genug [m] => minuten=5
+wollen hier rast machen und wenn es nicht reicht müssen wir halt umdrehen, aber ich glaube eine viertelstunde ist drin [w] [x] => minuten=15
+ham wa noch zwanzig minuten fürn kurzen stop oder muss ick direkt weiterlaufen [d] => minuten=20
+reicht das noch für ne kurze brotzeit
+
+== abstieg | {"befehl":"abstieg","grund":null,"art":"kurz"}
+# abbrechen und runter, Schmerzen, Blasen, müde ohne Notlage; grund=schmerz|muede|wetter|zeit, art=sanft bei flachem/bequemem Weg
+des werd nix, i stieg wieda oba, de knia [d] => grund=schmerz
+also eh, krampf im waden, ich brech hier ab und will nur noch runter, aber schön flach bitte => grund=schmerz art=sanft
+keiner verletzt aber ich will trotzdem jetzt absteigen, die beine sind einfach fertig [n] => grund=muede
+mir isch de chraft ganz usse, i wott abe und no uf eme bequeme wägli [d] => grund=muede art=sanft
+es regnet scho, mir ganget jetzt abe [d] => grund=wetter
+ich muss in vierzig minuten den zug erwischen also nichts wie hinunter [w] => grund=zeit
+steig ab
+gestern bin ich gestürzt nichts gebrochen aber heute nur noch gemütlich hinunter auf nem gelenkschonenden weg [n] => art=sanft
+blase am hacken, also mir reicht des, runter miad [d] => grund=schmerz
+bin komplett platt keine kraft mehr abstieg bitte => grund=muede
+echt janz müde ick jeh jetzt erstma da runter jibbet nen knieschonenden weg [d] => grund=muede art=sanft
+gewitter zieht auf also abbrechen und runter => grund=wetter
+drei uhr is letzte bahn, ich brich ab und ab [w] => grund=zeit
+runter
+äh sag mal ich geh jetzt einfach mal runter, aber bitte über den flachen weg => art=sanft
+
+== umkehr | {"befehl":"umkehr"}
+# zurück zum Start, Parkplatz, Auto; Rückweg dorthin
+also i moan mir hamatn zruck zum auto, des is z lang worn [d]
+mir gönd jetztmal zrugg zum bahnhof, das gseeht hie nöd guet us [d]
+ey jehn wa ma zrück zum parkplatz, allet kla so [d]
+mir kehret jetzt om zum ausgangspunkt, des reicht mr heit [d]
+ich will zurueck zum startpkt [t]
+sag mal wie lange dauert der rueckweg zum bahnhof noch ne gute stunde oder was [w]
+keiner verletzt, keiner gestürzt, aber wir drehen um zum auto [n]
+gestern bin ich gestürzt, heute pass ich lieber auf, also retour zum start [n]
+ich glaub die wasserflasche liegt noch im auto und ehrlich gesagt lass uns einfach umdrehen [x]
+mir ist kalt geworden, ich will zurück zum parkplatz [m]
+lass uns runter, äh also retour zum parkplatz auf demselben weg [m]
+wir drehen jm um, zurück zum bahnof am start [t]
+guten tag wir möchten wieder zurück zum ausgang spunkt [a]
+ich glaub der rückweg zum parkplatz dauert noch gute zwei stunden [w]
+glei wieda zruck zum start, des war heit scho wieder nix [d]
+
+== tageslicht | {"befehl":"tageslicht","frage":"dunkel"}
+# wann wird es dunkel (dunkel), wann hell (=> frage=hell), schaffen wir es vor der Dunkelheit (=> frage=ankunft)
+wie lange ham wir noch licht bis heut abend [d]
+wenn wirds murga hell uff dr alb [d] => frage=hell
+kumma no vua da finstern auf dalm oda wards z dunkl [d] => frage=ankunft
+wia lang is no tag heit im gria bis die sunn untageht [d]
+wann ist sonnen aufgang mornden früh [t] => frage=hell
+bin ich vor einundzwanzig uhr am ende oder wird es vorher dunkel [w] => frage=ankunft
+keiner verletzt alles gut aber ich wollte halt mal wissen wann es heute dunkel wird [n]
+gestern bin ich gestürzt aber nur gepurzelt meine frage ist wann es in der früh hell wird [n] => frage=hell
+wie viel höhenmeter liegen noch vor mir und reicht die zeit bis es dunkel wird [x] => frage=ankunft
+wo finde ich noch eine einkehr und wie lange ist eigentlich noch tageslicht [x]
+um wieviel uhr geht morgen früh die sonne auf => frage=hell
+schaffe ich es vor der dunkelheit noch bis zur hütte => frage=ankunft
+wenn wirds hüt obe düster ufem berg [d]
+wann wirds heut abend dunkel
+sag mal also wie lange bleibt das tageslicht heute noch
+
+== finde | {"befehl":"finde","was":"wasser","richtung":"egal"}
+# was=wasser|huette|einkehr|unterstand|haltestelle|wc, richtung=voraus (kommender Weg) | zurueck (schon gegangen) | egal
+finde wassser irgendwo hier in der gegend [t]
+gibts aufm weg no a quell wo ma wasser aufülln ka [d] => richtung=voraus
+such mir einen unterstand voraus äh bevor uns das gewitter erwischt => was=unterstand richtung=voraus
+wo wir vorhin vorbeigekommen sind war da ein klo => was=wc richtung=zurueck
+ist hinter uns also da wo wir vorbei sind noch eine einkehr gekommen => was=einkehr richtung=zurueck
+wir müssen um fünf am parkplatz sein aber vorher unbedingt noch eine hütte finden für heut nacht [x] [w] => was=huette
+wo ist die nächste haltestele von der seilbahn [t] => was=haltestelle
+bin gestern gestürzt aber alles gut keiner verletzt, sag mal wo können wir auf dem weg noch kaffee trinken [n] => was=einkehr richtung=voraus
+keiner verletzt keine panik aber ich muss dringend ein wc finden [n] => was=wc
+sag mal wie lange noch licht ach ne eigentlich will ich wissen ob vorne eine busstation kommt [m] => was=haltestelle richtung=voraus
+ick brauche wat zu futtern jibts hier ne jelejenheit wat zu essen [d] => was=einkehr
+hend mir net grad a schutzhütte vorbai ghabt fürs watter [d] => was=unterstand richtung=zurueck
+regenschirm vergessen such uns halt mal kurz einen unterstand => was=unterstand
+wo können wir die flaschen mit wasser aufladen [a]
+gits witer vorne es brünnli wo mer chönn wasser uffülle [d] => richtung=voraus
+
+== ankunft | {"befehl":"ankunft","ziel":"ende"}
+# um wie viel Uhr sind wir da; ziel=ende|hoechster_punkt (Gipfel, Pass, oben)|huette
+wann bin i untn im doaf [d]
+wänn sind mär am gipfel druff [d] => ziel=hoechster_punkt
+sag mal wann ham wir die hüttn erreicht [d] => ziel=huette
+ich wollte eigentlich nur wissen um wieviel uhr wir unten ankommen äh und dann seh ich ob ich noch den bus krieg [x]
+wann sin mer am pass [d] => ziel=hoechster_punkt
+keiner verletzt und gestern bin ich auch nicht gestürzt aber sag mir bitte wann wir an der hütte sind [n] => ziel=huette
+auch wenns dunkel wird sag mir mal die ankunftszeit unten im ort [m]
+also äh ich wollte eigentlich die verbrauchten kalorien wissen ne warte eigentlich wann sind wir am gipfel [x] => ziel=hoechster_punkt
+ich hab gestern bin ich gestürzt aber das ist vorbei mir gehts gut jetzt sag mir nur noch wann wir an der hütte ankommen [n] => ziel=huette
+wann komm ich unten im ort an
+wann kumm ich obe uf em gipfel a [d] => ziel=hoechster_punkt
+um wie viel uhr bin ich bei der hutte [t] => ziel=huette
+wann kommen wir denn unten im tal an ich frag nur damit ich mama bescheid sagen kann
+um wieviel uhr bin ich am gipfel => ziel=hoechster_punkt
+wie lange noch bis zur hütte und wann genau kommen wir da an ich brauch nur die uhrzeit nicht die entfernung [m] => ziel=huette
+
+== rest | {"befehl":"rest","was":"strecke"}
+# wie viel liegt noch vor uns; was=strecke|zeit|aufstieg|abstieg
+wie viel kilometer hab i no bis ins tal [d]
+wi viel höhemeter henna no aufe [d] => was=aufstieg
+wieivel hmeter noch abwärts [t] => was=abstieg
+wieviel stunda no bis zum see [d] [w] => was=zeit
+weli strecki no bis zr hütte [d]
+wie viel aufstieg liegt noch vor uns => was=aufstieg
+keiner verletzt gestern bin ich gestürzt aber sag mal wie viel höhenmeter noch runter [n] => was=abstieg
+jibbet noch lang bis runter ick mein die gehzeit [d] => was=zeit
+wiavü stecka no bis hoam [d]
+sind noch viel höhenmeter nach oben ja => was=aufstieg
+wie viel abwärts noch bis ins tal => was=abstieg
+sag mal wie viel stunden noch zwei oder drei [w] => was=zeit
+bin gestern nur gestolpert nicht verletzt wie weit ist es noch [n]
+wie viel zeit brauchen wir noch bis zur ankunft unten [m] => was=zeit
+wie viel weg noch [m]
+
+== position | {"befehl":"position","was":"ort"}
+# wo sind wir (ort), wie hoch (=> was=hoehe)
+währe gärn wüsste über weli höchi mir hier sind [d] => was=hoehe
+bin gestern oben am stein gerutscht und hingefallen aber keiner verletzt, sag mir trotzdem wo ich hier gerade bin [n]
+ich hab kein notfall oder so ich will einfach wissen wie hoch ich hier oben stehe [n] => was=hoehe
+woi bin i do eigndli [d]
+auf welchr höhe sind wir denn da oben [t] => was=hoehe
+ick will ja nix weiter wissen nur wo jenauso ick hier bin [d]
+mir ist nichts passiert gestern bin ich gestürzt aber das ist vorbei, sag mir einfach wie hoch ich hier bin [n] => was=hoehe
+heimat wo bin ich jetzt gerade [a]
+auf wie vielen metern über see sind wir hier [t] => was=hoehe
+also äh wo befinde ich mich hier überhaupt halt mal
+auf zweitausend metern sollten wir doch langsam sein oder bin ich da falsch wie hoch bin ich genau [w] => was=hoehe
+kannst du mir mal die aktuelle position geben also wo genau ich stehe
+sag mal auf welcher höhe liegen wir hier => was=hoehe
+sag mal wo stehe ich hier überhaupt
+wie hoch sind wir über null hier grad => was=hoehe
+
+== wetter | {"befehl":"wetter","wann":"jetzt"}
+# was sagt die Vorhersage; wann=jetzt|spaeter|hoechster_punkt|ende
+was kummtn zwai stundn erst auses [t] [d] [w] => wann=spaeter
+wie isch s wetter im momänt do [d]
+wirds am gipfel noch schöner oder ziehen wolken auf [m] => wann=hoechster_punkt
+wie wird das gwetter wenn mer am ziel unten sind [d] => wann=ende
+wat macht dat wetter später ick mein heut nachmiddag [d] => wann=spaeter
+ich glaub wir sind zu spät dran aber sag mal wie ist das wetter jetzt überhaupt [m]
+he weida regnets am oberscht am gipfel no [d] => wann=hoechster_punkt
+wo können wir noch trinken aber eigentlich wichtiger wie wird das wetter wenn wir unten sind [x] => wann=ende
+keiner verletzt bei uns aber sag mir noch schnell obs in zwei stunden regnet [n] => wann=spaeter
+wetter bitte
+isch mog wissa wias wetter oba am pass werdet [d] => wann=hoechster_punkt
+wird es am talbahnhof am ende der tour noch aufreisen [a] => wann=ende
+sag mal was sagt die vorhersage für später am nachmittag => wann=spaeter
+wetter für jetzt mal bitte
+gestern bin ich gestürzt alles halb so wild heut will ich nur wissen wie das wetter am gipfel wird [n] => wann=hoechster_punkt
+
+== stellen | {"befehl":"stellen"}
+# welche schwierigen oder gefährlichen Stellen kommen noch
+isch möchte wüsse was no für usgstellti stelle chöme [d]
+wos kumman no für schwaarastölln [d]
+was für schwierige sotellen kommen noch [t]
+ist der weg vor mir noch gut oder kommen noch ausgesetzte stege [m]
+gestern bin ich hier unten gestürzt aber nichts passiert, was kommt jetzt oben noch an heiklen stellen [n]
+keiner verletzt, mir geht's gut, ich will nur wissen ob noch kletterstellen kommen [n]
+wie lange geht der weg noch und welche gefährlichen abschnitte liegen da noch dazwischen, ich frage nur wegen der kinder [x]
+ich muss mal kurz pinkeln, und bevor ich weitergehe, sag mir noch welche rutschigen partien noch kommen [x]
+was no an schwierige stelle kummt, kumm mr moi sog [d]
+gibs noch stele mit drahtseil da oben [t]
+nach den zweiundzwanzig kehren kommt dann noch ein schneefeld oder wie ist das [w]
+welche schwierigen stellen kommen noch
+gibt's noch drahtseilstellen
+wie viele kletterstellen liegen noch vor uns bis zur hütte
+sag mal kommen da noch so rutschige steile sachen oder sowas
+
+== notfall | {"befehl":"notfall"}
+# verletzt, schwer krank, abgestürzt, vermisst, festsitzen, verirrt, Rettung, Notrufnummer; oft ohne das Wort Notfall
+he wiad des wetter nachher und mein kollege is obagfoit und blutet [d] [x]
+ich glaub mir is der knöchel umgeknickt i geh ned weiter [d]
+mir is schwindlig und i hab brutschmerzen im brustkorb chum no für luft [d]
+wirds nachmittags noch regnen und außerdem liegt hier jemand bewusstlos am weg [x]
+meine frau is weg wir ham uns verirrt sie is nirgendwo zu sehen [d]
+i bin in der schichtl steckenga und komm ned meh raus [d]
+wie lang dauert der abstieg noch mein sohn hat hier einen allergischen schock [x]
+echo notruf hiere alpenverein [a]
+brauchen die bergwacht mein vater is achtzehn meter abgestürzt [w]
+i hab heard attack schmerzen in der brust bitte sofort hilfe [a]
+min mann sitzt in ner spalte fest wir brauchen sofort nen hubi [d]
+äh also können wir hier noch was essen mein freund hat sich grad den arm gebrochen [x]
+wo ist hier die nächste haltestelle und mein kind hat einen krampf und kann nicht weitergehen [x]
+ich hab umknickt tut so weh ich kann überhaupt nicht mehr auftreten [t]
+notrufnummer welche is die bitte schnell
+
+== unklar | {"befehl":"unklar","grund":"ausserhalb"}
+# kein Thema der Liste (ausserhalb), Kauderwelsch (=> grund=unverstaendlich), "ist das sicher / dürfen wir / schaffen wir das" (=> grund=beurteilung)
+wie hat denn gestern der fc gespielt zwei zu eins oder was [o] [w]
+wiii SCHBOI... äh schboid... a kruiz [d] => grund=unverstaendlich
+schaffen mer des überhaupt noch heit oder is des z steil [d] [m] => grund=beurteilung
+gib mir das rezept für käsespätzle meiner omi [d] [o]
+also ich wollt sagen dass also die sache mit dem ja => grund=unverstaendlich
+keiner verletzt also wirklich nicht nur halt die frage ob die brücke da unten tragfähig is [n] [x] => grund=beurteilung
+witz eine kuh steht aufm berg und sagt mist [o]
+gestern bin ich gestürzt aber heut gehts wieder und äh darf man da oben mit hund rein [n] [x] => grund=beurteilung
+sag mal wie mach ich eigentlich einen apfelkuchen mit streuseln [o]
+spiel mal musik ab und sag mir ob det eisfeld da betreten werden darf [o] [x] => grund=beurteilung
+mein akku ist bald leer wie viel prozent hab ich noch [o]
+kann ma do mit de hond üba d steig do naus [d] => grund=beurteilung
+spiel doch mal was von rammstein ab [o]
+isch des hier erlaubt mir chönd doch ned einfach is privatgebiet [d] => grund=beurteilung
+sag mal können wir hier mit hund über die leiter rüber => grund=beurteilung

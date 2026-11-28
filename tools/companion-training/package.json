@@ -1,0 +1,26 @@
+{
+  "name": "@wander/companion-training",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "grammar": "node grammar/export.ts",
+    "seed:check": "node seed/check.ts",
+    "seed:generate": "node --env-file-if-exists=.env.local seed/generate.ts",
+    "export": "node export/distil.ts",
+    "eval": "node --env-file-if-exists=.env.local eval/run.ts",
+    "table": "node eval/table.ts"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3"
+  }
+}

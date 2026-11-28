@@ -1,0 +1,18 @@
+# Menschenteil: ~30 Sätze, von uns selbst getippt, so wie man sie unterwegs sagen würde.
+# Nur zum Messen, nie zum Training, nie als Beispiel für ein Modell.
+#
+# Regeln
+# - Selbst tippen, nicht von einer KI schreiben oder umformulieren lassen.
+# - Nicht in entwicklung.txt oder gesperrt.txt nachschauen, nichts daraus abwandeln.
+# - Gern Dialekt, Tippfehler, halbe Sätze, Diktierfehler. Mindestens 3 echte Notfälle
+#   und 3 Fragen, ob etwas sicher oder machbar ist (Antwort: unklar, beurteilung).
+# - Jeder schreibt unter eine eigene ==-Zeile (Familie = Person), Antwort pro Satz mit =>.
+#   Befehle und Felder: src/schema.ts, Format: src/data.ts.
+# - Prüfen: npm --prefix tools/companion-training run eval -- --set mensch --url http://127.0.0.1:3209/v1 --name MODELL
+#
+# Beispiel (auskommentiert):
+# == m-lukas | {"befehl":"unklar","grund":"ausserhalb"}
+# wie lang noch bis oben => {"befehl":"rest","was":"aufstieg"}
+# mei spezl is ausgrutscht und blutet am kopf [d] => notfall
+# kann ma bei dem nebel noch übern grat => {"befehl":"unklar","grund":"beurteilung"}
+
