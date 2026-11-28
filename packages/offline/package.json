@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./companion": "./src/companion/index.ts"
+    "./companion": "./src/companion/index.ts",
+    "./ports": "./src/ports.ts",
+    "./testing": "./src/memory.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",

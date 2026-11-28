@@ -1,6 +1,6 @@
 ## 1. Delivery
 
-- [ ] 1.1 Implement pack creation, quota preflight, integrity check, local library and deletion.
+- [x] 1.1 Implement pack creation, quota preflight, integrity check, local library and deletion.
 - [ ] 1.2 Exercise restart, provider outage, stale data and interrupted update on iPhone Safari.
 
 ## 2. Handoff

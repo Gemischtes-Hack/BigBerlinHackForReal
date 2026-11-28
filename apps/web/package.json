@@ -4,12 +4,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "offline:assets": "node scripts/build-icons.ts && node scripts/build-packs.ts",
+    "offline:publish-update": "node scripts/build-packs.ts --refresh --out dist/packs",
+    "dev": "npm run offline:assets && vite",
+    "build": "npm run offline:assets && vite build && npm run build:sw",
+    "build:sw": "vite build --config vite.sw.config.ts",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.companion.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p sw/tsconfig.json && tsc --noEmit -p scripts/tsconfig.json && tsc --noEmit -p e2e-offline/tsconfig.json && tsc --noEmit -p tsconfig.companion.json",
     "test": "vitest run && node --test \"test/**/*.test.ts\"",
     "test:e2e": "playwright test",
+    "test:e2e:offline": "playwright test --config playwright.offline.config.ts",
     "check": "npm run typecheck && npm run test && npm run build"
   },
   "dependencies": {
