@@ -1,0 +1,359 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            7.748,
+            46.0242
+          ],
+          [
+            7.7476,
+            46.0215
+          ],
+          [
+            7.7471,
+            46.0188
+          ],
+          [
+            7.7462,
+            46.016
+          ],
+          [
+            7.7448,
+            46.0132
+          ],
+          [
+            7.7431,
+            46.0108
+          ],
+          [
+            7.741,
+            46.0089
+          ],
+          [
+            7.7389,
+            46.0073
+          ],
+          [
+            7.7366,
+            46.0061
+          ],
+          [
+            7.7349,
+            46.0047
+          ],
+          [
+            7.733,
+            46.0034
+          ],
+          [
+            7.7314,
+            46.0023
+          ],
+          [
+            7.73,
+            46.0015
+          ]
+        ]
+      },
+      "properties": {
+        "feature": "stage",
+        "stageId": "stage-1",
+        "name": "Zermatt → Furi",
+        "order": 0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            7.73,
+            46.0015
+          ],
+          [
+            7.7281,
+            46.0009
+          ],
+          [
+            7.7262,
+            46.0012
+          ],
+          [
+            7.7243,
+            46.0004
+          ],
+          [
+            7.7226,
+            45.9995
+          ],
+          [
+            7.7209,
+            45.9999
+          ],
+          [
+            7.7193,
+            45.999
+          ],
+          [
+            7.7178,
+            45.9983
+          ],
+          [
+            7.7163,
+            45.9988
+          ],
+          [
+            7.715,
+            45.9985
+          ]
+        ]
+      },
+      "properties": {
+        "feature": "stage",
+        "stageId": "stage-2",
+        "name": "Furi → Hermetje",
+        "order": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            7.715,
+            45.9985
+          ],
+          [
+            7.712,
+            45.9981
+          ],
+          [
+            7.709,
+            45.9976
+          ],
+          [
+            7.7118,
+            45.9968
+          ],
+          [
+            7.7146,
+            45.9961
+          ],
+          [
+            7.7117,
+            45.9954
+          ],
+          [
+            7.7088,
+            45.9948
+          ],
+          [
+            7.7114,
+            45.9941
+          ],
+          [
+            7.714,
+            45.9935
+          ],
+          [
+            7.7118,
+            45.9929
+          ],
+          [
+            7.7096,
+            45.9924
+          ],
+          [
+            7.711,
+            45.9919
+          ],
+          [
+            7.7106,
+            45.9914
+          ],
+          [
+            7.7095,
+            45.9915
+          ]
+        ]
+      },
+      "properties": {
+        "feature": "stage",
+        "stageId": "stage-3",
+        "name": "Hermetje → Schwarzsee",
+        "order": 2
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            7.724128,
+            46.000309
+          ],
+          [
+            7.7226,
+            45.9995
+          ],
+          [
+            7.7209,
+            45.9999
+          ],
+          [
+            7.7193,
+            45.999
+          ],
+          [
+            7.718721,
+            45.99873
+          ]
+        ]
+      },
+      "properties": {
+        "feature": "hazard",
+        "hazardId": "hazard-icing",
+        "stageId": "stage-2",
+        "category": "icing",
+        "severity": "caution",
+        "title": "Vereisung im Schatten"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            7.709901,
+            45.994503
+          ],
+          [
+            7.7114,
+            45.9941
+          ],
+          [
+            7.714,
+            45.9935
+          ],
+          [
+            7.713226,
+            45.993289
+          ]
+        ]
+      },
+      "properties": {
+        "feature": "hazard",
+        "hazardId": "hazard-exposure",
+        "stageId": "stage-3",
+        "category": "exposure",
+        "severity": "hazard",
+        "title": "Ausgesetzte Passage"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.748,
+          46.0242
+        ]
+      },
+      "properties": {
+        "feature": "waypoint",
+        "name": "Zermatt",
+        "elevationM": 1608
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.73,
+          46.0015
+        ]
+      },
+      "properties": {
+        "feature": "waypoint",
+        "name": "Furi",
+        "elevationM": 1867
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.715,
+          45.9985
+        ]
+      },
+      "properties": {
+        "feature": "waypoint",
+        "name": "Hermetje",
+        "elevationM": 2053
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.7095,
+          45.9915
+        ]
+      },
+      "properties": {
+        "feature": "waypoint",
+        "name": "Schwarzsee",
+        "elevationM": 2583
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.73,
+          46.0015
+        ]
+      },
+      "properties": {
+        "feature": "stop",
+        "foodId": "food-fountain-furi",
+        "stageId": "stage-1",
+        "kind": "water",
+        "label": "Brunnen Furi (Beispiel)",
+        "availability": "available"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.7095,
+          45.9915
+        ]
+      },
+      "properties": {
+        "feature": "stop",
+        "foodId": "food-inn-schwarzsee",
+        "stageId": "stage-3",
+        "kind": "meal",
+        "label": "Berggasthaus Schwarzsee (Beispiel)",
+        "availability": "unknown"
+      }
+    }
+  ]
+}

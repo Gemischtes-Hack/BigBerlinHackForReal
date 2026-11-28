@@ -12,8 +12,7 @@
     "spec:list": "openspec list",
     "spec:check": "openspec validate --all --strict",
     "spec:status": "openspec status",
-    "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present"
+    "check": "npm run check --workspaces --if-present"
   },
   "devDependencies": {
     "@fission-ai/openspec": "2.2.0"
