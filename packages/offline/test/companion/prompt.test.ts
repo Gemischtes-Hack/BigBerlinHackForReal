@@ -44,5 +44,8 @@ test('the fixed prefix and the per-question tail rebuild the full prompt', async
 });
 
 test('a chat template that drops the sentence is refused', async () => {
-  await assert.rejects(splitPrompt({ prompt: 'none' }, async () => 'fixed'), /ohne Platz/);
+  await assert.rejects(
+    splitPrompt({ prompt: 'none' }, async () => 'fixed'),
+    /ohne Platz/,
+  );
 });

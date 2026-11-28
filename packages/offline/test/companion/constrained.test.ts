@@ -54,6 +54,11 @@ test('the long list is searched when the short one has nothing valid', async () 
 test('decoding stops when aborted', async () => {
   const controller = new AbortController();
   controller.abort();
-  const model: TokenModel = { top: async () => [], piece: async () => '', accept: async () => {}, tokenize: async () => [] };
+  const model: TokenModel = {
+    top: async () => [],
+    piece: async () => '',
+    accept: async () => {},
+    tokenize: async () => [],
+  };
   await assert.rejects(constrainedDecode(model, matcher, { signal: controller.signal }), /abgebrochen/);
 });

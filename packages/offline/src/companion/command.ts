@@ -113,8 +113,7 @@ export function commandGrammar(): string {
   const rules = COMMAND_NAMES.map((name) => {
     let body = literal(`{"befehl":"${name}"`);
     for (const spec of COMMAND_FIELDS[name]) {
-      const alternatives =
-        spec.values === 'minutes' ? ['minuten'] : spec.values.map((value) => literal(`"${value}"`));
+      const alternatives = spec.values === 'minutes' ? ['minuten'] : spec.values.map((value) => literal(`"${value}"`));
       if (spec.nullable && spec.values !== 'minutes') alternatives.push(literal('null'));
       body += ` ${literal(`,"${spec.name}":`)} (${alternatives.join(' | ')})`;
     }
