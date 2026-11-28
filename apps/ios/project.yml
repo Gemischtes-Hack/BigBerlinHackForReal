@@ -1,0 +1,20 @@
+# xcodegen spec, not yet generated or built (no Xcode on the spike machine).
+name: WanderField
+options: { bundleIdPrefix: dev.wander, deploymentTarget: { iOS: "17.0" } }
+packages:
+  WanderField: { path: WanderField }
+targets:
+  WanderField:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - path: ../../packages/contracts/fixtures/zermatt-schwarzsee
+        type: folder
+        buildPhase: resources
+    dependencies: [{ package: WanderField, product: WanderFieldCore }]
+    info:
+      path: App/Info.plist
+      properties:
+        NSLocationWhenInUseUsageDescription: Zeigt, wie weit es auf der gespeicherten Tour noch ist.
+        UILaunchScreen: {}
