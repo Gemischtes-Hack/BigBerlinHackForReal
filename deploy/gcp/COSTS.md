@@ -32,7 +32,7 @@ The paid Cloud Build and Artifact Registry rates could not be read from the page
 
 | File | Size | Served from |
 |---|---|---|
-| Companion GGUF (`wander-lfm2.5-350m-r8-short-Q4_K_M.gguf`) | 229.3 MB | bucket |
+| Companion GGUF (`wander-lfm2.5-350m-r11-short-Q4_K_M.gguf`) | 229.3 MB | bucket |
 | Phonon TTS `model.q8.gguf` + tokenizer, config, voice | 65.0 MB | bucket |
 | whisper tiny.en q8_0 | 43.6 MB | bucket |
 | App shell, map, voice runtime and packs (brotli) | about 6 MB | Cloud Run |

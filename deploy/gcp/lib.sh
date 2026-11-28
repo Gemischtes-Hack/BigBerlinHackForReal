@@ -25,7 +25,7 @@ expected_model() {
     | sed -n -E "s#.*url: '/models/([^']+\.gguf)'.*#\1#p" | head -1
 }
 : "${MODEL_FILE:=$(expected_model)}"
-: "${MODEL_FILE:=wander-lfm2.5-350m-r8-short-Q4_K_M.gguf}"
+: "${MODEL_FILE:=wander-lfm2.5-350m-r11-short-Q4_K_M.gguf}"
 
 RUNTIME_SA="${RUNTIME_SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 BUILD_SA="${BUILD_SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
