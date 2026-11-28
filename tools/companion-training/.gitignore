@@ -1,0 +1,7 @@
+export/out/
+eval/runs/
+seed/raw/
+models/
+*.gguf
+ids.txt
+__pycache__/
