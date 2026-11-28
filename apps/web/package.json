@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@wander/contracts": "0.0.0",
+    "@wander/forecast": "0.0.0",
     "@wander/theme": "0.0.0",
     "maplibre-contour": "^0.2.0",
     "maplibre-gl": "^6.20.0",
