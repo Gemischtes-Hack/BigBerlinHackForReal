@@ -1,14 +1,21 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BASE_MODEL, readCompanionConfig } from '../../src/companion/index.ts';
+import { BASE_MODEL, readCompanionConfig, TRAINED_MODEL } from '../../src/companion/index.ts';
 
-test('without build variables the base model runs with the hint and the 60 s load limit', () => {
+test('without build variables the trained model runs with the short prompt and the 60 s load limit', () => {
   const config = readCompanionConfig({}, '/assets/wllama.wasm');
-  assert.deepEqual(config.model, BASE_MODEL);
-  assert.equal(config.model.prompt, 'hint');
+  assert.deepEqual(config.model, TRAINED_MODEL);
+  assert.equal(config.model.prompt, 'short');
+  assert.equal(config.model.url, '/models/wander-lfm2.5-350m-r7-short-Q4_K_M.gguf');
   assert.equal(config.loadTimeoutMs, 60_000);
   assert.equal(config.timeoutMs, 8_000);
   assert.equal(config.wasmUrl, '/assets/wllama.wasm');
+});
+
+test('the base model is still available and takes the hint', () => {
+  const config = readCompanionConfig({ VITE_COMPANION_MODEL_URL: 'base' }, '/w.wasm');
+  assert.deepEqual(config.model, BASE_MODEL);
+  assert.equal(config.model.prompt, 'hint');
 });
 
 test('a trained model brings the prompt it was trained with, short by default', () => {
