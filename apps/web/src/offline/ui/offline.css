@@ -1,0 +1,464 @@
+/*
+ * Styles of the offline-tours screens, scoped to .offline-app so they cannot
+ * leak into the map workspace. The colour roles repeat docs/design.md and
+ * move to packages/theme once that package is on main.
+ */
+.offline-app {
+  color-scheme: light dark;
+  --land: #e8ebde;
+  --contour: #afbea6;
+  --inspector: #fafbf6;
+  --text: #17231e;
+  --text-secondary: #505e55;
+  --route: #1c6c50;
+  --on-route: #ffffff;
+  --caution: #925300;
+  --hazard: #bd3033;
+  --caution-wash: #f6ead6;
+  --hazard-wash: #f8dfde;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 17px;
+  line-height: 1.45;
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-color-scheme: dark) {
+  .offline-app {
+    --land: #202b27;
+    --contour: #506457;
+    --inspector: #17221e;
+    --text: #eef4ec;
+    --text-secondary: #b6c6ba;
+    --route: #77d7ae;
+    --on-route: #10231b;
+    --caution: #ffc166;
+    --hazard: #ff8181;
+    --caution-wash: #3a2f1a;
+    --hazard-wash: #3f2324;
+  }
+}
+
+.offline-app * {
+  box-sizing: border-box;
+}
+
+.offline-app {
+  min-height: 100dvh;
+  background: var(--land);
+  color: var(--text);
+}
+
+/* Only where the offline screens are the whole page: no page margin around them. */
+body:has(> #root > .offline-app) {
+  margin: 0;
+}
+
+.offline-app h1,
+.offline-app h2,
+.offline-app h3,
+.offline-app p,
+.offline-app ul,
+.offline-app ol,
+.offline-app dl {
+  margin: 0;
+}
+
+.offline-app h1 {
+  font-size: 1.15rem;
+}
+
+.offline-app h2 {
+  font-size: 1.3rem;
+  margin-bottom: 0.6rem;
+}
+
+.offline-app h3 {
+  font-size: 1.05rem;
+}
+
+.offline-app a {
+  color: var(--route);
+}
+
+.offline-app :focus-visible {
+  outline: 3px solid var(--route);
+  outline-offset: 2px;
+}
+
+.offline-app .bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: calc(0.6rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right)) 0.6rem calc(1rem + env(safe-area-inset-left));
+  background: var(--inspector);
+  border-bottom: 1px solid var(--contour);
+}
+
+.offline-app .bar h1 {
+  flex: 1;
+}
+
+.offline-app .bar h1 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.offline-app .bar__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.offline-app .page {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 1rem calc(1rem + env(safe-area-inset-right)) calc(2rem + env(safe-area-inset-bottom)) calc(1rem + env(safe-area-inset-left));
+}
+
+.offline-app .page section {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.offline-app .cards {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.offline-app .card {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.9rem 1rem;
+  background: var(--inspector);
+  border: 1px solid var(--contour);
+  border-radius: 12px;
+}
+
+.offline-app .meta,
+.offline-app .empty {
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+}
+
+.offline-app .tag {
+  display: inline-block;
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--contour);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.offline-app .tag--ok {
+  border-color: var(--route);
+  color: var(--route);
+}
+
+.offline-app .tag--caution {
+  border-color: var(--caution);
+  color: var(--caution);
+}
+
+.offline-app .notice {
+  padding: 0.6rem 0.75rem;
+  border-left: 4px solid var(--contour);
+  border-radius: 6px;
+  background: var(--inspector);
+  font-size: 0.92rem;
+}
+
+.offline-app .notice > * + * {
+  margin-top: 0.35rem;
+}
+
+.offline-app .notice--caution {
+  border-left-color: var(--caution);
+  background: var(--caution-wash);
+}
+
+.offline-app .notice--hazard {
+  border-left-color: var(--hazard);
+  background: var(--hazard-wash);
+}
+
+.offline-app .actions,
+.offline-app .confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.offline-app .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--route);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--route);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.offline-app .button--primary {
+  background: var(--route);
+  color: var(--on-route);
+}
+
+.offline-app .button--quiet {
+  border-color: var(--contour);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.offline-app .button--danger {
+  border-color: var(--hazard);
+  color: var(--hazard);
+}
+
+.offline-app .button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.offline-app progress {
+  width: 100%;
+  accent-color: var(--route);
+}
+
+.offline-app .back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  justify-self: start;
+}
+
+.offline-app .page--tour {
+  gap: 1rem;
+}
+
+.offline-app .map {
+  position: relative;
+  height: min(52vh, 28rem);
+  border: 1px solid var(--contour);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #e8ebde;
+}
+
+.offline-app .map__canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.offline-app .map__relief {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  background: #fafbf6;
+  border-color: #afbea6;
+  color: #17231e;
+}
+
+.offline-app .map__relief[aria-pressed='true'] {
+  background: #1c6c50;
+  border-color: #1c6c50;
+  color: #ffffff;
+}
+
+.offline-app .map__warning {
+  position: absolute;
+  left: 0.6rem;
+  bottom: 0.6rem;
+  right: 3rem;
+}
+
+.offline-app .map-pin {
+  display: grid;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.35rem;
+  border: 2px solid #fafbf6;
+  border-radius: 999px;
+  background: #1c6c50;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.offline-app .map-pin--end {
+  background: #17231e;
+}
+
+.offline-app .map-pin--cursor {
+  min-width: 1rem;
+  width: 1rem;
+  height: 1rem;
+  padding: 0;
+  background: #fafbf6;
+  border: 4px solid #17231e;
+}
+
+.offline-app .profile {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.75rem;
+  background: var(--inspector);
+  border: 1px solid var(--contour);
+  border-radius: 12px;
+}
+
+.offline-app .profile svg {
+  width: 100%;
+  height: auto;
+}
+
+.offline-app .profile__area {
+  fill: var(--route);
+  opacity: 0.16;
+}
+
+.offline-app .profile__line {
+  fill: none;
+  stroke: var(--route);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.offline-app .profile__break {
+  stroke: var(--contour);
+  stroke-dasharray: 3 3;
+}
+
+.offline-app .profile__cursor {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.offline-app .profile__hazard rect {
+  fill: var(--caution);
+  opacity: 0.22;
+}
+
+.offline-app .profile__hazard--hazard rect {
+  fill: var(--hazard);
+}
+
+.offline-app .profile__hazard text {
+  fill: var(--caution);
+  font-size: 13px;
+}
+
+.offline-app .profile__hazard--hazard text {
+  fill: var(--hazard);
+}
+
+.offline-app .profile__axis {
+  fill: var(--text-secondary);
+  font-size: 11px;
+}
+
+.offline-app .profile input[type='range'] {
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--route);
+}
+
+.offline-app .profile__readout {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.92rem;
+}
+
+.offline-app .evidence {
+  display: grid;
+  gap: 0.3rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--contour);
+}
+
+.offline-app .evidence__meta {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.offline-app .sources {
+  padding-left: 1.1rem;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+}
+
+.offline-app .facts {
+  display: grid;
+  grid-template-columns: minmax(8rem, 14rem) 1fr;
+  gap: 0.35rem 1rem;
+  padding: 0.9rem 1rem;
+  background: var(--inspector);
+  border: 1px solid var(--contour);
+  border-radius: 12px;
+  font-size: 0.92rem;
+}
+
+.offline-app .facts dt {
+  color: var(--text-secondary);
+}
+
+.offline-app .facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.offline-app .record {
+  max-height: 24rem;
+  overflow: auto;
+  margin: 0;
+  padding: 0.75rem;
+  background: var(--inspector);
+  border: 1px solid var(--contour);
+  border-radius: 12px;
+  font-size: 0.78rem;
+}
+
+@media (max-width: 32rem) {
+  .offline-app .facts {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .offline-app * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}
+
+.offline-app .evidence__source + .evidence__source {
+  margin-top: 0.5rem;
+}
+
+.offline-app .evidence__source {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.offline-app .notice ul,
+.offline-app .plain {
+  padding-left: 1.1rem;
+}
+
+.offline-app .card.plain {
+  padding-left: 2rem;
+  list-style: disc;
+}

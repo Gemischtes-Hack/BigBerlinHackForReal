@@ -1,0 +1,205 @@
+import { useEffect, useRef, useState } from 'react';
+
+import { AttributionControl, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl';
+import type { GeoJSONSourceSpecification, StyleSpecification } from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+
+import { packAssetUrl } from '../client.ts';
+import type { Tour, TourFeatureCollection } from '@wander/contracts';
+
+import type { MapDescriptor } from '../pack-documents.ts';
+import { routeBounds } from '../tour-distance.ts';
+
+/**
+ * PLACEHOLDER map for the offline tour view. The map workspace (lane A) owns the
+ * map; its component replaces this one and keeps reading tiles through
+ * `packAssetUrl` and the pack's map descriptor.
+ */
+
+// The worker script is a build asset, so the service worker can serve it without a network.
+setWorkerUrl(workerUrl);
+
+interface Props {
+  tourId: string;
+  tour: Tour;
+  /** Stage lines, hazard stretches, waypoints and stops: the pack's route overlay. */
+  overlay: TourFeatureCollection;
+  descriptor: MapDescriptor;
+  attribution: string[];
+  /** Position highlighted from the profile. */
+  marker: [number, number] | undefined;
+}
+
+/** Colours are the light-theme roles of docs/design.md; they move to packages/theme with the map workspace. */
+function buildStyle({ tourId, overlay, descriptor }: Props): StyleSpecification {
+  const dem = {
+    type: 'raster-dem' as const,
+    tiles: [packAssetUrl(tourId, descriptor.terrain.tiles)],
+    tileSize: descriptor.terrain.tileSize,
+    minzoom: descriptor.terrain.minzoom,
+    maxzoom: descriptor.terrain.maxzoom,
+    encoding: descriptor.terrain.encoding,
+    bounds: descriptor.bounds,
+  };
+  return {
+    version: 8,
+    sources: {
+      basemap: {
+        type: 'raster',
+        tiles: [packAssetUrl(tourId, descriptor.basemap.tiles)],
+        tileSize: descriptor.basemap.tileSize,
+        minzoom: descriptor.basemap.minzoom,
+        maxzoom: descriptor.basemap.maxzoom,
+        bounds: descriptor.bounds,
+      },
+      // MapLibre wants separate sources for shading and for the 3D surface.
+      hillshade: dem,
+      terrain: dem,
+      // Handed over as an object read from device storage, so the map's worker needs no network path of its own.
+      tour: { type: 'geojson', data: overlay as unknown as GeoJSONSourceSpecification['data'] },
+    },
+    layers: [
+      { id: 'land', type: 'background', paint: { 'background-color': '#E8EBDE' } },
+      { id: 'basemap', type: 'raster', source: 'basemap' },
+      { id: 'hillshade', type: 'hillshade', source: 'hillshade', paint: { 'hillshade-exaggeration': 0.3, 'hillshade-shadow-color': '#506457' } },
+      {
+        id: 'route-casing',
+        type: 'line',
+        source: 'tour',
+        filter: ['==', ['get', 'feature'], 'stage'],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#FAFBF6', 'line-width': 8 },
+      },
+      {
+        id: 'route',
+        type: 'line',
+        source: 'tour',
+        filter: ['==', ['get', 'feature'], 'stage'],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#1C6C50', 'line-width': 4 },
+      },
+      {
+        id: 'hazards',
+        type: 'line',
+        source: 'tour',
+        filter: ['==', ['get', 'feature'], 'hazard'],
+        layout: { 'line-cap': 'butt' },
+        paint: { 'line-color': ['match', ['get', 'severity'], 'hazard', '#BD3033', '#925300'], 'line-width': 6, 'line-dasharray': [1, 0.6] },
+      },
+      {
+        id: 'stops',
+        type: 'circle',
+        source: 'tour',
+        filter: ['==', ['get', 'feature'], 'stop'],
+        paint: { 'circle-radius': 5, 'circle-color': '#FAFBF6', 'circle-stroke-color': '#17231E', 'circle-stroke-width': 2 },
+      },
+    ],
+  };
+}
+
+function pin(className: string, label: string): HTMLElement {
+  const element = document.createElement('div');
+  element.className = className;
+  element.textContent = label;
+  return element;
+}
+
+export function MapPanel(props: Props) {
+  const container = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<MapLibreMap | undefined>(undefined);
+  const markerRef = useRef<Marker | undefined>(undefined);
+  const [state, setState] = useState<'loading' | 'ready' | 'unsupported'>('loading');
+  const [failedTiles, setFailedTiles] = useState(0);
+  const [relief, setRelief] = useState(false);
+  const { tour, descriptor, attribution, marker } = props;
+
+  useEffect(() => {
+    if (!container.current) return undefined;
+    let map: MapLibreMap;
+    try {
+      map = new MapLibreMap({
+        container: container.current,
+        style: buildStyle(props),
+        bounds: routeBounds(tour),
+        fitBoundsOptions: { padding: 48 },
+        maxBounds: [
+          [descriptor.bounds[0], descriptor.bounds[1]],
+          [descriptor.bounds[2], descriptor.bounds[3]],
+        ],
+        minZoom: descriptor.basemap.minzoom,
+        maxZoom: descriptor.basemap.maxzoom + 1.5,
+        attributionControl: false,
+        dragRotate: false,
+      });
+    } catch {
+      // No WebGL: the route, profile and conditions below stay readable.
+      setState('unsupported');
+      return undefined;
+    }
+    mapRef.current = map;
+    map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
+    map.addControl(new AttributionControl({ compact: true, customAttribution: attribution }), 'bottom-right');
+    map.on('error', (event) => {
+      if ('sourceId' in event) setFailedTiles((count) => count + 1);
+    });
+    map.once('idle', () => setState('ready'));
+
+    // Labels are DOM markers: a text layer would need glyph files in every pack.
+    tour.stages.forEach((stage, index) => {
+      new Marker({ element: pin('map-pin', String(index + 1)), anchor: 'center' }).setLngLat(stage.from.position).addTo(map);
+    });
+    new Marker({ element: pin('map-pin map-pin--end', 'Ziel'), anchor: 'center' }).setLngLat(tour.stages.at(-1)!.to.position).addTo(map);
+
+    return () => {
+      mapRef.current = undefined;
+      markerRef.current = undefined;
+      map.remove();
+    };
+    // The panel is remounted (keyed by pack version) when the tour changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (!marker) {
+      markerRef.current?.remove();
+      markerRef.current = undefined;
+      return;
+    }
+    markerRef.current ??= new Marker({ element: pin('map-pin map-pin--cursor', ''), anchor: 'center' }).setLngLat(marker).addTo(map);
+    markerRef.current.setLngLat(marker);
+  }, [marker]);
+
+  const toggleRelief = () => {
+    const map = mapRef.current;
+    if (!map) return;
+    const next = !relief;
+    map.setTerrain(next ? { source: 'terrain', exaggeration: 1.3 } : null);
+    map.easeTo({ pitch: next ? 55 : 0, duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 600 });
+    setRelief(next);
+  };
+
+  if (state === 'unsupported') {
+    return (
+      <p className="notice" role="status" data-testid="map-unsupported">
+        Die Karte lässt sich auf diesem Gerät nicht zeichnen (WebGL fehlt). Route, Profil und Bedingungen stehen unten.
+      </p>
+    );
+  }
+
+  return (
+    <div className="map" data-testid="map" data-map-state={state} data-failed-tiles={failedTiles}>
+      <div ref={container} className="map__canvas" role="region" aria-label={`Karte der Tour ${tour.title}`} />
+      <button type="button" className="button map__relief" aria-pressed={relief} onClick={toggleRelief} data-testid="relief">
+        Gelände 3D
+      </button>
+      {failedTiles > 0 ? (
+        <p className="notice notice--caution map__warning" role="status">
+          Einige Kartenkacheln fehlen auf dem Gerät.
+        </p>
+      ) : null}
+    </div>
+  );
+}
