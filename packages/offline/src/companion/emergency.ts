@@ -20,6 +20,8 @@ export interface Situation {
   manualKm?: number | null;
   /** German by default. */
   lang?: Lang;
+  /** A saved pass or hut the question names; arrivals go there instead of the next one. */
+  target?: string | null;
   /** When the tour was stored on the device; defaults to the tour's generatedAt. */
   savedAt?: Instant;
 }

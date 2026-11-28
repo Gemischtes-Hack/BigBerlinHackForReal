@@ -613,7 +613,7 @@ function arrival(c: Context, command: CommandOf<'ankunft'>): Partial<Answer> {
     const ahead = t.places
       .filter((place) => place.kind === 'huette' && place.km >= h.p.km && !(h.p.km < 0.3 && place.km < 0.3))
       .sort((a, b) => a.km - b.km);
-    const hut = ahead.find((place) => place.offRouteM <= 300) ?? ahead[0];
+    const hut = namedIn(t, c.s, 'huette') ?? ahead.find((place) => place.offRouteM <= 300) ?? ahead[0];
     if (hut === undefined) {
       return { title: m.arrivalTitle, lines: [m.noneSaved(many, 'voraus')], gaps: [...h.gaps, m.absenceIsNotProof] };
     }
@@ -624,7 +624,7 @@ function arrival(c: Context, command: CommandOf<'ankunft'>): Partial<Answer> {
   } else {
     citeKind(c, 'route', 'terrain');
     // a saved pass ahead is named: "the top" on a hut trek is the next saddle
-    const pass = nextPass(t, h.p.km);
+    const pass = namedIn(t, c.s, 'pass') ?? nextPass(t, h.p.km);
     if (pass) {
       cite(c, pass.evidenceId);
       j = nearestByKm(t, pass.km);
@@ -655,6 +655,10 @@ function arrival(c: Context, command: CommandOf<'ankunft'>): Partial<Answer> {
     gaps: [...h.gaps, m.plannedPace, ...vs.gaps],
   };
 }
+
+/** The saved place the question named, of this kind. */
+const namedIn = (t: Trail, s: Situation, kind: TrailPlace['kind']): TrailPlace | undefined =>
+  s.target ? t.places.find((place) => place.kind === kind && place.label === s.target) : undefined;
 
 /** The next saved pass on the route ahead (within 300 m of it). */
 function nextPass(t: Trail, km: number): TrailPlace | undefined {
@@ -906,9 +910,11 @@ function focusOf(c: Context, command: Command): AnswerFocus {
       focus.profile = profileOf(t);
       const target =
         command.ziel === 'huette'
-          ? t.places.filter((place) => place.kind === 'huette' && place.km >= here.km).sort((a, b) => a.km - b.km)[0]
+          ? (namedIn(t, c.s, 'huette') ??
+            t.places.filter((place) => place.kind === 'huette' && place.km >= here.km).sort((a, b) => a.km - b.km)[0])
           : command.ziel === 'hoechster_punkt'
-            ? (nextPass(t, here.km) ??
+            ? (namedIn(t, c.s, 'pass') ??
+              nextPass(t, here.km) ??
               t.points.reduce((best, point) => (point.elevationM > best.elevationM ? point : best), firstPoint(t)))
             : lastPoint(t);
       const label = target && 'label' in target ? target.label : command.ziel === 'ende' ? t.endName : '';
