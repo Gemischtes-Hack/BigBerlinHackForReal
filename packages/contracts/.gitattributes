@@ -1,0 +1,2 @@
+# Pack manifests record byte sizes and SHA-256 hashes of these files.
+fixtures/** text eol=lf

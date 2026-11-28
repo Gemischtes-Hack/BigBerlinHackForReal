@@ -1,0 +1,21 @@
+{
+  "schema": "wander.tour",
+  "schemaVersion": "2.0.0",
+  "id": "example-zermatt-schwarzsee",
+  "title": "Zermatt → Schwarzsee",
+  "zone": "Europe/Zurich",
+  "legs": [
+    {
+      "ref": "stage-1",
+      "label": "Zermatt → Furi"
+    },
+    {
+      "ref": "stage-2",
+      "label": "Furi → Hermetje"
+    },
+    {
+      "ref": "stage-3",
+      "label": "Hermetje → Schwarzsee"
+    }
+  ]
+}
