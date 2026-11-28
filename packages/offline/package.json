@@ -13,11 +13,11 @@
     "test": "node --test \"test/**/*.test.ts\"",
     "check": "npm run typecheck && npm test"
   },
+  "dependencies": {
+    "@wander/contracts": "0.0.0"
+  },
   "devDependencies": {
     "@types/node": "24.19.4",
     "typescript": "7.0.2"
-  },
-  "dependencies": {
-    "@wander/contracts": "0.0.0"
   }
 }
