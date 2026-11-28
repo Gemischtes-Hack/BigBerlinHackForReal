@@ -1,5 +1,8 @@
 {
   "name": "@wander/ios",
   "version": "0.0.0",
-  "private": true
+  "private": true,
+  "scripts": {
+    "pack:check": "cd WanderField && swift run -q wander-field-check --selftest"
+  }
 }
