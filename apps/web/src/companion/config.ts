@@ -14,13 +14,13 @@ export const BASE_MODEL: ModelProfile = {
 };
 
 /**
- * The trained student (run r7, short prompt), served from our origin. The GGUF
+ * The trained student (run r8, short prompt), served from our origin. The GGUF
  * is not in git: the host serves it under /models/ (vite: WANDER_MODELS_DIR).
  */
 export const TRAINED_MODEL: ModelProfile = {
-  id: 'wander-lfm2.5-350m-r7-short-q4_k_m',
+  id: 'wander-lfm2.5-350m-r8-short-q4_k_m',
   name: 'Wander LFM2.5-350M (trainiert)',
-  url: '/models/wander-lfm2.5-350m-r7-short-Q4_K_M.gguf',
+  url: '/models/wander-lfm2.5-350m-r8-short-Q4_K_M.gguf',
   bytes: 229_314_720,
   prompt: 'short',
 };
