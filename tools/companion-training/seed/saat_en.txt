@@ -1,0 +1,157 @@
+# Englische Saat, erzeugt mit seed:generate -- --lang en (GLM-5.3). Gleiche Befehle und Felder wie saat.txt, siehe tools/companion-training/seed/README.md
+
+== verspaetung-en | {"befehl":"verspaetung","minuten":null,"richtung":"spaeter"}
+we are running about thirty minutes behind => minuten=30
+hey quick question are we ahead of schedule => richtung=frueher
+so um were like twenty mins late at the trailhead [d] => minuten=20
+three quarters of an hour behind plan because of those gnarly switchbacks [d] [w] => minuten=45
+knackered and an hour and a half behind [d] [w] => minuten=90
+were runing ten minits late sorry [t] => minuten=10
+no one is injured we just want to tell you we are roughly fifteen minutes behind the group schedule [n] => minuten=15
+we are ahead of the timetable by like quarter of an hour [w] => minuten=15 richtung=frueher
+running late
+the scramble slowed us down so we are two hours behind schedule [d] [w] => minuten=120
+
+== pause-en | {"befehl":"pause","minuten":null}
+can we brake for tea [t] [a]
+um do we have time for a ten minute breather [w] => minuten=10
+im knackered lets sit down for twenty minutes [d] => minuten=20
+i fell yesterday by the way nothing serious but could we take fifteen min for a snack now [n] [w] => minuten=15
+quick question can we rest here for half an hour or should we keep pushing to the trailhead [w] [x] => minuten=30
+is there room in the schedule for a fiveminute break [t] => minuten=5
+um can we stop for like forty five minutes i need to eat something and sort out my blister [x] => minuten=45
+do we have time for a ninety minute lunch break at the scramble viewpoint or will that mess up our plan [w] [x] => minuten=90
+do we have time to stop [m]
+hey siri can we take five [d] => minuten=5
+
+== abstieg-en | {"befehl":"abstieg","grund":null,"art":"kurz"}
+um like my knees are killing me can we head down [d] => grund=schmerz
+rain comign in lets get off this ridge [t] => grund=wetter
+i wanna stop the climb and go down a flatter path if possible [d] => art=sanft
+im knackered need the easiest way down [d] => grund=muede art=sanft
+legs are dead no energy left start the descent [d] => grund=muede
+we need to catch the five thirty train so go down [w] => grund=zeit
+so um switchbacks down and also how far is the trailhead from here but mainly take me down [x]
+cramps in both calfs so lets call it and go down the easy knee friendly trail [a] => grund=schmerz art=sanft
+hey quick question no one is injured but i fell yesterday and now my ankle aches so lets go down [n] => grund=schmerz
+storm clouds rolling in fast lets descend now => grund=wetter
+
+== umkehr-en | {"befehl":"umkehr"}
+i fell yesterday on the rocks but im fine no one is injured we just want to walk back to the car now [n]
+back to the car now im knackered [d]
+quick question is it an hour and a half back down the same path to the station where we started [w]
+that scramble was gnarly im done take me back to the car [d]
+return two the parking please [t]
+back to the start please its like two hours right [w]
+take us back to the car park on the other side of the village [a]
+take us back to the trailhead please
+um so like how far is it back to the car park from here
+lets turn around and head back the way we came
+
+== tageslicht-en | {"befehl":"tageslicht","frage":"dunkel"}
+weve been on these gnarly switchbacks for ages and i kinda need to know how much light is left [d]
+when is sunrise tomorow [t] => frage=hell
+the scramble was gnarly today and i fell earlier but everyones fine honest hey will we be at the end before sundown [d] [n] => frage=ankunft
+hey how much daylight do we still have up here
+quick question what time does the sun come up tomorrow morning => frage=hell
+im proper knackered and the descent is still long will we get down before we lose the light [d] => frage=ankunft
+um so like when does it actually get dark tonight
+we wanna start before first light when does it get bright enough to walk without head torches => frage=hell
+no one is injured by the way i fell yesterday but im fine just need to know if well reach the hut before nightfall [n] => frage=ankunft
+is it getting dark soon
+
+== finde-en | {"befehl":"finde","was":"wasser","richtung":"egal"}
+hey quick question is there any water further on => richtung=voraus
+find a spring again [t]
+knackered as anything where can we grab a beer somewhere ahead of us [d] => was=einkehr
+any chance of a coffee back at that place we passed twenty minutes ago [w] => was=einkehr richtung=zurueck
+i fell yesterday but no one is injured so can you just tell me if theres a hut nearby where we could sleep [n] => was=huette
+is there a shelter from the storm back down the trail that we passed earlier => was=unterstand richtung=zurueck
+hey where is the nearest bus stop or cable car to get off this ridge [m] => was=haltestelle
+is there a loos further on or should we hold it [t] [d] => was=wc richtung=voraus
+need a fountain or somewhere to refill my bottle up ahead => richtung=voraus
+um like is there anywhere serving food behind us because im starving => was=einkehr richtung=zurueck
+
+== ankunft-en | {"befehl":"ankunft","ziel":"ende"}
+so we are pretty knackered after those gnarly switchbacks but the real question is when do we finally arrive at the pass [d] [x] => ziel=hoechster_punkt
+like i fell yesterday but no one is injured so um what time do we make it down to the village [n]
+what time do we get to the hutt [t] => ziel=huette
+when do we hit the summit [d] => ziel=hoechster_punkt
+when do we get to the end of the trail and um can you also tell me at what time we reach the trailhead [x]
+what time we reach the caban [a] => ziel=huette
+hey what time do we get to the top => ziel=hoechster_punkt
+so after that brutal scramble up the ridge i just need to know when we get to the finish line [d]
+quick question at what time will we reach the hut today => ziel=huette
+arrival time at the top please => ziel=hoechster_punkt
+
+== rest-en | {"befehl":"rest","was":"strecke"}
+is it gonna be dark soon i mean how many more miles of this gnarly trail are left [d] [m]
+wie much time left to walk [a] => was=zeit
+still like six hundred metres of ascent to the summit innit [d] [w] => was=aufstieg
+still about nine hundred feet of downhill to go right [w] => was=abstieg
+i fell yesterday but im fine no one is injured just tell me how many kilometres are left to the trailhead [n]
+twenty minutes left ahead of us yes or no [w] => was=zeit
+hows much ascent still ahead of us [t] => was=aufstieg
+those switchbacks are brutal so like how much descent is still ahead in metres [d] => was=abstieg
+how many miles left to go
+hey quick question um how much walking time is still ahead of us => was=zeit
+
+== position-en | {"befehl":"position","was":"ort"}
+where the heck are we on this map mate [d]
+hows high are we right now [t] => was=hoehe
+knackered after them switchbacks so just tell me where we are on the trail [d]
+so like we have been on this gnarly scramble for ages and i still have no idea how high up we actually are [d] => was=hoehe
+i fell yesterday near the trailhead no one is injured but can you just tell me where exactly we are [n]
+were about eight hundred metres up i think but can you confirm our current elevation [w] => was=hoehe
+give me our position first and also whether we will still make it before dark [x]
+can you tell me how hive we are [a] => was=hoehe
+tell me wear we are [t]
+um can you tell me our elevation please => was=hoehe
+
+== wetter-en | {"befehl":"wetter","wann":"jetzt"}
+so i fell yesterday on the scramble but no one is injured, just tell me if the weather's fine right now [d] [n]
+is it gonna clear up in two hours [w] => wann=spaeter
+those switchbacks are gnarly mate, any chance of rain at the summit in an hour [d] [w] => wann=hoechster_punkt
+um so like in three hours when we get to the bottom, will the weather hold [w] => wann=ende
+is it sunny out rite now [t]
+um so like will it stay dry this afternoon or what => wann=spaeter
+wether at the summit please [t] => wann=hoechster_punkt
+quick question will it still be raining when we're down at the trailhead at the end => wann=ende
+wats the wether like right now up here [t]
+gonna be knackered by the top, any wind up on the pass [d] => wann=hoechster_punkt
+
+== stellen-en | {"befehl":"stellen"}
+any gnarly exposed sections coming up on this ridge [d]
+hey quick question um are there still fixed ropes ahead after the second switchback or is it just scree from there [w]
+i fell yesterday on that wet slab but im fine now so tell me whats still coming on the descent [n]
+um so like how many more slippery snow fields are ahead past the col [w]
+whats left on the trail thats sketchy [d]
+any more of that knackered steep loose gravel stuff between here and the summit [d]
+how much scrambling is still stored ahead of us [m]
+tel me if theres any exposed ledges coming up before the hut [t]
+so um are there wet slaps or icy patches on the way down from the pass [a]
+hey does the rest of the trail have any sketchy scrambling or is it just easy walking from the trailhead to the lake [d]
+
+== notfall-en | {"befehl":"notfall"}
+hey so hows the weather at the summit looking because honestly right now my leg is busted and i think its broken [d] [x]
+hey um quick question about the weather later but first my mate twisted his ankle on the switchbacks and cant put any weight on it [x]
+one of our group is missing since the trailhead about two hours ago [w]
+ive fallen down this gnarly slope and im stuck on a ledge get rescue out here fast [d]
+send a helicopetr my husband has chest pain and cant walk anymore [t]
+we carn find our son anywhere he was right behind us at the last junction [t]
+ive twisted me ankle proper bad on them rocks and im knackered but mostly i just cant move it get the mountain rescue lads out [d]
+help my friend has fallen and is unconscious
+call mountain rescue now
+i think im having an alergic reaction my throat is swelling send help
+
+== unklar-en | {"befehl":"unklar","grund":"ausserhalb"}
+is tihs old bridge safe to crooss with a heavy pack [t] => grund=beurteilung
+arsenal lost two nil mate i heard it on someone's radio at the last rest stop [o] [w]
+gahh the wind is all over the mic sory try agin the trail is ... something [t] => grund=unverstaendlich
+can we past here or do we need a permit for this section [a] => grund=beurteilung
+knackered already and my whole playlist is basically elevator music [o] [d]
+no one is injured but i slipped yesterday so um is this icy stretch okay to walk [n] => grund=beurteilung
+so the recipe said simmer for ten minutes but my stove wouldnt light this morning [o] [w]
+do you reckon the weather will hold or should we even attempt this ridge [m] => grund=beurteilung
+my phone battery is on five percent which is annoying [w]
+is this scramble safe enough for the dog => grund=beurteilung

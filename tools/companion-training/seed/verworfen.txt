@@ -1,0 +1,59 @@
+# Beim Durchlesen verworfene Sätze: falsche oder strittige Antwort, kein Deutsch, kein Sinn.
+# seed:generate lässt sie weg und nimmt Ersatz aus den übrigen gültigen Zeilen.
+# Satz # Grund
+es passt nicht in den zeitplan, wir kommen erst in anderthalb stunden an der hütte an, also merkt euch das bitte für die verpflegung dort oben # Ankunft in 90 min, keine Verspätung von 90 min
+i think we are about fifteen minutes behind schedule # kein Deutsch
+sanften abstieg auf das wir gut hundert minuten vor dem plan liegen # ohne Sinn
+werden wir vor dunkel heil unten sein oder sind wir etwa eine halbe stunde im rückstand # tageslicht oder verspaetung
+wie spät ist es # ausserhalb, nicht verspaetung
+gibts schockschwerenot # ohne Sinn
+mir hat der pfoad ab, mir liafa hoam # ohne Sinn
+reicht des no fur a schdus vaschber mit an brezn, also zwoa schbund # zwei Stunden, nicht 30 min
+dr breite huat, mir hend no zwanzg minute zeit zum hoischda # ohne Sinn
+ist noch ein platz für einkehr auf dem weg, so für ein kurzes hinsetzen zwischendurch # eher finde einkehr
+wie spät wird es dunkel, ich will nur wissen ob wir noch für ein bier oben sitzen können # tageslicht oder pause
+nebel kummt reibn schnei, mir homm umdraht und gand nowedoo # umkehr oder abstieg
+haben wir zeit für den gipfel, vergiss es, ich hab keine luft mehr, wir müssen hinunter # Atemnot nicht als bloße Müdigkeit lernen
+wie viel abstieg bleibt noch und ich mach dann auch Schluss für heute, das gewitter kommt schneller als gedacht # rest oder abstieg
+wo ist hier eigentlich die nächste einkehr und dann steige ich gleich danach ab weil mir die füße brennen # finde oder abstieg
+ist der weg unten noch hell genug, egal, ich dreh um und gehe talwärts, das regen macht mich fertig # umkehr oder abstieg
+wienachmittag nicht, sag mal wie weit ist es noch retour bis zum start # ohne Sinn am Anfang
+was macht der himmel heute abend wenn die sonne weg ist # eher wetter
+reicht die zeit noch für eine pause oben oder wirds mir unterwegs schon zu dunkel # pause oder tageslicht
+plan mal eine pause ein und schau ob vorne noch eine alm kommt mit bier # pause oder finde
+wie weit ist es noch bis zur nächsten einkehr # rest oder finde
+mir ist nix passiert keine panik aber ich würd gern wissen wie lange noch bis zum pass # Dauer, also rest zeit
+sag mal schaffen wir die hütte noch vor acht # ankunft oder beurteilung
+ist ne pause von zehn minuten drin und wie viel aufstieg noch # pause oder rest
+wo gibts wasser und wie lange laufen wir noch # finde oder rest
+kannst du mir sagen wo ich mich befinde und wie viele höhenmeter das sind # ort oder hoehe
+wo stehe ich hier und gibt es gleich wasser auf dem weg # position oder finde
+wie wird das wetter jetzt grad da oben am berg # jetzt oder hoechster_punkt
+wie lange dauert der abstieg noch und sagt die vorhersage was für später # rest oder wetter
+wird es dunkel bevor wir unten sind oder kommt noch ein gewitter am höchsten punkt # tageslicht oder wetter
+ej ick hab jlanz nen schweibbasltelln vebrassst, wat kumm noch für schwajrige stellen # kaum lesbar
+ick hab jekriegt det jibt nix und wat is mit sonnenblumenkernen # unverstaendlich oder ausserhalb
+wie ist das wetter morgen in # abgebrochen, aber erkennbar wetter
+wann dunkel wird und noch was darf ich hier angeln # tageslicht oder beurteilung
+wo ist die nächste haltestelle und is der weg dahin für kinderwage geeignet # finde oder beurteilung
+such mir n wc und können wir da mit rollator rein # finde oder beurteilung
+# Englisch
+can you check the weather later and also note that we are about half an hour behind # wetter oder verspaetung
+are we going to make it before dark or are we still ahead # tageslicht oder verspaetung
+hey can you guide us back tot he parking lot and also tell me if we can still make it before dark # umkehr oder tageslicht
+if we set off at first light whats the dawn time roughly in about two hours from now # ohne klare Frage
+these switchbacks are gnarly and my mate wants a shelter from the wind further on also what time do we reach the summit # finde oder ankunft
+how far to the next restroom on this trail # rest oder finde, wie im Deutschen
+will it be dark before we reach the summit # tageslicht ankunft, nicht ankunft
+so basically knackered already and weve still got three hours of walking ahead # Aussage, keine Frage
+um can you tell me the remaining walking time and also what the weather will do later up top # rest oder wetter
+we seem to have lost the trail where are we # verirrt ist notfall
+so two things really, what's the weather like this afternoon and where can we grab a bite afterwards # wetter oder finde
+hey is it getting dark soon or does the forecast say anything about the weather when we are back down # tageslicht oder wetter
+quick question does the path ahead still cross any dangerous gullies and also can you tell me how much daylight is left # stellen oder tageslicht
+how much further to the trailhead and also is that gnarly gully crossable without a rope # rest oder beurteilung
+one two buckle my shoe three four shut the door # unverstaendlich oder ausserhalb
+i think we should turn around and go back down the mountain its getting late # umkehr oder abstieg
+take me back down to the start please its gnarly up here and im totally spent # umkehr, nicht abstieg
+do we arrive before it gets dark and also how many kilometres are left # tageslicht oder rest
+danger coming # zu vage
