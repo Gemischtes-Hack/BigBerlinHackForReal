@@ -49,15 +49,21 @@ export const CHIP_CANDIDATES: Record<number, Chip[]> = {
 };
 
 /**
- * Chips the trained model (r8) mapped right in all three phrasings, from
+ * Chips the trained model (r10) mapped right in all three phrasings, from
  * scripts/kesch-model-check.ts (28.11.). Dropped: the pass chips ("pass when?"
- * became a daylight question), "Is there water ahead?" ("water ahead?" became a
- * judgement) and "Should we turn around?" ("how long would it take us to go
- * back" became time left).
+ * became a daylight question) and "Should we turn around?" ("how long would it
+ * take us to go back" became time left).
  */
 const KEPT: Record<number, string[]> = {
   1: ['How far to the Grialetsch hut?', 'Will we make it before dark?', 'Any dangerous spots ahead?', 'Where is the nearest train?'],
-  2: ['How far is it still?', 'When do we reach the Kesch hut?', 'Will we make it before dark?', 'Quickest way down?', 'Any dangerous spots ahead?'],
+  2: [
+    'How far is it still?',
+    'When do we reach the Kesch hut?',
+    'Will we make it before dark?',
+    'Is there water ahead?',
+    'Quickest way down?',
+    'Any dangerous spots ahead?',
+  ],
   3: ['How far to the Es-cha hut?', 'Will we make it before dark?', 'Quickest way down to a train?', 'Any steep parts ahead?', 'Where can we take shelter?'],
   4: ['How far to Preda?', 'When do we arrive in Preda?', 'Where is the next train station?', 'Is there water somewhere?', 'Quickest way down?'],
 };
