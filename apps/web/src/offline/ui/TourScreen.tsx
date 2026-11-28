@@ -1,3 +1,4 @@
+import { fieldHash } from './saved-tours.ts';
 import type { TourSupplyResults, TripSummary } from '@wander/supplies';
 import type { SeasonalOutlook } from '@wander/forecast';
 import { SeasonalCard } from '../../forecast/SeasonalCard.tsx';
@@ -236,6 +237,7 @@ export function TourScreen({ tourId }: { tourId: string }) {
         ← Bibliothek
       </a>
       <h2>{tour?.title ?? entry.title}</h2>
+      {readable && row.value?.health.state === 'complete' && <a className="button button--primary" href={fieldHash(tourId)}>Tour starten</a>}
       <p className="meta" data-testid="tour-copy">
         <span className="tag tag--ok">Gespeicherte Kopie</span> <span className="tag">{online ? 'Gerät online' : 'Gerät offline'}</span> Gespeichert{' '}
         <time dateTime={active.installedAt}>{formatInstant(active.installedAt)}</time> · Datenstand{' '}

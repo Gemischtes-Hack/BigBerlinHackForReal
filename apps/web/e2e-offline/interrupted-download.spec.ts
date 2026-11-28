@@ -5,7 +5,7 @@
  */
 import type { Page } from '@playwright/test';
 
-import { EXAMPLE, expect, openSaved, saveExample, test } from './support/fixtures.ts';
+import { EXAMPLE, expect, openExamples, openSaved, saveExample, test } from './support/fixtures.ts';
 import type { Phone } from './support/fixtures.ts';
 import type { Fault } from './support/server.ts';
 
@@ -109,6 +109,7 @@ test('the app is closed while an update downloads: on relaunch the old version o
 test('a first download that fails leaves nothing half-open and can be discarded', async ({ phone }) => {
   const page = await phone.launch();
   phone.server.fault = (path) => (/\/tiles\/map\/14\//.test(path) ? 'drop' : undefined);
+  await openExamples(page);
   await page.getByTestId(`catalog-${EXAMPLE}`).getByTestId('save').click();
 
   const card = page.getByTestId(`saved-${EXAMPLE}`);

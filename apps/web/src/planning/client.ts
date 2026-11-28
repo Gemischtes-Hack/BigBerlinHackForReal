@@ -99,15 +99,24 @@ export async function requestTour(plan: PlanResult, itineraryId: string, signal?
 export const isAccountRoute = (id: string) => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
 
 async function tourApi<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${PLANNING_API}/tours${path}`, { cache: 'no-store', ...init });
+  const response = await fetch(`${PLANNING_API}/tours${path}`, { cache: 'no-store', signal: AbortSignal.timeout(8000), ...init });
   if (!response.ok) throw new Error(response.status === 404 ? 'Tour im Konto nicht gefunden.' : 'Keine Verbindung zur Tourenbibliothek.');
   return response.status === 204 ? undefined as T : await response.json() as T;
 }
 
-export const listAccountTours = (offset = 0) => tourApi<{ tours: import('@wander/planning').AccountTourSummary[]; next: number | null }>(`?offset=${offset}`);
+export const listAccountTours = (offset = 0, savedOnly = false) => tourApi<{ tours: import('@wander/planning').AccountTourSummary[]; next: number | null }>(`?offset=${offset}&saved=${savedOnly}`);
 export const openAccountTour = (id: string, signal?: AbortSignal) => tourApi<{ tour: ContractTour; trip: TripMeta; savedAt: string | null }>(`/${encodeURIComponent(id)}`, signal ? { signal } : undefined);
-export const saveAccountTour = (id: string) => tourApi<void>(`/${encodeURIComponent(id)}/saved`, { method: 'PUT' });
-export const deleteAccountTour = (id: string) => tourApi<void>(`/${encodeURIComponent(id)}`, { method: 'DELETE' });
+export const SAVED_TOURS_CHANGED = 'wander:saved-tours-changed';
+
+export async function saveAccountTour(id: string) {
+  await tourApi<void>(`/${encodeURIComponent(id)}/saved`, { method: 'PUT' });
+  window.dispatchEvent(new Event(SAVED_TOURS_CHANGED));
+}
+
+export async function deleteAccountTour(id: string) {
+  await tourApi<void>(`/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  window.dispatchEvent(new Event(SAVED_TOURS_CHANGED));
+}
 
 export const importAccountTour = (tour: ContractTour) => tourApi<{ id: string }>('/import', {
   method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tour }),

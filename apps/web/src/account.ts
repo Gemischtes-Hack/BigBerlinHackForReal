@@ -47,7 +47,10 @@ export async function requireAccount(
 }
 
 let pending: Promise<Account | null> | undefined;
-export const loadAccount = () => pending ??= requireAccount();
+export const loadAccount = () => pending ??= requireAccount().then((account) => {
+  if (!account) pending = undefined;
+  return account;
+});
 
 export async function localAccountId(): Promise<string | undefined> {
   const account = globalThis.navigator?.onLine === false ? null : await loadAccount();
@@ -64,9 +67,12 @@ export function useAccount(): Account | null {
   const [account, setAccount] = useState<Account | null>(null);
   useEffect(() => {
     let live = true;
-    void loadAccount().then((found) => live && setAccount(found));
+    const refresh = () => void loadAccount().then((found) => live && setAccount(found));
+    refresh();
+    window.addEventListener('online', refresh);
     return () => {
       live = false;
+      window.removeEventListener('online', refresh);
     };
   }, []);
   return account;

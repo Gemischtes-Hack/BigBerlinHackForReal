@@ -394,6 +394,7 @@ export function PlanningPanel({ sentence: external, autoSubmit = false, profile 
           </div>
         )}
         {error && <p role="alert" className="plan-error">{error}</p>}
+        <p className="plan-optional">Dein Tourwunsch genügt. Alle Angaben darunter sind optional.</p>
         <TripFields trip={trip} onChange={setTrip} resolved={plan?.intent} />
 
         {!plan && busy === null && (

@@ -23,7 +23,7 @@ const OUTCOME_LABEL: Record<string, string> = {
 
 /** The start answer for the example: proposal or why not, the departure shift and what the forecast saw. */
 export function ForecastPanel({ state, shiftMin, onShift, farOut = false }: { state: ForecastState; shiftMin: number; onShift: (min: number) => void; farOut?: boolean }) {
-  const { tour, selection, dispatch } = useSelection();
+  const { tour, selection, stage, dispatch } = useSelection();
   const data = state.data;
   const verdict = data?.verdict ?? null;
   const zone = tour.timeZone;
@@ -37,6 +37,8 @@ export function ForecastPanel({ state, shiftMin, onShift, farOut = false }: { st
     );
   }
 
+  const independent = verdict?.evidence.filter((entry) => entry.provider.id === 'met-no' &&
+    entry.status === 'ok' && entry.coverage.intervals.some((interval) => interval.stageId === stage?.id)) ?? [];
   const timed = verdict ? timedHazards(verdict) : [];
   const passages = new Map(verdict?.passages.map((p) => [p.hazardId, p]) ?? []);
   const shiftLabel = shiftMin === 0 ? 'geplant' : `${shiftMin > 0 ? '+' : '−'}${Math.abs(shiftMin)} min`;
@@ -57,12 +59,15 @@ export function ForecastPanel({ state, shiftMin, onShift, farOut = false }: { st
             ? `Startvorschlag ${format.shortDate(verdict.departureAt, zone)} ${format.clock(verdict.departureAt, zone)} Uhr`
             : farOut
               ? 'Dein Termin liegt außerhalb des Prognosefensters.'
-              : verdict.models.some((model) => model.reason?.includes('HTTP 429')) && verdict.reasons.some(({ code }) => code === 'no_reaching_ensemble')
-                ? 'Keine Startempfehlung: Der Wetterdienst begrenzt gerade die Anfragen.'
-                : verdict.reasons.some(({ code }) => code === 'no_reaching_ensemble')
-              ? 'Keine Startempfehlung: Für die geplante Gehzeit fehlen Wetterdaten auf Teilen der Tour.'
-              : 'Keine Startempfehlung. Hinweise stehen unter Modelle, Lücken und Quelle.'}
+              : verdict.reasons.some(({ code }) => code === 'no_reaching_ensemble')
+                ? 'Für eine Startempfehlung fehlen durchgehende Modellläufe.'
+                : 'Keine Startempfehlung. Hinweise stehen unter Modelle, Lücken und Quelle.'}
       </p>
+      {independent.map((entry) => (
+        <p className="forecast-meta" key={entry.id}>
+          {entry.provider.name} · {entry.detail} {entry.valid && `Gültig ab ${format.stamp(entry.valid.from, zone)} Uhr.`}
+        </p>
+      ))}
       {verdict?.weakest && (
         <p className="forecast-meta">
           Schwächstes Ensemble {verdict.weakest.modelName}: {verdict.weakest.okRuns} von {verdict.weakest.runs} Läufen in den Grenzen. Anteil
@@ -132,7 +137,7 @@ export function ForecastPanel({ state, shiftMin, onShift, farOut = false }: { st
       {verdict && (
         <details className="forecast-details">
           <summary>Modelle, Lücken und Quelle</summary>
-          {!verdict.suggested && <ul>{verdict.reasons.map((reason) => <li key={reason.code}>{reason.text}</li>)}</ul>}
+          {!verdict.suggested && <ul>{verdict.reasons.map((reason) => <li key={reason.text}>{reason.text}</li>)}</ul>}
           <ul className="forecast-models" data-testid="forecast-models">
             {verdict.models.map((model) => (
               <li key={model.evidenceId} data-outcome={model.outcome}>
@@ -156,7 +161,7 @@ export function ForecastPanel({ state, shiftMin, onShift, farOut = false }: { st
 
       {data && (
         <p className="forecast-meta" data-testid="forecast-source">
-          <strong>Quelle:</strong> Open-Meteo-Ensembles, SLF-Bulletin ·{' '}
+          <strong>Quelle:</strong> Open-Meteo-Ensembles, SLF-Bulletin{verdict?.evidence.some((entry) => entry.provider.id === 'met-no') ? ', MET Norway' : ''} ·{' '}
           {data.source === 'recorded' && data.recordedAt
             ? `Aufzeichnung vom ${format.stamp(data.recordedAt, zone)} Uhr, nicht aktuell`
             : `abgerufen ${format.stamp(verdict?.evidence.find((e) => e.kind === 'weather')?.checkedAt ?? new Date().toISOString(), zone)} Uhr`}

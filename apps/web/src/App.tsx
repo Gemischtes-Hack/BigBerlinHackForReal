@@ -2,6 +2,7 @@ import type { RouteBulletinSummary } from '@wander/regional';
 import { FORECAST_HORIZON_DAYS, type SeasonalOutlook } from '@wander/forecast';
 import { SeasonalCard } from './forecast/SeasonalCard.tsx';
 import type { Tour } from '@wander/contracts';
+import { fieldHash } from './offline/ui/saved-tours.ts';
 import { isAccountRoute, openAccountTour, saveAccountTour } from './planning/client.ts';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { Tour as ContractTour } from '@wander/contracts';
@@ -18,7 +19,7 @@ import { Sheet, type SheetPosition } from './panels/Sheet.tsx';
 import { EvidenceNote, HazardList, Metrics, StageSwitcher, TourHeader } from './panels/StagePanels.tsx';
 import { PoiList } from './panels/PoiList.tsx';
 import { SelectionProvider, useSelection } from './state/SelectionProvider.tsx';
-import { rememberPlannedTour, rememberPlannedTrip, latestPlannedTour, plannedTour, plannedTrip } from './tour/planned.ts';
+import { rememberFieldTour, rememberPlannedTour, rememberPlannedTrip, latestPlannedTour, plannedTour, plannedTrip } from './tour/planned.ts';
 import { isExampleName, loadExampleTour, readTour, type TourProblem } from './tour/source.ts';
 import { COMPACT_QUERY, useMediaQuery, usePreferences } from './ui/hooks.ts';
 import { canUseWebGL } from './map/webgl.ts';
@@ -306,6 +307,14 @@ export function App({ tourId }: { tourId?: string | undefined }) {
               {isAccountRoute(toSave.id) && <button className="save-offline" type="button" disabled={saved} onClick={() => {
                 void saveAccountTour(toSave.id).then(() => { setSaved(true); setRouteError(undefined); }).catch((error: Error) => setRouteError(error.message));
               }}>{saved ? 'Im Konto gespeichert' : 'Im Konto speichern'}</button>}
+              <button className="save-offline" type="button" onClick={() => {
+                const start = async () => {
+                  if (isAccountRoute(toSave.id) && navigator.onLine) await saveAccountTour(toSave.id);
+                  rememberFieldTour(toSave);
+                  location.hash = fieldHash(toSave.id);
+                };
+                void start().catch((error: Error) => setRouteError(error.message));
+              }}>Tour starten</button>
               {routeError && <span role="alert">{routeError}</span>}
               <SaveOffline tour={toSave} ready={forecast.status !== 'loading' && !checkingTerrain} seasonal={seasonal} />
             </span>

@@ -2,7 +2,7 @@
 
 - [x] 1.1 Wire PostgreSQL for local integration and hosted persistence. Implement and verify the account/profile migration with synthetic data.
 - [x] 1.2 Add account-scoped plan, route and result storage and list, open, save and delete operations. Persist completed generations and supply results before success. Verify isolation, idempotent plan writes and concurrent supply results.
-- [ ] 1.3 Integrate Meine Touren and the gear/meal dialog, device download badges and explicit legacy import. Verify across two browsers, tab switches, failed regeneration and account switching using synthetic accounts.
+- [ ] 1.3 Integrate Meine Touren and the gear/meal dialog, and device download badges. Verify across two browsers, tab switches, failed regeneration and account switching using synthetic accounts.
 
 ## 2. Planner and route conditions
 
@@ -23,3 +23,11 @@
 - [x] 4.2 Update `docs/product-status.md`, startup instructions and the delivery plan from observed results, including unresolved coverage and verification gaps.
 
 The account migration and two independent authenticated Fastify instances were verified against temporary PostgreSQL using synthetic data. See the device record for the browser run and pending phone acceptance. [Offline acceptance](../../../docs/offline-acceptance.md)
+
+## 5. Field feedback
+
+- [x] 5.1 Verify optional planner fields, readable map header, thinner route strokes, one saved library and explicit start navigation on a narrow viewport.
+- [ ] 5.2 Verify the default OpenFreeMap download and cold-open a downloaded route on an actual phone.
+- [x] 5.3 Use the shared PostgreSQL schema for both persistence modes, with embedded PostgreSQL for loopback development.
+- [x] 5.4 Verify independent weather fallback, steep winter passages with and without usable wind and snow data, and missing coverage states.
+- [ ] 5.5 Verify live high-resolution satellite rendering with a billed, referrer-restricted Google Maps key on representative mountain routes.

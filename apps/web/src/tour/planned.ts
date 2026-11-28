@@ -11,6 +11,11 @@ import type { Tour } from '@wander/contracts';
 const KEY = 'wander.planned-tours.v1';
 const LIMIT = 10;
 const activeAccountTours = new Map<string, Tour>();
+let fieldSnapshot: Tour | undefined;
+
+export function rememberFieldTour(tour: Tour): void { fieldSnapshot = tour; }
+export function fieldTour(id: string): Tour | undefined { return fieldSnapshot?.id === id ? fieldSnapshot : undefined; }
+
 const activeAccountTrips = new Map<string, PlannedTrip>();
 
 function read(): Tour[] {
@@ -91,4 +96,5 @@ export function rememberPlannedTrip(tourId: string, trip: PlannedTrip): void {
 export function forgetPlannedTour(id: string): void {
   activeAccountTours.delete(id);
   activeAccountTrips.delete(id);
+  if (fieldSnapshot?.id === id) fieldSnapshot = undefined;
 }

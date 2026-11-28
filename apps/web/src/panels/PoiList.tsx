@@ -14,9 +14,15 @@ export function PoiList() {
   const source = Object.values(tour.evidence).find((evidence) => evidence.kind === 'place' && evidence.id === 'places-osm') ?? null;
   if (stage.pois.length === 0) {
     if (!source) return null;
+    if (source.statusNow !== 'ok') return (
+      <details className="forecast-details">
+        <summary>Orte entlang der Route derzeit nicht geprüft</summary>
+        <p className="empty-note" data-testid="no-pois">{source.detail ?? format.NOT_CHECKED}</p>
+      </details>
+    );
     return (
       <p className="empty-note" data-testid="no-pois">
-        Entlang der Route: {source.statusNow === 'ok' ? 'keine Orte im Umkreis der Route kartiert.' : `${format.NOT_CHECKED}. ${source.detail ?? ''}`}
+        Entlang der Route: keine Orte im Umkreis der Route kartiert.
       </p>
     );
   }

@@ -1,5 +1,5 @@
 import type { SeasonalOutlook } from '@wander/forecast';
-import { isAccountRoute } from '../planning/client.ts';
+import { isAccountRoute, saveAccountTour } from '../planning/client.ts';
 import { prepareDownloadMap, type DownloadMap } from './map-download.ts';
 import type { Tour } from '@wander/contracts';
 import { useEffect, useState } from 'react';
@@ -49,6 +49,7 @@ export function SaveOffline({ tour, ready, seasonal }: { tour: Tour; ready: bool
     }
     setState({ kind: 'saving' });
     try {
+      if (isAccountRoute(tour.id)) await saveAccountTour(tour.id);
       const result = await saveBuiltTour(tour, map, seasonal);
       setState(result.status === 'failed' ? { kind: 'failed', message: 'Speichern fehlgeschlagen. Ist genug Speicher frei?' } : { kind: 'saved' });
     } catch (error) {

@@ -1,9 +1,12 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { exampleTour } from '@wander/contracts/fixtures';
 import { buildItinerary, normalizeIntent, type Coord, type ItineraryDraft } from '@wander/planning';
-import { connectPostgres, PostgresProfileStore, PostgresUserStore } from '../src/persistence/postgres.ts';
+import { connectEmbeddedPostgres, connectPostgres, PostgresProfileStore, PostgresUserStore } from '../src/persistence/postgres.ts';
 import { buildApp } from '../src/app.ts';
 import { devVerifier } from '../src/auth/dev.ts';
 import { SESSION_COOKIE, signSession } from '../src/auth/session.ts';
@@ -36,7 +39,9 @@ async function exerciseTours(store: TourStore, owner: string, other: string) {
   assert.equal(await store.get(other, id), undefined);
   assert.equal(await store.remove(other, id), false);
   assert.equal(await store.beginSupply(other, id), undefined);
+  assert.equal((await store.list(owner, 0, true)).length, 0);
   assert.equal(await store.save(owner, id), true);
+  assert.equal((await store.list(owner, 0, true))[0]?.id, id);
   assert.ok((await store.get(owner, id))?.savedAt);
   const old = await store.beginSupply(owner, id);
   const latest = await store.beginSupply(owner, id);
@@ -51,6 +56,30 @@ async function exerciseTours(store: TourStore, owner: string, other: string) {
 
 test('local development store isolates tours and keeps the latest supply result', async () => {
   await exerciseTours(new LocalTourStore(), 'alice', 'bob');
+});
+
+test('local PostgreSQL uses the shared account schema and persists on restart', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'wander-embedded-db-'));
+  const owner = randomUUID();
+  const other = randomUUID();
+  try {
+    const db = await connectEmbeddedPostgres(directory);
+    try {
+      await new PostgresUserStore(db).add({ id: owner, email: `${owner}@wander.test`, passwordHash: 'fixture', phone: '490000000001', createdAt: now });
+      await new PostgresProfileStore(db).patch(owner, { profile: { weightKg: 64 } });
+    } finally {
+      await db.end();
+    }
+    const reopened = await connectEmbeddedPostgres(directory);
+    try {
+      assert.equal((await new PostgresProfileStore(reopened).get(owner)).profile.weightKg, 64);
+      await exerciseTours(new PostgresTourStore(reopened), owner, other);
+    } finally {
+      await reopened.end();
+    }
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
 const databaseUrl = process.env['WANDER_TEST_DATABASE_URL'];

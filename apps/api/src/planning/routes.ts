@@ -107,12 +107,12 @@ export function registerPlanningRoutes(app: FastifyInstance, deps: PlanningDeps,
       return reply.header('cache-control', 'no-store').send({ id });
     });
 
-    app.get<{ Querystring: { offset?: number } }>('/tours', {
-      schema: { querystring: { type: 'object', properties: { offset: { type: 'integer', minimum: 0, maximum: 1_000_000 } } } },
+    app.get<{ Querystring: { offset?: number; saved?: boolean } }>('/tours', {
+      schema: { querystring: { type: 'object', properties: { offset: { type: 'integer', minimum: 0, maximum: 1_000_000 }, saved: { type: 'boolean' } } } },
     }, async (request, reply) => {
       if (!request.account) return reply.code(401).send({ error: 'unauthenticated' });
       const offset = request.query.offset ?? 0;
-      const rows = await store.list(request.account.id, offset);
+      const rows = await store.list(request.account.id, offset, request.query.saved === true);
       return reply.header('cache-control', 'no-store').send({ tours: rows.slice(0, TOUR_PAGE_SIZE), next: rows.length > TOUR_PAGE_SIZE ? offset + TOUR_PAGE_SIZE : null });
     });
 

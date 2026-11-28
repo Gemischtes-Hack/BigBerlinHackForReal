@@ -159,6 +159,21 @@ button {
   height: 100%;
 }
 
+.google-satellite-map {
+  position: absolute;
+  inset: 0 0 var(--inset-bottom, 0px);
+}
+
+.satellite-route-credit {
+  position: absolute;
+  right: max(var(--edge), 12px);
+  bottom: calc(var(--inset-bottom, 0px) + 24px);
+  max-width: calc(100% - 24px);
+  padding: 4px 8px;
+  font-size: var(--font-size-caption);
+  pointer-events: none;
+}
+
 .map-fallback {
   position: absolute;
   inset: 0;
@@ -1337,21 +1352,12 @@ button {
 /* ───────────── Planned tour: save for offline use ───────────── */
 
 .tour-header[data-has-action] {
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: var(--space-md);
-  width: 460px;
+  gap: 5px;
+  min-width: 0;
+  width: max-content;
 }
 
-.tour-header[data-has-action] h1,
-.tour-header[data-has-action] .tour-when {
-  grid-column: 1;
-}
-
-.tour-header-action {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  align-self: center;
-}
+.tour-header-action { min-width: 0; }
 
 .save-offline-wrap {
   display: grid;
@@ -1479,12 +1485,12 @@ button {
 /* trip-supplies: gear & meals next to "Offline speichern" in the tour header. */
 .tour-actions {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .tour-header[data-has-action] {
-  width: 600px;
   max-width: calc(100vw - 2 * var(--edge) - 220px);
 }
 
@@ -1506,20 +1512,8 @@ button {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.app[data-layout='compact'] .tour-header[data-has-action] .tour-when {
-  grid-row: 2;
-}
-
-.app[data-layout='compact'] .tour-header-action {
-  grid-column: 1;
-  grid-row: 3;
-  margin-top: var(--space-xs);
-}
-
-.tour-actions {
-  flex-wrap: wrap;
-}
-
 .save-offline-wrap [aria-label='Downloadgröße'] {
   color: var(--color-text-secondary);
 }
+
+.plan-optional { margin: 0; color: var(--color-text-secondary); font-size: var(--font-size-caption); }

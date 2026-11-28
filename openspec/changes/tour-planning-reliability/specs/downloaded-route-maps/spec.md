@@ -15,3 +15,16 @@ The system SHALL offer Einfach and Satellit online. It SHALL download licensed E
 - **WHEN** a map download is incomplete, fails validation or exceeds usable storage
 - **THEN** the system does not claim the requested map is available and keeps any last complete version
 - **AND** existing route-only packs remain readable and show that their base map is missing
+
+### Requirement: Operational map sources
+The default configuration SHALL provide an offline-permitted standard map for a route download. Online satellite imagery SHALL use a configured licensed provider with global coverage. The standard-map download SHALL include every tile needed for its advertised coverage and zoom range, with attribution.
+
+#### Scenario: New installation downloads an ordinary route
+- **WHEN** a signed-in user downloads a planned route with the default configuration
+- **THEN** the app obtains a real standard basemap without requiring provider setup
+- **AND** a failed refresh preserves the previous complete pack
+
+#### Scenario: High-resolution satellite view is configured
+- **WHEN** the user selects Satellit and a Google Maps browser key is configured
+- **THEN** the online view renders the official satellite map at the available local imagery resolution and overlays the selected route and hazards
+- **AND** the provider attribution is visible and the imagery never enters the offline package

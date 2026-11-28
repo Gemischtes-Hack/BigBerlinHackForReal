@@ -9,6 +9,7 @@ export interface DownloadMap {
   maxzoom: number;
   maxBytes: number;
   permission: SourcePermission;
+  format?: 'vector' | 'raster';
 }
 
 export async function prepareDownloadMap(tour: Tour): Promise<DownloadMap> {
@@ -21,9 +22,12 @@ export async function prepareDownloadMap(tour: Tour): Promise<DownloadMap> {
 }
 
 export async function downloadMapFiles(map: DownloadMap, signal: AbortSignal): Promise<PackFile[]> {
+  const vector = map.format === 'vector';
+  const suffix = vector ? 'pbf' : 'png';
+  const contentType = vector ? 'application/vnd.mapbox-vector-tile' : 'image/png';
   const descriptor: MapDescriptor = {
     schema: MAP_SCHEMA, bounds: map.bounds,
-    basemap: { tiles: 'tiles/map/{z}/{x}/{y}.png', tileSize: 256, minzoom: map.minzoom, maxzoom: map.maxzoom },
+    basemap: { tiles: `tiles/map/{z}/{x}/{y}.${suffix}`, format: vector ? 'vector' : 'raster', tileSize: 256, minzoom: map.minzoom, maxzoom: map.maxzoom },
     synthetic: false, notice: null,
   };
   const permissions = [map.permission];
@@ -31,17 +35,30 @@ export async function downloadMapFiles(map: DownloadMap, signal: AbortSignal): P
     path: PACK_PATHS.map, data: new TextEncoder().encode(JSON.stringify(descriptor)), kind: 'basemap', mediaType: 'application/json', permissions,
   }];
   let index = 0;
-  await Promise.all(Array.from({ length: Math.min(5, map.tiles.length) }, async () => {
+  let bytes = 0;
+  await Promise.all(Array.from({ length: Math.min(4, map.tiles.length) }, async () => {
     for (;;) {
       signal.throwIfAborted();
       const tile = map.tiles[index++];
       if (!tile) break;
       const { z, x, y } = tile;
-      const response = await fetch(`/api/maps/base/${z}/${x}/${y}`, { signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]) });
-      if (!response.ok || response.headers.get('content-type')?.split(';')[0] !== 'image/png') {
+      const url = `/api/maps/base/${z}/${x}/${y}`;
+      const fetchTile = () => fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(17_000)]) });
+      let response = await fetchTile();
+      if (response.status === 429) {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        signal.throwIfAborted();
+        response = await fetchTile();
+      }
+      const empty = vector && response.status === 204;
+      if (!response.ok || (!empty && response.headers.get('content-type')?.split(';')[0] !== contentType)) {
         throw new Error('Eine benötigte Kartenkachel war nicht verfügbar. Ein bestehender Download bleibt erhalten.');
       }
-      files.push({ path: `tiles/map/${z}/${x}/${y}.png`, data: new Uint8Array(await response.arrayBuffer()), kind: 'basemap', mediaType: 'image/png', permissions });
+      // A vector tile with no layers is encoded as an empty layer with a version, so MapLibre can parse it.
+      const data = empty ? Uint8Array.from([26, 9, 120, 2, 10, 5, 101, 109, 112, 116, 121]) : new Uint8Array(await response.arrayBuffer());
+      bytes += data.length;
+      if (bytes > map.maxBytes) throw new Error('Das Kartengebiet überschreitet die Downloadgröße.');
+      files.push({ path: `tiles/map/${z}/${x}/${y}.${suffix}`, data, kind: 'basemap', mediaType: contentType, permissions });
     }
   }));
   return files;

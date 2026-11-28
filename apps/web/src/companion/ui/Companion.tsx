@@ -1,9 +1,14 @@
-import { loadLibrary, PACK_PATHS } from '../../offline/index.ts';
+import { applyVerdict, fetchStart } from '../../forecast/overlay.ts';
+import { toGeoJson, type Tour } from '@wander/contracts';
+import { isAccountRoute, openAccountTour } from '../../planning/client.ts';
+import { fieldTour, plannedTour, rememberFieldTour } from '../../tour/planned.ts';
+import { fieldHash, mergeSavedTours, useSavedAccountTours } from '../../offline/ui/saved-tours.ts';
+import { loadLibrary } from '../../offline/index.ts';
 import { MapPanel } from '../../offline/ui/MapPanel.tsx';
-import { useNow, useOfflineValue } from '../../offline/ui/useOffline.ts';
+import { useNow, useOfflineValue, useOnline } from '../../offline/ui/useOffline.ts';
 import { loadCompanionMap } from '../../offline/ui/companion-map.ts';
 import type { Answer, EmergencyInfo, LoadState } from '@wander/offline/companion';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useCompanion } from './useCompanion.ts';
 import './companion.css';
 
@@ -119,15 +124,46 @@ function EmergencyView({ info, onClose, lang }: { info: EmergencyInfo; onClose: 
   );
 }
 
-export function Companion() {
+export function Companion({ tourId }: { tourId?: string | undefined }) {
+  const online = useOnline();
   const library = useOfflineValue(loadLibrary, []);
+  const saved = useSavedAccountTours(online);
   const downloaded = (library.value ?? []).filter((row) => row.health.state === 'complete' && row.entry.active);
-  const [selection, setSelection] = useState<string>();
-  const tourId = downloaded.find(({ entry }) => entry.tourId === selection)?.entry.tourId ??
-    downloaded.find(({ entry }) => entry.active?.manifest.assets.some(({ path }) => path === PACK_PATHS.map))?.entry.tourId ??
-    downloaded[0]?.entry.tourId;
-  const companion = useCompanion(tourId);
+  const available = mergeSavedTours(saved.tours, downloaded);
   const map = useOfflineValue(() => tourId ? loadCompanionMap(tourId) : Promise.resolve(undefined), [tourId]);
+  const localMap = map.value?.tourId === tourId ? map.value : undefined;
+  const [live, setLive] = useState<Tour>();
+  const [loadFailed, setLoadFailed] = useState(false);
+  const activeLive = live?.id === tourId ? live : undefined;
+  const currentOverlay = useMemo(() => activeLive ? toGeoJson(activeLive) : undefined, [activeLive]);
+  useEffect(() => {
+    if (!tourId || localMap) return;
+    const cached = fieldTour(tourId) ?? plannedTour(tourId);
+    if (cached) setLive(cached);
+    if (!online || !isAccountRoute(tourId)) return;
+    const controller = new AbortController();
+    setLoadFailed(false);
+    void openAccountTour(tourId, controller.signal).then(async ({ tour }) => {
+      if (controller.signal.aborted) return;
+      // Keep the inspected conditions available while checking for a refresh.
+      if (!cached) setLive(tour);
+      const enriched = await fetch('/api/planning/enrich', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ tour }), signal: controller.signal,
+      }).then((response) => response.ok ? response.json() as Promise<{ tour: Tour }> : undefined).catch(() => undefined);
+      if (controller.signal.aborted) return;
+      const route = enriched?.tour ?? tour;
+      const forecast = await fetchStart(0, controller.signal, route).catch(() => undefined);
+      if (controller.signal.aborted) return;
+      const refreshed = forecast ? applyVerdict(route, forecast.verdict) : enriched?.tour;
+      if (refreshed) {
+        rememberFieldTour(refreshed);
+        setLive(refreshed);
+      }
+    }).catch(() => { if (!controller.signal.aborted) setLoadFailed(true); });
+    return () => controller.abort();
+  }, [tourId, localMap, online]);
+  const companion = useCompanion(tourId, activeLive);
   const now = useNow();
   const location = companion.reading.location;
   const [text, setText] = useState('');
@@ -135,7 +171,8 @@ export function Companion() {
   const exchange = companion.exchange;
   const lang = exchange?.answer.lang ?? 'de';
   const timeZone = exchange?.tour.state === 'ready' ? exchange.tour.tour.timeZone : undefined;
-  const offline = typeof navigator !== 'undefined' && !navigator.onLine;
+  const offline = !online;
+  const questionsReady = Boolean(tourId && companion.origin && companion.origin.kind !== 'example');
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -148,8 +185,8 @@ export function Companion() {
         <div className="companion-heading">
           <h1>Unterwegs</h1>
           <p>
-            {companion.origin ? companion.origin.title : 'Tour wird gelesen …'}{' '}
-            <span className="badge">{companion.origin?.kind === 'device' ? 'gespeichert' : 'Beispiel'}</span>
+            {tourId ? companion.origin?.title ?? 'Tour wird gelesen …' : 'Tour auswählen'}{' '}
+            {companion.origin?.kind === 'device' && <span className="badge">Heruntergeladen</span>}
           </p>
           <p>{offline ? 'Ohne Netz' : 'Mit Netz'}</p>
         </div>
@@ -158,15 +195,23 @@ export function Companion() {
         </button>
       </header>
 
-      <section className="companion-map" aria-label="Offline-Karte">
-        {downloaded.length > 1 && <label>Heruntergeladene Tour
-          <select value={tourId} onChange={(event) => setSelection(event.currentTarget.value)} disabled={companion.busy}>
-            {downloaded.map(({ entry }) => <option value={entry.tourId} key={entry.tourId}>{entry.title}</option>)}
+      <section className="companion-map" aria-label="Tourkarte">
+        <label className="companion-tour-picker">Gespeicherte Tour
+          <select value={tourId ?? ''} onChange={(event) => {
+            window.location.hash = event.currentTarget.value ? fieldHash(event.currentTarget.value) : '#/unterwegs';
+          }} disabled={companion.busy}>
+            <option value="">Tour auswählen</option>
+            {tourId && !available.some(({ id }) => id === tourId) && <option value={tourId}>{companion.origin?.title ?? 'Aktive Tour'}</option>}
+            {available.map(({ id, title, pack }) => <option value={id} key={id} disabled={!online && !pack && id !== tourId}>{title}{pack ? ' · Heruntergeladen' : ''}</option>)}
           </select>
-        </label>}
-        {map.value && map.value.tourId === tourId
-          ? <MapPanel key={`${tourId}-${map.value.version}`} {...map.value} marker={undefined} location={location?.position.slice(0, 2) as [number, number] | undefined} />
-          : !library.loading && <p>{tourId ? 'Dieser Download enthält keine Offline-Karte.' : 'Lade unter Meine Touren eine Karte für unterwegs herunter.'}</p>}
+        </label>
+        {localMap
+          ? <MapPanel key={`${tourId}-${localMap.version}`} {...localMap} online={online} marker={undefined} location={location?.position.slice(0, 2) as [number, number] | undefined} />
+          : activeLive && currentOverlay
+            ? <MapPanel key={`${tourId}-${online}`} tourId={activeLive.id} tour={activeLive} overlay={currentOverlay} online={online} attribution={[]} marker={undefined} location={location?.position.slice(0, 2) as [number, number] | undefined} />
+            : !library.loading && <p>{!tourId ? 'Wähle eine Tour aus, um zu starten.'
+              : loadFailed || !online ? 'Diese Tour ist hier gerade nicht verfügbar. Lade sie vor dem Start in Meine Touren herunter.'
+              : 'Route wird geöffnet …'}</p>}
         <p className="companion-position" role="status">
           {location ? `Standort vor ${Math.max(0, Math.round((now.getTime() - Date.parse(location.measuredAt ?? now.toISOString())) / 60_000))} min gemessen${location.accuracyM === null ? '' : ` · Genauigkeit ±${Math.round(location.accuracyM)} m`}`
             : companion.reading.status === 'denied' ? 'Standortfreigabe fehlt.'
@@ -183,6 +228,7 @@ export function Companion() {
           value={text}
           onChange={(event) => setText(event.target.value)}
           placeholder="Frag etwas, z. B. Wie weit ist es noch?"
+          disabled={!questionsReady}
           enterKeyHint="send"
           autoComplete="off"
         />
@@ -193,6 +239,7 @@ export function Companion() {
               key={chip}
               type="button"
               className="companion-chip"
+              disabled={!questionsReady}
               onClick={() => {
                 setText(chip);
                 void companion.ask(chip);
@@ -202,7 +249,7 @@ export function Companion() {
             </button>
           ))}
         </div>
-        <button type="submit" className="segment companion-send" data-state="on" disabled={companion.busy}>
+        <button type="submit" className="segment companion-send" data-state="on" disabled={!questionsReady || companion.busy}>
           {companion.busy ? '…' : 'Fragen'}
         </button>
       </form>

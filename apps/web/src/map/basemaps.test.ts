@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BASEMAP_OPTIONS, BASEMAPS, DEFAULT_BASEMAP, withinSwissImagery, type Basemap } from './basemaps.ts';
+import { BASEMAP_OPTIONS, BASEMAPS, DEFAULT_BASEMAP, type Basemap } from './basemaps.ts';
 import type { RouteParts } from './routeData.ts';
 import { buildStyle } from './style.ts';
 
@@ -13,15 +13,9 @@ describe('basemaps', () => {
     expect(BASEMAP_OPTIONS.map((o) => o.value)).toEqual([...BASEMAPS]);
   });
 
-  it('knows which stages swisstopo covers', () => {
-    expect(withinSwissImagery([7.66, 45.97, 7.75, 46.01])).toBe(true); // Zermatt
-    expect(withinSwissImagery([11.6, 47.6, 11.9, 47.8])).toBe(false); // Tegernsee
-    expect(withinSwissImagery([13.0, 47.0, 13.2, 47.2])).toBe(false); // Hohe Tauern
-  });
-
-  it('keeps map credits and limits the default imagery to its region', () => {
+  it('keeps map credits and keeps third-party imagery opt-in', () => {
     expect(JSON.stringify(style('topo').sources.topo)).toContain('OpenTopoMap');
-    expect(style('aerial').sources.aerial).toMatchObject({ bounds: expect.any(Array), attribution: expect.stringContaining('swisstopo') });
+    expect(style('aerial').sources.aerial).toBeUndefined();
     expect(style('aerial').sources.swisstopo).toBeUndefined();
   });
 

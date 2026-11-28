@@ -230,6 +230,8 @@ const tourShape = z.object({
   synthetic: z.boolean(),
   /** When the planner assembled this tour. */
   generatedAt: InstantSchema,
+  /** Explicit winter activity in the request. */
+  winter: z.boolean().optional(),
   /** IANA zone used for every time shown to the hiker. */
   timeZone: TimeZoneSchema,
   stages: z.array(StageSchema).min(1),

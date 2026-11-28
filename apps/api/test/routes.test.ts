@@ -87,3 +87,46 @@ test('any valid tour can be assessed with live sources; an unreachable provider 
   const bad = await app.inject({ method: 'POST', url: '/forecast/start', payload: { tour: { schema: 'nope' } } });
   assert.equal(bad.statusCode, 422);
 });
+
+test('model outage retains an independent snapshot and flags windy snowfall at a mapped winter passage', async () => {
+  const { exampleTour } = await import('@wander/contracts/fixtures');
+  const { parseTour } = await import('@wander/contracts');
+  const { applyVerdict } = await import('@wander/forecast');
+  const stage = exampleTour.stages[0]!;
+  const from = Date.parse(stage.departureAt);
+  const now = from - 24 * 3_600_000;
+  const terrain = {
+    ...exampleTour.evidence.find(({ status }) => status === 'ok')!,
+    id: 'terrain-dem', kind: 'terrain' as const, product: 'computed' as const,
+  };
+  const hazard = {
+    id: 'terrain-test', category: 'steep_trail' as const, severity: 'caution' as const, title: 'Hang 34°', detail: 'Höhenmodell',
+    stageId: stage.id, fromM: 0, toM: 50, window: null, evidenceIds: [terrain.id],
+  };
+  const tour = { ...exampleTour, id: 'plan-winter', synthetic: false, winter: true, hazards: [...exampleTour.hazards, hazard], evidence: [...exampleTour.evidence, terrain] };
+  let metRequests = 0;
+  const fallbackApp = buildApp({ now: () => now, fetch: async (url, init) => {
+    if (!url.startsWith('https://api.met.no/')) return { ok: false, status: 429, json: async () => ({}) };
+    metRequests++;
+    assert.match(init?.headers?.['User-Agent'] ?? '', /Wander/);
+    const timeseries = [{
+      time: new Date(from).toISOString(),
+      data: { instant: { details: { air_temperature: -5, wind_speed: 14 } }, next_1_hours: { summary: { symbol_code: 'snow' } } },
+    }];
+    return { ok: true, status: 200, json: async () => ({ properties: { meta: { updated_at: new Date(now).toISOString() }, timeseries } }) };
+  } });
+  const response = await fallbackApp.inject({ method: 'POST', url: '/forecast/start', payload: { tour } });
+  const { verdict } = response.json();
+  assert.equal(response.statusCode, 200);
+  assert.ok(metRequests > 0);
+  assert.equal(verdict.suggested, false);
+  assert.match(verdict.hazards.find(({ id }: { id: string }) => id === hazard.id)?.detail, /Triebschnee/);
+  assert.ok(verdict.evidence.some((entry: { provider: { id: string } }) => entry.provider.id === 'met-no'));
+  assert.equal(parseTour(applyVerdict(tour, verdict)).outcome, 'partial');
+
+  const noWeatherApp = buildApp({ now: () => now, fetch: offline });
+  const { verdict: withoutWeather } = (await noWeatherApp.inject({ method: 'POST', url: '/forecast/start', payload: { tour } })).json();
+  const slope = withoutWeather.hazards.find(({ id }: { id: string }) => id === hazard.id);
+  assert.equal(slope.title, 'Steilhang auf Winterroute');
+  assert.doesNotMatch(slope.detail, /Triebschnee/);
+});

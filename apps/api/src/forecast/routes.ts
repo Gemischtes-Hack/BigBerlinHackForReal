@@ -5,6 +5,7 @@ import { parseTour, type Tour } from '@wander/contracts';
 import type { Pace } from '@wander/forecast';
 import { addDays, assessStart, findWindows, localClock, localDate, zonedToUtc } from '@wander/forecast';
 import type { Fetch } from '../providers/open-meteo.ts';
+import { metNorway } from '../providers/met-norway.ts';
 import { loadInputs } from './inputs.ts';
 import type { ForecastInputs, SourceMode } from './inputs.ts';
 
@@ -30,6 +31,7 @@ function sourceInfo(inputs: ForecastInputs) {
 /** Forecast endpoints for the example tour. A POST for arbitrary tours follows once tour-contract parsing is merged. */
 export function registerForecastRoutes(app: FastifyInstance, deps: ForecastDeps): void {
   const { tour } = deps;
+  const localForecast = metNorway(deps.fetch);
   const plannedLocal = localClock(Date.parse(tour.stages[0]?.departureAt ?? tour.generatedAt), tour.timeZone);
 
   app.get<{
@@ -88,16 +90,13 @@ export function registerForecastRoutes(app: FastifyInstance, deps: ForecastDeps)
       const given = parsed.tour;
       const departureMs = Date.parse(given.stages[0]?.departureAt ?? given.generatedAt);
       const shift = request.body.departureShiftMin ?? 0;
-      const inputs = await loadInputs(given, { mode: 'live', fetch: deps.fetch, nowMs: deps.now(), recordedDir: deps.recordedDir, departureMs: departureMs + shift * 60_000 });
-      const verdict = assessStart(
-        { tour: given, models: inputs.models, bulletins: inputs.bulletins },
-        {
-          departureAt: departureMs,
-          departureShiftMin: shift,
-          pace: request.body.pace ?? 'normal',
-          now: inputs.nowMs,
-        },
-      );
+      const now = deps.now();
+      const options = { departureAt: departureMs, departureShiftMin: shift, pace: request.body.pace ?? 'normal', now } as const;
+      const [inputs, localWeather] = await Promise.all([
+        loadInputs(given, { mode: 'live', fetch: deps.fetch, nowMs: now, recordedDir: deps.recordedDir, departureMs: departureMs + shift * 60_000 }),
+        given.synthetic ? [] : localForecast(given, options, now),
+      ]);
+      const verdict = assessStart({ tour: given, models: inputs.models, bulletins: inputs.bulletins, localWeather }, options);
       return { ...sourceInfo(inputs), synthetic: given.synthetic, tourId: given.id, verdict };
     },
   );

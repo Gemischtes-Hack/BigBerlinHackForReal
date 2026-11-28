@@ -129,6 +129,7 @@ test('enrichTour never fails a tour: unreachable sources become nicht geprüft',
 });
 
 test('POST /planning/enrich and /planning/annotate use the same path', async () => {
+  clearEnrichCaches();
   const app = Fastify();
   registerPlanningRoutes(app, { config: { ...configFromEnv({}), timeoutMs: 5000 }, fetch: stub([]) as never, now: () => Date.parse('2026-11-28T12:00:00Z') });
   const enriched = await app.inject({ method: 'POST', url: '/planning/enrich', payload: { tour } });

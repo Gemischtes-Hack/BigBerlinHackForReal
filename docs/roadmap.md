@@ -8,9 +8,9 @@
 
 | Order | Outcome | Owning lanes and dependencies |
 |---|---|---|
-| 1 | Profile, gear, route library and per-route results follow the user's account | C and B. Synthetic migration and cross-instance persistence verified. Configure hosted PostgreSQL and verify account sync on two browsers against the deployed build. |
-| 2 | Planning returns measured choices of the right duration, with clearer route and weather evidence | A and B. Duration and narrow layout verified. Measure live forecast and corridor coverage across target regions. |
-| 3 | Einfach is downloadable and Unterwegs opens the map with location and questions | A and C. Browser fixture run complete. Provision a licensed tile source and record an actual phone cold launch in airplane mode. |
+| 1 | Profile, gear, route library and per-route results follow the user's account | C and B. SQL account isolation and embedded restart persistence verified. Configure hosted PostgreSQL and verify account sync on two browsers against the deployed build. |
+| 2 | Planning returns measured choices of the right duration, with clearer route and weather evidence | A and B. Duration and narrow layout verified. Measure multi-day ensemble and winter evidence coverage across target regions. |
+| 3 | Einfach is downloadable and Unterwegs opens the map with location and questions | A and C. The default vector tile corridor is verified. Check Google satellite detail with a billing-enabled key and record a phone cold launch in airplane mode. |
 
 A owns map and interaction, B planning and evidence, C offline and access. Claim an approved change or increment in a private GitHub issue before starting implementation. Put provider calls and secrets in the API. Keep coordinators of dependent contracts informed and use the synthetic Zermatt → Schwarzsee fixture for cross-lane handoff.
 

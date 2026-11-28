@@ -22,14 +22,14 @@ Start the web app and API together in local test mode. This mode runs on loopbac
 npm run dev
 ```
 
-Open [http://localhost:5173/](http://localhost:5173/), or use the URL Vite prints if that port is busy. Sign in with `test@wander.local` and password `wander-test`, then enter code `000000`. You can also select **Konto erstellen** and use the same code for a test account. Test accounts are stored in the ignored file `apps/api/data/users.dev.json` by default.
+Open [http://localhost:5173/](http://localhost:5173/), or use the URL Vite prints if that port is busy. Sign in with `test@wander.local` and password `wander-test`, then enter code `000000`. You can also select **Konto erstellen** and use the same code for a test account. Test accounts are stored in an embedded PostgreSQL database under the ignored directory `apps/api/data/wander-dev-pg` by default.
 
-Wander starts in **Planen**. Open a proposed route with **Auf der Karte prüfen**. In **Karte**, choose an **Etappe** and select a hazard on the map or in the panel to see it highlighted along the elevation profile. Use `/?example=shared` to open the bundled example directly.
+Wander starts in **Planen**. Enter a hiking request. All other planning fields are optional. Open a proposed route with **Auf der Karte prüfen**. In **Karte**, choose an **Etappe** and select a hazard on the map or in the panel to see it highlighted along the elevation profile. Use `/?example=shared` to open the bundled example directly.
 
 | Path | What to try |
 |---|---|
-| `/#/` | Browse generated and saved account tours in **Meine Touren**. The download badge refers to this device. Use the production preview below to test prepared packs offline. |
-| `/#/unterwegs` | Open a downloaded map and ask **Wie weit ist es noch?**. Location stays on the device. The answer shows its sources and any gaps. |
+| `/#/` | Browse explicitly saved tours in **Meine Touren**. **Heruntergeladen** means the map and route snapshot are on this device. |
+| `/#/unterwegs` | Select a saved tour or use **Tour starten** from **Karte** or **Meine Touren**. The field map shows your current position and answers questions from the tour data. Location stays on the device. |
 | `/#profil` | Open **Profil & Gear** from the account menu. Enter the details used by the food planner and manage your gear. |
 
 To try a multi-day tour, enter `2 Tage Hüttenwanderung ab Zermatt zu zweit`. Try **Ausrüstung & Essen** and open an itinerary with **Auf der Karte prüfen**. Use **Im Konto speichern** to mark it as saved, or **Offline speichern** to download it to this device. To develop with just the example and bundled tours, stop the API and run `npm run dev -w @wander/web`.
@@ -42,14 +42,16 @@ npm run preview -w @wander/web
 ```
 
 1. Open [http://localhost:4173/#/](http://localhost:4173/#/) while online. In **Diagnose**, wait for **Offline-Hülle** to report **bereit, Neustart ohne Server möglich**. The service worker registers in the production build.
-2. Under **Vorbereitete Touren**, choose **Für unterwegs speichern**. Wait for **Offline verfügbar**, then open the tour to inspect its map, profile, and cached conditions.
+2. Under **Beispieltouren**, choose **Für unterwegs speichern**. Wait for **Heruntergeladen**, then open the tour to inspect its map, profile, and cached conditions.
 3. Close the app, stop the preview, disable networking, and reopen the same URL in the same browser profile. Open the saved tour from the library.
 
 For an iPhone, use an HTTPS origin and install Wander from Safari with **Zum Home-Bildschirm**. The phone setup and airplane-mode checklist are in the [offline acceptance record](docs/offline-acceptance.md).
 
-For a planned route download, serve the production build from the API and configure a source you can distribute offline. Set `OFFLINE_MAP_TILE_URL` to a 256 px PNG tile template with `{z}`, `{x}` and `{y}`, and supply `OFFLINE_MAP_ATTRIBUTION`, `OFFLINE_MAP_LICENSE` and `OFFLINE_MAP_TERMS_URL` in `apps/api/.env.local`. Each advertised zoom level covers a padded area around the route. Downloads include **Einfach** only. Public OpenTopoMap and OpenStreetMap tile servers are for online viewing in Wander. For local testing of the full flow, run the API in loopback test mode after building: `WANDER_DEV=1 HOST=127.0.0.1 npm run start -w @wander/api`.
+For an account tour, build the web app and run it from the API on the same origin. On loopback, use `WANDER_DEV=1 HOST=127.0.0.1 npm run start -w @wander/api`. In **Karte**, choose **Offline speichern**, confirm the size, then use **Tour starten**. The download contains a route corridor of OpenFreeMap vector tiles, geometry and profile, and available condition, POI and supply snapshots. Most short routes download through zoom 14. Long routes use a smaller maximum zoom. The production app shell and packages open without a connection, and the account list refreshes when the connection returns.
 
-**Satellit** uses SWISSIMAGE in its supported area by default. To use a different licensed online source, set `VITE_SATELLITE_TILE_URL` and `VITE_SATELLITE_ATTRIBUTION` in the web build environment. Both values are public. If the imagery is unavailable, the app shows **Einfach**.
+**Einfach** uses OpenTopoMap online and a simplified OpenFreeMap style in downloads. For high-resolution **Satellit**, enable the Maps JavaScript API on a billing-enabled Google Cloud project. Create a browser key restricted to the API and the expected website referrers, set `VITE_GOOGLE_MAPS_BROWSER_KEY` in `apps/web/.env.local` or the web build environment, then restart Vite or rebuild. Google supplies the most detailed imagery available for the location. Alternatively, set `VITE_SATELLITE_TILE_URL` and `VITE_SATELLITE_ATTRIBUTION` for a licensed online raster service. Without a working imagery provider, Wander shows **Einfach**. Satellite imagery is available online only. [Google Maps JavaScript setup](https://developers.google.com/maps/documentation/javascript/get-api-key)
+
+To use a different source for downloads, set `OFFLINE_MAP_TILE_URL` to a licensed 256 px PNG tile template with `{z}`, `{x}` and `{y}`, together with `OFFLINE_MAP_ATTRIBUTION`, `OFFLINE_MAP_LICENSE` and `OFFLINE_MAP_TERMS_URL`. [OpenFreeMap terms](https://openfreemap.org/tos/)
 
 ## API and signed-in web demo
 
@@ -62,11 +64,11 @@ For hosted sign-in, use the root [environment example](.env.example) to fill in 
 | `VONAGE_API_SECRET` | API secret for that account. |
 | `DATABASE_URL` | PostgreSQL connection URL for accounts, profile, gear and tours. Store it in the host secret store when deploying. |
 
-Local `npm run dev` uses ignored JSON files by default. Set `WANDER_DEV_DATABASE_URL` to a separate development PostgreSQL database to test the same storage path with the seeded test account. On hosted migration, back up the old user and profile files and run `npm run migrate:accounts -w @wander/api -- /absolute/path/users.json /absolute/path/profiles.json`. The migration preserves account IDs, checks profile ownership and leaves existing database records intact.
+Local `npm run dev` uses embedded PostgreSQL and the same SQL schema as the hosted API. Set `WANDER_DEV_DATABASE_URL` to use a separate PostgreSQL server. Accounts, profile, gear, measured tours and per-tour supply results are stored in the database. The embedded database starts with a fresh test account if only legacy JSON files exist.
 
 Optional server-side values are `GEMINI_API_KEY` for interpreting free-text requests, `TAVILY_API_KEY` for finding source pages, and `GRADIUM_API_KEY` for speech transcription. Planning uses a rules-based parser without Gemini and still needs network access to geocoding and routing services. Keep credentials in the API environment.
 
-Set `OPEN_METEO_API_KEY` to use the dedicated Open-Meteo endpoints on a plan that covers ensembles and historical weather. `WANDER_OVERPASS_URL` makes the route enrichment try your Overpass instance first.
+Set `OPEN_METEO_API_KEY` for dedicated Open-Meteo ensemble and historical data on an applicable plan. Planned routes can also show independent point forecasts from MET Norway. Set `MET_WEATHER_USER_AGENT` to an application ID with an operator contact for a hosted deployment. For trips outside the forecast window, Wander shows historical ERA5 seasonal values where available. Winter route screening combines steep terrain around the trail with available snow and wind forecasts. The map marks passages to investigate and shows gaps in evidence. Set `WANDER_OVERPASS_URL` to prioritize your Overpass instance.
 
 Build the browser app, then start Fastify. The web app calls the API on the same origin so requests carry the sign-in cookie. Run `npm run start -w @wander/api` on its own if you only need the API.
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { AttributionControl, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl';
-import type { GeoJSONSourceSpecification, StyleSpecification } from 'maplibre-gl';
+import type { GeoJSONSource, GeoJSONSourceSpecification, LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 
@@ -25,7 +25,8 @@ interface Props {
   tour: Tour;
   /** Stage lines, hazard stretches, waypoints and stops: the pack's route overlay. */
   overlay: TourFeatureCollection;
-  descriptor: MapDescriptor;
+  descriptor?: MapDescriptor | undefined;
+  online?: boolean;
   attribution: string[];
   /** Position highlighted from the profile. */
   marker: [number, number] | undefined;
@@ -33,8 +34,23 @@ interface Props {
 }
 
 /** Colours are the light-theme roles of docs/design.md; they move to packages/theme with the map workspace. */
-function buildStyle({ tourId, overlay, descriptor }: Props): StyleSpecification {
-  const dem = descriptor.terrain && {
+function buildStyle({ tourId, overlay, descriptor, online }: Props): StyleSpecification {
+  const vector = descriptor?.basemap.format === 'vector';
+  const basemap: SourceSpecification | undefined = descriptor ? {
+    type: vector ? 'vector' : 'raster',
+    tiles: [packAssetUrl(tourId, descriptor.basemap.tiles)],
+    minzoom: descriptor.basemap.minzoom, maxzoom: descriptor.basemap.maxzoom, bounds: descriptor.bounds,
+    ...(vector ? {} : { tileSize: descriptor.basemap.tileSize }),
+  } : online ? { type: 'raster', tiles: ['https://a.tile.opentopomap.org/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 17, attribution: '© OpenTopoMap, © OpenStreetMap contributors' } : undefined;
+  const context: LayerSpecification[] = vector ? [
+    { id: 'woods', type: 'fill', source: 'basemap', 'source-layer': 'landcover', filter: ['==', ['get', 'class'], 'wood'], paint: { 'fill-color': '#CAD7BF' } },
+    { id: 'water', type: 'fill', source: 'basemap', 'source-layer': 'water', paint: { 'fill-color': '#ACC8D2' } },
+    { id: 'streams', type: 'line', source: 'basemap', 'source-layer': 'waterway', paint: { 'line-color': '#9EBBC5', 'line-width': 1 } },
+    { id: 'roads', type: 'line', source: 'basemap', 'source-layer': 'transportation', filter: ['!=', ['get', 'class'], 'path'], paint: { 'line-color': '#F8F7EF', 'line-width': 1.5 } },
+    { id: 'paths', type: 'line', source: 'basemap', 'source-layer': 'transportation', filter: ['==', ['get', 'class'], 'path'], paint: { 'line-color': '#707B67', 'line-width': 1, 'line-dasharray': [2, 2] } },
+    { id: 'structures', type: 'fill', source: 'basemap', 'source-layer': 'building', paint: { 'fill-color': '#C7BEAA' } },
+  ] : basemap ? [{ id: 'basemap', type: 'raster', source: 'basemap' }] : [];
+  const dem = descriptor?.terrain && {
     type: 'raster-dem' as const,
     tiles: [packAssetUrl(tourId, descriptor.terrain.tiles)],
     tileSize: descriptor.terrain.tileSize,
@@ -46,14 +62,7 @@ function buildStyle({ tourId, overlay, descriptor }: Props): StyleSpecification 
   return {
     version: 8,
     sources: {
-      basemap: {
-        type: 'raster',
-        tiles: [packAssetUrl(tourId, descriptor.basemap.tiles)],
-        tileSize: descriptor.basemap.tileSize,
-        minzoom: descriptor.basemap.minzoom,
-        maxzoom: descriptor.basemap.maxzoom,
-        bounds: descriptor.bounds,
-      },
+      ...(basemap ? { basemap } : {}),
       // MapLibre wants separate sources for shading and for the 3D surface.
       ...(dem ? { hillshade: dem, terrain: dem } : {}),
       // Handed over as an object read from device storage, so the map's worker needs no network path of its own.
@@ -61,7 +70,7 @@ function buildStyle({ tourId, overlay, descriptor }: Props): StyleSpecification 
     },
     layers: [
       { id: 'land', type: 'background', paint: { 'background-color': '#E8EBDE' } },
-      { id: 'basemap', type: 'raster', source: 'basemap' },
+      ...context,
       ...(dem ? [{ id: 'hillshade', type: 'hillshade' as const, source: 'hillshade', paint: { 'hillshade-exaggeration': 0.3, 'hillshade-shadow-color': '#506457' } }] : []),
       {
         id: 'route-casing',
@@ -69,7 +78,7 @@ function buildStyle({ tourId, overlay, descriptor }: Props): StyleSpecification 
         source: 'tour',
         filter: ['==', ['get', 'feature'], 'stage'],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#FAFBF6', 'line-width': 8 },
+        paint: { 'line-color': '#FAFBF6', 'line-width': 4 },
       },
       {
         id: 'route',
@@ -77,7 +86,7 @@ function buildStyle({ tourId, overlay, descriptor }: Props): StyleSpecification 
         source: 'tour',
         filter: ['==', ['get', 'feature'], 'stage'],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#1C6C50', 'line-width': 4 },
+        paint: { 'line-color': '#1C6C50', 'line-width': 2.5 },
       },
       {
         id: 'hazards',
@@ -132,12 +141,8 @@ export function MapPanel(props: Props) {
         style: buildStyle(props),
         bounds: routeBounds(tour),
         fitBoundsOptions: { padding: 48 },
-        maxBounds: [
-          [descriptor.bounds[0], descriptor.bounds[1]],
-          [descriptor.bounds[2], descriptor.bounds[3]],
-        ],
-        minZoom: descriptor.basemap.minzoom,
-        maxZoom: descriptor.basemap.maxzoom + 1.5,
+        ...(descriptor ? { maxBounds: [[descriptor.bounds[0], descriptor.bounds[1]], [descriptor.bounds[2], descriptor.bounds[3]]],
+          minZoom: descriptor.basemap.minzoom, maxZoom: descriptor.basemap.maxzoom + 1.5 } : {}),
         attributionControl: false,
         dragRotate: false,
       });
@@ -169,6 +174,11 @@ export function MapPanel(props: Props) {
     // The panel is remounted (keyed by pack version) when the tour changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (state === 'ready') map?.getSource<GeoJSONSource>('tour')?.setData(props.overlay as unknown as GeoJSONSourceSpecification['data']);
+  }, [props.overlay, state]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -216,12 +226,12 @@ export function MapPanel(props: Props) {
   return (
     <div className="offline-map" data-testid="map" data-map-state={state} data-failed-tiles={failedTiles}>
       <div ref={container} className="offline-map__canvas" role="region" aria-label={`Karte der Tour ${tour.title}`} />
-      {descriptor.terrain && <button type="button" className="button offline-map__relief" aria-pressed={relief} onClick={toggleRelief} data-testid="relief">
+      {descriptor?.terrain && <button type="button" className="button offline-map__relief" aria-pressed={relief} onClick={toggleRelief} data-testid="relief">
         Gelände 3D
       </button>}
       {failedTiles > 0 ? (
         <p className="notice notice--caution offline-map__warning" role="status">
-          Einige Kartenkacheln fehlen auf dem Gerät.
+          {descriptor ? 'Einige Kartenkacheln fehlen auf dem Gerät.' : 'Einige Kartenkacheln konnten nicht geladen werden.'}
         </p>
       ) : null}
     </div>

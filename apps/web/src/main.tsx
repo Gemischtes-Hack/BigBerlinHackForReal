@@ -30,7 +30,8 @@ function route(hash: string): { section: Section | AccountPage; page: React.Reac
   const query = new URLSearchParams(location.search);
   if (hash.startsWith('#plan') || hash === '#voice' || hash.startsWith('#regional') ||
       (!hash && !query.has('forecast') && !query.has('example'))) return { section: 'plan', page: <PlanningPanel /> };
-  if (hash === '#/unterwegs') return { section: 'companion', page: <Companion /> };
+  const field = /^#\/unterwegs(?:\/([A-Za-z0-9][A-Za-z0-9._-]{0,63}))?$/.exec(hash);
+  if (field) return { section: 'companion', page: <Companion tourId={field[1]} /> };
   if (hash.startsWith('#/')) return { section: 'library', page: <OfflineApp /> };
   const id = hash.startsWith('#karte/') ? decodeURIComponent(hash.slice('#karte/'.length)) : undefined;
   return { section: 'map', page: <App key={id ?? 'latest'} tourId={id} /> };

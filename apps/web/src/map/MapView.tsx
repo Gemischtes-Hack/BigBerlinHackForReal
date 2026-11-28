@@ -1,10 +1,10 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ThemeName } from '@wander/theme';
 import { useSelection } from '../state/SelectionProvider.tsx';
-import { bounds, nearestOnLine, type Point } from '../tour/geometry.ts';
+import { nearestOnLine, type Point } from '../tour/geometry.ts';
 import { CloseIcon, TargetIcon } from '../ui/icons.tsx';
 import { useReducedMotion, type Basemap } from '../ui/hooks.ts';
-import { customSatellite, withinSwissImagery } from './basemaps.ts';
+import { customSatellite, googleSatelliteKey } from './basemaps.ts';
 import { FallbackMap } from './FallbackMap.tsx';
 import { MapOverlay } from './MapOverlay.tsx';
 import type { MapHandle } from './MapLibreMap.tsx';
@@ -16,6 +16,7 @@ import type { Camera } from './terrain/terrainStyle.ts';
 
 // MapLibre is the bulk of the bundle; the plain map carries the route until it arrives.
 const MapLibreMap = lazy(() => import('./MapLibreMap.tsx'));
+const GoogleSatelliteMap = lazy(() => import('./GoogleSatelliteMap.tsx'));
 
 /** Turns a failed chunk download or a render error in the WebGL map into the plain map. */
 class MapBoundary extends Component<{ onError(reason: string): void; children: ReactNode }, { failed: boolean }> {
@@ -64,13 +65,21 @@ export function MapView({ insets, theme, basemap }: { insets: Insets; theme: The
   }, []);
 
   const route = useMemo(() => routeParts(tour.stages, stage, selection.hazardId), [tour.stages, stage, selection.hazardId]);
-  const [failedSource, setFailedSource] = useState<string>();
-  useEffect(() => { setFailedSource(undefined); }, [basemap, stage.id]);
-  const outsideCoverage = basemap === 'aerial' && !customSatellite && !withinSwissImagery(bounds(route.line.coordinates));
-  const effectiveBasemap = outsideCoverage || (basemap === 'aerial' && failedSource === 'aerial')
-    ? 'topo' : basemap === 'topo' && failedSource === 'topo' ? 'simple' : basemap;
+  const [topoFailed, setTopoFailed] = useState(false);
+  const [satelliteFailed, setSatelliteFailed] = useState(false);
+  useEffect(() => {
+    setTopoFailed(false);
+    setSatelliteFailed(false);
+  }, [basemap, stage.id]);
+  const imageryMissing = basemap === 'aerial' && !googleSatelliteKey && !customSatellite;
+  const imageryFailed = basemap === 'aerial' && satelliteFailed;
+  const standard = topoFailed ? 'simple' : 'topo';
+  const effectiveBasemap = imageryMissing || imageryFailed || basemap === 'topo' ? standard : basemap;
+  const useGoogle = effectiveBasemap === 'aerial' && Boolean(googleSatelliteKey);
+  const onGoogleError = useCallback(() => setSatelliteFailed(true), []);
   const onBasemapError = useCallback((source: string) => {
-    if (source === 'aerial' || source === 'topo') setFailedSource(source);
+    if (source === 'aerial') setSatelliteFailed(true);
+    else if (source === 'topo') setTopoFailed(true);
   }, []);
 
   // The plain map hands over to the WebGL map when it has loaded; only the
@@ -130,9 +139,10 @@ export function MapView({ insets, theme, basemap }: { insets: Insets; theme: The
   return (
     <div className="map" data-renderer={renderer.kind} data-basemap={renderer.kind === 'webgl' ? effectiveBasemap : 'none'}>
       {renderer.kind === 'webgl' ? (
-        <MapBoundary onError={onFail}>
+        <MapBoundary key={useGoogle ? 'google' : 'standard'} onError={useGoogle ? onGoogleError : onFail}>
           <Suspense fallback={plain}>
-          <MapLibreMap
+          {useGoogle ? <GoogleSatelliteMap ref={mapHandle} route={route} stageId={stage.id} theme={theme} insets={insets}
+            register={register} onTap={onTap} onUserMoved={setUserMoved} onFail={onGoogleError} /> : <MapLibreMap
             ref={mapHandle}
             route={route}
             stageId={stage.id}
@@ -148,7 +158,7 @@ export function MapView({ insets, theme, basemap }: { insets: Insets; theme: The
             onTap={onTap}
             onUserMoved={setUserMoved}
             onFail={onFail}
-          />
+          />}
           </Suspense>
         </MapBoundary>
       ) : (
@@ -161,13 +171,18 @@ export function MapView({ insets, theme, basemap }: { insets: Insets; theme: The
         </SurfaceContext>
       )}
 
-      {renderer.kind === 'webgl' && (
+      {renderer.kind === 'webgl' && !useGoogle && (
         <TerrainControls camera={camera} slope={slope} fallbackNotice={terrainNotice} onCamera={chooseCamera} onSlope={setSlope} />
       )}
 
-      {renderer.kind === 'webgl' && (outsideCoverage || basemap === 'aerial' && failedSource === 'aerial') && (
+      {renderer.kind === 'webgl' && useGoogle && !tour.synthetic && (
+        <p className="panel satellite-route-credit">Routing provided by BRouter</p>
+      )}
+
+      {renderer.kind === 'webgl' && (imageryMissing || imageryFailed) && (
         <p className="panel basemap-notice" role="status" data-testid="basemap-notice">
-          {outsideCoverage ? 'Für diese Etappe stehen keine Satellitenbilder zur Verfügung. Die Karte zeigt Einfach.' : 'Satellitenbilder konnten nicht geladen werden. Die Karte zeigt Einfach.'}
+          {imageryMissing ? 'Für Satellitenbilder ist ein Kartenanbieter nötig. Die Karte zeigt Einfach.'
+            : 'Satellitenbilder konnten nicht geladen werden. Die Karte zeigt Einfach.'}
         </p>
       )}
 

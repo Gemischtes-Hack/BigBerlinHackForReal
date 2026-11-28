@@ -31,7 +31,7 @@ export interface MapLayerDescriptor {
 export interface MapDescriptor {
   schema: typeof MAP_SCHEMA;
   bounds: [west: number, south: number, east: number, north: number];
-  basemap: MapLayerDescriptor;
+  basemap: MapLayerDescriptor & { format?: 'raster' | 'vector' };
   terrain?: MapLayerDescriptor & { encoding: 'terrarium' | 'mapbox' };
   /** True when tiles are generated example data. */
   synthetic: boolean;

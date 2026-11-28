@@ -558,5 +558,7 @@ export async function plannedTour(deps: PlanningDeps, result: PlanResult, itiner
     generatedAtMs: now,
     router: { id: 'brouter-hiking-mountain', name: 'BRouter (hiking-mountain)' },
   });
-  return routeId ? tour : enrichTour(tour, { fetch: deps.fetch, now: deps.now, timeoutMs: deps.config.timeoutMs });
+  const winter = /winter|schnee|schi(?:tour|wandern)|skitour|snow/iu.test(result.sentence ?? '');
+  const plannedTour = winter ? { ...tour, winter: true } : tour;
+  return routeId ? plannedTour : enrichTour(plannedTour, { fetch: deps.fetch, now: deps.now, timeoutMs: deps.config.timeoutMs });
 }

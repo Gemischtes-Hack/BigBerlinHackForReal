@@ -3,7 +3,7 @@
  * WHEN the user selects Für unterwegs speichern, closes the app and relaunches in airplane mode
  * THEN map, terrain, route, profile, cached weather and bulletin remain navigable with timestamps.
  */
-import { EXAMPLE, expect, openSaved, saveExample, test } from './support/fixtures.ts';
+import { EXAMPLE, expect, openExamples, openSaved, saveExample, test } from './support/fixtures.ts';
 
 const DATE_TIME = /\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}/;
 
@@ -24,8 +24,9 @@ test('a saved tour reopens after the app is closed, with the host gone and the n
   });
 
   await expect(page.getByTestId('network')).toHaveText('Offline');
-  await expect(page.getByTestId(`saved-${EXAMPLE}`)).toContainText('Offline verfügbar');
+  await expect(page.getByTestId(`saved-${EXAMPLE}`)).toContainText('Heruntergeladen');
   await expect(page.getByTestId(`saved-${EXAMPLE}`)).toContainText(DATE_TIME);
+  await openExamples(page);
   await expect(page.getByTestId('catalog-unreachable')).toBeVisible();
 
   // Map and terrain: every tile comes from the pack on the device.

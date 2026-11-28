@@ -1,6 +1,6 @@
 import { colors, mix, type ThemeName } from '@wander/theme';
 import type { LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
-import { customSatellite, SWISS_BOUNDS, type Basemap } from './basemaps.ts';
+import { customSatellite, type Basemap } from './basemaps.ts';
 import type { RouteParts } from './routeData.ts';
 
 /**
@@ -24,11 +24,6 @@ export const SOURCES = {
     maxzoom: 15,
     attribution:
       'Gelände: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noreferrer">Mapzen, EU-DEM (Copernicus), USGS, NOAA</a>',
-  },
-  aerial: {
-    tiles: 'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg',
-    maxzoom: 19,
-    attribution: 'Luftbild: <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noreferrer">© swisstopo</a>',
   },
 } as const;
 
@@ -54,9 +49,9 @@ export interface StyleInput {
 
 export function buildStyle({ theme, basemap, route, contours }: StyleInput): StyleSpecification {
   const c = colors[theme];
-  const aerial = basemap === 'aerial';
+  const aerial = basemap === 'aerial' && customSatellite !== null;
   const simple = basemap === 'simple';
-  /** Topo and swisstopo bring their own paths, names and relief. */
+  /** Topo brings its own paths, names and relief. */
   const printed = basemap === 'topo';
   const dark = theme === 'dark';
 
@@ -87,14 +82,13 @@ export function buildStyle({ theme, basemap, route, contours }: StyleInput): Sty
   if (printed) {
     sources.topo = { type: 'raster', tiles: [...SOURCES.topo.tiles], tileSize: 256, maxzoom: SOURCES.topo.maxzoom, attribution: SOURCES.topo.attribution };
   }
-  if (aerial) {
+  if (aerial && customSatellite) {
     sources.aerial = {
       type: 'raster',
-      tiles: [customSatellite?.tiles ?? SOURCES.aerial.tiles],
+      tiles: [customSatellite.tiles],
       tileSize: 256,
-      maxzoom: SOURCES.aerial.maxzoom,
-      attribution: customSatellite?.attribution ?? SOURCES.aerial.attribution,
-      ...(customSatellite ? {} : { bounds: [...SWISS_BOUNDS] }),
+      maxzoom: 20,
+      attribution: customSatellite.attribution,
     };
   }
   if (contours) {
@@ -110,8 +104,8 @@ export function buildStyle({ theme, basemap, route, contours }: StyleInput): Sty
   }
 
   const severityColor = ['match', ['get', 'severity'], 'hazard', c.hazard, c.caution] as unknown as string;
-  const routeWidth = ['interpolate', ['linear'], ['zoom'], 10, 3, 14, 5, 17, 7] as unknown as number;
-  const casingWidth = ['interpolate', ['linear'], ['zoom'], 10, 6, 14, 9.5, 17, 12.5] as unknown as number;
+  const routeWidth = ['interpolate', ['linear'], ['zoom'], 10, 1.5, 14, 2.5, 17, 3.5] as unknown as number;
+  const casingWidth = ['interpolate', ['linear'], ['zoom'], 10, 2.5, 14, 4, 17, 5.5] as unknown as number;
   const round = { 'line-cap': 'round', 'line-join': 'round' } as const;
 
   // Printed maps are light. In dark mode they are dimmed a little so they do
@@ -245,7 +239,7 @@ export function buildStyle({ theme, basemap, route, contours }: StyleInput): Sty
       type: 'line',
       source: 'route-selected',
       layout: round,
-      paint: { 'line-color': severityColor, 'line-opacity': 0.34, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 14, 14, 22, 17, 28] },
+      paint: { 'line-color': severityColor, 'line-opacity': 0.34, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 7, 14, 10, 17, 14] },
     },
     // The casing keeps the route legible on snow, forest and imagery alike.
     { id: 'route-casing', type: 'line', source: 'route', layout: round, paint: { 'line-color': c.inspector, 'line-width': casingWidth } },

@@ -1,12 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import type { Pool } from 'pg';
 import type { Tour } from '@wander/contracts';
 import type { AccountTourSummary, TripMeta } from '@wander/planning';
 import type { GearResult, MealsResult, TourSupplyResults } from '@wander/supplies';
 import type { PlanResult } from '../planning/plan.ts';
-import { transaction } from './postgres.ts';
+import { transaction, type Database } from './postgres.ts';
 
 export const isRouteId = (id: unknown): id is string => typeof id === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
 type Kind = keyof TourSupplyResults;
@@ -31,7 +30,7 @@ export interface AccountTour extends AccountTourSummary {
 export interface TourStore {
   recordPlan(owner: string, id: string, plan: PlanResult): Promise<PlanResult>;
   importRoute(owner: string, snapshot: ImportedRoute): Promise<string>;
-  list(owner: string, offset: number): Promise<AccountTourSummary[]>;
+  list(owner: string, offset: number, savedOnly?: boolean): Promise<AccountTourSummary[]>;
   get(owner: string, id: string): Promise<AccountTour | undefined>;
   save(owner: string, id: string): Promise<boolean>;
   remove(owner: string, id: string): Promise<boolean>;
@@ -62,8 +61,8 @@ function removeItinerary(plan: PlanResult, id: string): PlanResult {
 const summaryColumns = 't.id::text, t.title, t.created_at AS "createdAt", t.saved_at AS "savedAt"';
 
 export class PostgresTourStore implements TourStore {
-  private readonly pool: Pool;
-  constructor(pool: Pool) {
+  private readonly pool: Database;
+  constructor(pool: Database) {
     this.pool = pool;
   }
 
@@ -106,10 +105,10 @@ export class PostgresTourStore implements TourStore {
     });
   }
 
-  async list(owner: string, offset: number): Promise<AccountTourSummary[]> {
+  async list(owner: string, offset: number, savedOnly = false): Promise<AccountTourSummary[]> {
     return (await this.pool.query<AccountTourSummary>(
-      `SELECT ${summaryColumns} FROM wander_tours t WHERE account_id = $1 ORDER BY created_at DESC, id LIMIT $2 OFFSET $3`,
-      [owner, TOUR_PAGE_SIZE + 1, offset],
+      `SELECT ${summaryColumns} FROM wander_tours t WHERE account_id = $1 AND (NOT $4::boolean OR t.saved_at IS NOT NULL) ORDER BY created_at DESC, id LIMIT $2 OFFSET $3`,
+      [owner, TOUR_PAGE_SIZE + 1, offset, savedOnly],
     )).rows;
   }
 
@@ -131,7 +130,7 @@ export class PostgresTourStore implements TourStore {
         `SELECT p.id AS plan_id FROM wander_plans p JOIN wander_tours t ON (p.account_id, p.id) = (t.account_id, t.plan_id)
          WHERE t.account_id = $1 AND t.id = $2 FOR UPDATE OF p`, [owner, id],
       );
-      if (!locked.rowCount) return false;
+      if (locked.rows.length === 0) return false;
       const row = await client.query<{ plan_id: string; itinerary_id: string }>('DELETE FROM wander_tours WHERE account_id = $1 AND id = $2 RETURNING plan_id, itinerary_id', [owner, id]);
       const planId = row.rows[0]?.plan_id;
       if (!planId) return false;
@@ -225,8 +224,8 @@ export class LocalTourStore implements TourStore {
     return id;
   }
 
-  async list(owner: string, offset: number): Promise<AccountTourSummary[]> {
-    return this.rows.filter((row) => row.owner === owner).slice(offset, offset + TOUR_PAGE_SIZE + 1)
+  async list(owner: string, offset: number, savedOnly = false): Promise<AccountTourSummary[]> {
+    return this.rows.filter((row) => row.owner === owner && (!savedOnly || row.savedAt !== null)).slice(offset, offset + TOUR_PAGE_SIZE + 1)
       .map(({ id, title, createdAt, savedAt }) => ({ id, title, createdAt, savedAt }));
   }
 

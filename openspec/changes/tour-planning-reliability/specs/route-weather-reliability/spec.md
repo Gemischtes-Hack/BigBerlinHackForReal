@@ -23,3 +23,12 @@ The system SHALL offer historical seasonal conditions for future dates outside t
 #### Scenario: The planned date enters the forecast window
 - **WHEN** the same route enters a usable dated forecast's coverage
 - **THEN** it can show the dated forecast and its provenance without replacing the saved route or treating seasonal statistics as ensemble votes
+
+### Requirement: Independent weather fallback and winter screening
+A primary provider outage SHALL trigger an independent weather source within its coverage. Deterministic readings SHALL remain distinct from ensemble evidence. Winter screening SHALL flag steep passages and combine them with available snowfall and wind evidence, while identifying gaps in slope, snow cover, local conditions and avalanche runout assessment.
+
+#### Scenario: Winter route with unavailable primary weather
+- **WHEN** the primary ensemble API rate-limits an explicit winter tour with steep terrain
+- **THEN** available fallback weather and terrain findings remain visible with distinct sources
+- **AND** steep stretches retain a caution when dated weather is missing
+- **AND** no local avalanche danger level or route clearance is inferred from the screening

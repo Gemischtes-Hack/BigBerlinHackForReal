@@ -139,6 +139,7 @@ export default function MapLibreMap(props: MapLibreMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const userMovedRef = useRef(false);
+  const imagery = useRef({ loaded: false, failed: false });
   /** What the map's current style was built from, so unchanged inputs do not rebuild it. */
   const drawnRef = useRef<{ theme: ThemeName; basemap: Basemap; route: RouteParts; camera: Camera; slope: boolean } | null>(null);
   /** The 2D view to return to when 3D ends; cleared when a new stage comes into view. */
@@ -259,9 +260,16 @@ export default function MapLibreMap(props: MapLibreMapProps) {
     };
     map.on('movestart', moved);
 
-    // A tile or glyph that fails to load must never take the route down with it.
+    map.on('sourcedata', (event) => {
+      if (event.sourceId === 'aerial' && event.coord) imagery.current.loaded = true;
+    });
     map.on('error', (event) => {
-      if ('sourceId' in event && typeof event.sourceId === 'string') latest.current.onBasemapError(event.sourceId);
+      if (!('sourceId' in event) || typeof event.sourceId !== 'string') return;
+      if (event.sourceId === 'aerial') imagery.current.failed = true;
+      else latest.current.onBasemapError(event.sourceId);
+    });
+    map.on('idle', () => {
+      if (imagery.current.failed && !imagery.current.loaded) latest.current.onBasemapError('aerial');
     });
     map.once('load', () => container.setAttribute('data-map-state', 'ready'));
 
@@ -286,6 +294,7 @@ export default function MapLibreMap(props: MapLibreMapProps) {
       (drawn && drawn.theme === theme && drawn.basemap === basemap && drawn.route === route && drawn.camera === camera && drawn.slope === slope)
     )
       return;
+    if (drawn?.basemap !== basemap) imagery.current = { loaded: false, failed: false };
     drawnRef.current = { theme, basemap, route, camera, slope };
     map.setStyle(style({ theme, basemap, route, camera, slope }), { diff: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps

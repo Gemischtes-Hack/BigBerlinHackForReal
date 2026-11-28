@@ -11,12 +11,14 @@ import { hourEndingAtOrAfter, nearestAnchor, readRunAt } from './sample.ts';
 import { localClock, localDate, toInstant, toMs } from './time.ts';
 import { buildTimeline, pointStretch, timeAt } from './timeline.ts';
 import type { Pace, TimedPoint, Timeline, TimelineOptions } from './timeline.ts';
+import { localWeatherEvidence, winterTerrain, type LocalWeather } from './winter.ts';
 import type { Evidence, Hazard, HazardCategory, Instant, MissingEvidence, Tour, Unassessed } from '@wander/contracts';
 
 export interface AssessInput {
   tour: Tour;
   models: readonly ModelInput[];
   bulletins?: readonly BulletinInput[];
+  localWeather?: readonly LocalWeather[];
 }
 
 export interface AssessOptions extends TimelineOptions {
@@ -343,7 +345,9 @@ export function assessStart(input: AssessInput, options: AssessOptions = {}): St
       ((hazard.window.from === null || Date.parse(hazard.window.from) < timeline.arrivalMs) &&
         (hazard.window.until === null || Date.parse(hazard.window.until) > timeline.departureMs)),
   );
-  const hazards = [...tourHazards, ...findings];
+  const readings = input.localWeather ?? [];
+  const localEvidence = localWeatherEvidence(readings, tour, toInstant(nowMs));
+  const hazards = [...winterTerrain(tourHazards, findings, readings, localEvidence, tour, timeline), ...findings];
   const passages: HazardPassage[] = hazards.map((hazard) => ({ hazardId: hazard.id, ...passageOf(timeline, hazard) }));
 
   const reasons: Reason[] = [];
@@ -460,6 +464,7 @@ export function assessStart(input: AssessInput, options: AssessOptions = {}): St
     ...input.models.map((model) => model.evidence),
     ...(input.models.length === 0 ? [noWeatherEvidence(tour, nowMs)] : []),
     dayEvidence,
+    ...localEvidence,
     ...(input.bulletins ?? []).map((bulletin) => bulletin.evidence),
   ];
 

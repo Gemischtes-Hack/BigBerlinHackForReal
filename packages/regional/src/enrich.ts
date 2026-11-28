@@ -46,7 +46,7 @@ interface StageResult {
   demCovered: StageInterval[] | null;
 }
 
-function analyseStages(lines: readonly StageLine[], data: EnrichmentData): StageResult[] {
+function analyseStages(lines: readonly StageLine[], data: EnrichmentData, winter = false): StageResult[] {
   const map = hasError(data.map) ? null : data.map;
   const dem = hasError(data.dem) ? null : data.dem;
   return lines.map((line) => {
@@ -58,6 +58,7 @@ function analyseStages(lines: readonly StageLine[], data: EnrichmentData): Stage
       areas: map?.areas ?? null,
       slopes: slopes !== null && slopes.length === samples.length ? slopes : null,
       demResolutionM: dem?.resolutionM ?? null,
+      winter,
     });
     const demCovered =
       slopes === null || slopes.length !== samples.length
@@ -121,7 +122,7 @@ function raisedVersion(version: string): string {
 export function enrichWith(tour: Tour, data: EnrichmentData): Tour {
   const at = toInstant(data.checkedAtMs);
   const lines: StageLine[] = tour.stages.map((stage) => ({ stageId: stage.id, coordinates: stage.geometry.coordinates, distanceM: stage.distanceM }));
-  const results = analyseStages(lines, data);
+  const results = analyseStages(lines, data, tour.winter === true);
 
   const evidence: Evidence[] = [];
   const unassessed: Unassessed[] = [];
@@ -167,7 +168,7 @@ export function enrichWith(tour: Tour, data: EnrichmentData): Tour {
       }
     });
     const full = tour.stages.every((stage) => covered.some((run) => run.stageId === stage.id && run.fromM === 0 && run.toM === stage.distanceM));
-    const detail = `Hangneigung aus einem Höhenmodell mit etwa ${resolution} m Rasterweite, gemessen über rund 20 m quer zum Gelände. Misst den Hang, nicht den Weg; Felsstufen unter der Rasterweite fehlen.`;
+    const detail = `Hangneigung aus einem Höhenmodell mit etwa ${resolution} m Rasterweite, ${tour.winter ? 'mit Messpunkten bis etwa 40 m neben dem Weg' : 'gemessen am Weg'}. Misst den Hang, nicht den Weg; Felsstufen unter der Rasterweite fehlen.`;
     evidence.push(
       covered.length === 0
         ? missing(TERRAIN_DEM_EVIDENCE, 'terrain', DEM_PROVIDER, 'computed', at, 'Höhenmodell ohne Werte für diese Route.')

@@ -27,3 +27,16 @@ Unterwegs SHALL make the downloaded map its primary surface, show available devi
 - **THEN** the map and questions stay usable and the missing position is explicit
 - **WHEN** a question triggers an emergency rule
 - **THEN** the emergency action takes priority independently of the model
+
+### Requirement: Unified saved tours and explicit departure
+The app SHALL identify additional planning inputs as optional, keep the route title and controls separate, and display saved account tours and their device download state in one list. Users SHALL be able to start a specific tour from the list, map inspector, or the field screen's selector.
+
+#### Scenario: Start an indicated tour
+- **WHEN** a user starts a saved tour from the library or map
+- **THEN** Unterwegs opens that tour and retains the selection through a reload
+- **AND** a downloaded snapshot remains available through loss of connection
+
+#### Scenario: Reconnect
+- **WHEN** the saved-tour library loses and regains its API connection
+- **THEN** it retains its cached index and local download indicators while disconnected
+- **AND** it refreshes the signed-in account index after reconnection without duplicating entries

@@ -233,6 +233,12 @@ const PLANNED_SOURCES: SourcePermission[] = [
   },
 ];
 
+const MET_PERMISSION: SourcePermission = {
+  providerId: 'met-no', providerName: 'MET Norway',
+  attribution: 'Wetterdaten vom Norwegischen Meteorologischen Institut',
+  license: 'CC BY 4.0', offlineUse: 'permitted', termsUrl: 'https://api.met.no/doc/License',
+};
+
 const SLF_PERMISSION: SourcePermission = {
   providerId: 'slf', providerName: 'WSL-Institut für Schnee- und Lawinenforschung SLF',
   attribution: '© WSL-Institut für Schnee- und Lawinenforschung SLF',
@@ -269,7 +275,8 @@ export async function saveBuiltTour(tour: ContractTour, map?: DownloadMap, seaso
       map ? downloadMapFiles(map, signal) : [],
       account ? loadTourSupplies(tour.id) : {},
     ]);
-    const sources = Object.values(tour.evidence).some((evidence) => evidence.provider.id === 'slf') ? [...PLANNED_SOURCES, SLF_PERMISSION] : PLANNED_SOURCES;
+    const providers = new Set(tour.evidence.map((evidence) => evidence.provider.id));
+    const sources = [...PLANNED_SOURCES, ...[SLF_PERMISSION, MET_PERMISSION].filter((permission) => providers.has(permission.providerId))];
     const pack = await createPack({
       packId: account ? `pack-${account.id}-${tour.id}` : `pack-${tour.id}`,
       tourId: tour.id,

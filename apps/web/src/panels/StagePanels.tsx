@@ -13,7 +13,6 @@ export function TourHeader({ action }: { action?: ReactNode }) {
   return (
     <header className="tour-header panel" data-has-action={action ? 'true' : undefined}>
       <h1>{tour.title}</h1>
-      {action ? <div className="tour-header-action">{action}</div> : null}
       <p className="tour-when">
         <span>
           {date} · {time} <span className="visually-hidden">Ortszeit der Route, </span>
@@ -25,6 +24,7 @@ export function TourHeader({ action }: { action?: ReactNode }) {
           </span>
         )}
       </p>
+      {action ? <div className="tour-header-action">{action}</div> : null}
     </header>
   );
 }
@@ -159,7 +159,7 @@ export function HazardList() {
 /** Every weather source of the tour with its own model and status, plus map credits. */
 export function EvidenceNote({ mapSources }: { mapSources: string | null }) {
   const { tour } = useSelection();
-  const weather = Object.values(tour.evidence).filter((evidence) => evidence.kind === 'weather');
+  const weather = Object.values(tour.evidence).filter((evidence) => evidence.kind === 'weather' && !evidence.detail?.startsWith('Für geplante Touren werden keine Einzelwerte'));
   return (
     <footer className="evidence-note" data-testid="weather-evidence">
       {weather.length === 0 && (
@@ -167,12 +167,15 @@ export function EvidenceNote({ mapSources }: { mapSources: string | null }) {
           <strong>Wetter:</strong> {format.NOT_CHECKED}
         </p>
       )}
-      {weather.map((evidence) => (
+      {weather.length > 0 && <details className="forecast-details">
+        <summary>Wetterquellen</summary>
+        {weather.map((evidence) => (
         <p key={evidence.id} data-status={evidence.statusNow} data-testid={`evidence-${evidence.id}`}>
           <strong>Wetter:</strong> {format.evidenceLine(evidence, tour.timeZone)}
           {evidence.detail && <span className="evidence-detail"> {evidence.detail}</span>}
         </p>
-      ))}
+        ))}
+      </details>}
       {tour.notices.map((notice) => (
         <p key={notice}>{notice}</p>
       ))}

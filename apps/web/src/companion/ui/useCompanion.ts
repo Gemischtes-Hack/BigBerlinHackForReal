@@ -1,3 +1,4 @@
+import type { Tour } from '@wander/contracts';
 import { createCompanion, type CompanionEngine, type Exchange, type LoadState } from '@wander/offline/companion';
 import wasmUrl from '@wllama/wllama/esm/single-thread/wllama.wasm?url';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -8,7 +9,7 @@ import { savedTourSource, type SavedTourOrigin } from './saved-tour.ts';
 
 const config = readCompanionConfig(import.meta.env as Record<string, string | undefined>, wasmUrl);
 
-export function useCompanion(tourId?: string) {
+export function useCompanion(tourId?: string, live?: Tour) {
   const [origin, setOrigin] = useState<SavedTourOrigin | null>(null);
   const [reading, setReading] = useState<LocationReading>({ location: null, status: 'pending' });
   const [model, setModel] = useState<LoadState>({ state: 'idle' });
@@ -16,11 +17,9 @@ export function useCompanion(tourId?: string) {
   const [busy, setBusy] = useState(false);
   const engine = useRef<CompanionEngine | null>(null);
 
-  const source = useMemo(() => savedTourSource(setOrigin, tourId), [tourId]);
-  useEffect(() => {
-    setExchange(null);
-    void source.active().catch(() => undefined);
-  }, [source]);
+  const source = useMemo(() => savedTourSource(setOrigin, tourId, live), [tourId, live]);
+  useEffect(() => { setExchange(null); }, [tourId]);
+  useEffect(() => { void source.active().catch(() => undefined); }, [source]);
   const companion = useMemo(
     () =>
       createCompanion({

@@ -235,7 +235,7 @@ export function unavailableModel(model: OpenMeteoModel, checkedAtMs: number, rea
   };
 }
 
-export type Fetch = (url: string, init?: { signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; headers?: Pick<Headers, 'get'>; json(): Promise<unknown> }>;
+export type Fetch = (url: string, init?: { signal?: AbortSignal; headers?: Record<string, string> }) => Promise<{ ok: boolean; status: number; headers?: Pick<Headers, 'get'>; json(): Promise<unknown> }>;
 
 export interface FetchedModel {
   model: OpenMeteoModel;
@@ -285,7 +285,7 @@ class ForecastRequests {
     else this.running++;
     try {
       if (options.nowMs < this.cooldownUntil) throw new ProviderError('HTTP 429, Abruf vorübergehend pausiert');
-      const response = await options.fetch(url, { signal: AbortSignal.timeout(options.timeoutMs ?? 12_000) });
+      const response = await options.fetch(url, { signal: AbortSignal.timeout(options.timeoutMs ?? 6_000) });
       if (response.status === 429) {
         const header = response.headers?.get('retry-after');
         const seconds = header ? Number(header) : NaN;
