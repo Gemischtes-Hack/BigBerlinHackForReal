@@ -1,5 +1,5 @@
 import { haversineM, localTime } from '@wander/contracts';
-import type { FoodEntry, Hazard, Instant, Position, Tour, WeatherValues } from '@wander/contracts';
+import type { FoodEntry, Hazard, Instant, PoiKind, Position, Tour, WeatherValues } from '@wander/contracts';
 import { NO_EXTRAS, type DeparturesDay, type Place, type TourExtras } from './extras.ts';
 import type { PlaceKind } from './messages.ts';
 
@@ -55,6 +55,18 @@ export interface TrailExit {
   to: string;
   toPosition: Position;
 }
+
+/** Contract 1.1 place kinds the companion answers about; peaks, viewpoints, parking and the like are left out. */
+const POI_KIND: Partial<Record<PoiKind, TrailPlace['kind']>> = {
+  hut: 'huette',
+  shelter: 'unterstand',
+  water: 'wasser',
+  spring: 'wasser',
+  saddle: 'pass',
+  toilet: 'wc',
+  transport: 'haltestelle',
+  restaurant: 'einkehr',
+};
 
 const PLACE_KIND: Record<Place['kind'], TrailPlace['kind']> = {
   hut: 'huette',
@@ -164,6 +176,23 @@ export function trailOf(tour: Tour, extras: TourExtras = NO_EXTRAS): Trail {
       ...(place.timetable ? { departures: place.timetable.days } : {}),
       ...(place.elevationM != null ? { elevationM: place.elevationM } : {}),
       ...(place.winterRoom ? { winterRoom: place.winterRoom } : {}),
+    });
+  }
+  // contract 1.1 places along the route (planned tours carry them); a place already stored with richer facts wins
+  for (const poi of tour.pois ?? []) {
+    const kind = POI_KIND[poi.kind];
+    if (!kind || poi.name === null) continue;
+    if (places.some((kept) => kept.kind === kind && haversineM(kept.position, poi.position) < 30)) continue;
+    places.push({
+      kind,
+      id: poi.id,
+      label: poi.name,
+      km: kmAt(poi.stageId, poi.distanceM).km,
+      position: poi.position,
+      availability: 'unknown',
+      offRouteM: poi.offRouteM,
+      evidenceId: poi.evidenceId,
+      ...(poi.elevationM !== null ? { elevationM: poi.elevationM } : {}),
     });
   }
   const savedKinds = new Set<PlaceKind>([

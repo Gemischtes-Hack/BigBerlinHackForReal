@@ -41,6 +41,7 @@ export function stageView(tour: Tour, extras: TourExtras, index: number): { tour
       stages: [stage],
       hazards: own(tour.hazards),
       unassessed: own(tour.unassessed),
+      ...(tour.pois ? { pois: own(tour.pois) } : {}),
       kit: tour.kit.filter((item) => item.stageIds.includes(stage.id)).map((item) => ({ ...item, stageIds: [stage.id] })),
       food: tour.food.flatMap((entry): Tour['food'] => {
         if (entry.type === 'carry') return entry.stageIds.includes(stage.id) ? [{ ...entry, stageIds: [stage.id] }] : [];
