@@ -167,7 +167,7 @@ export function validateDraft(raw: unknown, wantedDays: number): { draft: PlanDr
     const severity = ['info', 'caution', 'danger'].includes(ww['severity'] as string) ? (ww['severity'] as WarningSeverity) : 'info';
     return [{ severity, title, text: text(ww['text'], 600) }];
   });
-  const assumptions = (Array.isArray(r['assumptions']) ? r['assumptions'] : []).map((a) => text(a, 300)).filter(Boolean).slice(0, 12);
+  const assumptions = (Array.isArray(r['assumptions']) ? r['assumptions'] : []).map((a) => text(a, 500)).filter(Boolean).slice(0, 12);
   return { draft: { itineraries, warnings, assumptions }, problems };
 }
 

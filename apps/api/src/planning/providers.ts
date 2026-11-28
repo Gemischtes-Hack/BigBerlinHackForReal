@@ -9,7 +9,14 @@ export interface PlanningConfig {
   brouterUrl: string;
   photonUrl: string;
   nominatimUrl: string;
+  overpassUrl: string;
   timeoutMs: number;
+  /** Per Gemini call in the planning agent; tool-heavy turns take longer than intent extraction. */
+  agentTimeoutMs: number;
+  /** Upper bound of model turns per plan. */
+  agentMaxSteps: number;
+  /** After this long the agent is asked to submit what it has checked. */
+  agentBudgetMs: number;
 }
 
 /** Server-only configuration. Key values never leave this module except in provider headers. */
@@ -21,7 +28,11 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): PlanningCon
     brouterUrl: env['BROUTER_URL'] || 'https://brouter.de/brouter',
     photonUrl: env['PHOTON_URL'] || 'https://photon.komoot.io/api/',
     nominatimUrl: env['NOMINATIM_URL'] || 'https://nominatim.openstreetmap.org/search',
+    overpassUrl: env['OVERPASS_URL'] || 'https://overpass-api.de/api/interpreter',
     timeoutMs: Number(env['PLANNING_TIMEOUT_MS'] || 20000),
+    agentTimeoutMs: Number(env['PLANNING_AGENT_TIMEOUT_MS'] || 60000),
+    agentMaxSteps: Number(env['PLANNING_AGENT_MAX_STEPS'] || 25),
+    agentBudgetMs: Number(env['PLANNING_AGENT_BUDGET_MS'] || 90000),
   };
 }
 
@@ -34,7 +45,10 @@ const UA = { 'User-Agent': 'wander-hackathon-planner/0.1' };
 const INTENT_PROMPT = (sentence: string, today: string) => `Heute ist ${today}. Extrahiere aus dem deutschen Wanderwunsch ein JSON-Objekt.
 Felder (nur angeben, wenn der Satz es ausdrücklich oder eindeutig sagt, sonst null):
 region (string, Ort/Gebiet), date (YYYY-MM-DD), lengthKm (number), ascentM (number), loop (boolean, Rundweg),
-transport ("oepnv"|"auto"|"egal"), dog (boolean), destinations (Array von Eigennamen konkreter Ziele wie Hütten, Seen, Gipfel in Reihenfolge).
+transport ("oepnv"|"auto"|"egal"), dog (boolean), destinations (Array von Eigennamen konkreter Ziele wie Hütten, Seen, Gipfel in Reihenfolge),
+days (Zahl der Wandertage, z. B. "3 Tage" = 3, "Wochenende" = 2, "Tageswanderung" = 1, "2 Nächte" = 3),
+groupSize (Personen insgesamt, z. B. "zu viert" = 4, "mit meiner Frau" = 2, "mit 2 Kindern" ohne weitere Angabe = 3),
+children (boolean, Kinder dabei). lengthKm und ascentM gelten pro Tag.
 Gib nur JSON zurück. Satz: """${sentence.slice(0, 500)}"""`;
 
 export async function geminiIntent(cfg: PlanningConfig, f: Fetch, sentence: string, today: string, abort: AbortSignal): Promise<RawIntent> {
@@ -191,4 +205,241 @@ export async function timeZoneAt(cfg: PlanningConfig, f: Fetch, lon: number, lat
   } catch {
     return null;
   }
+}
+
+/* ---------- Planning agent: Gemini function calling and its data tools ---------- */
+
+export interface GeminiPart {
+  text?: string;
+  thought?: boolean;
+  functionCall?: { name: string; args?: Record<string, unknown>; id?: string };
+  functionResponse?: { name: string; id?: string; response: Record<string, unknown> };
+  thoughtSignature?: string;
+}
+
+export interface GeminiContent {
+  role: 'user' | 'model';
+  parts: GeminiPart[];
+}
+
+export interface FunctionDeclaration {
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
+}
+
+/** One generateContent turn with tools. The model's content is returned as-is (thought signatures included). */
+export async function geminiTurn(
+  cfg: PlanningConfig,
+  f: Fetch,
+  request: { system: string; contents: GeminiContent[]; tools: FunctionDeclaration[] },
+  abort: AbortSignal,
+): Promise<{ content: GeminiContent; finishReason: string }> {
+  if (!cfg.geminiKey) throw new Error('Gemini nicht konfiguriert');
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${cfg.geminiModel}:generateContent`;
+  const res = await f(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.geminiKey },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: request.system }] },
+      contents: request.contents,
+      tools: [{ functionDeclarations: request.tools }],
+      toolConfig: { functionCallingConfig: { mode: 'AUTO' } },
+    }),
+    signal: signal(abort, cfg.agentTimeoutMs),
+  });
+  if (!res.ok) {
+    const detail = ((await res.json().catch(() => ({}))) as { error?: { message?: string } }).error?.message ?? '';
+    throw new Error(`Gemini HTTP ${res.status} ${detail.slice(0, 80)}`.trim());
+  }
+  const body = (await res.json()) as { candidates?: { content?: GeminiContent; finishReason?: string }[]; promptFeedback?: { blockReason?: string } };
+  const candidate = body.candidates?.[0];
+  if (!candidate?.content?.parts?.length) {
+    const why = body.promptFeedback?.blockReason ?? candidate?.finishReason;
+    throw new Error(`Gemini ohne Antwort${why ? ` (${why})` : ''}`);
+  }
+  return { content: { role: 'model', parts: candidate.content.parts }, finishReason: candidate.finishReason ?? '' };
+}
+
+export interface PlaceHit {
+  name: string;
+  kind: string;
+  region: string;
+  country: string;
+  lat: number;
+  lon: number;
+  distanceKm?: number;
+}
+
+interface PhotonHitFeature {
+  geometry: { coordinates: [number, number] };
+  properties: { name?: string; osm_key?: string; osm_value?: string; county?: string; state?: string; country?: string; city?: string };
+}
+
+const r5 = (n: number) => Math.round(n * 1e5) / 1e5;
+
+/** Several Photon candidates for the agent, with their distance when a reference point is given. */
+export async function searchPlaces(cfg: PlanningConfig, f: Fetch, query: string, abort: AbortSignal, near?: [number, number]): Promise<PlaceHit[]> {
+  const bias = near ? `&lon=${near[0]}&lat=${near[1]}&location_bias_scale=0.4` : '';
+  const url = `${cfg.photonUrl}?q=${encodeURIComponent(query)}&lang=de&limit=6${bias}`;
+  let res = await f(url, { headers: UA, signal: signal(abort, 8000) });
+  if (res.status === 503 || res.status === 429) {
+    await new Promise((r) => setTimeout(r, 1500));
+    res = await f(url, { headers: UA, signal: signal(abort, cfg.timeoutMs) });
+  }
+  if (!res.ok) throw new Error(`Photon HTTP ${res.status}`);
+  const body = (await res.json()) as { features?: PhotonHitFeature[] };
+  return (body.features ?? []).map((feature) => {
+    const [lon, lat] = feature.geometry.coordinates;
+    const p = feature.properties;
+    return {
+      name: p.name ?? query,
+      kind: [p.osm_key, p.osm_value].filter(Boolean).join('='),
+      region: [p.city, p.county, p.state].filter(Boolean).join(', '),
+      country: p.country ?? '',
+      lat: r5(lat),
+      lon: r5(lon),
+      ...(near ? { distanceKm: Math.round(haversineM(near, [lon, lat]) / 100) / 10 } : {}),
+    };
+  });
+}
+
+interface OverpassElement {
+  id: number;
+  type: string;
+  lat?: number;
+  lon?: number;
+  center?: { lat: number; lon: number };
+  tags?: Record<string, string>;
+}
+
+async function overpass(cfg: PlanningConfig, f: Fetch, query: string, abort: AbortSignal): Promise<{ elements?: OverpassElement[] }> {
+  const res = await f(cfg.overpassUrl, {
+    method: 'POST',
+    headers: { ...UA, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ data: query }).toString(),
+    signal: signal(abort, 30000),
+  });
+  if (!res.ok) throw new Error(`Overpass HTTP ${res.status}`);
+  return (await res.json()) as { elements?: OverpassElement[] };
+}
+
+export interface Trail {
+  name: string;
+  network: string;
+  distanceKm?: string;
+  from?: string;
+  to?: string;
+}
+
+/** Named hiking route relations (long-distance and stage trails) in a box, at most about 1° wide. */
+export async function findLongTrails(
+  cfg: PlanningConfig,
+  f: Fetch,
+  box: { south: number; west: number; north: number; east: number },
+  abort: AbortSignal,
+): Promise<Trail[]> {
+  const midLat = (box.south + box.north) / 2;
+  const midLon = (box.west + box.east) / 2;
+  const half = (a: number, b: number) => Math.min(Math.abs(b - a) / 2, 0.5);
+  const dLat = half(box.south, box.north);
+  const dLon = half(box.west, box.east);
+  const bbox = [midLat - dLat, midLon - dLon, midLat + dLat, midLon + dLon].map((n) => n.toFixed(4)).join(',');
+  const q = `[out:json][timeout:25];relation["route"="hiking"]["name"]["network"~"^(iwn|nwn|rwn)$"](${bbox});out tags 40;`;
+  const body = await overpass(cfg, f, q, abort);
+  const seen = new Set<string>();
+  return (body.elements ?? []).flatMap((e): Trail[] => {
+    const t = e.tags ?? {};
+    const name = t['name'];
+    if (!name || seen.has(name)) return [];
+    seen.add(name);
+    return [
+      {
+        name,
+        network: t['network'] ?? '',
+        ...(t['distance'] ? { distanceKm: t['distance'] } : {}),
+        ...(t['from'] ? { from: t['from'] } : {}),
+        ...(t['to'] ? { to: t['to'] } : {}),
+      },
+    ];
+  });
+}
+
+export const LODGING_KINDS = ['alpine_hut', 'wilderness_hut', 'hotel', 'guest_house', 'hostel', 'camp_site'] as const;
+export type LodgingKind = (typeof LODGING_KINDS)[number];
+
+export interface Lodging {
+  name: string;
+  kind: LodgingKind;
+  lat: number;
+  lon: number;
+  elevationM?: number;
+  distanceKm: number;
+  operator?: string;
+  website?: string;
+  openingHours?: string;
+}
+
+const kindRank = (k: LodgingKind) => (k === 'alpine_hut' ? 0 : k === 'wilderness_hut' ? 1 : 2);
+
+/** Huts, inns and campsites near a point (OpenStreetMap). Opening and booking are never confirmed by this. */
+export async function findLodging(
+  cfg: PlanningConfig,
+  f: Fetch,
+  at: { lat: number; lon: number },
+  radiusKm: number,
+  abort: AbortSignal,
+  kinds: readonly string[] = LODGING_KINDS,
+): Promise<Lodging[]> {
+  const wanted = LODGING_KINDS.filter((k) => kinds.includes(k));
+  const radius = Math.round(Math.min(Math.max(radiusKm, 0.5), 15) * 1000);
+  const q = `[out:json][timeout:25];nwr["tourism"~"^(${(wanted.length ? wanted : LODGING_KINDS).join('|')})$"]["name"](around:${radius},${at.lat},${at.lon});out center tags 60;`;
+  const body = await overpass(cfg, f, q, abort);
+  return (body.elements ?? [])
+    .flatMap((e): Lodging[] => {
+      const lat = e.lat ?? e.center?.lat;
+      const lon = e.lon ?? e.center?.lon;
+      const t = e.tags ?? {};
+      const name = t['name'];
+      if (lat === undefined || lon === undefined || !name) return [];
+      const ele = Number(t['ele']);
+      const website = t['website'] ?? t['contact:website'];
+      return [
+        {
+          name,
+          kind: t['tourism'] as LodgingKind,
+          lat: r5(lat),
+          lon: r5(lon),
+          ...(t['ele'] && Number.isFinite(ele) ? { elevationM: Math.round(ele) } : {}),
+          distanceKm: Math.round(haversineM([at.lon, at.lat], [lon, lat]) / 100) / 10,
+          ...(t['operator'] ? { operator: t['operator'] } : {}),
+          ...(website ? { website } : {}),
+          ...(t['opening_hours'] ? { openingHours: t['opening_hours'] } : {}),
+        },
+      ];
+    })
+    .sort((a, b) => kindRank(a.kind) - kindRank(b.kind) || a.distanceKm - b.distanceKm)
+    .slice(0, 15);
+}
+
+export interface WebHit {
+  title: string;
+  url: string;
+  snippet: string;
+}
+
+/** Tavily web search for the agent (hut season, closures). A page is context, never proof. */
+export async function tavilySearch(cfg: PlanningConfig, f: Fetch, query: string, abort: AbortSignal): Promise<WebHit[]> {
+  if (!cfg.tavilyKey) throw new Error('Tavily nicht konfiguriert');
+  const res = await f('https://api.tavily.com/search', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.tavilyKey}` },
+    body: JSON.stringify({ query: query.slice(0, 300), max_results: 4, search_depth: 'basic' }),
+    signal: signal(abort, cfg.timeoutMs),
+  });
+  if (!res.ok) throw new Error(`Tavily HTTP ${res.status}`);
+  const body = (await res.json()) as { results?: { title?: string; url?: string; content?: string }[] };
+  return (body.results ?? [])
+    .filter((r): r is { title?: string; url: string; content?: string } => typeof r.url === 'string')
+    .map((r) => ({ title: r.title ?? r.url, url: r.url, snippet: (r.content ?? '').slice(0, 400) }));
 }

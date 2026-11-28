@@ -110,6 +110,14 @@ export function normalizeIntent(raw: RawIntent, todayIso: string): Intent {
   return intent;
 }
 
+/** Fills fields an older client did not send (e.g. days) with assumed defaults. */
+export function completeIntent(intent: Partial<Intent>, todayIso: string): Intent {
+  const base = defaults(todayIso);
+  const out = { ...intent } as Record<IntentKey, Field<unknown>>;
+  for (const key of INTENT_KEYS) if (!out[key] || typeof out[key] !== 'object') out[key] = { value: base[key], source: 'angenommen' };
+  return out as unknown as Intent;
+}
+
 /**
  * Applies values the hiker set explicitly in the form (days, group, start date).
  * They win over the sentence and are always "explicit".
