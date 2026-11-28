@@ -1,4 +1,5 @@
 import { Popover, Switch, ToggleGroup } from 'radix-ui';
+import { AppLinks } from '../nav.tsx';
 import { SlidersIcon } from '../ui/icons.tsx';
 import type { Basemap, ThemePreference, usePreferences } from '../ui/hooks.ts';
 
@@ -79,6 +80,7 @@ export function DisplayControls({ preferences, mapHasLayers, compact }: DisplayC
                 <Switch.Thumb className="switch-thumb" />
               </Switch.Root>
             </label>
+            <AppLinks />
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>
