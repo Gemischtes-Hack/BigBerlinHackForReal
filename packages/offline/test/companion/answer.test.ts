@@ -35,6 +35,20 @@ test('Wie weit noch cites the route and says the position is the planned one', (
   assert.match(text(result), /Noch 4,3 km bis Schwarzsee/);
   assert.match(text(result), /Kein GPS-Standort: gerechnet mit der Stelle, an der ihr laut Plan jetzt wärt/);
   assert.deepEqual(ids(result), ['ev-route']);
+  assert.equal(result.savedAt, exampleTour.generatedAt);
+  assert.deepEqual(
+    { ...result.sources[0], label: undefined },
+    {
+      evidenceId: 'ev-route',
+      label: undefined,
+      status: 'ok',
+      statusLabel: 'geprüft',
+      synthetic: true,
+      checkedAt: exampleTour.evidence.find((entry) => entry.id === 'ev-route')?.checkedAt,
+      issuedAt: '2026-10-01T00:00:00Z',
+      validUntil: null,
+    },
+  );
   assert.match(text(ask('Wie weit noch?', atFuri)), /Noch 3,5 km bis Schwarzsee/);
 });
 

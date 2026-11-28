@@ -18,6 +18,11 @@ export interface AnswerSource {
   status: EvidenceStatus;
   statusLabel: string;
   synthetic: boolean;
+  /** When the source was queried. */
+  checkedAt: Instant;
+  /** When the source issued its data, such as a forecast run; null for missing sources. */
+  issuedAt: Instant | null;
+  validUntil: Instant | null;
 }
 
 export interface Answer {
@@ -29,6 +34,8 @@ export interface Answer {
   gaps: string[];
   /** The stored sources the answer rests on. */
   sources: AnswerSource[];
+  /** When the tour was stored on the device; null without a tour. */
+  savedAt: Instant | null;
   emergency?: EmergencyInfo;
 }
 
@@ -712,6 +719,9 @@ function sourcesOf(tour: Tour, cited: Set<string>, now: Instant, m: Messages): A
         status,
         statusLabel: m.status(status),
         synthetic: entry.synthetic,
+        checkedAt: entry.checkedAt,
+        issuedAt: entry.issuedAt,
+        validUntil: entry.valid?.until ?? null,
       };
     });
 }
@@ -732,6 +742,7 @@ export function answer(
     lines: part.lines ?? [],
     gaps: uniq([...(part.gaps ?? []), ...gaps]),
     sources,
+    savedAt: tour === null ? null : (situation.savedAt ?? tour.generatedAt),
     ...(part.emergency ? { emergency: part.emergency } : {}),
   });
 
