@@ -13,6 +13,8 @@ On 2026-11-28, desktop Chrome at 1280 px running the local Vite build loaded Map
 
 A Chrome desktop run downloaded all 55 real OpenFreeMap tiles from the example corridor. The map and stored POI worked in Vite without a service worker. In the production build, a new tab with networking disabled opened the account route directly under **Karte** without tile errors. Its saved POI opened from the map, and **Unterwegs** answered with the stored dated weather sample. The account and enrichment responses were synthetic fixtures. Physical phone acceptance is still open.
 
+On 2026-11-29, desktop Chrome at 1280 px opened the production build with a synthetic account, stubbed route and weather responses, and 55 real OpenFreeMap tiles. The offline map controls followed the light and dark settings. Refresh fetched a new forecast, and removing the device copy kept the account bookmark. Starting that tour in **Unterwegs** fetched live evidence. After reinstalling the local copy and disabling browser networking, a new tab drew the map, opened the saved POI, and answered a weather question from the package.
+
 ## Existing prepared-pack verification
 
 Change `offline-tours`, issue #3. This file records which checks ran where. The delta spec asks for a cold launch in airplane mode on an actual phone; a desktop browser with its network switched off is a simulation of that and is listed separately.
@@ -41,7 +43,7 @@ Reproduce: `npm ci --ignore-scripts && npm run check && npm run build -w @wander
 | I4 | A file arrives with wrong bytes; rejected by SHA-256, old version opens | pass, Chromium and WebKit | not practical by hand |
 | I5 | Storage exhausted: too little reported space stops the download before it starts | pass, Chromium and WebKit, with an injected storage figure | not practical by hand |
 | I6 | Storage exhausted while writing; old version opens, partial download is freed | pass, Chromium only (forced quota) | not practical by hand |
-| L1 | „Prüfen“ re-hashes all files; missing files are reported and repaired by saving again | pass, Chromium and WebKit | not run |
+| L1 | Missing files are reported and repaired with „Download aktualisieren“ | pass, Chromium and WebKit | not run |
 | L2 | „Löschen“ and „Alle Offline-Daten löschen“ leave no tour and no stored bytes | pass, Chromium and WebKit | not run |
 
 ## iPhone checklist

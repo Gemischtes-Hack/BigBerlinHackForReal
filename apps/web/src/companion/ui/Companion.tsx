@@ -132,12 +132,13 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
   const available = mergeSavedTours(saved.tours, downloaded);
   const map = useOfflineValue(() => tourId ? loadCompanionMap(tourId) : Promise.resolve(undefined), [tourId]);
   const localMap = map.value?.tourId === tourId ? map.value : undefined;
+  const useDeviceMap = Boolean(localMap && (localMap.descriptor || !online || !tourId || !isAccountRoute(tourId)));
   const [live, setLive] = useState<Tour>();
   const [loadFailed, setLoadFailed] = useState(false);
   const activeLive = live?.id === tourId ? live : undefined;
   const currentOverlay = useMemo(() => activeLive ? toGeoJson(activeLive) : undefined, [activeLive]);
   useEffect(() => {
-    if (!tourId || localMap) return;
+    if (!tourId || map.loading || useDeviceMap) return;
     const cached = fieldTour(tourId) ?? plannedTour(tourId);
     if (cached) setLive(cached);
     if (!online || !isAccountRoute(tourId)) return;
@@ -162,8 +163,8 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
       }
     }).catch(() => { if (!controller.signal.aborted) setLoadFailed(true); });
     return () => controller.abort();
-  }, [tourId, localMap, online]);
-  const companion = useCompanion(tourId, activeLive);
+  }, [tourId, map.loading, useDeviceMap, online]);
+  const companion = useCompanion(tourId, useDeviceMap ? undefined : activeLive);
   const now = useNow();
   const location = companion.reading.location;
   const [text, setText] = useState('');
@@ -186,7 +187,8 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
           <h1>Unterwegs</h1>
           <p>
             {tourId ? companion.origin?.title ?? 'Tour wird gelesen …' : 'Tour auswählen'}{' '}
-            {companion.origin?.kind === 'device' && <span className="badge">Heruntergeladen</span>}
+            {localMap?.descriptor && <span className="badge">Heruntergeladen</span>}
+            {online && !useDeviceMap && companion.origin?.kind === 'online' && <span className="badge">Live</span>}
           </p>
           <p>{offline ? 'Ohne Netz' : 'Mit Netz'}</p>
         </div>
@@ -202,10 +204,10 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
           }} disabled={companion.busy}>
             <option value="">Tour auswählen</option>
             {tourId && !available.some(({ id }) => id === tourId) && <option value={tourId}>{companion.origin?.title ?? 'Aktive Tour'}</option>}
-            {available.map(({ id, title, pack }) => <option value={id} key={id} disabled={!online && !pack && id !== tourId}>{title}{pack ? ' · Heruntergeladen' : ''}</option>)}
+            {available.map(({ id, title, pack }) => <option value={id} key={id} disabled={!online && !pack && id !== tourId}>{title}{pack?.entry.active?.manifest.assets.some(({ path }) => path === 'map.json') ? ' · Heruntergeladen' : ''}</option>)}
           </select>
         </label>
-        {localMap
+        {useDeviceMap && localMap
           ? <MapPanel key={`${tourId}-${localMap.version}`} {...localMap} online={online} marker={undefined} location={location?.position.slice(0, 2) as [number, number] | undefined} />
           : activeLive && currentOverlay
             ? <MapPanel key={`${tourId}-${online}`} tourId={activeLive.id} tour={activeLive} overlay={currentOverlay} online={online} attribution={[]} marker={undefined} location={location?.position.slice(0, 2) as [number, number] | undefined} />

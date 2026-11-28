@@ -110,9 +110,7 @@ test('a planned variant opens on the map, is saved for offline use and reopens f
   await expect(page.locator('.tour-header h1')).toHaveText('Zermatt → Schwarzsee (Variante A)');
   await expect(page.getByTestId('forecast-answer')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Speicheroptionen' }).click();
-  await page.getByRole('button', { name: 'Offline herunterladen' }).click();
-  await page.getByRole('button', { name: 'Jetzt herunterladen' }).click();
+  await page.getByRole('button', { name: 'Offline-Download', exact: true }).click();
   const saved = page.getByTestId('saved-offline');
   await expect(saved).toHaveText('Heruntergeladen');
 

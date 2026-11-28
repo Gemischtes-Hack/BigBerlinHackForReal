@@ -9,7 +9,7 @@ import type { Tour as ContractTour } from '@wander/contracts';
 import { applyVerdict, fetchStart, forecastTourView } from './forecast/overlay.ts';
 import { openTour } from './offline/client.ts';
 import { OfflineApp } from './offline/ui/OfflineApp.tsx';
-import { ActionIcon, SaveOffline } from './offline/SaveOffline.tsx';
+import { ActionIcon, DownloadAction, SaveTourButton } from './offline/SaveOffline.tsx';
 import { SuppliesButton } from './supplies/SuppliesDialog.tsx';
 import { tripFromTour } from './supplies/trip.ts';
 import { ForecastPanel, type ForecastState } from './panels/ForecastPanel.tsx';
@@ -313,23 +313,21 @@ export function App({ tourId }: { tourId?: string | undefined }) {
         </> : null}
         action={
           toSave ? (
-            <span className="tour-actions">
+            <div className="tour-actions">
               <SuppliesButton routeId={isAccountRoute(toSave.id) ? toSave.id : undefined} trip={tripFromTour(toSave, plannedTrip(toSave.id))} />
-              <button className="save-offline tour-start" type="button" onClick={() => {
-                const start = async () => {
-                  if (isAccountRoute(toSave.id) && navigator.onLine) await saveAccountTour(toSave.id);
-                  rememberFieldTour(toSave);
-                  location.hash = fieldHash(toSave.id);
-                };
-                void start().catch((error: Error) => setRouteError(error.message));
-              }}><ActionIcon kind="start" /> Tour starten</button>
-              {routeError && <span role="alert">{routeError}</span>}
-              <SaveOffline tour={toSave} ready={forecast.status !== 'loading' && !checkingTerrain && (!(farOut || seasonalRequested) || Boolean(seasonal || seasonalError))} seasonal={seasonal} saved={saved} onSave={async () => {
+              {isAccountRoute(toSave.id) && <SaveTourButton saved={saved} onSave={async () => {
                 await saveAccountTour(toSave.id);
                 setSaved(true);
                 setRouteError(undefined);
-              }} />
-            </span>
+              }} />}
+              <button className="save-offline tour-start" type="button" onClick={() => {
+                rememberFieldTour(toSave);
+                location.hash = fieldHash(toSave.id);
+              }}><ActionIcon kind="start" /> Tour starten</button>
+              {routeError && <span role="alert">{routeError}</span>}
+              <DownloadAction tourId={toSave.id} snapshot={{ tour: toSave, seasonal }} showBadge
+                ready={forecast.status !== 'loading' && !checkingTerrain && (!(farOut || seasonalRequested) || Boolean(seasonal || seasonalError))} />
+            </div>
           ) : null
         }
       />

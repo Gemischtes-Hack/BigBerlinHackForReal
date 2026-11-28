@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { colors, type ThemeName } from '@wander/theme';
+import { buildStyle as buildSharedStyle } from '../../map/style.ts';
+import { usePreferences } from '../../ui/hooks.ts';
 
 import { addProtocol, AttributionControl, Map as MapLibreMap, Marker, NavigationControl, Popup, setWorkerUrl } from 'maplibre-gl';
 import type { GeoJSONSource, GeoJSONSourceSpecification, LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
@@ -38,23 +41,23 @@ interface Props {
   location?: [number, number] | undefined;
 }
 
-/** Colours are the light-theme roles of docs/design.md; they move to packages/theme with the map workspace. */
-function buildStyle({ tourId, overlay, descriptor, online }: Props): StyleSpecification {
+const emptyRoute = { line: { coordinates: [], at: [], totalM: 0 }, others: [], intervals: [], selected: null };
+
+/** The stored source supplies the tiles; the common style supplies the cartography. */
+function buildStyle({ tourId, overlay, descriptor, online }: Props, theme: ThemeName, relief = false): StyleSpecification {
+  const c = colors[theme];
   const vector = descriptor?.basemap.format === 'vector';
+  const shared = buildSharedStyle({ theme, basemap: vector ? 'simple' : 'topo', route: emptyRoute, contours: null });
   const basemap: SourceSpecification | undefined = descriptor ? {
     type: vector ? 'vector' : 'raster',
     tiles: [tileUrl(tourId, descriptor.basemap.tiles)],
     minzoom: descriptor.basemap.minzoom, maxzoom: descriptor.basemap.maxzoom, bounds: descriptor.bounds,
     ...(vector ? {} : { tileSize: descriptor.basemap.tileSize }),
-  } : online ? { type: 'raster', tiles: ['https://a.tile.opentopomap.org/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 17, attribution: '© OpenTopoMap, © OpenStreetMap contributors' } : undefined;
-  const context: LayerSpecification[] = vector ? [
-    { id: 'woods', type: 'fill', source: 'basemap', 'source-layer': 'landcover', filter: ['==', ['get', 'class'], 'wood'], paint: { 'fill-color': '#CAD7BF' } },
-    { id: 'water', type: 'fill', source: 'basemap', 'source-layer': 'water', paint: { 'fill-color': '#ACC8D2' } },
-    { id: 'streams', type: 'line', source: 'basemap', 'source-layer': 'waterway', paint: { 'line-color': '#9EBBC5', 'line-width': 1 } },
-    { id: 'roads', type: 'line', source: 'basemap', 'source-layer': 'transportation', filter: ['!=', ['get', 'class'], 'path'], paint: { 'line-color': '#F8F7EF', 'line-width': 1.5 } },
-    { id: 'paths', type: 'line', source: 'basemap', 'source-layer': 'transportation', filter: ['==', ['get', 'class'], 'path'], paint: { 'line-color': '#707B67', 'line-width': 1, 'line-dasharray': [2, 2] } },
-    { id: 'structures', type: 'fill', source: 'basemap', 'source-layer': 'building', paint: { 'fill-color': '#C7BEAA' } },
-  ] : basemap ? [{ id: 'basemap', type: 'raster', source: 'basemap' }] : [];
+  } : online ? shared.sources.topo : undefined;
+  const baseId = vector ? 'basemap' : 'topo';
+  // Without a glyph URL, MapLibre draws labels using local fonts.
+  const baseLayers = shared.layers.filter((layer) => 'source' in layer && layer.source === baseId);
+  const layer = (id: string) => shared.layers.find((entry) => entry.id === id) as Extract<LayerSpecification, { type: 'line' }>;
   const dem = descriptor?.terrain && {
     type: 'raster-dem' as const,
     tiles: [tileUrl(tourId, descriptor.terrain.tiles)],
@@ -66,24 +69,26 @@ function buildStyle({ tourId, overlay, descriptor, online }: Props): StyleSpecif
   };
   return {
     version: 8,
+    ...(dem && relief ? { terrain: { source: 'terrain', exaggeration: 1.3 } } : {}),
     sources: {
-      ...(basemap ? { basemap } : {}),
+      ...(basemap ? { [baseId]: basemap } : {}),
       // MapLibre wants separate sources for shading and for the 3D surface.
       ...(dem ? { hillshade: dem, terrain: dem } : {}),
       // Handed over as an object read from device storage, so the map's worker needs no network path of its own.
       tour: { type: 'geojson', data: overlay as unknown as GeoJSONSourceSpecification['data'] },
     },
     layers: [
-      { id: 'land', type: 'background', paint: { 'background-color': '#E8EBDE' } },
-      ...context,
-      ...(dem ? [{ id: 'hillshade', type: 'hillshade' as const, source: 'hillshade', paint: { 'hillshade-exaggeration': 0.3, 'hillshade-shadow-color': '#506457' } }] : []),
+      { id: 'land', type: 'background', paint: { 'background-color': c.land } },
+      ...(basemap ? baseLayers.filter((entry) => entry.type !== 'symbol') : []),
+      ...(dem ? [{ id: 'hillshade', type: 'hillshade' as const, source: 'hillshade', paint: { 'hillshade-exaggeration': 0.3, 'hillshade-shadow-color': c.contour } }] : []),
+      ...(basemap ? baseLayers.filter((entry) => entry.type === 'symbol') : []),
       {
         id: 'route-casing',
         type: 'line',
         source: 'tour',
         filter: ['==', ['get', 'feature'], 'stage'],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#FAFBF6', 'line-width': 4 },
+        paint: layer('route-casing').paint,
       },
       {
         id: 'route',
@@ -91,7 +96,7 @@ function buildStyle({ tourId, overlay, descriptor, online }: Props): StyleSpecif
         source: 'tour',
         filter: ['==', ['get', 'feature'], 'stage'],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#1C6C50', 'line-width': 2.5 },
+        paint: layer('route-line').paint,
       },
       {
         id: 'hazards',
@@ -99,14 +104,14 @@ function buildStyle({ tourId, overlay, descriptor, online }: Props): StyleSpecif
         source: 'tour',
         filter: ['==', ['get', 'feature'], 'hazard'],
         layout: { 'line-cap': 'butt' },
-        paint: { 'line-color': ['match', ['get', 'severity'], 'hazard', '#BD3033', '#925300'], 'line-width': 6, 'line-dasharray': [1, 0.6] },
+        paint: { 'line-color': ['match', ['get', 'severity'], 'hazard', c.hazard, c.caution], 'line-width': 6, 'line-dasharray': [1, 0.6] },
       },
       {
         id: 'stops',
         type: 'circle',
         source: 'tour',
         filter: ['==', ['get', 'feature'], 'stop'],
-        paint: { 'circle-radius': 5, 'circle-color': '#FAFBF6', 'circle-stroke-color': '#17231E', 'circle-stroke-width': 2 },
+        paint: { 'circle-radius': 5, 'circle-color': c.inspector, 'circle-stroke-color': c.textPrimary, 'circle-stroke-width': 2 },
       },
     ],
   };
@@ -120,6 +125,8 @@ function pin(className: string, label: string): HTMLElement {
 }
 
 export function MapPanel(props: Props) {
+  const { theme } = usePreferences();
+  const renderedTheme = useRef(theme);
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | undefined>(undefined);
   const markerRef = useRef<Marker | undefined>(undefined);
@@ -135,7 +142,7 @@ export function MapPanel(props: Props) {
     try {
       map = new MapLibreMap({
         container: container.current,
-        style: buildStyle(props),
+        style: buildStyle(props, theme),
         bounds: routeBounds(tour),
         fitBoundsOptions: { padding: 48 },
         ...(descriptor ? { maxBounds: [[descriptor.bounds[0], descriptor.bounds[1]], [descriptor.bounds[2], descriptor.bounds[3]]],
@@ -158,7 +165,7 @@ export function MapPanel(props: Props) {
     const observer = new ResizeObserver(() => map.resize());
     observer.observe(container.current);
 
-    // Labels are DOM markers: a text layer would need glyph files in every pack.
+    // Keep stage markers as HTML so they use the same styling as the map controls.
     tour.stages.forEach((stage, index) => {
       new Marker({ element: pin('offline-map-pin', String(index + 1)), anchor: 'center' }).setLngLat(stage.from.position).addTo(map);
     });
@@ -174,6 +181,15 @@ export function MapPanel(props: Props) {
     // The panel is remounted (keyed by pack version) when the tour changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || renderedTheme.current === theme) return;
+    renderedTheme.current = theme;
+    map.setStyle(buildStyle(props, theme, relief), { diff: true });
+    // Other map changes are handled through the existing layer and pack lifecycle.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [theme]);
 
   useEffect(() => {
     const map = mapRef.current;

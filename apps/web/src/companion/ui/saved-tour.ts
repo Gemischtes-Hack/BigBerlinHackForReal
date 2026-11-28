@@ -9,9 +9,13 @@ export interface SavedTourOrigin {
   title: string;
 }
 
-/** Explicitly selected pack, then the same tour's live route. The example is only the empty state. */
+/** The field view supplies live evidence for routes without a downloaded map. */
 export function savedTourSource(onOrigin: (origin: SavedTourOrigin | null) => void, tourId?: string, live?: Tour): TourSource {
   return tourSource(async (): Promise<StoredDocument | null> => {
+    if (live?.id === tourId && live) {
+      onOrigin({ kind: 'online', title: live.title });
+      return { document: live, savedAt: live.generatedAt };
+    }
     const row = tourId ? await openTour(tourId).catch(() => undefined) : undefined;
     if (row?.health.state === 'complete' && row.entry.active && tourId) {
       const document = await readPackJson(tourId, PACK_PATHS.tour);
@@ -19,10 +23,6 @@ export function savedTourSource(onOrigin: (origin: SavedTourOrigin | null) => vo
         onOrigin({ kind: 'device', title: row.entry.title });
         return { document, savedAt: row.entry.active.installedAt };
       }
-    }
-    if (live?.id === tourId && live) {
-      onOrigin({ kind: 'online', title: live.title });
-      return { document: live, savedAt: live.generatedAt };
     }
     if (tourId) {
       onOrigin(null);

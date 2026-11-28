@@ -43,6 +43,8 @@ The app SHALL identify additional planning inputs as optional, keep the route ti
 
 #### Scenario: Save, download and start
 - **WHEN** a user inspects a planned route
-- **THEN** Speichern adds it to Meine Touren and Speicheroptionen offers an offline download
-- **AND** Tour starten opens Unterwegs and the map download is identifiable by its state in Meine Touren
+- **THEN** Speichern adds it to Meine Touren
+- **AND** the separate Offline-Download toggle installs or removes a device copy while preserving the account bookmark
+- **AND** an installed map is identifiable by its badge and can be refreshed
+- **AND** Tour starten opens Unterwegs, which loads live route evidence for account tours without a downloaded map
 - **AND** appearance settings sit beside the profile and section navigation sits in the navigation bar

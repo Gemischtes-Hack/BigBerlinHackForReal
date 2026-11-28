@@ -36,13 +36,10 @@ test('six prepared tours and a user-saved tour cold-open without a host', async 
   }
 });
 
-test('verification finds missing files, saving again repairs them, deletion empties the device', async ({ phone }) => {
+test('missing files are reported, refreshing repairs them, deletion empties the device', async ({ phone }) => {
   const page = await phone.launch();
   await saveExample(page);
   const card = page.getByTestId(`saved-${EXAMPLE}`);
-
-  await card.getByTestId('verify').click();
-  await expect(card.getByTestId('verify-report')).toContainText('Prüfsummen stimmen');
 
   // The system evicts part of the stored bytes behind the app's back.
   await page.evaluate(async () => {
@@ -53,7 +50,6 @@ test('verification finds missing files, saving again repairs them, deletion empt
   await page.reload();
   await expect(card).toHaveAttribute('data-health', 'damaged');
   await expect(card.getByTestId('damaged')).toContainText('5 Dateien dieser Tour fehlen');
-  await expect(card.getByTestId('verify')).toBeVisible();
 
   const before = phone.server.requests.length;
   await card.getByTestId('refresh').click();

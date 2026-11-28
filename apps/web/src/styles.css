@@ -1356,12 +1356,6 @@ button {
 
 .tour-header-action { min-width: 0; }
 
-.save-offline-wrap {
-  display: grid;
-  justify-items: end;
-  gap: 4px;
-}
-
 .save-offline {
   display: inline-flex;
   align-items: center;
@@ -1384,32 +1378,7 @@ button {
   cursor: default;
 }
 
-.save-offline--done {
-  background: color-mix(in srgb, var(--color-route) 14%, transparent);
-  color: var(--color-route);
-}
-
-.save-offline-error {
-  max-width: 200px;
-  color: var(--color-hazard);
-  font-size: var(--font-size-caption);
-  white-space: normal;
-  text-align: right;
-}
-
-.save-offline-short {
-  display: none;
-}
-
-.app[data-layout='compact'] .save-offline-label {
-  display: none;
-}
-
-.app[data-layout='compact'] .save-offline-short {
-  display: inline;
-}
-
-/* ------------------------------------------------------------------
+.app[data-layout='compact'] /* ------------------------------------------------------------------
  * map-basemaps: basemap switcher, free 3D camera and their hints
  * (openspec/changes/map-basemaps). Appended so the sections above stay as they were.
  * ------------------------------------------------------------------ */
@@ -1509,10 +1478,6 @@ button {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.save-offline-wrap [aria-label='Downloadgröße'] {
-  color: var(--color-text-secondary);
-}
-
 .plan-optional { margin: 0; color: var(--color-text-secondary); font-size: var(--font-size-caption); }
 
 .tour-start {
@@ -1520,13 +1485,23 @@ button {
   color: var(--color-inspector);
 }
 
-.save-options-trigger {
+.download-actions, .tour-save { min-width: 0; }
+.download-controls { display: inline-flex; align-items: center; gap: 5px; }
+.download-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
   border: 1px solid var(--panel-border);
+  border-radius: var(--radius-control);
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--color-text-secondary);
+  cursor: pointer;
 }
+.download-icon[aria-pressed='true'] { color: var(--color-route); background: color-mix(in srgb, var(--color-route) 14%, transparent); }
+.download-icon:disabled { cursor: default; opacity: 0.5; }
+.download-badge { color: var(--color-route); font-size: var(--font-size-caption); }
+.download-message { margin: 4px 0 0; color: var(--color-text-secondary); font-size: var(--font-size-caption); }
 
-.tour-save-menu { display: grid; gap: 8px; z-index: 60; }
-.tour-save-menu .segment { display: flex; align-items: center; gap: 8px; }
-.tour-save-menu p { margin: 0; font-size: var(--font-size-caption); }
 .offline-app .actions .button { display: inline-flex; align-items: center; gap: 6px; }
