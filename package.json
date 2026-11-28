@@ -11,7 +11,8 @@
   "scripts": {
     "spec:list": "openspec list",
     "spec:check": "openspec validate --all --strict",
-    "spec:status": "openspec status"
+    "spec:status": "openspec status",
+    "check": "npm run check --workspaces --if-present"
   },
   "devDependencies": {
     "@fission-ai/openspec": "2.2.0"

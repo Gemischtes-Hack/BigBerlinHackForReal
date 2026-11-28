@@ -1,0 +1,47 @@
+{
+  "schema": "wander.pack-manifest",
+  "schemaVersion": "1.0.0",
+  "packId": "pack-example-zermatt-schwarzsee",
+  "tourId": "example-zermatt-schwarzsee",
+  "packVersion": 1,
+  "createdAt": "2026-10-09T18:10:00Z",
+  "totalBytes": 50832,
+  "assets": [
+    {
+      "path": "tour.json",
+      "kind": "tour",
+      "mediaType": "application/json",
+      "required": true,
+      "bytes": 44337,
+      "sha256": "cfa5b4a497b6667da19743faf048ab6f6d1b26379054afd64a4384a40ca84943",
+      "permissions": [
+        {
+          "providerId": "wander-fixture",
+          "providerName": "Wander Beispieldaten",
+          "attribution": "Synthetische Beispieldaten des Wander-Teams",
+          "license": "Eigene synthetische Daten ohne Rechte Dritter",
+          "offlineUse": "permitted",
+          "termsUrl": null
+        }
+      ]
+    },
+    {
+      "path": "route.geojson",
+      "kind": "route_overlay",
+      "mediaType": "application/geo+json",
+      "required": true,
+      "bytes": 6495,
+      "sha256": "ef0848a808168e451c8a230d98b05f9684b550884093f5dc8259c919d89fabce",
+      "permissions": [
+        {
+          "providerId": "wander-fixture",
+          "providerName": "Wander Beispieldaten",
+          "attribution": "Synthetische Beispieldaten des Wander-Teams",
+          "license": "Eigene synthetische Daten ohne Rechte Dritter",
+          "offlineUse": "permitted",
+          "termsUrl": null
+        }
+      ]
+    }
+  ]
+}
