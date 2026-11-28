@@ -1,0 +1,821 @@
+{
+ "evidence": {
+  "id": "ev-osm",
+  "kind": "place",
+  "provider": {
+   "id": "osm-overpass",
+   "name": "OpenStreetMap (Overpass API)"
+  },
+  "model": null,
+  "product": "map_data",
+  "synthetic": false,
+  "checkedAt": "2026-11-28T16:41:30Z",
+  "coverage": {
+   "extent": "full",
+   "intervals": [
+    {
+     "stageId": "stage-1",
+     "fromM": 0,
+     "toM": 3003
+    },
+    {
+     "stageId": "stage-2",
+     "fromM": 0,
+     "toM": 1320
+    },
+    {
+     "stageId": "stage-3",
+     "fromM": 0,
+     "toM": 2468
+    }
+   ]
+  },
+  "status": "ok",
+  "issuedAt": "2026-11-28T16:41:30Z",
+  "valid": {
+   "from": "2026-11-28T16:41:30Z",
+   "until": null
+  },
+  "detail": "Orte aus OpenStreetMap bis 400 m neben der Route, einmal abgefragt und mit der Tour gespeichert. Öffnungszeiten und Trinkwasserqualität nicht geprüft. Wege mit der Bahn sind geschätzt, nicht abgelaufen. © OpenStreetMap-Mitwirkende (ODbL)."
+ },
+ "food": [
+  {
+   "type": "stop",
+   "id": "osm-meal-679216679",
+   "kind": "meal",
+   "label": "Restaurant Farmerhaus",
+   "stageId": "stage-1",
+   "distanceM": 2913,
+   "position": [
+    7.73106,
+    46.00188
+   ],
+   "availability": "unknown",
+   "evidenceId": "ev-osm"
+  },
+  {
+   "type": "stop",
+   "id": "osm-meal-708810400",
+   "kind": "meal",
+   "label": "Moos",
+   "stageId": "stage-1",
+   "distanceM": 1745,
+   "position": [
+    7.74336,
+    46.00845
+   ],
+   "availability": "unknown",
+   "evidenceId": "ev-osm"
+  },
+  {
+   "type": "stop",
+   "id": "osm-meal-708810409",
+   "kind": "meal",
+   "label": "Restaurant Sami",
+   "stageId": "stage-1",
+   "distanceM": 2904,
+   "position": [
+    7.73255,
+    46.00075
+   ],
+   "availability": "unknown",
+   "evidenceId": "ev-osm"
+  },
+  {
+   "type": "stop",
+   "id": "osm-meal-708813434",
+   "kind": "meal",
+   "label": "Blatten",
+   "stageId": "stage-1",
+   "distanceM": 2272,
+   "position": [
+    7.73577,
+    46.00698
+   ],
+   "availability": "unknown",
+   "evidenceId": "ev-osm"
+  },
+  {
+   "type": "stop",
+   "id": "osm-meal-708817151",
+   "kind": "meal",
+   "label": "la Taverne",
+   "stageId": "stage-1",
+   "distanceM": 1002,
+   "position": [
+    7.74337,
+    46.01593
+   ],
+   "availability": "unknown",
+   "evidenceId": "ev-osm"
+  },
+  {
+   "type": "stop",
+   "id": "osm-water-1458721469",
+   "kind": "water",
+   "label": "Trinkwasser (OSM)",
+   "stageId": "stage-1",
+   "distanceM": 1892,
+   "position": [
+    7.74199,
+    46.00736
+   ],
+   "availability": "unknown",
+   "evidenceId": "ev-osm"
+  },
+  {
+   "type": "stop",
+   "id": "osm-meal-2272594617",
+   "kind": "meal",
+   "label": "Alpenrose",
+   "stageId": "stage-1",
+   "distanceM": 942,
+   "position": [
+    7.74345,
+    46.01649
+   ],
+   "availability": "unknown",
+   "evidenceId": "ev-osm"
+  },
+  {
+   "type": "stop",
+   "id": "osm-water-4294736993",
+   "kind": "water",
+   "label": "Trinkwasser (OSM)",
+   "stageId": "stage-1",
+   "distanceM": 511,
+   "position": [
+    7.74681,
+    46.01967
+   ],
+   "availability": "unknown",
+   "evidenceId": "ev-osm"
+  },
+  {
+   "type": "stop",
+   "id": "osm-meal-5467038597",
+   "kind": "meal",
+   "label": "Sonnmatten",
+   "stageId": "stage-1",
+   "distanceM": 1261,
+   "position": [
+    7.74495,
+    46.01307
+   ],
+   "availability": "unknown",
+   "evidenceId": "ev-osm"
+  },
+  {
+   "type": "stop",
+   "id": "osm-meal-5467397754",
+   "kind": "meal",
+   "label": "Bergstube",
+   "stageId": "stage-1",
+   "distanceM": 1357,
+   "position": [
+    7.74222,
+    46.01304
+   ],
+   "availability": "unknown",
+   "evidenceId": "ev-osm"
+  },
+  {
+   "type": "stop",
+   "id": "osm-water-5728577951",
+   "kind": "water",
+   "label": "Trinkwasser (OSM)",
+   "stageId": "stage-1",
+   "distanceM": 1091,
+   "position": [
+    7.74188,
+    46.01545
+   ],
+   "availability": "unknown",
+   "evidenceId": "ev-osm"
+  },
+  {
+   "type": "stop",
+   "id": "osm-meal-7845177724",
+   "kind": "meal",
+   "label": "Klein Matterhorn",
+   "stageId": "stage-1",
+   "distanceM": 1105,
+   "position": [
+    7.74244,
+    46.01518
+   ],
+   "availability": "unknown",
+   "evidenceId": "ev-osm"
+  },
+  {
+   "type": "stop",
+   "id": "osm-water-11992455798",
+   "kind": "water",
+   "label": "Trinkwasser (OSM)",
+   "stageId": "stage-1",
+   "distanceM": 2531,
+   "position": [
+    7.73184,
+    46.00624
+   ],
+   "availability": "unknown",
+   "evidenceId": "ev-osm"
+  },
+  {
+   "type": "stop",
+   "id": "osm-water-12000395456",
+   "kind": "water",
+   "label": "Trinkwasser (OSM)",
+   "stageId": "stage-1",
+   "distanceM": 1598,
+   "position": [
+    7.74238,
+    46.01064
+   ],
+   "availability": "unknown",
+   "evidenceId": "ev-osm"
+  },
+  {
+   "type": "stop",
+   "id": "osm-water-12000797283",
+   "kind": "water",
+   "label": "Trinkwasser (OSM)",
+   "stageId": "stage-1",
+   "distanceM": 1227,
+   "position": [
+    7.7454,
+    46.0133
+   ],
+   "availability": "unknown",
+   "evidenceId": "ev-osm"
+  },
+  {
+   "type": "stop",
+   "id": "osm-water-12358702444",
+   "kind": "water",
+   "label": "Trinkwasser (OSM)",
+   "stageId": "stage-1",
+   "distanceM": 1412,
+   "position": [
+    7.74063,
+    46.01303
+   ],
+   "availability": "unknown",
+   "evidenceId": "ev-osm"
+  },
+  {
+   "type": "stop",
+   "id": "osm-water-13470785208",
+   "kind": "water",
+   "label": "Trinkwasser (OSM)",
+   "stageId": "stage-1",
+   "distanceM": 367,
+   "position": [
+    7.74772,
+    46.0209
+   ],
+   "availability": "unknown",
+   "evidenceId": "ev-osm"
+  },
+  {
+   "type": "stop",
+   "id": "osm-meal-239782737",
+   "kind": "meal",
+   "label": "Matthiol",
+   "stageId": "stage-1",
+   "distanceM": 1545,
+   "position": [
+    7.74458,
+    46.01035
+   ],
+   "availability": "unknown",
+   "evidenceId": "ev-osm"
+  }
+ ],
+ "places": [
+  {
+   "id": "osm-stop-240052938",
+   "kind": "transit_stop",
+   "label": "Zermatt (Bahnhof)",
+   "stageId": "stage-1",
+   "distanceM": 0,
+   "offRouteM": 42,
+   "position": [
+    7.74813,
+    46.02457
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-stop-240240209",
+   "kind": "transit_stop",
+   "label": "Furi (Bergbahn)",
+   "stageId": "stage-1",
+   "distanceM": 2865,
+   "offRouteM": 89,
+   "position": [
+    7.73212,
+    46.00167
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-stop-240240214",
+   "kind": "transit_stop",
+   "label": "Schweigmatten (Bergbahn)",
+   "stageId": "stage-1",
+   "distanceM": 2812,
+   "offRouteM": 368,
+   "position": [
+    7.73522,
+    46.00027
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-stop-240287130",
+   "kind": "transit_stop",
+   "label": "Zermatt (Bergbahn)",
+   "stageId": "stage-1",
+   "distanceM": 1137,
+   "offRouteM": 188,
+   "position": [
+    7.74299,
+    46.01474
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-stop-247119169",
+   "kind": "transit_stop",
+   "label": "Sunneggabahn Talstation (Bahnhof)",
+   "stageId": "stage-1",
+   "distanceM": 157,
+   "offRouteM": 306,
+   "position": [
+    7.75173,
+    46.02251
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-wc-663711004",
+   "kind": "toilet",
+   "label": "WC",
+   "stageId": "stage-1",
+   "distanceM": 580,
+   "offRouteM": 84,
+   "position": [
+    7.74606,
+    46.01911
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-stop-682186791",
+   "kind": "transit_stop",
+   "label": "Aroleid (Bergbahn)",
+   "stageId": "stage-2",
+   "distanceM": 1086,
+   "offRouteM": 241,
+   "position": [
+    7.71941,
+    45.99644
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-hut-708810406",
+   "kind": "hut",
+   "label": "Restaurant Furi",
+   "stageId": "stage-1",
+   "distanceM": 2962,
+   "offRouteM": 38,
+   "position": [
+    7.73072,
+    46.00147
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-hut-732156823",
+   "kind": "hut",
+   "label": "Berggasthaus Aroleid",
+   "stageId": "stage-2",
+   "distanceM": 40,
+   "offRouteM": 90,
+   "position": [
+    7.72905,
+    46.00209
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-hut-1458720976",
+   "kind": "hut",
+   "label": "Berggasthaus Hermetji",
+   "stageId": "stage-2",
+   "distanceM": 410,
+   "offRouteM": 71,
+   "position": [
+    7.72463,
+    46.00129
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-wc-1658851384",
+   "kind": "toilet",
+   "label": "WC",
+   "stageId": "stage-1",
+   "distanceM": 0,
+   "offRouteM": 25,
+   "position": [
+    7.74829,
+    46.02429
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-stop-1658851398",
+   "kind": "transit_stop",
+   "label": "Wiestibrücke (Bus)",
+   "stageId": "stage-1",
+   "distanceM": 0,
+   "offRouteM": 299,
+   "position": [
+    7.75186,
+    46.02434
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-stop-2111478172",
+   "kind": "transit_stop",
+   "label": "Untere Matten (Bus)",
+   "stageId": "stage-1",
+   "distanceM": 0,
+   "offRouteM": 228,
+   "position": [
+    7.75002,
+    46.02569
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-stop-2111478174",
+   "kind": "transit_stop",
+   "label": "Getwingbrücke (Bus)",
+   "stageId": "stage-1",
+   "distanceM": 255,
+   "offRouteM": 241,
+   "position": [
+    7.75077,
+    46.0217
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-stop-2111478178",
+   "kind": "transit_stop",
+   "label": "Bahnhof (Bus)",
+   "stageId": "stage-1",
+   "distanceM": 0,
+   "offRouteM": 37,
+   "position": [
+    7.74848,
+    46.02417
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-stop-2111478179",
+   "kind": "transit_stop",
+   "label": "Vispa (Bus)",
+   "stageId": "stage-1",
+   "distanceM": 304,
+   "offRouteM": 175,
+   "position": [
+    7.74985,
+    46.02128
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-stop-2111486657",
+   "kind": "transit_stop",
+   "label": "Brücke zum Steg (Bus)",
+   "stageId": "stage-1",
+   "distanceM": 373,
+   "offRouteM": 143,
+   "position": [
+    7.74932,
+    46.0207
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-stop-2111486663",
+   "kind": "transit_stop",
+   "label": "Kirchbrücke (Bus)",
+   "stageId": "stage-1",
+   "distanceM": 583,
+   "offRouteM": 57,
+   "position": [
+    7.74787,
+    46.01893
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-stop-2111493581",
+   "kind": "transit_stop",
+   "label": "Matterhorn Glacier Paradise (Bus)",
+   "stageId": "stage-1",
+   "distanceM": 1100,
+   "offRouteM": 223,
+   "position": [
+    7.74272,
+    46.01516
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-stop-2111493583",
+   "kind": "transit_stop",
+   "label": "Luchre (Bus)",
+   "stageId": "stage-1",
+   "distanceM": 922,
+   "offRouteM": 100,
+   "position": [
+    7.74747,
+    46.01582
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-stop-3404216693",
+   "kind": "transit_stop",
+   "label": "Schwarzsee (Bergbahn)",
+   "stageId": "stage-3",
+   "distanceM": 2197,
+   "offRouteM": 47,
+   "position": [
+    7.70907,
+    45.9922
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-wc-6405910610",
+   "kind": "toilet",
+   "label": "WC",
+   "stageId": "stage-1",
+   "distanceM": 1650,
+   "offRouteM": 237,
+   "position": [
+    7.73988,
+    46.01139
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-hut-7090736526",
+   "kind": "hut",
+   "label": "Berggasthaus Marmo",
+   "stageId": "stage-2",
+   "distanceM": 116,
+   "offRouteM": 92,
+   "position": [
+    7.72814,
+    46.00182
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-wc-11060110903",
+   "kind": "toilet",
+   "label": "WC",
+   "stageId": "stage-3",
+   "distanceM": 2468,
+   "offRouteM": 25,
+   "position": [
+    7.70944,
+    45.99172
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-wc-13028654401",
+   "kind": "toilet",
+   "label": "WC",
+   "stageId": "stage-1",
+   "distanceM": 1234,
+   "offRouteM": 42,
+   "position": [
+    7.74539,
+    46.01324
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-stop-13306669016",
+   "kind": "transit_stop",
+   "label": "Zermatt GGB (Bahnhof)",
+   "stageId": "stage-1",
+   "distanceM": 24,
+   "offRouteM": 51,
+   "position": [
+    7.74862,
+    46.02394
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-hut-239782740",
+   "kind": "hut",
+   "label": "Berggasthaus Silvana Mountain Hotel",
+   "stageId": "stage-2",
+   "distanceM": 36,
+   "offRouteM": 241,
+   "position": [
+    7.72829,
+    46.00334
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-hut-296185307",
+   "kind": "hut",
+   "label": "Berggasthaus Schwarzsee paradise",
+   "stageId": "stage-3",
+   "distanceM": 2402,
+   "offRouteM": 41,
+   "position": [
+    7.71028,
+    45.99106
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-stop-296185310",
+   "kind": "transit_stop",
+   "label": "Schwarzsee paradise (Bergbahn)",
+   "stageId": "stage-3",
+   "distanceM": 2197,
+   "offRouteM": 56,
+   "position": [
+    7.70906,
+    45.99207
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-shelter-1011489255",
+   "kind": "shelter",
+   "label": "Unterstand",
+   "stageId": "stage-1",
+   "distanceM": 652,
+   "offRouteM": 201,
+   "position": [
+    7.74443,
+    46.01878
+   ],
+   "availability": "unknown",
+   "detail": null,
+   "evidenceId": "ev-osm"
+  }
+ ],
+ "exits": [
+  {
+   "id": "osm-exit-furi",
+   "label": "Matterhorn-Express ab Furi nach Zermatt (geschätzt, nicht abgelaufen)",
+   "stageId": "stage-1",
+   "distanceM": 3003,
+   "to": {
+    "name": "Zermatt (Talstation Matterhorn-Express)",
+    "position": [
+     7.7427,
+     46.0146
+    ],
+    "elevationM": 1620
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      7.73111,
+      46.00213
+     ],
+     [
+      7.7321,
+      46.0013
+     ],
+     [
+      7.7427,
+      46.0146
+     ]
+    ]
+   },
+   "lengthM": 156,
+   "ascentM": 0,
+   "descentM": 0,
+   "durationMin": 13,
+   "evidenceId": "ev-osm"
+  },
+  {
+   "id": "osm-exit-schwarzsee",
+   "label": "Bahn ab Schwarzsee über Furi nach Zermatt (geschätzt, nicht abgelaufen)",
+   "stageId": "stage-3",
+   "distanceM": 2468,
+   "to": {
+    "name": "Zermatt (Talstation Matterhorn-Express)",
+    "position": [
+     7.7427,
+     46.0146
+    ],
+    "elevationM": 1620
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      7.7095,
+      45.9915
+     ],
+     [
+      7.709,
+      45.9919
+     ],
+     [
+      7.7427,
+      46.0146
+     ]
+    ]
+   },
+   "lengthM": 77,
+   "ascentM": 0,
+   "descentM": 0,
+   "durationMin": 20,
+   "evidenceId": "ev-osm"
+  }
+ ]
+}
