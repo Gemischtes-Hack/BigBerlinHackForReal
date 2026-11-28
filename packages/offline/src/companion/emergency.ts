@@ -1,0 +1,68 @@
+import type { Instant, Position } from '@wander/contracts';
+import type { Lang } from './lang.ts';
+import { MESSAGES, dur } from './messages.ts';
+
+/** A fix from the device. Only measured positions appear in an emergency, never the planned one. */
+export interface MeasuredPosition {
+  position: Position;
+  accuracyM: number | null;
+  measuredAt: Instant | null;
+}
+
+/** Why there is no measured position. */
+export type LocationStatus = 'denied' | 'unavailable' | 'pending';
+
+export interface Situation {
+  now: Instant;
+  location: MeasuredPosition | null;
+  locationStatus?: LocationStatus;
+  /** Kilometre along the tour set by hand; wins over GPS for the tour answers. */
+  manualKm?: number | null;
+  /** German by default. */
+  lang?: Lang;
+  /** When the tour was stored on the device; defaults to the tour's generatedAt. */
+  savedAt?: Instant;
+}
+
+export interface EmergencyNumber {
+  number: string;
+  label: string;
+  href: string;
+}
+
+export interface EmergencyInfo {
+  numbers: EmergencyNumber[];
+  /** Null when no position was measured; `positionNote` then says why. */
+  position: { coords: string; accuracyM: number | null; ageMin: number | null } | null;
+  positionNote: string;
+}
+
+/** Needs neither tour nor model, so the call control never waits for either. */
+export function emergencyInfo(situation: Situation): EmergencyInfo {
+  const m = MESSAGES[situation.lang ?? 'de'];
+  const numbers = m.numbers.map((entry) => ({ ...entry, href: `tel:${entry.number}` }));
+  const fix = situation.location;
+  if (fix === null) {
+    const why =
+      situation.locationStatus === 'denied'
+        ? m.positionDenied
+        : situation.locationStatus === 'pending'
+          ? m.positionPending
+          : m.positionUnavailable;
+    return { numbers, position: null, positionNote: `${why} ${m.tellWhere}` };
+  }
+  const note: string[] = [m.latLon];
+  const accuracyM = fix.accuracyM === null ? null : Math.round(fix.accuracyM);
+  if (accuracyM !== null) note.push(m.accuracy(accuracyM));
+  let ageMin: number | null = null;
+  if (fix.measuredAt !== null) {
+    ageMin = Math.max(0, Math.round((Date.parse(situation.now) - Date.parse(fix.measuredAt)) / 60_000));
+    note.push(ageMin <= 1 ? m.justMeasured : m.measuredAgo(dur(ageMin)));
+  }
+  const [lon, lat] = fix.position;
+  return {
+    numbers,
+    position: { coords: `${lat.toFixed(5)}, ${lon.toFixed(5)}`, accuracyM, ageMin },
+    positionNote: note.join(', '),
+  };
+}

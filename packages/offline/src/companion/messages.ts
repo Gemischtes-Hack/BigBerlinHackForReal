@@ -1,0 +1,389 @@
+import type { EvidenceStatus, HazardCategory } from '@wander/contracts';
+import { EVIDENCE_STATUS_LABEL_DE } from '@wander/contracts';
+import type { Lang } from './lang.ts';
+
+// Every sentence the answers can say, in German and English.
+
+export function dur(min: number): string {
+  const m = Math.max(0, Math.round(min));
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  return m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
+}
+
+const hhmm = (min: number): string => {
+  const r = ((Math.round(min) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(r / 60)).padStart(2, '0')}:${String(r % 60).padStart(2, '0')}`;
+};
+
+/** YYYY-MM-DD as DD.MM.YYYY. */
+export const dmy = (date: string): string => date.split('-').reverse().join('.');
+
+const CATEGORY: Record<HazardCategory, [string, string]> = {
+  steep_trail: ['steiler Weg', 'steep trail'],
+  exposure: ['Ausgesetztheit', 'exposure'],
+  via_ferrata: ['Klettersteig', 'via ferrata'],
+  glacier: ['Gletscher', 'glacier'],
+  scree: ['Geröll', 'scree'],
+  storm: ['Sturm', 'storm'],
+  lightning: ['Gewitter', 'lightning'],
+  heat: ['Hitze', 'heat'],
+  cold: ['Kälte', 'cold'],
+  fog: ['Nebel', 'fog'],
+  darkness: ['Dunkelheit', 'darkness'],
+  recent_snow: ['Neuschnee', 'recent snow'],
+  rain_on_snow: ['Regen auf Schnee', 'rain on snow'],
+  icing: ['Vereisung', 'icing'],
+};
+
+const STATUS_EN: Record<EvidenceStatus, string> = {
+  ok: 'checked',
+  stale: 'out of date',
+  unavailable: 'not checked',
+  unsupported_region: 'not checked',
+  not_checked: 'not checked',
+};
+
+export type PlaceKind = 'wasser' | 'huette' | 'einkehr' | 'unterstand' | 'haltestelle' | 'wc';
+
+function make(lang: Lang) {
+  const de = lang === 'de';
+  const n = (value: number, digits = 1): string => {
+    const s = value.toLocaleString(de ? 'de-DE' : 'en-GB', { maximumFractionDigits: digits });
+    return /^-0([.,]0*)?$/.test(s) ? '0' : s;
+  };
+  const dist = (km: number): string =>
+    km < 0.005 ? '0 m' : km < 1 ? `${Math.max(10, Math.round(km * 100) * 10)} m` : `${n(km)} km`;
+  const clock = (min: number): string =>
+    Math.round(min) >= 1440 ? `${hhmm(min)} (${de ? 'nach Mitternacht' : 'after midnight'})` : hhmm(min);
+  const span = (lo: number, hi: number, unit: string, digits = 0): string =>
+    n(lo, digits) === n(hi, digits)
+      ? `${n(lo, digits)} ${unit}`
+      : `${n(lo, digits)} ${de ? 'bis' : 'to'} ${n(hi, digits)} ${unit}`;
+
+  return {
+    lang,
+    n,
+    dist,
+    dur,
+    clock,
+    span,
+    category: (category: HazardCategory) => CATEGORY[category][de ? 0 : 1],
+    status: (status: EvidenceStatus) => (de ? EVIDENCE_STATUS_LABEL_DE[status] : STATUS_EN[status]),
+    stampLocale: de ? 'de-DE' : 'en-GB',
+    compass: de
+      ? ['Norden', 'Nordosten', 'Osten', 'Südosten', 'Süden', 'Südwesten', 'Westen', 'Nordwesten']
+      : ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'],
+    numbers: [
+      { number: '112', label: de ? 'Notruf (ganz Europa)' : 'Emergency (all of Europe)' },
+      { number: '1414', label: de ? 'Rega (Schweiz)' : 'Rega air rescue (Switzerland)' },
+      { number: '140', label: de ? 'Alpinnotruf (Österreich)' : 'Mountain rescue (Austria)' },
+    ],
+
+    // emergency
+    emergencyTitle: de ? 'Notruf 112' : 'Call 112',
+    call112: de
+      ? 'Ruf jetzt 112 an. 112 geht in ganz Europa, auch ohne SIM und über fremde Netze.'
+      : 'Call 112 now. 112 works across Europe, also without a SIM and over other networks.',
+    latLon: de ? 'Breite, Länge (WGS84)' : 'latitude, longitude (WGS84)',
+    accuracy: (m: number) => (de ? `auf etwa ${m} m genau` : `accurate to about ${m} m`),
+    justMeasured: de ? 'gerade gemessen' : 'just measured',
+    measuredAgo: (d: string) => (de ? `vor ${d} gemessen` : `measured ${d} ago`),
+    yourPosition: (coords: string, note: string) =>
+      de ? `Dein gemessener Standort: ${coords} (${note}).` : `Your measured position: ${coords} (${note}).`,
+    positionDenied: de
+      ? 'Standort nicht verfügbar: Zugriff auf den Standort ist nicht erlaubt.'
+      : 'Position unavailable: access to location is not allowed.',
+    positionUnavailable: de ? 'Standort nicht verfügbar: kein GPS-Fix.' : 'Position unavailable: no GPS fix.',
+    positionPending: de ? 'Standort wird noch gemessen.' : 'Position is still being measured.',
+    tellWhere: de
+      ? 'Sag, wo ihr zuletzt wart und wohin ihr gegangen seid.'
+      : 'Say where you last were and which way you went.',
+    noSignal: de
+      ? 'Kein Netz: wenn möglich höher oder ins Freie gehen und erneut versuchen.'
+      : 'No signal: if you can, move higher or into the open and try again.',
+
+    // where and when
+    otherDay: (planned: string, today: string) =>
+      de
+        ? `Die Tour ist für den ${dmy(planned)} geplant, heute ist der ${dmy(today)}. Gerechnet mit den Uhrzeiten des Plans.`
+        : `The tour is planned for ${dmy(planned)}, today is ${dmy(today)}. Computed with the plan's clock times.`,
+    manualKm: (km: number) => (de ? `Standort von Hand gesetzt: km ${n(km)}.` : `Position set by hand: km ${n(km)}.`),
+    plannedSpot: de
+      ? 'Kein GPS-Standort: gerechnet mit der Stelle, an der ihr laut Plan jetzt wärt.'
+      : 'No GPS position: using the spot where you would be by the plan now.',
+    notOnTour: (d: string) =>
+      de
+        ? `Du bist nicht auf dieser Tour (${d} entfernt). Antworten beziehen sich auf den Start der Tour.`
+        : `You are not on this tour (${d} away). Answers refer to the start of the tour.`,
+    offRoute: (d: string) =>
+      de
+        ? `Ihr seid etwa ${d} neben der gespeicherten Route. Alles gilt ab dem nächsten Punkt der Route.`
+        : `You are about ${d} off the saved route. Everything counts from the nearest point of the route.`,
+    synthetic: de
+      ? 'Beispieldaten, erfunden und nicht zur Navigation geeignet.'
+      : 'Example data, invented and not for navigation.',
+    savedState: (when: string) =>
+      de
+        ? `Stand beim Speichern (${when}). Was sich seither geändert hat, ist nicht bekannt.`
+        : `As saved (${when}). Anything that changed since is not known.`,
+    plannedPace: de ? 'Gerechnet mit dem geplanten Tempo ab hier.' : 'Computed at the planned pace from here.',
+    plannedTimes: de ? 'Zeiten nach dem gespeicherten Zeitplan der Tour.' : "Times follow the tour's saved schedule.",
+
+    // daylight
+    sunStored: (date: string, detail: string | null) =>
+      de
+        ? `Sonnenzeiten für den ${dmy(date)} aus der Tour${detail ? `: ${detail}` : '.'}`
+        : `Sun times for ${dmy(date)} from the tour${detail ? `: ${detail}` : '.'}`,
+    sunOnDevice: (date: string) =>
+      de
+        ? `Für den ${dmy(date)} sind keine Sonnenzeiten gespeichert; auf dem Gerät berechnet.`
+        : `No sun times are saved for ${dmy(date)}; computed on the device.`,
+    sunUnknown: de ? 'Sonnenuntergang nicht bekannt.' : 'Sunset not known.',
+    sunriseUnknown: de ? 'Sonnenaufgang nicht bekannt.' : 'Sunrise not known.',
+    horizon: de
+      ? 'Sonnenuntergang bei freiem Horizont; im Wald, in Schluchten und hinter Bergen wird es früher dunkel.'
+      : 'Sunset at a free horizon; in forests, gorges and behind mountains it gets dark earlier.',
+    afterSunset: (d: string, set: string) =>
+      de
+        ? `Das ist ${d} nach Sonnenuntergang (${set}). Stirnlampe nötig.`
+        : `That is ${d} after sunset (${set}). You will need a headlamp.`,
+    reserve: (set: string, d: string) =>
+      de ? `Sonnenuntergang ${set}, also ${d} Reserve.` : `Sunset ${set}, so ${d} to spare.`,
+    thinReserve: (min: number) =>
+      de
+        ? ` Das ist weniger als die geplanten ${min} min Reserve.`
+        : ` That is less than the planned ${min} min reserve.`,
+    sunriseTitle: de ? 'Sonnenaufgang' : 'Sunrise',
+    sunriseLine: (at: string) => (de ? `Die Sonne geht um ${at} auf.` : `The sun rises at ${at}.`),
+    daylightTitle: de ? 'Tageslicht' : 'Daylight',
+    beforeDarkTitle: de ? 'Ankunft vor Dunkelheit' : 'Arriving before dark',
+    atPace: (at: string, end: string) =>
+      de ? `Im geplanten Tempo seid ihr gegen ${at} in ${end}.` : `At the planned pace you reach ${end} around ${at}.`,
+    sunsetIn: (at: string, d: string) =>
+      de ? `Sonnenuntergang um ${at}, also in ${d}.` : `Sunset at ${at}, so in ${d}.`,
+    sunsetAgo: (at: string, d: string) =>
+      de ? `Sonnenuntergang um ${at}, vor ${d}.` : `Sunset was at ${at}, ${d} ago.`,
+
+    // hazards
+    hazard: (from: number, to: number, stage: string, title: string, severe: boolean, window: string | null) =>
+      `km ${n(from)}–${n(to)} (${stage}): ${title} (${severe ? (de ? 'Gefahr' : 'hazard') : de ? 'Vorsicht' : 'caution'}${window ? `, ${window}` : ''})`,
+    windowUntil: (at: string) => (de ? `bis ${at}` : `until ${at}`),
+    windowFrom: (at: string) => (de ? `ab ${at}` : `from ${at}`),
+    windowBetween: (from: string, to: string) => (de ? `${from}–${to}` : `${from}–${to}`),
+    unassessed: (stage: string, categories: string, reason: string) =>
+      de ? `${stage}: ${categories} nicht beurteilt. ${reason}` : `${stage}: ${categories} not assessed. ${reason}`,
+
+    // ways
+    wayOn: (end: string) => (de ? `Weiter nach ${end}` : `On to ${end}`),
+    wayBack: (start: string) => (de ? `Zurück nach ${start}` : `Back to ${start}`),
+    wayLine: (k: number, name: string, d: string, t: string, up: number, down: number, at: string) =>
+      de
+        ? `${k}. ${name}: ${d}, ${t}, ${up} m hinauf, ${down} m hinunter, an um ${at}.`
+        : `${k}. ${name}: ${d}, ${t}, ${up} m up, ${down} m down, arriving ${at}.`,
+    waySpots: (k: number) =>
+      de
+        ? ` ${k} gespeicherte ${k === 1 ? 'Stelle' : 'Stellen'} auf dem Stück.`
+        : ` ${k} saved ${k === 1 ? 'spot' : 'spots'} on this part.`,
+    waysNotSaved: de
+      ? 'Abstiege abseits der Route sind nicht gespeichert; es kann kürzere geben.'
+      : 'Ways down off the route are not saved; there may be shorter ones.',
+    backTime: de
+      ? 'Rückweg mit der geplanten Zeit des Hinwegs gerechnet; bergab geht es meist schneller, bergauf langsamer.'
+      : 'The way back uses the planned time of the way out; downhill is usually faster, uphill slower.',
+
+    // delay and pause
+    scheduleTitle: de ? 'Zeitplan' : 'Schedule',
+    plannedWas: (end: string, at: string, d: string, late: boolean, now: string) =>
+      de
+        ? `Geplant war ${end} um ${at}. Mit ${d} ${late ? 'Verspätung' : 'Vorsprung'}: gegen ${now}.`
+        : `${end} was planned for ${at}. With ${d} ${late ? 'delay' : 'ahead'}: around ${now}.`,
+    byGps: (at: string, diff: number) =>
+      de
+        ? `Nach Standort und Uhrzeit: an gegen ${at} (${Math.abs(diff) < 5 ? 'im Plan' : `${dur(Math.abs(diff))} ${diff > 0 ? 'später' : 'früher'} als geplant`}).`
+        : `By position and time: arriving around ${at} (${Math.abs(diff) < 5 ? 'on schedule' : `${dur(Math.abs(diff))} ${diff > 0 ? 'later' : 'earlier'} than planned`}).`,
+    askMinutes: de
+      ? 'Sag, um wie viele Minuten ihr verschoben seid, oder schalte GPS ein.'
+      : 'Say how many minutes you are off, or turn on GPS.',
+    waysFromHere: de ? 'Wege von hier:' : 'Ways from here:',
+    weatherForPlan: de
+      ? 'Das gespeicherte Wetter gilt für die geplanten Zeiten, nicht für die neuen.'
+      : 'The saved weather is for the planned times, not the new ones.',
+    pauseTitle: de ? 'Pause' : 'Break',
+    pauseDefault: de ? 'Ohne Angabe gerechnet mit 15 min.' : 'No length given, using 15 min.',
+    pauseLine: (d: string, at: string, end: string) =>
+      de ? `Mit ${d} Pause seid ihr gegen ${at} in ${end}.` : `With a ${d} break you reach ${end} around ${at}.`,
+    breaksUnknown: de
+      ? 'Ob der Zeitplan schon Pausen enthält, ist nicht gespeichert; jede weitere Pause kommt dazu.'
+      : 'Whether the schedule already holds breaks is not saved; every extra break adds to it.',
+
+    // descent and turning back
+    quickestDown: de ? 'Schnellster Weg hinunter' : 'Quickest way down',
+    gentlestDown: de ? 'Weg mit dem wenigsten Abstieg' : 'Way with the least descent',
+    slower: de
+      ? 'Zeiten gelten für normales Tempo; rechnet mit deutlich mehr.'
+      : 'Times are for a normal pace; expect much longer.',
+    cannotWalk: de ? 'Wenn jemand nicht mehr gehen kann: Notruf 112.' : 'If someone cannot walk any more: call 112.',
+    turnTitle: de ? 'Umkehren' : 'Turning back',
+    backLine: (start: string, d: string, t: string, at: string) =>
+      de ? `Zurück nach ${start}: ${d}, ${t}, an um ${at}.` : `Back to ${start}: ${d}, ${t}, arriving ${at}.`,
+    turnBy: (at: string) =>
+      de
+        ? `Um vor Sonnenuntergang zurück zu sein, spätestens um ${at} umkehren.`
+        : `To be back before sunset, turn around by ${at} at the latest.`,
+    noDaylightBack: de
+      ? 'Für den ganzen Rückweg reicht das Tageslicht nicht mehr.'
+      : 'There is not enough daylight left for the whole way back.',
+    onWayBack: de ? 'Auf dem Rückweg gespeichert:' : 'Saved on the way back:',
+
+    // arrival
+    arrivalTitle: de ? 'Ankunft' : 'Arrival',
+    arriveAt: (name: string, at: string) => (de ? `${name}: gegen ${at}.` : `${name}: around ${at}.`),
+    arriveIn: (name: string, d: string, at: string) =>
+      de ? `${name}: in ${d}, gegen ${at}.` : `${name}: in ${d}, around ${at}.`,
+    highest: (ele: number, km: number) =>
+      de ? `Höchster Punkt (${ele} m, km ${n(km)})` : `Highest point (${ele} m, km ${n(km)})`,
+    behind: (name: string) => (de ? `${name}: liegt schon hinter euch.` : `${name}: already behind you.`),
+
+    // places
+    place: (de
+      ? {
+          wasser: ['Wasserstelle', 'Wasserstellen'],
+          huette: ['Hütte', 'Hütten'],
+          einkehr: ['Einkehr', 'Einkehrmöglichkeiten'],
+          unterstand: ['Unterstand', 'Unterstände'],
+          haltestelle: ['Haltestelle', 'Haltestellen'],
+          wc: ['WC', 'WCs'],
+        }
+      : {
+          wasser: ['Water', 'water points'],
+          huette: ['Hut', 'huts'],
+          einkehr: ['Food and drink', 'places to eat'],
+          unterstand: ['Shelter', 'shelters'],
+          haltestelle: ['Stop', 'transit stops'],
+          wc: ['Toilet', 'toilets'],
+        }) as Record<PlaceKind, [string, string]>,
+    placesNotSaved: (many: string) =>
+      de ? `${many} sind in dieser Tour nicht gespeichert.` : `No ${many} are saved in this tour.`,
+    noneSaved: (many: string, where: 'voraus' | 'zurueck' | 'egal') =>
+      de
+        ? `Keine ${many}${where === 'voraus' ? ' auf dem weiteren Weg' : where === 'zurueck' ? ' auf dem Weg hinter euch' : ''} gespeichert.`
+        : `No ${many} saved${where === 'voraus' ? ' on the way ahead' : where === 'zurueck' ? ' on the way behind you' : ''}.`,
+    absenceIsNotProof: de ? 'Das heißt nicht, dass es keine gibt.' : 'That does not mean there are none.',
+    availability: (value: 'available' | 'unavailable' | 'unknown') =>
+      value === 'available'
+        ? de
+          ? 'laut Quelle vorhanden'
+          : 'available according to the source'
+        : value === 'unavailable'
+          ? de
+            ? 'laut Quelle nicht verfügbar'
+            : 'unavailable according to the source'
+          : de
+            ? 'Öffnung unbekannt'
+            : 'opening unknown',
+    waterUnknown: de
+      ? 'Ob dort heute Wasser fließt und ob es trinkbar ist, ist nicht bekannt.'
+      : 'Whether water flows there today and whether it is drinkable is not known.',
+    openUnknown: de ? 'Ob heute geöffnet ist, ist nicht bekannt.' : 'Whether it is open today is not known.',
+    placeLine: (
+      name: string,
+      along: string,
+      ahead: boolean,
+      t: string,
+      crow: string | null,
+      dir: string,
+      state: string,
+    ) =>
+      de
+        ? `${name}: auf der Route ${along} ${ahead ? 'voraus' : 'zurück'} (etwa ${t}), ${state}.${crow ? ` Luftlinie ${crow} Richtung ${dir}.` : ' Ihr seid praktisch dort.'}`
+        : `${name}: ${along} ${ahead ? 'ahead' : 'back'} along the route (about ${t}), ${state}.${crow ? ` ${crow} as the crow flies to the ${dir}.` : ' You are practically there.'}`,
+    carried: (items: string) => (de ? `Laut Plan dabei: ${items}.` : `Carried according to the plan: ${items}.`),
+
+    // rest and position
+    restTitle: de ? 'Rest der Tour' : 'Rest of the tour',
+    restDist: (d: string, end: string) => (de ? `Noch ${d} bis ${end}.` : `${d} left to ${end}.`),
+    restTime: (d: string, end: string) => (de ? `Noch ${d} bis ${end}.` : `${d} left to ${end}.`),
+    restUp: (m: number, end: string) => (de ? `Noch ${m} m hinauf bis ${end}.` : `${m} m of climbing left to ${end}.`),
+    restDown: (m: number, end: string) =>
+      de ? `Noch ${m} m hinunter bis ${end}.` : `${m} m of descent left to ${end}.`,
+    restExtra: (t: string, up: number, down: number) =>
+      de ? `Etwa ${t}, ${up} m hinauf, ${down} m hinunter.` : `About ${t}, ${up} m up, ${down} m down.`,
+    positionTitle: de ? 'Standort' : 'Position',
+    heightHere: (m: number) => (de ? `Die Route liegt hier auf etwa ${m} m.` : `The route is at about ${m} m here.`),
+    kmOf: (km: number, total: number, stage: string) =>
+      de
+        ? `Kilometer ${n(km)} von ${n(total)}, Etappe ${stage}.`
+        : `Kilometre ${n(km)} of ${n(total)}, stage ${stage}.`,
+    measured: (coords: string, note: string) =>
+      de ? `Gemessen: ${coords} (${note}).` : `Measured: ${coords} (${note}).`,
+    nearest: (name: string, d: string, dir: string) =>
+      de
+        ? `Nächster gespeicherter Ort: ${name}, ${d} Richtung ${dir}.`
+        : `Nearest saved place: ${name}, ${d} to the ${dir}.`,
+    heightFromProfile: de
+      ? 'Höhe aus dem Höhenprofil der Tour, nicht vom GPS.'
+      : "Height from the tour's elevation profile, not from GPS.",
+
+    // weather
+    weatherTitle: de ? 'Wetter' : 'Weather',
+    noForecast: de ? 'Für diese Tour ist keine Vorhersage gespeichert.' : 'No forecast is saved for this tour.',
+    forecastSource: (model: string, issued: string, until: string | null, status: string) =>
+      de
+        ? `Vorhersage ${model}, ausgegeben ${issued}${until ? `, gültig bis ${until}` : ''}: ${status}. Neuere Warnungen sind nicht bekannt.`
+        : `Forecast ${model}, issued ${issued}${until ? `, valid until ${until}` : ''}: ${status}. Newer warnings are not known.`,
+    sourceMissing: (model: string, status: string, detail: string) =>
+      de ? `${model}: ${status}. ${detail}` : `${model}: ${status}. ${detail}`,
+    notChecked: (where: string, at: string, reason: string) =>
+      de ? `${where} (geplant ${at}): nicht geprüft. ${reason}` : `${where} (planned ${at}): not checked. ${reason}`,
+    weatherAt: (
+      where: string,
+      at: string,
+      temp: string,
+      wind: string,
+      gust: string | null,
+      rain: string,
+      freezing: string | null,
+    ) =>
+      de
+        ? `${where} (geplant ${at}): ${temp}, Wind ${wind}${gust ? `, Böen ${gust}` : ''}, Niederschlag ${rain}${freezing ? `, Nullgradgrenze ${freezing}` : ''}.`
+        : `${where} (planned ${at}): ${temp}, wind ${wind}${gust ? `, gusts ${gust}` : ''}, precipitation ${rain}${freezing ? `, freezing level ${freezing}` : ''}.`,
+    here: de ? 'Hier' : 'Here',
+    highestPoint: de ? 'Höchster Punkt' : 'Highest point',
+    noForecastAhead: de
+      ? 'Für den weiteren Weg ist keine Vorhersage gespeichert.'
+      : 'No forecast is saved for the way ahead.',
+    kmPlanned: (km: number, at: string) => (de ? `km ${n(km)}, geplant ${at}` : `km ${n(km)}, planned ${at}`),
+    strongestWind: (v: string, w: string) => (de ? `Stärkster Wind: ${v} (${w}).` : `Strongest wind: ${v} (${w}).`),
+    heaviestRain: (v: string, w: string) =>
+      de ? `Stärkster Niederschlag: ${v} (${w}).` : `Heaviest precipitation: ${v} (${w}).`,
+    noRain: de ? 'Kein Niederschlag in der gespeicherten Vorhersage.' : 'No precipitation in the saved forecast.',
+    coldest: (v: string, w: string) => (de ? `Kälteste Temperatur: ${v} (${w}).` : `Coldest temperature: ${v} (${w}).`),
+    partMissing: (from: number, to: number) =>
+      de
+        ? `Von km ${n(from)} bis ${n(to)} ist das Wetter nicht geprüft.`
+        : `From km ${n(from)} to ${n(to)} the weather is not checked.`,
+
+    // spots, judgement, help
+    spotsTitle: de ? 'Gespeicherte Stellen voraus' : 'Saved spots ahead',
+    noSpotAhead: de ? 'Auf dem weiteren Weg ist keine Stelle gespeichert.' : 'No spot is saved on the way ahead.',
+    judgeTitle: de ? 'Das beurteile ich nicht' : "I don't judge that",
+    judgeLine: de
+      ? 'Ob etwas geht, entscheidet ihr vor Ort. Im Zweifel umkehren.'
+      : 'Whether it is possible is your decision on site. If in doubt, turn back.',
+    savedAhead: de ? 'Gespeichert auf dem weiteren Weg:' : 'Saved on the way ahead:',
+    help: de
+      ? 'Frag nach Reststrecke, Ankunft, Tageslicht, Wegen hinunter, Umkehren, Wasser, Einkehr, Wetter oder gespeicherten Stellen.'
+      : 'Ask about distance left, arrival, daylight, ways down, turning back, water, food, weather or saved spots.',
+    outsideTitle: de ? 'Dafür bin ich nicht da' : 'That is not what I am for',
+    notUnderstoodTitle: de ? 'Nicht verstanden' : 'Not understood',
+    noTourTitle: de ? 'Keine Tour gespeichert' : 'No tour saved',
+    noTourLine: de
+      ? 'Ohne gespeicherte Tour kann ich das nicht ausrechnen.'
+      : 'Without a saved tour I cannot compute that.',
+  };
+}
+
+export type Messages = ReturnType<typeof make>;
+
+export const MESSAGES: Record<Lang, Messages> = { de: make('de'), en: make('en') };
