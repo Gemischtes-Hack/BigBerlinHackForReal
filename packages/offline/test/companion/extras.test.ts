@@ -154,3 +154,23 @@ test("a stop's stored timetable is named in finds and in ways down that end ther
   const stop = answer({ befehl: 'finde', was: 'haltestelle', richtung: 'egal' }, exampleTour, situation, more);
   assert.ok(stop.lines.some((line) => /^Ab Zmutt: etwa stündlich, letzte um 22:16 Richtung St\. Moritz/.test(line)), stop.lines.join('\n'));
 });
+
+test('springs and inns stored as places answer like food stops, a duplicate once', () => {
+  const spring = {
+    id: 'place-water-zmutt',
+    kind: 'water',
+    label: 'Quelle Zmutt (Beispiel)',
+    stageId: 'stage-2',
+    distanceM: 1000,
+    offRouteM: 40,
+    position: [7.719, 46.0],
+    availability: 'unknown',
+    detail: null,
+    evidenceId: 'ev-places',
+  };
+  const read = readStored({ document: { ...document, places: [...document.places, spring, { ...spring, id: 'place-water-zmutt-2' }] }, savedAt: '2026-10-09T20:00:00Z' });
+  const more = read.state === 'ready' ? read.extras : extras;
+  const water = answer({ befehl: 'finde', was: 'wasser', richtung: 'egal' }, exampleTour, situation, more);
+  assert.equal(water.lines.filter((line) => line.startsWith('Quelle Zmutt')).length, 1, water.lines.join('\n'));
+  assert.ok(water.focus?.pins.some((pin) => pin.label === 'Quelle Zmutt (Beispiel)'));
+});

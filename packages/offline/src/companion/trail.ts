@@ -1,4 +1,4 @@
-import { localTime } from '@wander/contracts';
+import { haversineM, localTime } from '@wander/contracts';
 import type { FoodEntry, Hazard, Instant, Position, Tour, WeatherValues } from '@wander/contracts';
 import { NO_EXTRAS, type DeparturesDay, type Place, type TourExtras } from './extras.ts';
 import type { PlaceKind } from './messages.ts';
@@ -58,6 +58,8 @@ const PLACE_KIND: Record<Place['kind'], PlaceKind> = {
   shelter: 'unterstand',
   transit_stop: 'haltestelle',
   toilet: 'wc',
+  water: 'wasser',
+  restaurant: 'einkehr',
 };
 
 export interface Trail {
@@ -142,6 +144,8 @@ export function trailOf(tour: Tour, extras: TourExtras = NO_EXTRAS): Trail {
     });
   }
   for (const place of extras.places) {
+    // the same spring or inn stored twice (as a food stop and as a place) is named once
+    if (places.some((kept) => kept.kind === PLACE_KIND[place.kind] && haversineM(kept.position, place.position) < 30)) continue;
     places.push({
       kind: PLACE_KIND[place.kind],
       id: place.id,

@@ -21,6 +21,19 @@ const KESCH_URL = '/examples/kesch-trek.tour.json';
 
 const CHOICE_KEY = 'wander-companion-tour';
 
+interface KeschDocument {
+  title?: string;
+  generatedAt: string;
+  places?: unknown[];
+  prep?: { otherPlaces?: { kind?: string }[] };
+}
+
+/** The Kesch file keeps springs and inns from OSM under prep.otherPlaces; they answer "where is water" too. */
+function withOtherPlaces(document: KeschDocument): KeschDocument {
+  const extra = (document.prep?.otherPlaces ?? []).filter((place) => place.kind === 'water' || place.kind === 'restaurant');
+  return { ...document, places: [...(document.places ?? []), ...extra] };
+}
+
 /** `?tour=kesch` wins, then the last choice on this device, then VITE_COMPANION_DEFAULT_TOUR. */
 export function readTourChoice(): TourChoice {
   const asked = new URLSearchParams(location.search).get('tour');
@@ -51,9 +64,9 @@ export function writeTourChoice(choice: TourChoice): void {
 export function savedTourSource(onOrigin: (origin: SavedTourOrigin) => void, choice: TourChoice = 'saved'): TourSource {
   return tourSource(async (): Promise<StoredDocument | null> => {
     if (choice === 'kesch') {
-      const document = (await (await fetch(KESCH_URL)).json()) as { title?: string; generatedAt: string };
+      const document = (await (await fetch(KESCH_URL)).json()) as KeschDocument;
       onOrigin({ kind: 'example', title: document.title ?? 'Kesch-Trek' });
-      return { document, savedAt: document.generatedAt };
+      return { document: withOtherPlaces(document), savedAt: document.generatedAt };
     }
     const rows = await loadLibrary().catch(() => []);
     for (const row of rows) {
