@@ -8,8 +8,11 @@ import { MapPanel } from '../../offline/ui/MapPanel.tsx';
 import { useNow, useOfflineValue, useOnline } from '../../offline/ui/useOffline.ts';
 import { loadCompanionMap } from '../../offline/ui/companion-map.ts';
 import type { Answer, EmergencyInfo, LoadState } from '@wander/offline/companion';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { MicIcon } from '../../ui/icons.tsx';
+import { thinkingChime } from '../../voice/player.ts';
 import { useCompanion } from './useCompanion.ts';
+import { OFFLINE_VOICE_NOTE, useVoice, type VoicePhase } from './useVoice.ts';
 import './companion.css';
 
 const CHIPS = ['Wie weit ist es noch?', 'Wo ist Wasser?', 'Schaff ich es vor Dunkelheit?', 'How far is it still?'];
@@ -40,7 +43,35 @@ function modelLine(state: LoadState, name: string, bytes: number): string {
   }
 }
 
-function AnswerCard({ answer, ms, via, timeZone }: { answer: Answer; ms: number; via: string; timeZone?: string }) {
+/** The title and the main line, read aloud; the details stay on screen. */
+export function spokenText(answer: Answer): string {
+  return [answer.title, ...answer.lines.slice(0, 1)].join('. ').replace(/\.\./g, '.');
+}
+
+function micLabel(phase: VoicePhase, thinking: boolean): string {
+  if (phase === 'recording') return 'Stop & send';
+  if (phase === 'requesting') return 'Microphone …';
+  if (phase === 'transcribing') return 'Listening back …';
+  if (thinking) return 'Thinking …';
+  if (phase === 'speaking') return 'Speaking … tap to ask again';
+  return 'Tap to speak';
+}
+
+function AnswerCard({
+  answer,
+  ms,
+  via,
+  timeZone,
+  onSpeak,
+  speaking,
+}: {
+  answer: Answer;
+  ms: number;
+  via: string;
+  timeZone?: string;
+  onSpeak?: () => void;
+  speaking?: boolean;
+}) {
   const de = answer.lang === 'de';
   return (
     <article className="panel companion-answer" aria-live="polite">
@@ -77,6 +108,11 @@ function AnswerCard({ answer, ms, via, timeZone }: { answer: Answer; ms: number;
           {via} · {Math.round(ms)} ms
         </p>
       </footer>
+      {onSpeak && (
+        <button type="button" className="segment companion-speak" onClick={onSpeak} disabled={speaking}>
+          {speaking ? (de ? 'Liest vor …' : 'Reading …') : de ? 'Vorlesen' : 'Read aloud'}
+        </button>
+      )}
     </article>
   );
 }
@@ -174,10 +210,35 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
   const timeZone = exchange?.tour.state === 'ready' ? exchange.tour.tour.timeZone : undefined;
   const offline = !online;
   const questionsReady = Boolean(tourId && companion.origin && companion.origin.kind !== 'example');
+  const [asked, setAsked] = useState<{ text: string; spoken: boolean } | null>(null);
+  // A spoken question gets a spoken answer.
+  const readAloud = useRef(false);
+  const onHeard = useCallback(
+    (heard: string) => {
+      setText(heard);
+      setAsked({ text: heard, spoken: true });
+      readAloud.current = true;
+      thinkingChime();
+      void companion.ask(heard);
+    },
+    [companion],
+  );
+  const voice = useVoice(onHeard, !offline);
+  useEffect(() => {
+    if (!exchange || !readAloud.current) return;
+    readAloud.current = false;
+    void voice.speak(spokenText(exchange.answer), exchange.answer.lang);
+  }, [exchange]);
+  const recording = voice.phase === 'recording';
+  const thinking = companion.busy || voice.phase === 'transcribing';
 
+  const ask = (sentence: string) => {
+    if (sentence.trim()) setAsked({ text: sentence.trim(), spoken: false });
+    void companion.ask(sentence);
+  };
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    void companion.ask(text);
+    ask(text);
   };
 
   return (
@@ -221,6 +282,24 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
         </p>
       </section>
       <form className="panel companion-ask" onSubmit={submit}>
+        <div className="companion-voice">
+          <button
+            type="button"
+            className="companion-mic"
+            data-phase={voice.phase}
+            aria-pressed={recording}
+            disabled={!questionsReady || voice.phase === 'requesting' || thinking}
+            onClick={() => void (recording ? voice.stop() : voice.start())}
+          >
+            {recording ? <span className="companion-pulse" aria-hidden="true" /> : <MicIcon size={28} />}
+            {micLabel(voice.phase, thinking)}
+          </button>
+          <p className="companion-hint" role="status" aria-live="polite">
+            {recording
+              ? 'Recording – ask your question, then tap “Stop & send”.'
+              : (voice.note ?? (offline ? OFFLINE_VOICE_NOTE : 'Sprechen oder tippen – tippen geht immer, auch ohne Netz.'))}
+          </p>
+        </div>
         <label htmlFor="companion-input" className="visually-hidden">
           Frage
         </label>
@@ -234,7 +313,6 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
           enterKeyHint="send"
           autoComplete="off"
         />
-        <p className="companion-hint">Zum Sprechen: Mikrofon auf der iPhone-Tastatur.</p>
         <div className="companion-chips" role="group" aria-label="Beispielfragen">
           {CHIPS.map((chip) => (
             <button
@@ -244,7 +322,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
               disabled={!questionsReady}
               onClick={() => {
                 setText(chip);
-                void companion.ask(chip);
+                ask(chip);
               }}
             >
               {chip}
@@ -256,12 +334,34 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
         </button>
       </form>
 
-      {exchange && (
+      {asked && (
+        <p className="panel companion-asked" data-testid="companion-asked">
+          <strong>{asked.spoken ? 'You said:' : 'You asked:'}</strong> “{asked.text}”
+        </p>
+      )}
+
+      {thinking && (
+        <p className="panel companion-thinking" role="status" aria-live="polite">
+          <span className="companion-pulse" aria-hidden="true" />
+          {voice.phase === 'transcribing' ? 'Transcribing your question …' : 'Thinking – the model on this phone reads your question …'}
+        </p>
+      )}
+
+      {exchange && !companion.busy && (
         <AnswerCard
           answer={exchange.answer}
           ms={exchange.ms}
           via={exchange.understood.source === 'modell' ? 'Sprachmodell' : (exchange.understood.note ?? 'Feste Regeln')}
           {...(timeZone ? { timeZone } : {})}
+          {...(voice.canSpeak
+            ? {
+                onSpeak: () => {
+                  voice.unlockAudio();
+                  void voice.speak(spokenText(exchange.answer), exchange.answer.lang);
+                },
+                speaking: voice.phase === 'speaking',
+              }
+            : {})}
         />
       )}
 
