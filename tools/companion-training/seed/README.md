@@ -1,6 +1,6 @@
 # Seed
 
-`saat.txt` holds 15 German sentences per command (195), `saat_en.txt` 10 English ones (130) with the same commands and field values; English families are named `verspaetung-en` and so on. The distil labs teacher generates the training rows from this seed, so the seed sets style and hard cases. distil labs requires training data from an open-weight model, so the sentences come from GLM-5.3, never from a closed model.
+`saat.txt` holds 15 German sentences per command (195), `saat_en.txt` 10 English ones per command (129; 9 for ankunft) with the same commands and field values; English families are named `verspaetung-en` and so on. The distil labs teacher generates the training rows from this seed, so the seed sets style and hard cases. distil labs requires training data from an open-weight model, so the sentences come from GLM-5.3, never from a closed model.
 
 ```sh
 npm --prefix tools/companion-training run seed:generate              # rewrite saat.txt (needs the key, see below)
@@ -44,12 +44,14 @@ Then 15 (German) or 10 (English) sentences per command: round-robin over the dis
 | invalid schema or form | 0 (14 before the null rule) | 1 |
 | dropped on review | 36 | 19 |
 | duplicate | 0 | 0 |
-| too close to test sentences | 12 | 0 |
+| too close to test sentences | 12 | 13 |
 | too close to other seed sentences | 0 | 1 |
-| left | 238 (15 to 21 per command) | 174 (12 to 15 per command) |
-| in the file | 195 (15 per command) | 130 (10 per command) |
+| left | 238 (15 to 21 per command) | 161 (9 to 14 per command) |
+| in the file | 195 (15 per command) | 129 (10 per command, ankunft 9) |
 
-Tags of both files (set by the model, not checked one by one): dialect or slang 96, typo or speech recognition 52, number in words 47, denied emergency 38, two requests 31.
+The English seed was first checked only against the German test sets. Checked against `englisch.txt` as well, 13 English sentences reached the threshold and were replaced from reviewed spare rows (no new call); models trained on the earlier English seed score slightly too well on the English set.
+
+Tags of both files (set by the model, not checked one by one): dialect or slang 97, typo or speech recognition 48, number in words 45, denied emergency 38, two requests 31.
 
 ## Key
 
