@@ -1,15 +1,6 @@
 export { sha256Hex } from './hash.ts';
-export {
-  PACK_SCHEMA,
-  ManifestError,
-  attributions,
-  findAsset,
-  isValidAssetPath,
-  isValidTourId,
-  packBytes,
-  parsePackManifest,
-} from './manifest.ts';
-export type { AssetRole, OfflineUse, PackAsset, PackManifest, SourcePermission } from './manifest.ts';
+export { ManifestError, OfflineRightsError, attributions, findAsset, isSameOrOlder, readPackManifest } from './manifest.ts';
+export type { PackAsset, PackManifest, SourcePermission } from './manifest.ts';
 export { StorageFullError } from './ports.ts';
 export type {
   AssetStore,

@@ -15,12 +15,12 @@ test('six prepared tours and a user-saved tour cold-open without a host', async 
   }
   // A tour the user saved from planning arrives through the same call with origin "saved".
   await page.evaluate(
-    ({ url }) => (window as unknown as { wanderOffline: { saveTour(request: object): Promise<unknown> } }).wanderOffline.saveTour({ tourId: 'my-tour', manifestUrl: url, origin: 'saved' }),
+    ({ url }) => (window as unknown as { wanderOffline: { saveTour(request: object): Promise<unknown> } }).wanderOffline.saveTour({ tourId: 'my-tour', title: 'Meine Tour', manifestUrl: url, origin: 'saved' }),
     { url: `/packs/my-tour/${packs.versions['my-tour']}/manifest.json` },
   );
   await expect(page.getByTestId('saved-my-tour')).toContainText('Selbst gespeichert');
   // The seven tours share their map tiles; identical bytes are stored once.
-  expect(await page.evaluate(`(${assetCount})()`)).toBeLessThan(131 + 7 * 2);
+  expect(await page.evaluate(`(${assetCount})()`)).toBeLessThan(113 + 7 * 3);
 
   await phone.kill();
   await phone.server.stop();
@@ -52,6 +52,7 @@ test('verification finds missing files, saving again repairs them, deletion empt
   await page.reload();
   await expect(card).toHaveAttribute('data-health', 'damaged');
   await expect(card.getByTestId('damaged')).toContainText('5 Dateien dieser Tour fehlen');
+  await expect(card.getByTestId('verify')).toBeVisible();
 
   const before = phone.server.requests.length;
   await card.getByTestId('refresh').click();

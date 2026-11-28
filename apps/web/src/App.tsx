@@ -18,7 +18,7 @@ function useHashRoute(): string {
 export function App() {
   const route = useHashRoute();
   const online = useOnline();
-  const tour = /^\/tour\/([a-z0-9][a-z0-9-]{0,63})$/.exec(route);
+  const tour = /^\/tour\/([A-Za-z0-9][A-Za-z0-9._-]{0,63})$/.exec(route);
 
   return (
     <>

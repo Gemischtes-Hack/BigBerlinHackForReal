@@ -434,3 +434,22 @@ progress {
     transition: none !important;
   }
 }
+
+.evidence__source + .evidence__source {
+  margin-top: 0.5rem;
+}
+
+.evidence__source {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.notice ul,
+.plain {
+  padding-left: 1.1rem;
+}
+
+.card.plain {
+  padding-left: 2rem;
+  list-style: disc;
+}

@@ -32,6 +32,8 @@ export type TransferReason =
   | 'integrity'
   /** The manifest is malformed or uses a schema this build does not read. */
   | 'invalid-manifest'
+  /** A source in the pack does not permit offline use, or its rights are not confirmed. */
+  | 'rights'
   /** The user cancelled. */
   | 'aborted'
   /** The app was closed or suspended while downloading. */
@@ -41,6 +43,8 @@ export type TransferReason =
 
 export interface InstalledPack {
   manifest: PackManifest;
+  /** Optional assets that could not be stored when the pack was activated. */
+  skipped: string[];
   installedAt: string;
   /** Last time every asset was re-hashed successfully. */
   verifiedAt: string;
@@ -53,6 +57,8 @@ export interface Transfer {
   reason?: TransferReason;
   /** Technical detail for diagnostics. Not shown as the primary message. */
   detail?: string;
+  /** German explanation from the contract, e.g. why a pack version cannot be read. */
+  explanation?: string;
   failedAssetPath?: string;
   /** Present once the manifest has been fetched and validated. */
   manifest?: PackManifest;
@@ -66,6 +72,8 @@ export interface Transfer {
 
 export interface LibraryEntry {
   tourId: string;
+  /** Shown in the library. The manifest carries no title; the tour document inside the pack does. */
+  title: string;
   origin: PackOrigin;
   /** The complete pack that opens. Replaced only by another complete pack. */
   active?: InstalledPack;

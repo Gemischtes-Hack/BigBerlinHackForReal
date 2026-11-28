@@ -1,20 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { AttributionControl, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl';
-import type { StyleSpecification } from 'maplibre-gl';
+import type { GeoJSONSourceSpecification, StyleSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 
 import { packAssetUrl } from '../offline/client.ts';
-import type { MapDescriptor, ProvisionalTour } from '../offline/provisional-tour.ts';
-import { hazardLine, routeBounds, stageSpans } from '../offline/tour-geometry.ts';
+import type { Tour, TourFeatureCollection } from '@wander/contracts';
+
+import type { MapDescriptor } from '../offline/pack-documents.ts';
+import { routeBounds } from '../offline/tour-distance.ts';
 
 // The worker script is a build asset, so the service worker can serve it without a network.
 setWorkerUrl(workerUrl);
 
 interface Props {
   tourId: string;
-  tour: ProvisionalTour;
+  tour: Tour;
+  /** Stage lines, hazard stretches, waypoints and stops: the pack's route overlay. */
+  overlay: TourFeatureCollection;
   descriptor: MapDescriptor;
   attribution: string[];
   /** Position highlighted from the profile. */
@@ -22,8 +26,7 @@ interface Props {
 }
 
 /** Colours are the light-theme roles of docs/design.md; they move to packages/theme with the map workspace. */
-function buildStyle({ tourId, tour, descriptor }: Props): StyleSpecification {
-  const spans = stageSpans(tour);
+function buildStyle({ tourId, overlay, descriptor }: Props): StyleSpecification {
   const dem = {
     type: 'raster-dem' as const,
     tiles: [packAssetUrl(tourId, descriptor.terrain.tiles)],
@@ -47,39 +50,43 @@ function buildStyle({ tourId, tour, descriptor }: Props): StyleSpecification {
       // MapLibre wants separate sources for shading and for the 3D surface.
       hillshade: dem,
       terrain: dem,
-      route: {
-        type: 'geojson',
-        data: {
-          type: 'FeatureCollection',
-          features: tour.stages.map((stage) => ({ type: 'Feature', properties: { stageId: stage.id }, geometry: stage.geometry })),
-        },
-      },
-      hazards: {
-        type: 'geojson',
-        data: {
-          type: 'FeatureCollection',
-          features: spans.flatMap((span) =>
-            span.stage.hazards.map((hazard) => ({
-              type: 'Feature' as const,
-              properties: { hazardId: hazard.id, severity: hazard.severity },
-              geometry: { type: 'LineString' as const, coordinates: hazardLine(span, hazard) },
-            })),
-          ),
-        },
-      },
+      // Handed over as an object read from device storage, so the map's worker needs no network path of its own.
+      tour: { type: 'geojson', data: overlay as unknown as GeoJSONSourceSpecification['data'] },
     },
     layers: [
       { id: 'land', type: 'background', paint: { 'background-color': '#E8EBDE' } },
       { id: 'basemap', type: 'raster', source: 'basemap' },
       { id: 'hillshade', type: 'hillshade', source: 'hillshade', paint: { 'hillshade-exaggeration': 0.3, 'hillshade-shadow-color': '#506457' } },
-      { id: 'route-casing', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FAFBF6', 'line-width': 8 } },
-      { id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#1C6C50', 'line-width': 4 } },
+      {
+        id: 'route-casing',
+        type: 'line',
+        source: 'tour',
+        filter: ['==', ['get', 'feature'], 'stage'],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#FAFBF6', 'line-width': 8 },
+      },
+      {
+        id: 'route',
+        type: 'line',
+        source: 'tour',
+        filter: ['==', ['get', 'feature'], 'stage'],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#1C6C50', 'line-width': 4 },
+      },
       {
         id: 'hazards',
         type: 'line',
-        source: 'hazards',
+        source: 'tour',
+        filter: ['==', ['get', 'feature'], 'hazard'],
         layout: { 'line-cap': 'butt' },
         paint: { 'line-color': ['match', ['get', 'severity'], 'hazard', '#BD3033', '#925300'], 'line-width': 6, 'line-dasharray': [1, 0.6] },
+      },
+      {
+        id: 'stops',
+        type: 'circle',
+        source: 'tour',
+        filter: ['==', ['get', 'feature'], 'stop'],
+        paint: { 'circle-radius': 5, 'circle-color': '#FAFBF6', 'circle-stroke-color': '#17231E', 'circle-stroke-width': 2 },
       },
     ],
   };
@@ -132,12 +139,11 @@ export function MapPanel(props: Props) {
     });
     map.once('idle', () => setState('ready'));
 
+    // Labels are DOM markers: a text layer would need glyph files in every pack.
     tour.stages.forEach((stage, index) => {
-      const first = stage.geometry.coordinates[0]!;
-      new Marker({ element: pin('map-pin', String(index + 1)), anchor: 'center' }).setLngLat(first).addTo(map);
+      new Marker({ element: pin('map-pin', String(index + 1)), anchor: 'center' }).setLngLat(stage.from.position).addTo(map);
     });
-    const end = tour.stages.at(-1)!.geometry.coordinates.at(-1)!;
-    new Marker({ element: pin('map-pin map-pin--end', 'Ziel'), anchor: 'center' }).setLngLat(end).addTo(map);
+    new Marker({ element: pin('map-pin map-pin--end', 'Ziel'), anchor: 'center' }).setLngLat(tour.stages.at(-1)!.to.position).addTo(map);
 
     return () => {
       mapRef.current = undefined;

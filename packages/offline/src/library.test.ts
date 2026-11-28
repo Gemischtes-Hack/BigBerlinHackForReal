@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
+
+import { parseTour } from '@wander/contracts';
 
 import { createPack } from './build.ts';
 import type { BuiltPack, PackFile } from './build.ts';
@@ -19,27 +22,33 @@ import { createMemoryDevice, openSession } from './memory.ts';
 import { StorageFullError } from './ports.ts';
 import type { FetchAsset } from './ports.ts';
 
-const SOURCES = {
-  fixture: { provider: 'Wander fixture', license: 'CC0-1.0', attribution: 'Synthetic test data', offlineUse: 'redistributable' as const },
+const PERMISSION = {
+  providerId: 'wander-fixture',
+  providerName: 'Wander Beispieldaten',
+  attribution: 'Synthetische Testdaten',
+  license: 'Eigene synthetische Daten ohne Rechte Dritter',
+  offlineUse: 'permitted' as const,
+  termsUrl: null,
 };
 const text = (value: string) => new TextEncoder().encode(value);
 const read = (data: Uint8Array | undefined) => (data ? new TextDecoder().decode(data) : undefined);
 
-function files(tourBody: string, tiles: Record<string, string>): PackFile[] {
+function files(tourBody: string, tiles: Record<string, string>, optionalTiles: string[] = []): PackFile[] {
   return [
-    { path: 'tour.json', data: text(tourBody), mediaType: 'application/json', role: 'tour', source: 'fixture' },
+    { path: 'tour.json', data: text(tourBody), kind: 'tour', mediaType: 'application/json', permissions: [PERMISSION] },
     ...Object.entries(tiles).map(([name, body]): PackFile => ({
       path: `tiles/map/${name}.png`,
       data: text(body),
+      kind: 'basemap',
       mediaType: 'image/png',
-      role: 'map',
-      source: 'fixture',
+      required: !optionalTiles.includes(name),
+      permissions: [PERMISSION],
     })),
   ];
 }
 
-function buildPack(tourId: string, tourBody: string, tiles: Record<string, string>): Promise<BuiltPack> {
-  return createPack({ tourId, title: `Tour ${tourId}`, createdAt: '2026-07-17T18:00:00Z', sources: SOURCES, files: files(tourBody, tiles) });
+function buildPack(tourId: string, tourBody: string, tiles: Record<string, string>, packVersion = 1, optionalTiles: string[] = []): Promise<BuiltPack> {
+  return createPack({ packId: `pack-${tourId}`, tourId, packVersion, createdAt: '2026-10-09T18:10:00Z', files: files(tourBody, tiles, optionalTiles) });
 }
 
 /** A pack host. `fail` lets a test break individual requests. */
@@ -52,6 +61,7 @@ function host(pack: BuiltPack, fail: { manifest?: () => void; asset?: (path: str
   };
   const request = (overrides: Partial<InstallRequest> = {}): InstallRequest => ({
     tourId: pack.manifest.tourId,
+    title: `Tour ${pack.manifest.tourId}`,
     origin: 'prepared',
     loadManifest: async () => {
       fail.manifest?.();
@@ -74,14 +84,15 @@ test('a saved tour reopens in a new session without its host', async () => {
   const result = await installPack(openSession(device, 's1'), host(pack).request({ onProgress: (p) => progress.push(p.bytesDone) }));
   assert.equal(result.status, 'installed');
   assert.equal(result.entry.transfer, undefined);
-  assert.equal(progress.at(-1), pack.manifest.assets.reduce((sum, asset) => sum + asset.bytes, 0));
+  assert.equal(progress.at(-1), pack.manifest.totalBytes);
 
   // Relaunch: a new session over the same device storage, with nothing to fetch from.
   const relaunched = openSession(device, 's2');
   assert.deepEqual(await recoverInterruptedTransfers(relaunched), []);
   const { entry, health } = await inspectPack(relaunched, 'zermatt');
   assert.equal(health.state, 'complete');
-  assert.equal(entry?.active?.manifest.version, pack.manifest.version);
+  assert.equal(entry?.active?.manifest.packVersion, 1);
+  assert.equal(entry?.title, 'Tour zermatt');
   assert.equal(read((await readAsset(relaunched, 'zermatt', 'tour.json'))?.data), 'tour v1');
   assert.equal(read((await readAsset(relaunched, 'zermatt', 'tiles/map/c.png'))?.data), 'tile-c');
 });
@@ -110,13 +121,13 @@ test('a refresh downloads only changed assets and removes the ones no longer nee
   const device = createMemoryDevice();
   const deps = openSession(device, 's1');
   const v1 = await buildPack('zermatt', 'tour v1', V1_TILES);
-  const v2 = await buildPack('zermatt', 'tour v2', V2_TILES);
+  const v2 = await buildPack('zermatt', 'tour v2', V2_TILES, 2);
   await installPack(deps, host(v1).request());
 
   const update = host(v2);
   const result = await installPack(deps, update.request());
   assert.equal(result.status, 'installed');
-  assert.equal(result.status === 'installed' && result.replacedVersion, v1.manifest.version);
+  assert.equal(result.status === 'installed' && result.replacedVersion, 1);
   assert.deepEqual(update.fetched.sort(), ['tiles/map/b.png', 'tiles/map/d.png', 'tour.json']);
   assert.equal(read((await readAsset(deps, 'zermatt', 'tour.json'))?.data), 'tour v2');
   assert.equal(await readAsset(deps, 'zermatt', 'tiles/map/c.png'), undefined);
@@ -138,7 +149,7 @@ test('while an update downloads, the previous pack is what opens', async () => {
   const device = createMemoryDevice();
   const deps = openSession(device, 's1');
   const v1 = await buildPack('zermatt', 'tour v1', V1_TILES);
-  const v2 = await buildPack('zermatt', 'tour v2', V2_TILES);
+  const v2 = await buildPack('zermatt', 'tour v2', V2_TILES, 2);
   await installPack(deps, host(v1).request());
 
   let release!: () => void;
@@ -156,7 +167,7 @@ test('while an update downloads, the previous pack is what opens', async () => {
 
   await midDownload;
   const during = await inspectPack(deps, 'zermatt');
-  assert.equal(during.entry?.active?.manifest.version, v1.manifest.version);
+  assert.equal(during.entry?.active?.manifest.packVersion, 1);
   assert.equal(during.entry?.transfer?.state, 'downloading');
   assert.equal(during.health.state, 'complete');
   assert.equal(read((await readAsset(deps, 'zermatt', 'tour.json'))?.data), 'tour v1');
@@ -170,7 +181,7 @@ test('a download that loses the connection keeps the old pack, names the transfe
   const device = createMemoryDevice();
   const deps = openSession(device, 's1');
   const v1 = await buildPack('zermatt', 'tour v1', V1_TILES);
-  const v2 = await buildPack('zermatt', 'tour v2', V2_TILES);
+  const v2 = await buildPack('zermatt', 'tour v2', V2_TILES, 2);
   await installPack(deps, host(v1).request());
 
   const flaky = host(v2, {
@@ -183,12 +194,12 @@ test('a download that loses the connection keeps the old pack, names the transfe
   assert.equal(result.status === 'failed' && result.reason, 'network');
   assert.equal(result.entry.transfer?.state, 'failed');
   assert.equal(result.entry.transfer?.failedAssetPath, 'tour.json');
-  assert.equal(result.entry.transfer?.manifest?.version, v2.manifest.version);
+  assert.equal(result.entry.transfer?.manifest?.packVersion, 2);
 
   // The old version still opens, complete.
   const relaunched = openSession(device, 's2');
   const { entry, health } = await inspectPack(relaunched, 'zermatt');
-  assert.equal(entry?.active?.manifest.version, v1.manifest.version);
+  assert.equal(entry?.active?.manifest.packVersion, 1);
   assert.equal(health.state, 'complete');
   assert.equal(read((await readAsset(relaunched, 'zermatt', 'tour.json'))?.data), 'tour v1');
   assert.equal(read((await readAsset(relaunched, 'zermatt', 'tiles/map/c.png'))?.data), 'tile-c');
@@ -215,7 +226,7 @@ test('a provider outage on the manifest leaves the old pack and reports the netw
   assert.equal(result.status === 'failed' && result.reason, 'network');
   assert.equal(result.entry.transfer?.manifest, undefined);
   assert.match(result.entry.transfer?.detail ?? '', /503/);
-  assert.equal(result.entry.active?.manifest.version, v1.manifest.version);
+  assert.equal(result.entry.active?.manifest.packVersion, 1);
   assert.deepEqual(down.fetched, []);
 });
 
@@ -224,7 +235,7 @@ test('corrupt or truncated bytes are rejected and never stored', async () => {
     const device = createMemoryDevice();
     const deps = openSession(device, 's1');
     const v1 = await buildPack('zermatt', 'tour v1', V1_TILES);
-    const v2 = await buildPack('zermatt', 'tour v2', V2_TILES);
+    const v2 = await buildPack('zermatt', 'tour v2', V2_TILES, 2);
     await installPack(deps, host(v1).request());
     const result = await installPack(deps, host(v2, { asset: (path) => (path === 'tour.json' ? tampered : undefined) }).request());
     assert.equal(result.status === 'failed' && result.reason, 'integrity');
@@ -241,13 +252,13 @@ test('too little reported space stops the update before any download', async () 
   await installPack(deps, host(v1).request());
 
   device.reportedQuotaBytes = device.assets.usageBytes + 10;
-  const big = await buildPack('zermatt', 'tour v2', { a: 'tile-a', big: 'x'.repeat(4096) });
+  const big = await buildPack('zermatt', 'tour v2', { a: 'tile-a', big: 'x'.repeat(4096) }, 2);
   const update = host(big);
   const result = await installPack(deps, update.request());
   assert.equal(result.status === 'failed' && result.reason, 'quota');
   assert.deepEqual(update.fetched, []);
   assert.equal(result.entry.transfer?.availableBytes, 10);
-  assert.equal(result.entry.active?.manifest.version, v1.manifest.version);
+  assert.equal(result.entry.active?.manifest.packVersion, 1);
   assert.equal((await inspectPack(deps, 'zermatt')).health.state, 'complete');
 });
 
@@ -260,38 +271,80 @@ test('storage exhausted mid-download keeps the old pack and frees the partial do
 
   // The platform reports no figures (older Safari), so only the failed write reveals the limit.
   device.assets.capacityBytes = usedByV1 + 40;
-  const big = await buildPack('zermatt', 'tour v2', { a: 'tile-a', e: 'tile-e', big: 'x'.repeat(4096) });
+  const big = await buildPack('zermatt', 'tour v2', { a: 'tile-a', e: 'tile-e', big: 'x'.repeat(4096) }, 2);
   const result = await installPack(deps, host(big).request());
   assert.equal(result.status === 'failed' && result.reason, 'quota');
   assert.equal(result.entry.transfer?.failedAssetPath, 'tiles/map/big.png');
-  assert.equal(result.entry.active?.manifest.version, v1.manifest.version);
+  assert.equal(result.entry.active?.manifest.packVersion, 1);
   assert.equal((await inspectPack(deps, 'zermatt')).health.state, 'complete');
   assert.equal(device.assets.usageBytes, usedByV1, 'partial download is released when space is the problem');
 });
 
-test('a manifest with an unknown schema or missing rights is refused', async () => {
+test('a manifest of a future version, with unconfirmed rights or for another tour is refused', async () => {
   const deps = openSession(createMemoryDevice(), 's1');
   const v1 = await buildPack('zermatt', 'tour v1', V1_TILES);
   await installPack(deps, host(v1).request());
 
-  const future = await installPack(deps, host(v1).request({ loadManifest: async () => ({ ...v1.manifest, schema: 'wander.pack/9' }) }));
+  const future = await installPack(deps, host(v1).request({ loadManifest: async () => ({ ...v1.manifest, schemaVersion: '2.0.0', packVersion: 2 }) }));
   assert.equal(future.status === 'failed' && future.reason, 'invalid-manifest');
-  assert.match(future.entry.transfer?.detail ?? '', /unsupported schema/);
+  assert.match(future.entry.transfer?.explanation ?? '', /Schema-Version 2\.0\.0.*Bitte die App aktualisieren/);
 
-  const noRights = structuredClone(v1.manifest) as unknown as { sources: Record<string, { offlineUse: string }> };
-  noRights.sources.fixture!.offlineUse = 'unknown';
-  const refused = await installPack(deps, host(v1).request({ loadManifest: async () => noRights }));
-  assert.equal(refused.status === 'failed' && refused.reason, 'invalid-manifest');
+  for (const offlineUse of ['unknown', 'prohibited']) {
+    const unconfirmed = structuredClone(v1.manifest) as unknown as { packVersion: number; assets: Array<{ permissions: Array<{ offlineUse: string }> }> };
+    unconfirmed.packVersion = 2;
+    unconfirmed.assets[1]!.permissions[0]!.offlineUse = offlineUse;
+    const update = host(v1);
+    const refused = await installPack(deps, update.request({ loadManifest: async () => unconfirmed }));
+    assert.equal(refused.status === 'failed' && refused.reason, 'rights', offlineUse);
+    assert.equal(refused.entry.transfer?.failedAssetPath, v1.manifest.assets[1]!.path);
+    assert.deepEqual(update.fetched, [], 'nothing is downloaded from a source without offline rights');
+  }
 
   const wrongTour = await installPack(deps, host(v1).request({ loadManifest: async () => ({ ...v1.manifest, tourId: 'other' }) }));
   assert.equal(wrongTour.status === 'failed' && wrongTour.reason, 'invalid-manifest');
-  assert.equal(wrongTour.entry.active?.manifest.version, v1.manifest.version);
+  assert.equal(wrongTour.entry.active?.manifest.packVersion, 1);
+  assert.equal(read((await readAsset(deps, 'zermatt', 'tour.json'))?.data), 'tour v1');
+});
+
+test('an older pack version offered by the host does not replace the newer one on the device', async () => {
+  const deps = openSession(createMemoryDevice(), 's1');
+  const v2 = await buildPack('zermatt', 'tour v2', V2_TILES, 2);
+  const v1 = await buildPack('zermatt', 'tour v1', V1_TILES, 1);
+  await installPack(deps, host(v2).request());
+  const stale = host(v1);
+  const result = await installPack(deps, stale.request());
+  assert.equal(result.status, 'up-to-date');
+  assert.deepEqual(stale.fetched, []);
+  assert.equal(read((await readAsset(deps, 'zermatt', 'tour.json'))?.data), 'tour v2');
+});
+
+test('a pack activates without an optional asset and records the gap; a required one blocks it', async () => {
+  const device = createMemoryDevice();
+  const deps = openSession(device, 's1');
+  const pack = await buildPack('zermatt', 'tour v1', V1_TILES, 1, ['c']);
+  const lossy = host(pack, {
+    asset: (path) => {
+      if (path === 'tiles/map/c.png') throw new TypeError('Load failed');
+    },
+  });
+  const result = await installPack(deps, lossy.request());
+  assert.equal(result.status, 'installed');
+  assert.deepEqual(result.entry.active?.skipped, ['tiles/map/c.png']);
+  const { health } = await inspectPack(deps, 'zermatt');
+  assert.equal(health.state, 'complete');
+  assert.deepEqual(health.missingOptional, ['tiles/map/c.png']);
+
+  // Saving the same version again fetches only the optional file that was skipped.
+  const retry = host(pack);
+  assert.equal((await installPack(deps, retry.request())).status, 'installed');
+  assert.deepEqual(retry.fetched, ['tiles/map/c.png']);
+  assert.deepEqual((await inspectPack(deps, 'zermatt')).health.missingOptional, []);
 });
 
 test('a download cut off by closing the app is named on the next launch', async () => {
   const device = createMemoryDevice();
   const v1 = await buildPack('zermatt', 'tour v1', V1_TILES);
-  const v2 = await buildPack('zermatt', 'tour v2', V2_TILES);
+  const v2 = await buildPack('zermatt', 'tour v2', V2_TILES, 2);
   await installPack(openSession(device, 's1'), host(v1).request());
 
   // Session s1 starts the update and is killed: its promise never settles.
@@ -311,8 +364,8 @@ test('a download cut off by closing the app is named on the next launch', async 
   const { entry, health } = await inspectPack(relaunched, 'zermatt');
   assert.equal(entry?.transfer?.state, 'failed');
   assert.equal(entry?.transfer?.reason, 'interrupted');
-  assert.equal(entry?.transfer?.manifest?.version, v2.manifest.version);
-  assert.equal(entry?.active?.manifest.version, v1.manifest.version);
+  assert.equal(entry?.transfer?.manifest?.packVersion, 2);
+  assert.equal(entry?.active?.manifest.packVersion, 1);
   assert.equal(health.state, 'complete');
 });
 
@@ -379,7 +432,7 @@ test('verification finds damaged bytes, and saving the same version again repair
     ok: true,
     missing: [],
     corrupt: [],
-    checkedBytes: pack.manifest.assets.reduce((sum, asset) => sum + asset.bytes, 0),
+    checkedBytes: pack.manifest.totalBytes,
   });
 
   const tile = pack.manifest.assets.find((asset) => asset.path === 'tiles/map/b.png')!;
@@ -405,7 +458,7 @@ test('a device too full to record the failure still reports it, and the old pack
   const device = createMemoryDevice();
   const deps = openSession(device, 's1');
   const v1 = await buildPack('zermatt', 'tour v1', V1_TILES);
-  const v2 = await buildPack('zermatt', 'tour v2', V2_TILES);
+  const v2 = await buildPack('zermatt', 'tour v2', V2_TILES, 2);
   await installPack(deps, host(v1).request());
 
   const update = device.library.update.bind(device.library);
@@ -415,9 +468,33 @@ test('a device too full to record the failure still reports it, and the old pack
   const result = await installPack(deps, host(v2).request());
   assert.equal(result.status === 'failed' && result.reason, 'quota');
   assert.equal(result.entry.transfer?.state, 'failed');
-  assert.equal(result.entry.active?.manifest.version, v1.manifest.version);
+  assert.equal(result.entry.active?.manifest.packVersion, 1);
 
   device.library.update = update;
   assert.equal((await inspectPack(deps, 'zermatt')).health.state, 'complete');
   assert.equal(read((await readAsset(deps, 'zermatt', 'tour.json'))?.data), 'tour v1');
+});
+
+test('the shared example of tour-contract installs from its published manifest, byte for byte', async () => {
+  const fixture = (name: string) => readFile(new URL(import.meta.resolve(`@wander/contracts/fixtures/zermatt-schwarzsee/${name}`)));
+  const deps = openSession(createMemoryDevice(), 's1');
+  const result = await installPack(deps, {
+    tourId: 'example-zermatt-schwarzsee',
+    title: 'Zermatt → Schwarzsee',
+    origin: 'prepared',
+    loadManifest: async () => JSON.parse(await fixture('manifest.json').then(String)) as unknown,
+    fetchAsset: async (asset) => new Uint8Array(await fixture(asset.path)),
+  });
+  assert.equal(result.status, 'installed');
+  assert.equal((await verifyPack(deps, 'example-zermatt-schwarzsee'))?.ok, true);
+
+  // What comes back out is the original document, readable by the contract's parser.
+  const stored = await readAsset(deps, 'example-zermatt-schwarzsee', 'tour.json');
+  assert.deepEqual(stored?.data, new Uint8Array(await fixture('tour.json')));
+  const parsed = parseTour(JSON.parse(read(stored?.data)!));
+  assert.equal(parsed.outcome, 'partial');
+  assert.deepEqual(parsed.outcome === 'partial' && parsed.gaps.map((gap) => `${gap.evidenceId}: ${gap.label}`), [
+    'ev-weather-a: teilweise geprüft',
+    'ev-weather-b: nicht geprüft',
+  ]);
 });

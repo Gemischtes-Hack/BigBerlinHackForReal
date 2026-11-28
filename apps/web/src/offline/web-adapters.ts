@@ -5,8 +5,9 @@
  *   IndexedDB `wander-offline` / `library`  one record per tour: active manifest and transfer state
  *   Cache Storage `wander-pack-assets-v1`   asset bytes, keyed by SHA-256
  */
-import { StorageFullError } from '@wander/offline';
-import type { AssetStore, LibraryEntry, LibraryStore, OfflineDeps, QuotaProbe } from '@wander/offline';
+// Imported from the ports entry, which has no dependencies, to keep the service worker small.
+import { StorageFullError } from '@wander/offline/ports';
+import type { AssetStore, LibraryEntry, LibraryStore, OfflineDeps, QuotaProbe } from '@wander/offline/ports';
 
 export const DB_NAME = 'wander-offline';
 export const LIBRARY_STORE = 'library';

@@ -27,7 +27,8 @@ export const deps = createWebDeps(sessionId);
 export interface CatalogTour {
   tourId: string;
   title: string;
-  version: string;
+  packId: string;
+  packVersion: number;
   createdAt: string;
   bytes: number;
   /** Relative to the catalog. */
@@ -118,7 +119,7 @@ const running = new Map<string, { progress: Progress | undefined; controller: Ab
  * Failures of this session by tour. A device that is completely full can refuse
  * to store the record of a failed transfer; the user is still told.
  */
-const unrecordedFailures = new Map<string, { origin: PackOrigin; transfer: Transfer }>();
+const unrecordedFailures = new Map<string, { title: string; origin: PackOrigin; transfer: Transfer }>();
 
 export function getProgress(tourId: string): Progress | undefined {
   return running.get(tourId)?.progress;
@@ -161,6 +162,8 @@ async function requestPersistence(): Promise<void> {
 
 export interface SaveRequest {
   tourId: string;
+  /** Shown in the library. */
+  title: string;
   /** Absolute or root-relative URL of the pack manifest; assets resolve beside it. */
   manifestUrl: string;
   origin: PackOrigin;
@@ -177,6 +180,7 @@ export async function saveTour(request: SaveRequest): Promise<InstallResult> {
     await requestPersistence();
     const result = await installPack(deps, {
       tourId: request.tourId,
+      title: request.title,
       origin: request.origin,
       signal: controller.signal,
       loadManifest: async (signal) => JSON.parse(new TextDecoder().decode(await fetchBytes(manifestUrl, signal))) as unknown,
@@ -187,7 +191,7 @@ export async function saveTour(request: SaveRequest): Promise<InstallResult> {
       },
     });
     if (result.status === 'failed' && result.entry.transfer) {
-      unrecordedFailures.set(request.tourId, { origin: request.origin, transfer: result.entry.transfer });
+      unrecordedFailures.set(request.tourId, { title: request.title, origin: request.origin, transfer: result.entry.transfer });
     } else {
       unrecordedFailures.delete(request.tourId);
     }
@@ -209,7 +213,7 @@ export interface LibraryRow {
 function withUnrecordedFailure(tourId: string, entry: LibraryEntry | undefined): LibraryEntry | undefined {
   const failure = unrecordedFailures.get(tourId);
   if (!failure || entry?.transfer || running.has(tourId)) return entry;
-  return { ...(entry ?? { tourId, origin: failure.origin }), transfer: failure.transfer };
+  return { ...(entry ?? { tourId, title: failure.title, origin: failure.origin }), transfer: failure.transfer };
 }
 
 export async function loadLibrary(): Promise<LibraryRow[]> {
@@ -251,11 +255,15 @@ export async function checkTour(tourId: string): Promise<VerifyReport | undefine
   return report;
 }
 
-/** Reads a JSON document of the active pack straight from device storage. */
+/** Reads a JSON document of the active pack straight from device storage. Undefined when the pack has no such file. */
 export async function readPackJson(tourId: string, path: string): Promise<unknown> {
   const found = await readAsset(deps, tourId, path);
-  if (!found) throw new Error(`${path} is not on this device`);
-  return JSON.parse(new TextDecoder().decode(found.data)) as unknown;
+  return found ? (JSON.parse(new TextDecoder().decode(found.data)) as unknown) : undefined;
+}
+
+/** Catalog entry → request for saveTour. */
+export function saveRequestFor(tour: CatalogTour, origin: PackOrigin): SaveRequest {
+  return { tourId: tour.tourId, title: tour.title, manifestUrl: new URL(tour.manifestUrl, new URL(CATALOG_URL, location.href)).href, origin };
 }
 
 /** URL the service worker answers from the active pack, for map tiles and other fetched assets. */

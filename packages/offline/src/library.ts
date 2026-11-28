@@ -8,7 +8,7 @@
  * library write at the end is the switch.
  */
 import { sha256Hex } from './hash.ts';
-import { ManifestError, findAsset, packBytes, parsePackManifest } from './manifest.ts';
+import { ManifestError, OfflineRightsError, findAsset, isSameOrOlder, readPackManifest } from './manifest.ts';
 import type { PackAsset, PackManifest } from './manifest.ts';
 import { StorageFullError } from './ports.ts';
 import type { FetchAsset, LibraryEntry, OfflineDeps, PackOrigin, Transfer, TransferReason } from './ports.ts';
@@ -20,6 +20,8 @@ const QUOTA_RESERVE_RATIO = 0.1;
 
 export interface InstallRequest {
   tourId: string;
+  /** Title for the library row, from the catalog or the planner. */
+  title: string;
   origin: PackOrigin;
   /** Returns the untrusted manifest document. */
   loadManifest: (signal?: AbortSignal) => Promise<unknown>;
@@ -29,14 +31,17 @@ export interface InstallRequest {
 }
 
 export type InstallResult =
-  | { status: 'installed'; entry: LibraryEntry; replacedVersion?: string }
+  | { status: 'installed'; entry: LibraryEntry; replacedVersion?: number }
   | { status: 'up-to-date'; entry: LibraryEntry }
   | { status: 'failed'; reason: TransferReason; entry: LibraryEntry };
 
 export interface PackHealth {
+  /** "damaged" means a required asset of the active pack is no longer on the device. */
   state: 'complete' | 'damaged' | 'absent';
-  /** Paths of the active pack whose bytes are no longer on the device. */
+  /** Required paths whose bytes are missing. */
   missing: string[];
+  /** Optional paths whose bytes are missing; the pack still opens. */
+  missingOptional: string[];
 }
 
 export interface VerifyReport {
@@ -108,9 +113,13 @@ async function sweepQuietly(deps: OfflineDeps): Promise<void> {
   }
 }
 
-async function missingPaths(deps: OfflineDeps, manifest: PackManifest): Promise<string[]> {
+async function missingPaths(deps: OfflineDeps, manifest: PackManifest): Promise<{ required: string[]; optional: string[] }> {
   const present = new Set(await deps.assets.keys());
-  return manifest.assets.filter((asset) => !present.has(asset.sha256)).map((asset) => asset.path);
+  const absent = manifest.assets.filter((asset) => !present.has(asset.sha256));
+  return {
+    required: absent.filter((asset) => asset.required).map((asset) => asset.path),
+    optional: absent.filter((asset) => !asset.required).map((asset) => asset.path),
+  };
 }
 
 async function downloadAsset(
@@ -150,7 +159,7 @@ async function runInstall(deps: OfflineDeps, request: InstallRequest): Promise<I
   const saveTransfer = (next: Transfer) => {
     transfer = next;
     return deps.library.update(tourId, (current) => ({
-      ...(current ?? { tourId, origin: request.origin }),
+      ...(current ?? { tourId, title: request.title, origin: request.origin }),
       transfer: next,
     }));
   };
@@ -170,13 +179,15 @@ async function runInstall(deps: OfflineDeps, request: InstallRequest): Promise<I
       if (isAbort(error, request.signal)) throw error;
       throw new TransferFailure('network', describe(error), { cause: error });
     }
-    const manifest = parsePackManifest(raw);
+    const manifest = readPackManifest(raw);
     if (manifest.tourId !== tourId) {
       throw new ManifestError([`manifest belongs to ${manifest.tourId}, expected ${tourId}`]);
     }
 
+    // The same pack version, or an older one, never replaces what is on the device, unless files went missing.
     const before = await deps.library.get(tourId);
-    if (before?.active?.manifest.version === manifest.version && (await missingPaths(deps, manifest)).length === 0) {
+    const lacking = before?.active ? await missingPaths(deps, before.active.manifest) : undefined;
+    if (before?.active && lacking && isSameOrOlder(manifest, before.active.manifest) && lacking.required.length + lacking.optional.length === 0) {
       const entry = await deps.library.update(tourId, (current) => {
         if (!current) return undefined;
         const { transfer: _finished, ...rest } = current;
@@ -187,7 +198,7 @@ async function runInstall(deps: OfflineDeps, request: InstallRequest): Promise<I
 
     // Record the manifest before fetching, so the sweep keeps staged bytes and
     // an interrupted transfer can be named and resumed.
-    const bytesTotal = packBytes(manifest);
+    const bytesTotal = manifest.totalBytes;
     await saveTransfer({ ...transfer, manifest, bytesTotal, updatedAt: iso(deps.now()) });
 
     const present = new Set(await deps.assets.keys());
@@ -215,7 +226,14 @@ async function runInstall(deps: OfflineDeps, request: InstallRequest): Promise<I
     const worker = async () => {
       for (let asset = queue.shift(); asset; asset = queue.shift()) {
         internal.signal.throwIfAborted();
-        await downloadAsset(deps, request, manifest, asset, internal.signal);
+        try {
+          await downloadAsset(deps, request, manifest, asset, internal.signal);
+        } catch (error) {
+          // A pack without an optional asset still becomes active; the gap is recorded.
+          const optional = manifest.assets.filter((other) => other.sha256 === asset.sha256).every((other) => !other.required);
+          if (!optional || isAbort(error, internal.signal)) throw error;
+          continue;
+        }
         bytesDone += asset.bytes;
         request.onProgress?.({ bytesDone, bytesTotal });
         if (bytesDone - persistedBytes >= bytesTotal / 10) {
@@ -240,28 +258,36 @@ async function runInstall(deps: OfflineDeps, request: InstallRequest): Promise<I
     request.signal?.throwIfAborted();
 
     const stillMissing = await missingPaths(deps, manifest);
-    if (stillMissing.length > 0) {
-      throw new TransferFailure('storage', `${stillMissing.length} staged assets are missing after download`, { assetPath: stillMissing[0]! });
+    if (stillMissing.required.length > 0) {
+      throw new TransferFailure('storage', `${stillMissing.required.length} staged assets are missing after download`, {
+        assetPath: stillMissing.required[0]!,
+      });
     }
 
     // The switch: one atomic write replaces the active manifest.
     const installedAt = iso(deps.now());
     const entry = (await deps.library.update(tourId, (current) => ({
       tourId,
+      title: request.title,
       origin: current?.origin ?? request.origin,
-      active: { manifest, installedAt, verifiedAt: installedAt },
+      active: { manifest, skipped: stillMissing.optional, installedAt, verifiedAt: installedAt },
     })))!;
     await sweepQuietly(deps);
-    const replacedVersion = before?.active?.manifest.version;
+    const replacedVersion = before?.active?.manifest.packVersion;
     return replacedVersion === undefined ? { status: 'installed', entry } : { status: 'installed', entry, replacedVersion };
   } catch (error) {
     let reason: TransferReason;
     let failedAssetPath: string | undefined;
+    let explanation: string | undefined;
     if (error instanceof TransferFailure) {
       reason = error.reason;
       failedAssetPath = error.assetPath;
     } else if (error instanceof ManifestError) {
       reason = 'invalid-manifest';
+      explanation = error.explanation;
+    } else if (error instanceof OfflineRightsError) {
+      reason = 'rights';
+      failedAssetPath = error.paths[0];
     } else if (error instanceof StorageFullError) {
       reason = 'quota';
     } else if (isAbort(error, request.signal)) {
@@ -276,6 +302,7 @@ async function runInstall(deps: OfflineDeps, request: InstallRequest): Promise<I
       detail: describe(error),
       updatedAt: iso(deps.now()),
       ...(failedAssetPath === undefined ? {} : { failedAssetPath }),
+      ...(explanation === undefined ? {} : { explanation }),
     };
     // When space is the problem, release the partial download first so the record of the failure fits.
     if (!retainsPartialAssets(failed)) {
@@ -291,7 +318,7 @@ async function runInstall(deps: OfflineDeps, request: InstallRequest): Promise<I
     }
     await sweepQuietly(deps);
     const stored = await deps.library.get(tourId).catch(() => undefined);
-    return { status: 'failed', reason, entry: { ...(stored ?? { tourId, origin: request.origin }), transfer: failed } };
+    return { status: 'failed', reason, entry: { ...(stored ?? { tourId, title: request.title, origin: request.origin }), transfer: failed } };
   } finally {
     request.signal?.removeEventListener('abort', onExternalAbort);
   }
@@ -362,16 +389,18 @@ export function collectGarbage(deps: OfflineDeps): Promise<number> {
 
 export async function listLibrary(deps: OfflineDeps): Promise<LibraryEntry[]> {
   const entries = await deps.library.list();
-  const title = (entry: LibraryEntry) => entry.active?.manifest.title ?? entry.transfer?.manifest?.title ?? entry.tourId;
-  return entries.sort((a, b) => title(a).localeCompare(title(b), 'de'));
+  return entries.sort((a, b) => a.title.localeCompare(b.title, 'de') || a.tourId.localeCompare(b.tourId));
 }
 
 /** Cheap presence check for a launch or a library row. Does not re-hash. */
 export async function inspectPack(deps: OfflineDeps, tourId: string): Promise<{ entry: LibraryEntry | undefined; health: PackHealth }> {
   const entry = await deps.library.get(tourId);
-  if (!entry?.active) return { entry, health: { state: 'absent', missing: [] } };
+  if (!entry?.active) return { entry, health: { state: 'absent', missing: [], missingOptional: [] } };
   const missing = await missingPaths(deps, entry.active.manifest);
-  return { entry, health: { state: missing.length === 0 ? 'complete' : 'damaged', missing } };
+  return {
+    entry,
+    health: { state: missing.required.length === 0 ? 'complete' : 'damaged', missing: missing.required, missingOptional: missing.optional },
+  };
 }
 
 /** Reads one asset of the active pack. */

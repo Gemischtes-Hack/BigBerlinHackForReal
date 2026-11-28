@@ -37,28 +37,37 @@ test('a saved tour reopens after the app is closed, with the host gone and the n
   await expect(page.getByTestId('relief')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('map')).toHaveAttribute('data-failed-tiles', '0');
 
-  // Route and profile: the scrubber moves along the stages.
+  // Route and profile: the scrubber moves along the stages and shows what is stored for that place.
   const readout = page.getByTestId('profile-readout');
   await expect(readout).toContainText('Zermatt → Furi');
-  await page.getByTestId('profile-scrubber').fill('4000');
-  await expect(readout).toContainText('Hermettji → Schwarzsee');
+  await expect(readout).toContainText('°C');
+  await page.getByTestId('profile-scrubber').fill('6000');
+  await expect(readout).toContainText('Hermetje → Schwarzsee');
   await expect(readout).toContainText('MESZ');
+  await expect(readout).toContainText('Wetter an dieser Stelle nicht geprüft');
 
-  // Cached weather with source, model and timestamps; outdated values are marked, gaps are kept.
-  const weather = page.getByTestId('evidence-weather-stage-1');
-  await expect(weather).toContainText('ICON-CH1 (synthetisch)');
-  await expect(weather).toContainText(/Abgerufen 16\.10\.2026, 17:40 MESZ/);
-  await expect(weather).toContainText(/Gültig 17\.10\.2026, 07:00 MESZ bis 17\.10\.2026, 10:00 MESZ/);
-  await expect(weather).toHaveAttribute('data-freshness', 'stale');
+  // Cached weather with source, model and timestamps. Outdated values are marked; gaps stay gaps.
+  const weather = page.getByTestId('weather-stage-1');
+  await expect(weather).toContainText('Beispielmodell A');
+  await expect(weather).toContainText('Ausgegeben 09.10.2026, 17:00 MESZ');
+  await expect(weather).toContainText('Gültig 09.10.2026, 17:00 MESZ bis 11.10.2026, 02:00 MESZ');
+  await expect(weather).toContainText('Abgerufen 09.10.2026, 20:05 MESZ');
   await expect(weather).toContainText('veraltet');
-  await expect(page.getByTestId('stage-stage-2')).toContainText('nicht geprüft');
-  await expect(page.getByTestId('stage-stage-2')).toContainText('nicht verfügbar');
-  await expect(page.getByTestId('evidence-weather-stage-2')).toHaveAttribute('data-status', 'unavailable');
-  await expect(page.getByTestId('hazard-hazard-icing-1')).toContainText('Vereiste Wegpassage');
+  await expect(page.getByTestId('weather-stage-3')).toContainText('nicht geprüft');
+  await expect(page.getByTestId('unassessed-stage-3')).toContainText('Wetter für diesen Abschnitt nicht geprüft');
+  await expect(page.getByTestId('gaps')).toContainText('Beispielmodell A: teilweise geprüft');
+  await expect(page.getByTestId('evidence-ev-weather-a')).toHaveAttribute('data-status', 'stale');
+  await expect(page.getByTestId('evidence-ev-weather-b')).toHaveAttribute('data-status', 'unavailable');
+  await expect(page.getByTestId('evidence-ev-weather-b')).toContainText('nicht geprüft');
+  await expect(page.getByTestId('evidence-ev-weather-b')).toContainText('Die Quelle war beim Abruf nicht erreichbar');
+  await expect(page.getByTestId('hazard-hazard-icing')).toContainText('Vereisung im Schatten');
+  await expect(page.getByTestId('hazard-hazard-icing')).toContainText('Geplante Passage 09:53 bis 10:06 MESZ');
 
   // Bulletin with timestamps, and the rights of what is stored.
   await expect(page.getByTestId('bulletin')).toContainText('Gefahrenstufe 2');
-  await expect(page.getByTestId('evidence-bulletin-1')).toContainText(/Ausgegeben 16\.10\.2026, 17:00 MESZ/);
+  await expect(page.getByTestId('bulletin')).toContainText('Ausgegeben 09.10.2026, 17:00 MESZ');
+  await expect(page.getByTestId('bulletin')).toContainText('Abgerufen 09.10.2026, 20:05 MESZ');
+  await expect(page.getByTestId('bulletin').locator('.card')).toHaveAttribute('data-status', 'stale');
   await expect(page.getByTestId('sources')).toContainText('Offline-Nutzung erlaubt');
 
   await page.screenshot({ path: testInfo.outputPath('tour-offline.png'), fullPage: true });
@@ -84,22 +93,25 @@ test('stored weather is shown as valid inside its interval and as outdated after
   await phone.kill();
   await phone.server.stop();
 
-  // On the morning of the tour the stored forecast for stage 1 is valid, the one for stage 3 not yet.
+  // On the morning of the tour the stored forecast and bulletin are within their validity.
   page = await phone.launch({ airplane: true });
-  await page.clock.setFixedTime(new Date('2026-10-17T06:00:00Z'));
+  await page.clock.setFixedTime(new Date('2026-10-10T07:00:00Z'));
   await page.reload();
   await openSaved(page);
-  await expect(page.getByTestId('evidence-weather-stage-1')).toHaveAttribute('data-freshness', 'current');
-  await expect(page.getByTestId('evidence-weather-stage-1')).toContainText('gültig');
-  await expect(page.getByTestId('evidence-weather-stage-3')).toHaveAttribute('data-freshness', 'upcoming');
-  await expect(page.getByTestId('evidence-bulletin-1')).toHaveAttribute('data-freshness', 'current');
+  await expect(page.getByTestId('evidence-ev-weather-a')).toHaveAttribute('data-status', 'ok');
+  await expect(page.getByTestId('evidence-ev-weather-a')).toContainText('teilweise geprüft');
+  await expect(page.getByTestId('evidence-ev-daylight')).toContainText('geprüft');
+  await expect(page.getByTestId('bulletin').locator('.card')).toHaveAttribute('data-status', 'ok');
 
-  // Two days later the same stored values are still shown, marked as outdated.
-  await page.clock.setFixedTime(new Date('2026-10-19T06:00:00Z'));
+  // Two days later the same stored values are still shown, marked as outdated. Sources without expiry stay as they were.
+  await page.clock.setFixedTime(new Date('2026-10-12T06:00:00Z'));
   await page.goto(`${phone.server.url}/#/`);
   await page.reload();
   await openSaved(page);
-  await expect(page.getByTestId('evidence-weather-stage-1')).toHaveAttribute('data-freshness', 'stale');
-  await expect(page.getByTestId('evidence-bulletin-1')).toHaveAttribute('data-freshness', 'stale');
-  await expect(page.getByTestId('stage-stage-1')).toContainText('3 °C');
+  await expect(page.getByTestId('evidence-ev-weather-a')).toHaveAttribute('data-status', 'stale');
+  await expect(page.getByTestId('evidence-ev-weather-a')).toContainText('veraltet');
+  await expect(page.getByTestId('evidence-ev-route')).toHaveAttribute('data-status', 'ok');
+  await expect(page.getByTestId('bulletin').locator('.card')).toHaveAttribute('data-status', 'stale');
+  await expect(page.getByTestId('weather-stage-1')).toContainText('°C');
+  await expect(page.getByTestId('bulletin')).toContainText('Gefahrenstufe 2');
 });

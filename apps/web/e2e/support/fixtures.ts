@@ -9,18 +9,20 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { TestServer } from './server.ts';
 
 const APP_DIR = resolve(import.meta.dirname, '../..');
-export const EXAMPLE = 'zermatt-schwarzsee';
+/** Tour id of the shared example in @wander/contracts. */
+export const EXAMPLE = 'example-zermatt-schwarzsee';
 
 export interface PackSet {
   /** Directory named `packs`, served at /packs. */
   dir: string;
+  /** Pack version by tour id, as shown in `data-version`. */
   versions: Record<string, string>;
 }
 
 export interface Phone {
   server: TestServer;
-  /** Builds a set of example packs. `refreshHours` yields a later data version of the same tours. */
-  buildPacks(options?: { tours?: string[]; refreshHours?: number }): PackSet;
+  /** Builds a set of example packs. `refresh` yields pack version 2 of the same tours, with every source answering. */
+  buildPacks(options?: { tours?: string[]; refresh?: boolean }): PackSet;
   /** Launches the app on the same device storage. `airplane` cuts the network at the browser as well. */
   launch(options?: { airplane?: boolean; initScript?: string }): Promise<Page>;
   /** Closes the app the way swiping it away does: nothing in memory survives, storage does. */
@@ -39,10 +41,10 @@ export const test = base.extend<{ phone: Phone }>({
       const tours = (options.tours ?? [EXAMPLE]).map((id) => `${id}=Zermatt → Schwarzsee${id === EXAMPLE ? '' : ` (${id})`}`);
       const out = execFileSync(
         process.execPath,
-        ['scripts/build-packs.ts', '--out', dir, '--tours', tours.join(','), '--refresh-hours', String(options.refreshHours ?? 0)],
+        ['scripts/build-packs.ts', '--out', dir, '--tours', tours.join(','), ...(options.refresh ? ['--refresh'] : [])],
         { cwd: APP_DIR, encoding: 'utf8' },
       );
-      const versions = Object.fromEntries([...out.matchAll(/^(\S+) (\S+):/gm)].map((match) => [match[1]!, match[2]!]));
+      const versions = Object.fromEntries([...out.matchAll(/^(\S+) v(\d+):/gm)].map((match) => [match[1]!, match[2]!]));
       return { dir, versions };
     };
 

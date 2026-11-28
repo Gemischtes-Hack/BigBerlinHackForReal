@@ -14,7 +14,7 @@ async function saveThenPublishUpdate(phone: Phone): Promise<{ page: Page; oldVer
   const page = await phone.launch();
   await saveExample(page);
   const oldVersion = (await page.getByTestId(`saved-${EXAMPLE}`).getAttribute('data-version'))!;
-  const update = phone.buildPacks({ refreshHours: 6 });
+  const update = phone.buildPacks({ refresh: true });
   phone.server.usePacks(update.dir);
   await page.reload();
   await expect(page.getByTestId(`saved-${EXAMPLE}`).getByTestId('refresh')).toBeVisible();
@@ -36,9 +36,10 @@ async function expectOldVersionAndNamedTransfer(page: Page, oldVersion: string, 
   await openSaved(page);
   await expect(page.getByTestId('tour')).toHaveAttribute('data-version', oldVersion);
   await expect(page.getByTestId('tour-transfer-incomplete')).toContainText(text);
-  // Data of the old version: the forecast run of 17:00, not the later one.
-  await expect(page.getByTestId('evidence-weather-stage-1')).toContainText('Ausgegeben 16.10.2026, 17:00 MESZ');
-  await expect(page.getByTestId('stage-stage-1')).toContainText('3 °C');
+  // Data of the old version: weather on stage 3 is still missing and the bulletin is the earlier one.
+  await expect(page.getByTestId('tour')).toHaveAttribute('data-evidence', 'partial');
+  await expect(page.getByTestId('weather-stage-3')).toContainText('nicht geprüft');
+  await expect(page.getByTestId('bulletin')).toContainText('Gefahrenstufe 2');
 }
 
 const failures: Array<{ name: string; fault: Fault; breaks: (path: string) => boolean; reason: string; text: RegExp }> = [
@@ -87,8 +88,9 @@ for (const failure of failures) {
     await expect(page.getByTestId(`saved-${EXAMPLE}`)).toHaveAttribute('data-version', newVersion, { timeout: 30_000 });
     await expect(page.getByTestId('transfer-incomplete')).toHaveCount(0);
     await openSaved(page);
-    await expect(page.getByTestId('evidence-weather-stage-1')).toContainText('Ausgegeben 16.10.2026, 23:00 MESZ');
-    await expect(page.getByTestId('stage-stage-1')).toContainText('4 °C');
+    await expect(page.getByTestId('tour')).toHaveAttribute('data-evidence', 'complete');
+    await expect(page.getByTestId('weather-stage-3')).toContainText('°C');
+    await expect(page.getByTestId('bulletin')).toContainText('Gefahrenstufe 1');
   });
 }
 

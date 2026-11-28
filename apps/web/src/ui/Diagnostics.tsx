@@ -1,7 +1,5 @@
 import { useState } from 'react';
 
-import { packBytes } from '@wander/offline';
-
 import { loadLibrary, readDeviceState } from '../offline/client.ts';
 import { formatBytes, formatInstant } from './format.ts';
 import { useOfflineValue, useOnline } from './useOffline.ts';
@@ -21,17 +19,20 @@ export function Diagnostics() {
     device: device.value,
     tours: (library.value ?? []).map(({ entry, health }) => ({
       tourId: entry.tourId,
+      title: entry.title,
       origin: entry.origin,
-      version: entry.active?.manifest.version,
+      packId: entry.active?.manifest.packId,
+      packVersion: entry.active?.manifest.packVersion,
       dataAsOf: entry.active?.manifest.createdAt,
       savedAt: entry.active?.installedAt,
       verifiedAt: entry.active?.verifiedAt,
-      bytes: entry.active ? packBytes(entry.active.manifest) : undefined,
+      bytes: entry.active?.manifest.totalBytes,
       assets: entry.active?.manifest.assets.length,
       health: health.state,
       missing: health.missing.length,
+      missingOptional: health.missingOptional.length,
       transfer: entry.transfer
-        ? { state: entry.transfer.state, reason: entry.transfer.reason, version: entry.transfer.manifest?.version, updatedAt: entry.transfer.updatedAt }
+        ? { state: entry.transfer.state, reason: entry.transfer.reason, packVersion: entry.transfer.manifest?.packVersion, updatedAt: entry.transfer.updatedAt }
         : undefined,
     })),
   };

@@ -1,10 +1,8 @@
 import { useState } from 'react';
 
-import { packBytes } from '@wander/offline';
 import type { TransferReason, VerifyReport } from '@wander/offline';
 
 import {
-  CATALOG_URL,
   cancelDownload,
   checkTour,
   dropTransfer,
@@ -15,6 +13,7 @@ import {
   readDeviceState,
   removeAllTours,
   removeTour,
+  saveRequestFor,
   saveTour,
 } from '../offline/client.ts';
 import type { CatalogTour, LibraryRow } from '../offline/client.ts';
@@ -26,6 +25,7 @@ export const REASON_TEXT: Record<TransferReason, string> = {
   quota: 'Zu wenig Speicherplatz auf dem Gerät.',
   integrity: 'Heruntergeladene Daten sind beschädigt, die Prüfsumme stimmt nicht.',
   'invalid-manifest': 'Das Tourpaket passt nicht zu dieser App-Version.',
+  rights: 'Für eine Quelle dieses Pakets ist die Offline-Nutzung nicht bestätigt.',
   aborted: 'Download abgebrochen.',
   interrupted: 'Der Download wurde durch Schließen der App unterbrochen.',
   storage: 'Das Gerät konnte die Daten nicht speichern.',
@@ -89,6 +89,7 @@ function TransferNotice({ row, catalogTour }: { row: LibraryRow; catalogTour: Ca
     <div className="notice notice--caution" role="status" data-testid="transfer-incomplete" data-reason={reason}>
       <p>
         <strong>{entry.active ? 'Aktualisierung unvollständig.' : 'Download unvollständig.'}</strong> {REASON_TEXT[reason]}
+        {transfer.explanation ? ` ${transfer.explanation}` : ''}
       </p>
       <p>
         {entry.active
@@ -98,7 +99,7 @@ function TransferNotice({ row, catalogTour }: { row: LibraryRow; catalogTour: Ca
       <p className="meta">
         Abgebrochen {formatInstant(transfer.updatedAt)}
         {transfer.bytesTotal ? ` bei ${formatBytes(transfer.bytesDone)} von ${formatBytes(transfer.bytesTotal)}` : ''}
-        {transfer.manifest ? ` · unvollständige Version ${transfer.manifest.version}` : ''}
+        {transfer.manifest ? ` · unvollständige Paketversion ${transfer.manifest.packVersion}` : ''}
         {transfer.failedAssetPath ? ` · Datei ${transfer.failedAssetPath}` : ''}
         {reason === 'quota' && transfer.availableBytes !== undefined ? ` · frei laut Gerät: ${formatBytes(transfer.availableBytes)}` : ''}
       </p>
@@ -108,7 +109,7 @@ function TransferNotice({ row, catalogTour }: { row: LibraryRow; catalogTour: Ca
             type="button"
             className="button"
             data-testid="retry"
-            onClick={() => void saveTour({ tourId: entry.tourId, manifestUrl: new URL(catalogTour.manifestUrl, new URL(CATALOG_URL, location.href)).href, origin: entry.origin })}
+            onClick={() => void saveTour(saveRequestFor(catalogTour, entry.origin))}
           >
             Erneut versuchen
           </button>
@@ -125,14 +126,13 @@ function SavedTour({ row, catalogTour, online }: { row: LibraryRow; catalogTour:
   const { entry, health } = row;
   const active = entry.active;
   const [report, setReport] = useState<VerifyReport | undefined>();
-  const title = active?.manifest.title ?? entry.transfer?.manifest?.title ?? catalogTour?.title ?? entry.tourId;
-  const updateAvailable = active && catalogTour && catalogTour.version !== active.manifest.version;
+  const updateAvailable =
+    active && catalogTour && (catalogTour.packId !== active.manifest.packId || catalogTour.packVersion > active.manifest.packVersion);
   const busy = isRunning(entry.tourId);
-  const manifestUrl = catalogTour ? new URL(catalogTour.manifestUrl, new URL(CATALOG_URL, location.href)).href : undefined;
 
   return (
-    <li className="card" data-testid={`saved-${entry.tourId}`} data-version={active?.manifest.version ?? ''} data-health={health.state}>
-      <h3>{title}</h3>
+    <li className="card" data-testid={`saved-${entry.tourId}`} data-version={active?.manifest.packVersion ?? ''} data-health={health.state}>
+      <h3>{entry.title}</h3>
       {active ? (
         <>
           <p className="meta">
@@ -140,12 +140,17 @@ function SavedTour({ row, catalogTour, online }: { row: LibraryRow; catalogTour:
             <span className="tag">{entry.origin === 'prepared' ? 'Vorbereitet' : 'Selbst gespeichert'}</span>
           </p>
           <p className="meta">
-            Gespeichert {formatInstant(active.installedAt)} · Datenstand {formatInstant(active.manifest.createdAt)} · {formatBytes(packBytes(active.manifest))} ·
-            Version {active.manifest.version}
+            Gespeichert {formatInstant(active.installedAt)} · Datenstand {formatInstant(active.manifest.createdAt)} · {formatBytes(active.manifest.totalBytes)} ·
+            Paketversion {active.manifest.packVersion}
           </p>
           {health.state === 'damaged' ? (
             <p className="notice notice--hazard" role="alert" data-testid="damaged">
               {health.missing.length} Dateien dieser Tour fehlen auf dem Gerät. {online ? 'Bitte erneut speichern.' : 'Erneutes Speichern braucht eine Verbindung.'}
+            </p>
+          ) : null}
+          {health.state === 'complete' && health.missingOptional.length > 0 ? (
+            <p className="notice notice--caution" role="status" data-testid="optional-missing">
+              {health.missingOptional.length} ergänzende Dateien fehlen auf dem Gerät. Die Tour lässt sich öffnen.
             </p>
           ) : null}
         </>
@@ -167,8 +172,8 @@ function SavedTour({ row, catalogTour, online }: { row: LibraryRow; catalogTour:
             Öffnen
           </a>
         ) : null}
-        {active && manifestUrl && (updateAvailable || health.state === 'damaged') && !busy && entry.transfer?.state !== 'failed' ? (
-          <button type="button" className="button" data-testid="refresh" onClick={() => void saveTour({ tourId: entry.tourId, manifestUrl, origin: entry.origin })}>
+        {active && catalogTour && (updateAvailable || health.state === 'damaged') && !busy && entry.transfer?.state !== 'failed' ? (
+          <button type="button" className="button" data-testid="refresh" onClick={() => void saveTour(saveRequestFor(catalogTour, entry.origin))}>
             {health.state === 'damaged' ? 'Erneut speichern' : 'Aktualisieren'}
           </button>
         ) : null}
@@ -243,9 +248,7 @@ export function Library() {
                       type="button"
                       className="button button--primary"
                       data-testid="save"
-                      onClick={() =>
-                        void saveTour({ tourId: tour.tourId, manifestUrl: new URL(tour.manifestUrl, new URL(CATALOG_URL, location.href)).href, origin: 'prepared' })
-                      }
+                      onClick={() => void saveTour(saveRequestFor(tour, 'prepared'))}
                     >
                       Für unterwegs speichern
                     </button>

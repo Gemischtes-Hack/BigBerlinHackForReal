@@ -10,8 +10,7 @@
  * switches the active manifest in IndexedDB; this worker only reads it, so a
  * half-finished update can never be served.
  */
-import { findAsset } from '@wander/offline';
-import type { PackManifest } from '@wander/offline';
+import type { PackAsset, PackManifest } from '@wander/contracts';
 
 import { ASSET_CACHE, ASSET_PREFIX, CHANNEL_NAME, idbLibrary } from './web-adapters.ts';
 
@@ -22,7 +21,12 @@ declare const __SHELL__: { buildId: string; files: string[] };
 const SHELL_CACHE_PREFIX = 'wander-shell-';
 const SHELL_CACHE = `${SHELL_CACHE_PREFIX}${__SHELL__.buildId}`;
 const SHELL_PATHS = new Set(__SHELL__.files);
-const PACK_ROUTE = /^\/offline\/packs\/([a-z0-9][a-z0-9-]{0,63})\/(.+)$/;
+/** Tour ids follow IdSchema of the contract. */
+const PACK_ROUTE = /^\/offline\/packs\/([A-Za-z0-9][A-Za-z0-9._-]{0,63})\/(.+)$/;
+
+function findAsset(manifest: PackManifest, path: string): PackAsset | undefined {
+  return manifest.assets.find((asset) => asset.path === path);
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

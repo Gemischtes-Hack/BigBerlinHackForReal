@@ -1,61 +1,63 @@
-/** Pack creation: turns a tour snapshot and its files into a manifest with sizes, hashes and rights. */
+/** Pack creation: turns a tour snapshot and its files into a contract manifest with sizes, hashes and rights. */
+import { PACK_MANIFEST_SCHEMA, PACK_MANIFEST_SCHEMA_VERSION } from '@wander/contracts';
+
 import { sha256Hex } from './hash.ts';
-import { PACK_SCHEMA, parsePackManifest } from './manifest.ts';
-import type { AssetRole, PackAsset, PackManifest, SourcePermission } from './manifest.ts';
+import { readPackManifest } from './manifest.ts';
+import type { PackAsset, PackManifest, SourcePermission } from './manifest.ts';
 
 export interface PackFile {
   path: string;
   data: Uint8Array;
+  kind: PackAsset['kind'];
   mediaType: string;
-  role: AssetRole;
-  /** Key into `PackInput.sources`. */
-  source: string;
+  /** A pack cannot become active without its required files. Defaults to true. */
+  required?: boolean;
+  permissions: SourcePermission[];
 }
 
 export interface PackInput {
+  packId: string;
   tourId: string;
-  title: string;
+  /** Raise with every refresh of the same pack. */
+  packVersion: number;
   /** UTC instant of the snapshot. */
   createdAt: string;
-  sources: Record<string, SourcePermission>;
   files: PackFile[];
-  /** Defaults to a label derived from the content, so identical content yields the same version. */
-  version?: string;
 }
 
 export interface BuiltPack {
   manifest: PackManifest;
-  /** Bytes by asset path. */
+  /** Bytes by asset path, exactly as they must be stored. */
   files: Map<string, Uint8Array>;
 }
 
+/**
+ * Builds a pack. Throws when the result would not be installable: a malformed
+ * manifest, or a source whose terms do not permit offline use.
+ */
 export async function createPack(input: PackInput): Promise<BuiltPack> {
   const files = new Map<string, Uint8Array>();
   const assets: PackAsset[] = [];
   for (const file of [...input.files].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))) {
     assets.push({
       path: file.path,
-      sha256: await sha256Hex(file.data),
-      bytes: file.data.byteLength,
+      kind: file.kind,
       mediaType: file.mediaType,
-      role: file.role,
-      source: file.source,
+      required: file.required ?? true,
+      bytes: file.data.byteLength,
+      sha256: await sha256Hex(file.data),
+      permissions: file.permissions,
     });
     files.set(file.path, file.data);
   }
-
-  const sources = Object.fromEntries(Object.entries(input.sources).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
-  const fingerprint = JSON.stringify([input.tourId, input.title, sources, assets.map((asset) => [asset.path, asset.sha256, asset.role, asset.source])]);
-  const version = input.version ?? `c-${(await sha256Hex(new TextEncoder().encode(fingerprint))).slice(0, 16)}`;
-
-  // Validate our own output: a pack that cannot be installed must not be published.
-  const manifest = parsePackManifest({
-    schema: PACK_SCHEMA,
+  const manifest = readPackManifest({
+    schema: PACK_MANIFEST_SCHEMA,
+    schemaVersion: PACK_MANIFEST_SCHEMA_VERSION,
+    packId: input.packId,
     tourId: input.tourId,
-    version,
-    title: input.title,
+    packVersion: input.packVersion,
     createdAt: input.createdAt,
-    sources,
+    totalBytes: assets.reduce((sum, asset) => sum + asset.bytes, 0),
     assets,
   });
   return { manifest, files };

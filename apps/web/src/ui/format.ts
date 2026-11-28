@@ -1,6 +1,13 @@
+import { localTime } from '@wander/contracts';
+
 /** German formatting. Tour times use the route's zone; device events use the device's zone. */
 
 const numberFormat = (digits: number) => new Intl.NumberFormat('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+/** Decimal comma, at most one fraction digit. */
+export function formatNumber(value: number): string {
+  return new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 }).format(value);
+}
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -31,8 +38,9 @@ export function formatInstant(instant: string | undefined, timeZone?: string): s
   }).format(new Date(instant));
 }
 
+/** 24-hour time in the tour's zone, by the contract's shared rule. */
 export function formatClock(instant: string, timeZone: string): string {
-  return new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', timeZone }).format(new Date(instant));
+  return localTime(instant, timeZone).time;
 }
 
 export function zoneAbbreviation(instant: string, timeZone: string): string {
