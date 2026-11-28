@@ -9,6 +9,7 @@ import { DisplayControls } from './panels/DisplayControls.tsx';
 import { ElevationProfile } from './panels/ElevationProfile.tsx';
 import { Sheet, type SheetPosition } from './panels/Sheet.tsx';
 import { EvidenceNote, HazardList, Metrics, StageSwitcher, TourHeader } from './panels/StagePanels.tsx';
+import { PoiList } from './panels/PoiList.tsx';
 import { SelectionProvider, useSelection } from './state/SelectionProvider.tsx';
 import { latestPlannedTour, plannedTour } from './tour/planned.ts';
 import { isExampleName, loadExampleTour, readTour, type TourProblem } from './tour/source.ts';
@@ -115,6 +116,7 @@ function Workspace({ forecast, action }: { forecast: ReactNode; action?: ReactNo
           <Metrics />
           <ElevationProfile chartHeight={72} />
           <HazardList />
+          <PoiList />
           <EvidenceNote mapSources={webgl ? MAP_CREDITS : null} />
         </Sheet>
       ) : (
@@ -124,6 +126,7 @@ function Workspace({ forecast, action }: { forecast: ReactNode; action?: ReactNo
             {forecast}
             <Metrics />
             <HazardList />
+            <PoiList />
             <EvidenceNote mapSources={webgl ? MAP_CREDITS : null} />
           </aside>
           <div className="profile-card panel" ref={profileRef}>

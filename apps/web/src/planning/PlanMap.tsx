@@ -6,6 +6,9 @@ import { colors, type ThemeName } from '@wander/theme';
 import type { PlanResult } from './client.ts';
 import { buildStyle } from '../map/style.ts';
 import type { RouteParts } from '../map/routeData.ts';
+// route-hazards-pois
+import { annotationData, usePlanAnnotations, type AnnotationState } from './annotations.ts';
+import { PlanAnnotationNote } from './PlanAnnotationNote.tsx';
 
 maplibregl.setWorkerUrl(workerUrl);
 
@@ -33,8 +36,19 @@ export function PlanMap({ plan, selected, theme }: { plan: PlanResult | undefine
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const ready = useRef(false);
-  const latest = useRef({ plan, selected });
-  latest.current = { plan, selected };
+  const annotations = usePlanAnnotations(plan, selected); // route-hazards-pois
+  const latest = useRef<{ plan: PlanResult | undefined; selected: string; annotations: AnnotationState }>({ plan, selected, annotations });
+  latest.current = { plan, selected, annotations };
+
+  // route-hazards-pois: hazard stretches and places of the selected variant.
+  const syncAnnotations = () => {
+    const m = map.current;
+    if (!m || !ready.current || !m.getSource('plan-hazards')) return;
+    const alt = latest.current.plan?.alternatives.find((a) => a.id === latest.current.selected);
+    const d = annotationData(alt?.coordinates as [number, number, number][] | undefined, latest.current.annotations);
+    (m.getSource('plan-hazards') as maplibregl.GeoJSONSource).setData(d.hazards as never);
+    (m.getSource('plan-pois') as maplibregl.GeoJSONSource).setData(d.pois as never);
+  };
 
   const sync = () => {
     const m = map.current;
@@ -73,8 +87,31 @@ export function PlanMap({ plan, selected, theme }: { plan: PlanResult | undefine
         layout: { 'line-sort-key': ['case', ['get', 'selected'], 1, 0], 'line-join': 'round', 'line-cap': 'round' },
       });
       m.addLayer({ id: 'plan-points', type: 'circle', source: 'plan-points', paint: { 'circle-radius': 6, 'circle-color': c.inspector, 'circle-stroke-color': c.textPrimary, 'circle-stroke-width': 2 } });
+      // route-hazards-pois: hazard stretches over the selected line, with a casing, and small place dots.
+      m.addSource('plan-hazards', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      m.addSource('plan-pois', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      m.addLayer({ id: 'plan-hazard-casing', type: 'line', source: 'plan-hazards', layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': c.inspector, 'line-width': 9 } });
+      m.addLayer({
+        id: 'plan-hazard',
+        type: 'line',
+        source: 'plan-hazards',
+        layout: { 'line-cap': 'butt', 'line-join': 'round', 'line-sort-key': ['case', ['==', ['get', 'severity'], 'hazard'], 1, 0] },
+        paint: {
+          'line-color': ['case', ['==', ['get', 'severity'], 'hazard'], c.hazard, c.caution],
+          'line-width': 5,
+          // Caution is dashed, hazard solid, so the two differ without colour.
+          'line-dasharray': ['case', ['==', ['get', 'severity'], 'hazard'], ['literal', [1, 0]], ['literal', [1.4, 0.8]]],
+        },
+      });
+      m.addLayer({
+        id: 'plan-poi',
+        type: 'circle',
+        source: 'plan-pois',
+        paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 2.5, 15, 5], 'circle-color': c.inspector, 'circle-stroke-color': c.textPrimary, 'circle-stroke-width': 1.5 },
+      });
       ready.current = true;
       sync();
+      syncAnnotations();
     });
     return () => {
       ready.current = false;
@@ -83,6 +120,13 @@ export function PlanMap({ plan, selected, theme }: { plan: PlanResult | undefine
   }, [theme]);
 
   useEffect(sync, [plan, selected]);
+  useEffect(syncAnnotations, [plan, selected, annotations]); // route-hazards-pois
 
-  return <div ref={container} className="plan-map" role="img" aria-label="Karte mit den gemessenen Varianten" />;
+  return (
+    <>
+      <div ref={container} className="plan-map" role="img" aria-label="Karte mit den gemessenen Varianten" />
+      {/* route-hazards-pois */}
+      <PlanAnnotationNote state={annotations} />
+    </>
+  );
 }

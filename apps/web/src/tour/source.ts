@@ -18,7 +18,7 @@ export type LoadedTour = { ok: true; tour: Tour } | { ok: false; problem: TourPr
 /** Groups the contract tour per stage and fixes everything that depends on `now`. */
 export function toTourView(tour: ContractTour, outcome: Tour['outcome'], now: Date): Tour {
   const instant = toInstant(now.getTime());
-  const { stages, hazards, unassessed, evidence, ...rest } = tour;
+  const { stages, hazards, unassessed, evidence, pois = [], ...rest } = tour;
   return {
     ...rest,
     outcome,
@@ -30,6 +30,7 @@ export function toTourView(tour: ContractTour, outcome: Tour['outcome'], now: Da
         .sort((a, b) => a.fromM - b.fromM || a.toM - b.toM)
         .map((hazard) => ({ ...hazard, passage: hazardPassage(tour, hazard) })),
       unassessed: unassessed.filter((entry) => entry.stageId === stage.id).sort((a, b) => a.fromM - b.fromM),
+      pois: pois.filter((poi) => poi.stageId === stage.id).sort((a, b) => a.distanceM - b.distanceM),
     })),
     evidence: Object.fromEntries(evidence.map((entry) => [entry.id, { ...entry, statusNow: evidenceStatusAt(entry, instant) }])),
   };

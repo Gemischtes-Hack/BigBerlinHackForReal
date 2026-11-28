@@ -12,6 +12,8 @@ export interface Selection {
   /** Distance along the stage, or null before the first interaction. */
   distanceM: number | null;
   hazardId: string | null;
+  /** The place along the route shown in the callout; absent when none is. */
+  poiId?: string | undefined;
   playing: boolean;
 }
 
@@ -19,6 +21,7 @@ export type SelectionAction =
   | { type: 'stage'; stageId: string }
   | { type: 'scrub'; distanceM: number }
   | { type: 'hazard'; hazardId: string }
+  | { type: 'poi'; poiId: string }
   | { type: 'tap'; distanceM: number }
   | { type: 'clear' }
   | { type: 'play' }
@@ -43,7 +46,7 @@ function moveTo(stage: Stage, state: Selection, distanceM: number): Selection {
   // Leaving the selected interval drops it; the hazards at the new place are
   // derived from the distance and shown on every surface.
   const hazardId = selected && d >= selected.fromM && d <= selected.toM ? selected.id : null;
-  return { ...state, distanceM: d, hazardId };
+  return { ...state, distanceM: d, hazardId, poiId: undefined };
 }
 
 export function reduceSelection(tour: Tour, state: Selection, action: SelectionAction): Selection {
@@ -64,7 +67,15 @@ export function reduceSelection(tour: Tour, state: Selection, action: SelectionA
       if (!hazard) return state;
       if (state.hazardId === hazard.id) return { ...state, hazardId: null };
       const inside = state.distanceM !== null && state.distanceM >= hazard.fromM && state.distanceM <= hazard.toM;
-      return { ...state, hazardId: hazard.id, distanceM: inside ? state.distanceM : hazard.fromM, playing: false };
+      return { ...state, hazardId: hazard.id, distanceM: inside ? state.distanceM : hazard.fromM, poiId: undefined, playing: false };
+    }
+
+    case 'poi': {
+      // A place puts the selection on the route point nearest it; choosing it again closes it.
+      const poi = stage.pois.find((p) => p.id === action.poiId);
+      if (!poi) return state;
+      if (state.poiId === poi.id) return { ...state, poiId: undefined };
+      return { ...state, poiId: poi.id, distanceM: clamp(poi.distanceM, 0, stage.distanceM), hazardId: null, playing: false };
     }
 
     case 'tap': {
@@ -72,15 +83,15 @@ export function reduceSelection(tour: Tour, state: Selection, action: SelectionA
       const d = clamp(action.distanceM, 0, stage.distanceM);
       const here = hazardsAt(stage.hazards, d);
       const keep = here.find((h) => h.id === state.hazardId);
-      return { ...state, distanceM: d, hazardId: (keep ?? mostSevere(here))?.id ?? null, playing: false };
+      return { ...state, distanceM: d, hazardId: (keep ?? mostSevere(here))?.id ?? null, poiId: undefined, playing: false };
     }
 
     case 'clear':
-      return { ...state, distanceM: null, hazardId: null, playing: false };
+      return { ...state, distanceM: null, hazardId: null, poiId: undefined, playing: false };
 
     case 'play': {
       const atEnd = state.distanceM !== null && state.distanceM >= stage.distanceM;
-      return { ...state, playing: true, distanceM: state.distanceM === null || atEnd ? 0 : state.distanceM, hazardId: atEnd ? null : state.hazardId };
+      return { ...state, playing: true, distanceM: state.distanceM === null || atEnd ? 0 : state.distanceM, hazardId: atEnd ? null : state.hazardId, poiId: undefined };
     }
 
     case 'pause':
