@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { completeExampleTour, exampleTour, incompatibleExampleTour } from '../src/fixtures/index.ts';
-import { evidenceStatusAt, parsePackManifest, parseTour } from '../src/index.ts';
+import { TOUR_SCHEMA_VERSION, evidenceStatusAt, parsePackManifest, parseTour } from '../src/index.ts';
 import type { Tour } from '../src/index.ts';
 
 /** A valid, complete tour to break in one place per test. */
@@ -45,7 +45,7 @@ test('incompatible payload: a future major version is explained and not read', (
   if (result.outcome !== 'incompatible') return;
   assert.equal(result.incompatibility.code, 'newer_major');
   assert.deepEqual(result.incompatibility.found, { schema: 'wander.tour', schemaVersion: '2.0.0' });
-  assert.deepEqual(result.incompatibility.supported, { schema: 'wander.tour', schemaVersion: '1.0.0' });
+  assert.deepEqual(result.incompatibility.supported, { schema: 'wander.tour', schemaVersion: TOUR_SCHEMA_VERSION });
   assert.equal(
     result.incompatibility.explanation,
     'Diese Tour wurde mit Schema-Version 2.0.0 gespeichert. Diese App liest Version 1.x. Bitte die App aktualisieren.',
