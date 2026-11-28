@@ -1,0 +1,18 @@
+{
+  "recordedAt": "2026-11-28T14:22:34Z",
+  "tourId": "example-zermatt-schwarzsee",
+  "files": {
+    "openMeteo": {
+      "ch1": "open-meteo-ch1.json.gz",
+      "ch2": "open-meteo-ch2.json.gz",
+      "d2": "open-meteo-d2.json.gz",
+      "eu": "open-meteo-eu.json.gz",
+      "ecmwf": "open-meteo-ecmwf.json.gz"
+    },
+    "slf": "slf-bulletin.geojson.gz"
+  },
+  "attribution": [
+    "Weather data by Open-Meteo.com (CC BY 4.0), models by MeteoSwiss, DWD and ECMWF.",
+    "Avalanche bulletin by WSL Institute for Snow and Avalanche Research SLF (features touching the tour only)."
+  ]
+}
