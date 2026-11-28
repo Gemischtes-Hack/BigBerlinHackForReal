@@ -39,12 +39,15 @@
 
 .companion-sos {
   flex: none;
-  min-height: var(--touch-target);
-  padding: 0 var(--space-lg);
-  border: 0;
+  min-width: var(--touch-target);
+  min-height: 34px;
+  padding: 0 var(--space-md);
+  border: 1.5px solid var(--color-hazard);
   border-radius: var(--radius-pill);
-  background: var(--color-hazard);
-  color: var(--color-inspector);
+  background: transparent;
+  color: var(--color-hazard);
+  font: inherit;
+  font-size: var(--font-size-body);
   font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
@@ -52,12 +55,11 @@
 .companion-ask {
   display: grid;
   gap: var(--space-sm);
-  padding: var(--space-lg);
 }
 
 .companion-input {
   width: 100%;
-  min-height: 56px;
+  min-height: var(--touch-target);
   padding: 0 var(--space-lg);
   border: 1px solid var(--panel-border);
   border-radius: var(--radius-tile);
@@ -92,8 +94,25 @@
   background: var(--tile-surface);
 }
 
+.companion-typed {
+  display: flex;
+  gap: var(--space-sm);
+}
+
 .companion-send {
-  justify-self: end;
+  flex: none;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-lg);
+  border: 0;
+  border-radius: var(--radius-tile);
+  background: var(--color-text-primary);
+  color: var(--color-inspector);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+}
+
+.companion-send:disabled {
+  opacity: 0.4;
 }
 
 .companion-answer {
@@ -103,8 +122,26 @@
 }
 
 .companion-answer h2 {
-  font-size: var(--font-size-label);
+  color: var(--color-route);
+  font-size: var(--font-size-body);
   font-weight: var(--font-weight-bold);
+}
+
+.companion-answer-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.companion-headline {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.2;
+}
+
+.companion-timing {
+  font-variant-numeric: tabular-nums;
 }
 
 .companion-lines {
@@ -299,7 +336,14 @@
 }
 
 .companion-speak {
-  justify-self: start;
+  flex: none;
+  border: 0;
+  background: none;
+  color: var(--color-route);
+  font: inherit;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
 }
 
 .companion-tour-choice {
@@ -315,4 +359,196 @@
   background: var(--color-inspector);
   color: var(--color-text-primary);
   font: inherit;
+}
+
+/* Field layout, as in the native app: header, map with the answer's part of
+   the tour, the answer below, and the mic pinned at the bottom. */
+.companion-field {
+  gap: var(--space-sm);
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
+.companion-field > .companion-header {
+  flex: none;
+  padding: var(--space-sm) var(--space-md);
+}
+
+.companion-heading p {
+  font-size: var(--font-size-caption);
+}
+
+.companion-net {
+  color: var(--color-route);
+  font-weight: var(--font-weight-bold);
+}
+
+.companion-mapcard {
+  position: relative;
+  flex: 0 0 auto;
+  height: 32dvh;
+  min-height: 200px;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: var(--color-land);
+}
+
+.companion-map {
+  position: absolute;
+  inset: 0;
+}
+
+.companion-map-off {
+  display: grid;
+  place-items: center;
+  padding: var(--space-lg);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+}
+
+.companion-mapinfo {
+  position: absolute;
+  right: var(--space-sm);
+  bottom: var(--space-sm);
+  left: var(--space-sm);
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  border-radius: var(--radius-tile);
+  background: color-mix(in srgb, var(--color-inspector) 92%, transparent);
+}
+
+.companion-maplegend {
+  position: absolute;
+  top: var(--space-sm);
+  left: var(--space-sm);
+  padding: 2px var(--space-sm);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-inspector) 92%, transparent);
+  color: var(--color-caution);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+}
+
+.companion-profile {
+  display: block;
+  width: 100%;
+  height: 54px;
+}
+
+.companion-profile-area {
+  fill: color-mix(in srgb, var(--color-contour) 45%, transparent);
+}
+
+.companion-profile-walked {
+  fill: color-mix(in srgb, var(--color-route) 8%, transparent);
+}
+
+.companion-profile-line {
+  fill: none;
+  stroke: var(--color-route);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.companion-profile-here {
+  fill: var(--color-route);
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.companion-daylight {
+  display: grid;
+  gap: 2px;
+  font-size: var(--font-size-caption);
+}
+
+.companion-daylight-track {
+  position: relative;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-text-primary) 70%, transparent);
+  overflow: hidden;
+}
+
+.companion-daylight-day {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--color-caution);
+  opacity: 0.55;
+}
+
+.companion-daylight-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--color-route);
+}
+
+.companion-daylight-mark[data-kind='now'] {
+  background: var(--color-inspector);
+}
+
+.companion-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: var(--space-sm);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.companion-more-toggle {
+  justify-self: start;
+  border: 0;
+  background: none;
+  color: var(--color-route);
+  font: inherit;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+
+.companion-demo {
+  display: grid;
+  gap: var(--space-xs);
+  width: 100%;
+}
+
+.companion-demo input {
+  width: 100%;
+  accent-color: var(--color-route);
+}
+
+.companion-micbar {
+  flex: none;
+  display: grid;
+  gap: var(--space-xs);
+  padding-bottom: max(var(--space-sm), var(--safe-bottom));
+}
+
+.companion-micbar .companion-mic {
+  min-height: 64px;
+}
+
+.companion-field .companion-asked {
+  padding: var(--space-sm) var(--space-md);
+  font-size: var(--font-size-body);
+}
+
+.companion-scroll > * {
+  min-width: 0;
+}
+
+.companion-scroll {
+  overflow-x: hidden;
+}
+
+.companion-tour-choice,
+.companion-tour-choice select {
+  width: 100%;
+  min-width: 0;
 }

@@ -1,23 +1,26 @@
-import { applyVerdict, fetchStart } from '../../forecast/overlay.ts';
-import { toGeoJson, type Tour } from '@wander/contracts';
-import { isAccountRoute, openAccountTour } from '../../planning/client.ts';
-import { fieldTour, plannedTour, rememberFieldTour } from '../../tour/planned.ts';
-import { fieldHash, mergeSavedTours, useSavedAccountTours } from '../../offline/ui/saved-tours.ts';
-import { loadLibrary } from '../../offline/index.ts';
-import { MapPanel } from '../../offline/ui/MapPanel.tsx';
-import { useNow, useOfflineValue, useOnline } from '../../offline/ui/useOffline.ts';
-import { loadCompanionMap } from '../../offline/ui/companion-map.ts';
-import type { Answer, EmergencyInfo, LoadState } from '@wander/offline/companion';
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import type { Answer, AnswerFocus, EmergencyInfo, LoadState } from '@wander/offline/companion';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useOnline } from '../../offline/ui/useOffline.ts';
 import { MicIcon } from '../../ui/icons.tsx';
 import type { VoiceStore } from '../../voice/offline/offline.ts';
 import { thinkingChime } from '../../voice/player.ts';
+import { CompanionMap } from './CompanionMap.tsx';
 import { TOUR_CHOICES, type TourChoice } from './saved-tour.ts';
 import { useCompanion } from './useCompanion.ts';
 import { OFFLINE_VOICE_NOTE, useVoice, type VoicePhase } from './useVoice.ts';
 import './companion.css';
 
-const CHIPS = ['Wie weit ist es noch?', 'Wo ist Wasser?', 'Schaff ich es vor Dunkelheit?', 'How far is it still?'];
+/** Questions the model maps reliably and that show their part of the tour on the map. */
+const CHIPS = [
+  'How far is it still?',
+  'Will we make it before dark?',
+  'Is there water ahead?',
+  "Where's the nearest hut?",
+  'Quickest way down?',
+  'Should we turn around?',
+  'Any dangerous spots ahead?',
+  'Wie weit ist es noch?',
+];
 
 function stamp(instant: string, timeZone: string | undefined, lang: 'de' | 'en'): string {
   return new Date(instant).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', {
@@ -72,33 +75,94 @@ function micLabel(phase: VoicePhase, thinking: boolean): string {
   return 'Tap to speak';
 }
 
+const clock = (min: number): string => {
+  const m = ((Math.round(min) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+};
+
+/** Sunrise to sunset as a bar, with now and the planned arrival on it. */
+function DaylightBar({ daylight }: { daylight: NonNullable<AnswerFocus['daylight']> }) {
+  const { sunriseMin, sunsetMin, nowMin, arriveMin } = daylight;
+  const at = (min: number) => `${Math.min(100, Math.max(0, (min / 1440) * 100))}%`;
+  return (
+    <div className="companion-daylight" aria-label="Tageslicht">
+      <div className="companion-daylight-track">
+        {sunriseMin !== null && sunsetMin !== null && (
+          <span className="companion-daylight-day" style={{ left: at(sunriseMin), right: `calc(100% - ${at(sunsetMin)})` }} />
+        )}
+        <span className="companion-daylight-mark" data-kind="now" style={{ left: at(nowMin) }} />
+        {arriveMin !== null && <span className="companion-daylight-mark" data-kind="arrive" style={{ left: at(arriveMin) }} />}
+      </div>
+      <p>
+        {sunriseMin !== null && <>☀ {clock(sunriseMin)} </>}
+        {sunsetMin !== null && <>· ☾ {clock(sunsetMin)} </>}· now {clock(nowMin)}
+        {arriveMin !== null && <> · arrival {clock(arriveMin)}</>}
+      </p>
+    </div>
+  );
+}
+
+/** Elevation along the route; walked part shaded, "you are here" as a dot. */
+function Profile({ points, hereKm }: { points: NonNullable<AnswerFocus['profile']>; hereKm: number }) {
+  const width = 320;
+  const height = 54;
+  const total = points[points.length - 1]?.km ?? 1;
+  const low = Math.min(...points.map((p) => p.elevationM));
+  const span = Math.max(1, Math.max(...points.map((p) => p.elevationM)) - low);
+  const x = (km: number) => (km / total) * width;
+  const y = (m: number) => height - 4 - ((m - low) / span) * (height - 14);
+  const line = points.map((p, i) => `${i ? 'L' : 'M'}${x(p.km).toFixed(1)},${y(p.elevationM).toFixed(1)}`).join(' ');
+  const here = points.reduce((best, p) => (Math.abs(p.km - hereKm) < Math.abs(best.km - hereKm) ? p : best), points[0]!);
+  return (
+    <svg className="companion-profile" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={`Höhenprofil, du bist bei km ${hereKm.toFixed(1)}`}>
+      <path d={`${line} L${width},${height} L0,${height} Z`} className="companion-profile-area" />
+      <rect x="0" y="0" width={x(hereKm)} height={height} className="companion-profile-walked" />
+      <path d={line} className="companion-profile-line" />
+      <circle cx={x(here.km)} cy={y(here.elevationM)} r="4.5" className="companion-profile-here" />
+    </svg>
+  );
+}
+
 function AnswerCard({
   answer,
   ms,
-  via,
+  model,
   timeZone,
+  details,
   onSpeak,
   speaking,
 }: {
   answer: Answer;
   ms: number;
-  via: string;
+  model: boolean;
   timeZone?: string;
+  details: boolean;
   onSpeak?: () => void;
   speaking?: boolean;
 }) {
   const de = answer.lang === 'de';
+  const [headline, ...rest] = answer.lines;
   return (
     <article className="panel companion-answer" aria-live="polite">
-      <h2>{answer.title}</h2>
-      <ul className="companion-lines">
-        {answer.lines.map((line) => (
-          <li key={line}>{line}</li>
-        ))}
-      </ul>
+      <header className="companion-answer-head">
+        <h2>{answer.title}</h2>
+        {onSpeak && (
+          <button type="button" className="companion-speak" onClick={onSpeak} disabled={speaking}>
+            {speaking ? (de ? 'Liest vor …' : 'Reading …') : de ? 'Vorlesen' : 'Read aloud'}
+          </button>
+        )}
+      </header>
+      {headline && <p className="companion-headline">{headline}</p>}
+      {rest.length > 0 && (
+        <ul className="companion-lines">
+          {rest.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      )}
       {answer.gaps.length > 0 && (
         <ul className="companion-gaps">
-          {answer.gaps.map((gap) => (
+          {answer.gaps.slice(0, details ? undefined : 2).map((gap) => (
             <li key={gap}>{gap}</li>
           ))}
         </ul>
@@ -110,24 +174,17 @@ function AnswerCard({
             {stamp(answer.savedAt, timeZone, answer.lang)}
           </p>
         )}
-        {answer.sources.map((source) => (
+        {(details ? answer.sources : answer.sources.slice(0, 1)).map((source) => (
           <p key={source.evidenceId} data-status={source.status}>
             <strong>{source.statusLabel}</strong> · {source.label}
-            {source.issuedAt
-              ? ` · ${de ? 'ausgegeben' : 'issued'} ${stamp(source.issuedAt, timeZone, answer.lang)}`
-              : ''}
+            {source.issuedAt ? ` · ${de ? 'ausgegeben' : 'issued'} ${stamp(source.issuedAt, timeZone, answer.lang)}` : ''}
             {` · ${de ? 'abgerufen' : 'checked'} ${stamp(source.checkedAt, timeZone, answer.lang)}`}
           </p>
         ))}
-        <p>
-          {via} · {Math.round(ms)} ms
+        <p className="companion-timing">
+          {model ? 'on-device model' : 'fixed rules'} · {(ms / 1000).toFixed(2)} s
         </p>
       </footer>
-      {onSpeak && (
-        <button type="button" className="segment companion-speak" onClick={onSpeak} disabled={speaking}>
-          {speaking ? (de ? 'Liest vor …' : 'Reading …') : de ? 'Vorlesen' : 'Read aloud'}
-        </button>
-      )}
     </article>
   );
 }
@@ -175,56 +232,16 @@ function EmergencyView({ info, onClose, lang }: { info: EmergencyInfo; onClose: 
   );
 }
 
-export function Companion({ tourId }: { tourId?: string | undefined }) {
-  const online = useOnline();
-  const library = useOfflineValue(loadLibrary, []);
-  const saved = useSavedAccountTours(online);
-  const downloaded = (library.value ?? []).filter((row) => row.health.state === 'complete' && row.entry.active);
-  const available = mergeSavedTours(saved.tours, downloaded);
-  const map = useOfflineValue(() => tourId ? loadCompanionMap(tourId) : Promise.resolve(undefined), [tourId]);
-  const localMap = map.value?.tourId === tourId ? map.value : undefined;
-  const useDeviceMap = Boolean(localMap && (localMap.descriptor || !online || !tourId || !isAccountRoute(tourId)));
-  const [live, setLive] = useState<Tour>();
-  const [loadFailed, setLoadFailed] = useState(false);
-  const activeLive = live?.id === tourId ? live : undefined;
-  const currentOverlay = useMemo(() => activeLive ? toGeoJson(activeLive) : undefined, [activeLive]);
-  useEffect(() => {
-    if (!tourId || map.loading || useDeviceMap) return;
-    const cached = fieldTour(tourId) ?? plannedTour(tourId);
-    if (cached) setLive(cached);
-    if (!online || !isAccountRoute(tourId)) return;
-    const controller = new AbortController();
-    setLoadFailed(false);
-    void openAccountTour(tourId, controller.signal).then(async ({ tour }) => {
-      if (controller.signal.aborted) return;
-      // Keep the inspected conditions available while checking for a refresh.
-      if (!cached) setLive(tour);
-      const enriched = await fetch('/api/planning/enrich', {
-        method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ tour }), signal: controller.signal,
-      }).then((response) => response.ok ? response.json() as Promise<{ tour: Tour }> : undefined).catch(() => undefined);
-      if (controller.signal.aborted) return;
-      const route = enriched?.tour ?? tour;
-      const forecast = await fetchStart(0, controller.signal, route).catch(() => undefined);
-      if (controller.signal.aborted) return;
-      const refreshed = forecast ? applyVerdict(route, forecast.verdict) : enriched?.tour;
-      if (refreshed) {
-        rememberFieldTour(refreshed);
-        setLive(refreshed);
-      }
-    }).catch(() => { if (!controller.signal.aborted) setLoadFailed(true); });
-    return () => controller.abort();
-  }, [tourId, map.loading, useDeviceMap, online]);
-  const companion = useCompanion(tourId, useDeviceMap ? undefined : activeLive);
-  const now = useNow();
-  const location = companion.reading.location;
+export function Companion() {
+  const companion = useCompanion();
   const [text, setText] = useState('');
   const [emergency, setEmergency] = useState(false);
+  const [more, setMore] = useState(false);
   const exchange = companion.exchange;
   const lang = exchange?.answer.lang ?? 'de';
-  const timeZone = exchange?.tour.state === 'ready' ? exchange.tour.tour.timeZone : undefined;
-  const offline = !online;
-  const questionsReady = Boolean(tourId && companion.origin && companion.origin.kind !== 'example');
+  const tour = companion.active?.state === 'ready' ? companion.active.tour : null;
+  const timeZone = tour?.timeZone;
+  const offline = !useOnline();
   const [asked, setAsked] = useState<{ text: string; spoken: boolean } | null>(null);
   // A spoken question gets a spoken answer.
   const readAloud = useRef(false);
@@ -241,12 +258,24 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
   const modelSettled = companion.model.state === 'ready' || companion.model.state === 'error';
   const voice = useVoice(onHeard, { online: !offline, store: modelSettled });
   useEffect(() => {
-    if (!exchange || !readAloud.current) return;
+    if (!exchange) return;
+    // an emergency opens the full 112 view at once, spoken or typed
+    if (exchange.answer.command === 'notfall') setEmergency(true);
+    if (!readAloud.current) return;
     readAloud.current = false;
     void voice.speak(spokenText(exchange.answer), exchange.answer.lang);
   }, [exchange]);
   const recording = voice.phase === 'recording';
   const thinking = companion.busy || voice.phase === 'transcribing';
+  const focus = exchange && !companion.busy ? (exchange.answer.focus ?? companion.baseFocus) : companion.baseFocus;
+  const totalKm = tour ? tour.stages.reduce((sum, stage) => sum + stage.distanceM, 0) / 1000 : 0;
+  const hereKm = focus?.here.km ?? 0;
+
+  // a new answer starts at the top, below the map
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (exchange) scroller.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [exchange?.answer]);
 
   const ask = (sentence: string) => {
     if (sentence.trim()) setAsked({ text: sentence.trim(), spoken: false });
@@ -258,153 +287,170 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
   };
 
   return (
-    <main className="app companion">
+    <main className="app companion companion-field">
       <header className="panel companion-header">
         <div className="companion-heading">
-          <h1>Unterwegs</h1>
+          <h1>{companion.origin ? companion.origin.title : 'Tour wird gelesen …'}</h1>
           <p>
-            {tourId ? companion.origin?.title ?? 'Tour wird gelesen …' : 'Tour auswählen'}{' '}
-            {localMap?.descriptor && <span className="badge">Heruntergeladen</span>}
-            {online && !useDeviceMap && companion.origin?.kind === 'online' && <span className="badge">Live</span>}
+            <span className="badge">{companion.origin?.kind === 'device' ? 'gespeichert' : 'Beispiel'}</span>{' '}
+            <span className="companion-net">{offline ? 'Offline now' : 'Works offline'}</span>
           </p>
-          <p>{offline ? 'Ohne Netz' : 'Mit Netz'}</p>
         </div>
-        <button type="button" className="companion-sos" onClick={() => setEmergency(true)}>
-          Notruf 112
+        <button type="button" className="companion-sos" onClick={() => setEmergency(true)} aria-label="Notruf 112">
+          SOS
         </button>
       </header>
 
-      <section className="companion-map" aria-label="Tourkarte">
-        <label className="companion-tour-picker">Gespeicherte Tour
-          <select value={tourId ?? ''} onChange={(event) => {
-            window.location.hash = event.currentTarget.value ? fieldHash(event.currentTarget.value) : '#/unterwegs';
-          }} disabled={companion.busy}>
-            <option value="">Tour auswählen</option>
-            {tourId && !available.some(({ id }) => id === tourId) && <option value={tourId}>{companion.origin?.title ?? 'Aktive Tour'}</option>}
-            {available.map(({ id, title, pack }) => <option value={id} key={id} disabled={!online && !pack && id !== tourId}>{title}{pack?.entry.active?.manifest.assets.some(({ path }) => path === 'map.json') ? ' · Heruntergeladen' : ''}</option>)}
-          </select>
-        </label>
-        {useDeviceMap && localMap
-          ? <MapPanel key={`${tourId}-${localMap.version}`} {...localMap} online={online} marker={undefined} location={location?.position.slice(0, 2) as [number, number] | undefined} />
-          : activeLive && currentOverlay
-            ? <MapPanel key={`${tourId}-${online}`} tourId={activeLive.id} tour={activeLive} overlay={currentOverlay} online={online} attribution={[]} marker={undefined} location={location?.position.slice(0, 2) as [number, number] | undefined} />
-            : !library.loading && <p>{!tourId ? 'Wähle eine Tour aus, um zu starten.'
-              : loadFailed || !online ? 'Diese Tour ist hier gerade nicht verfügbar. Lade sie vor dem Start in Meine Touren herunter.'
-              : 'Route wird geöffnet …'}</p>}
-        <p className="companion-position" role="status">
-          {location ? `Standort vor ${Math.max(0, Math.round((now.getTime() - Date.parse(location.measuredAt ?? now.toISOString())) / 60_000))} min gemessen${location.accuracyM === null ? '' : ` · Genauigkeit ±${Math.round(location.accuracyM)} m`}`
-            : companion.reading.status === 'denied' ? 'Standortfreigabe fehlt.'
-            : companion.reading.status === 'pending' ? 'Standort wird gesucht …' : 'Standort derzeit nicht verfügbar.'}
-        </p>
-      </section>
-      <form className="panel companion-ask" onSubmit={submit}>
-        <div className="companion-voice">
-          <button
-            type="button"
-            className="companion-mic"
-            data-phase={voice.phase}
-            aria-pressed={recording}
-            disabled={!questionsReady || voice.phase === 'requesting' || thinking}
-            onClick={() => void (recording ? voice.stop() : voice.start())}
-          >
-            {recording ? <span className="companion-pulse" aria-hidden="true" /> : <MicIcon size={28} />}
-            {micLabel(voice.phase, thinking)}
-          </button>
-          <p className="companion-hint" role="status" aria-live="polite">
-            {recording
-              ? 'Recording – ask your question, then tap “Stop & send”.'
-              : (voice.note ??
-                (offline && !voice.local
-                  ? OFFLINE_VOICE_NOTE
-                  : voice.local
-                    ? 'Ohne Netz: Sprache läuft auf diesem Telefon (Englisch). Tippen geht immer.'
-                    : 'Sprechen oder tippen – tippen geht immer, auch ohne Netz.'))}
-          </p>
-        </div>
-        <label htmlFor="companion-input" className="visually-hidden">
-          Frage
-        </label>
-        <input
-          id="companion-input"
-          className="companion-input"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          placeholder="Frag etwas, z. B. Wie weit ist es noch?"
-          disabled={!questionsReady}
-          enterKeyHint="send"
-          autoComplete="off"
-        />
-        <div className="companion-chips" role="group" aria-label="Beispielfragen">
-          {CHIPS.map((chip) => (
-            <button
-              key={chip}
-              type="button"
-              className="companion-chip"
-              disabled={!questionsReady}
-              onClick={() => {
-                setText(chip);
-                ask(chip);
-              }}
-            >
-              {chip}
-            </button>
-          ))}
-        </div>
-        <button type="submit" className="segment companion-send" data-state="on" disabled={!questionsReady || companion.busy}>
-          {companion.busy ? '…' : 'Fragen'}
-        </button>
-      </form>
-
-      {asked && (
-        <p className="panel companion-asked" data-testid="companion-asked">
-          <strong>{asked.spoken ? 'You said:' : 'You asked:'}</strong> “{asked.text}”
-        </p>
-      )}
-
-      {thinking && (
-        <p className="panel companion-thinking" role="status" aria-live="polite">
-          <span className="companion-pulse" aria-hidden="true" />
-          {voice.phase === 'transcribing' ? 'Transcribing your question …' : 'Thinking – the model on this phone reads your question …'}
-        </p>
-      )}
-
-      {exchange && !companion.busy && (
-        <AnswerCard
-          answer={exchange.answer}
-          ms={exchange.ms}
-          via={exchange.understood.source === 'modell' ? 'Sprachmodell' : (exchange.understood.note ?? 'Feste Regeln')}
-          {...(timeZone ? { timeZone } : {})}
-          {...(voice.canSpeak
-            ? {
-                onSpeak: () => {
-                  voice.unlockAudio();
-                  void voice.speak(spokenText(exchange.answer), exchange.answer.lang);
-                },
-                speaking: voice.phase === 'speaking',
-              }
-            : {})}
-        />
-      )}
-
-      <section className="panel companion-model">
-        <p>{modelLine(companion.model, companion.modelName, companion.modelBytes)}</p>
-        <p data-testid="voice-store">{voiceStoreLine(voice.store)}</p>
-        <label className="companion-tour-choice">
-          Tour
-          <select value={companion.choice} onChange={(event) => companion.setChoice(event.target.value as TourChoice)}>
-            {TOUR_CHOICES.map((entry) => (
-              <option key={entry.id} value={entry.id}>
-                {entry.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        {(companion.model.state === 'idle' || companion.model.state === 'error') && (
-          <button type="button" className="segment" onClick={companion.loadModel}>
-            Sprachmodell laden
-          </button>
+      <section className="companion-mapcard">
+        <CompanionMap tour={tour} focus={focus} />
+        {(focus?.daylight || focus?.profile) && (
+          <div className="companion-mapinfo">
+            {focus.daylight && <DaylightBar daylight={focus.daylight} />}
+            {focus.profile && focus.profile.length > 1 && <Profile points={focus.profile} hereKm={hereKm} />}
+          </div>
         )}
+        {focus?.exits.length ? <p className="companion-maplegend">– – estimated, not walked</p> : null}
       </section>
+
+      <div className="companion-scroll" ref={scroller}>
+        {asked && (
+          <p className="panel companion-asked" data-testid="companion-asked">
+            <strong>{asked.spoken ? 'You said:' : 'You asked:'}</strong> “{asked.text}”
+          </p>
+        )}
+
+        {thinking && (
+          <p className="panel companion-thinking" role="status" aria-live="polite">
+            <span className="companion-pulse" aria-hidden="true" />
+            {voice.phase === 'transcribing' ? 'Transcribing your question …' : 'Thinking – the model on this phone reads your question …'}
+          </p>
+        )}
+
+        {exchange && !companion.busy && (
+          <AnswerCard
+            answer={exchange.answer}
+            ms={exchange.ms}
+            model={exchange.understood.source === 'modell'}
+            details={more}
+            {...(timeZone ? { timeZone } : {})}
+            {...(voice.canSpeak
+              ? {
+                  onSpeak: () => {
+                    voice.unlockAudio();
+                    void voice.speak(spokenText(exchange.answer), exchange.answer.lang);
+                  },
+                  speaking: voice.phase === 'speaking',
+                }
+              : {})}
+          />
+        )}
+
+        <form className="companion-ask" onSubmit={submit}>
+          <div className="companion-chips" role="group" aria-label="Beispielfragen">
+            {CHIPS.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                className="companion-chip"
+                onClick={() => {
+                  setText(chip);
+                  ask(chip);
+                }}
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+          <div className="companion-typed">
+            <label htmlFor="companion-input" className="visually-hidden">
+              Frage
+            </label>
+            <input
+              id="companion-input"
+              className="companion-input"
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              placeholder="Or type a question"
+              enterKeyHint="send"
+              autoComplete="off"
+            />
+            <button type="submit" className="companion-send" disabled={companion.busy || !text.trim()}>
+              {companion.busy ? '…' : 'Fragen'}
+            </button>
+          </div>
+          <button type="button" className="companion-more-toggle" aria-expanded={more} onClick={() => setMore(!more)}>
+            {more ? 'Less' : 'More'}
+          </button>
+        </form>
+
+        {more && (
+          <section className="panel companion-model">
+            {tour && (
+              <div className="companion-demo">
+                <label htmlFor="companion-km">
+                  Demo position: km {hereKm.toFixed(1)} of {totalKm.toFixed(1)}
+                  {companion.manualKm === null ? ' (plan or GPS)' : ''}
+                </label>
+                <input
+                  id="companion-km"
+                  type="range"
+                  min={0}
+                  max={totalKm}
+                  step={0.1}
+                  value={companion.manualKm ?? hereKm}
+                  onChange={(event) => companion.setManualKm(Number(event.target.value))}
+                />
+                {companion.manualKm !== null && (
+                  <button type="button" className="segment" onClick={() => companion.setManualKm(null)}>
+                    Back to plan
+                  </button>
+                )}
+              </div>
+            )}
+            <label className="companion-tour-choice">
+              Tour
+              <select value={companion.choice} onChange={(event) => companion.setChoice(event.target.value as TourChoice)}>
+                {TOUR_CHOICES.map((entry) => (
+                  <option key={entry.id} value={entry.id}>
+                    {entry.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p>{modelLine(companion.model, companion.modelName, companion.modelBytes)}</p>
+            {(companion.model.state === 'idle' || companion.model.state === 'error') && (
+              <button type="button" className="segment" onClick={companion.loadModel}>
+                Sprachmodell laden
+              </button>
+            )}
+            <p data-testid="voice-store">{voiceStoreLine(voice.store)}</p>
+          </section>
+        )}
+      </div>
+
+      <footer className="companion-micbar">
+        <button
+          type="button"
+          className="companion-mic"
+          data-phase={voice.phase}
+          aria-pressed={recording}
+          disabled={voice.phase === 'requesting' || thinking}
+          onClick={() => void (recording ? voice.stop() : voice.start())}
+        >
+          {recording ? <span className="companion-pulse" aria-hidden="true" /> : <MicIcon size={28} />}
+          {micLabel(voice.phase, thinking)}
+        </button>
+        <p className="companion-hint" role="status" aria-live="polite">
+          {recording
+            ? 'Recording – ask your question, then tap “Stop & send”.'
+            : (voice.note ??
+              (offline && !voice.local
+                ? OFFLINE_VOICE_NOTE
+                : voice.local
+                  ? 'Ohne Netz: Sprache läuft auf diesem Telefon (Englisch). Tippen geht immer.'
+                  : 'Online: Gradium hears and speaks; the model answers on this phone. Typing always works.'))}
+        </p>
+      </footer>
 
       {emergency && <EmergencyView info={companion.emergency(lang)} lang={lang} onClose={() => setEmergency(false)} />}
     </main>
