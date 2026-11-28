@@ -53,7 +53,10 @@ export function RegionalPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch(`${API}/regional/presets`).then((r) => r.json()).then(setPresets, () => setError('API nicht erreichbar.'));
+    fetch(`${API}/regional/presets`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((list: unknown) => (Array.isArray(list) ? setPresets(list as { id: string; label: string }[]) : Promise.reject(new Error('unerwartete Antwort'))))
+      .catch(() => setError('Regionen konnten nicht geladen werden.'));
   }, []);
   useEffect(() => {
     setData(null);

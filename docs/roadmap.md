@@ -16,6 +16,10 @@ A owns map and interaction, B owns planning and evidence, C owns offline and acc
 | [private-access](../openspec/changes/private-access/tasks.md) | C | Vonage | – | – | **Unclaimed** | 0/3 | tour-contract |
 | [user-accounts](../openspec/changes/user-accounts/tasks.md) | C | Vonage | – | – | Branch feat/user-accounts, hosted Vonage run pending | 4/6 | private-access |
 | [planned-tour-flow](../openspec/changes/planned-tour-flow/tasks.md) | A, B, C | – | – | – | Branch feat/user-accounts. iPhone airplane-mode check and offline base map pending | 4/6 | route-planning, forecast-assessment, offline-tours, user-accounts |
+| [map-basemaps](../openspec/changes/map-basemaps/tasks.md) | A | – | – | – | Branch feat/user-accounts. Gestures on real devices pending | see tasks | map-workspace |
+| [multi-day-planning](../openspec/changes/multi-day-planning/tasks.md) | B | Gemini, Tavily | – | – | Branch feat/user-accounts. Group size into pace pending | see tasks | route-planning, planned-tour-flow |
+| [route-hazards-pois](../openspec/changes/route-hazards-pois/tasks.md) | B, C | – | – | – | Branch feat/user-accounts. Contract 1.1.0 (optional `pois`) | see tasks | tour-contract, planned-tour-flow |
+| [trip-supplies](../openspec/changes/trip-supplies/tasks.md) | B | Gemini, Tavily | – | – | Branch feat/user-accounts. Results not stored offline yet | see tasks | user-accounts, multi-day-planning |
 | [voice-input](../openspec/changes/voice-input/tasks.md) | A | Gradium | – | – | **Unclaimed** | 0/2 | route-planning |
 | [regional-evidence](../openspec/changes/regional-evidence/tasks.md) | B | – | – | – | Unclaimed | 0/3 | forecast-assessment |
 | [terrain-world](../openspec/changes/terrain-world/tasks.md) | A | – | – | – | Unclaimed | 0/3 | map-workspace, forecast-assessment |

@@ -178,8 +178,40 @@ function remember<T>(cache: Map<string, Cached<T>>, key: string, now: number, li
   return value;
 }
 
-/** Asks each Overpass server in turn within the budget; the first usable answer wins. */
+/**
+ * Recent good answers by area. The planner map asks for a variant as one
+ * line, the saved tour asks per day: different queries for the same corridor.
+ * When every server fails, an answer from the last 30 minutes that covers the
+ * same area is used instead of leaving the tour unchecked.
+ */
+const recentGood: { bbox: [number, number, number, number]; at: number; data: MapData }[] = [];
+const COVER_TOLERANCE_DEG = 0.002;
+
+function coveringAnswer(bbox: [number, number, number, number], now: number): MapData | undefined {
+  const [w, s, e, n] = bbox;
+  return recentGood.find(
+    (entry) =>
+      now - entry.at < CACHE_MS &&
+      entry.bbox[0] <= w + COVER_TOLERANCE_DEG &&
+      entry.bbox[1] <= s + COVER_TOLERANCE_DEG &&
+      entry.bbox[2] >= e - COVER_TOLERANCE_DEG &&
+      entry.bbox[3] >= n - COVER_TOLERANCE_DEG,
+  )?.data;
+}
+
 async function fetchMapData(deps: EnrichDeps, lines: readonly Position[][]): Promise<MapData> {
+  const bbox = bboxOf(lines.flat()) as [number, number, number, number];
+  const data = await askOverpass(deps, lines);
+  if (!('error' in data)) {
+    recentGood.unshift({ bbox, at: deps.now(), data });
+    recentGood.splice(20);
+    return data;
+  }
+  return coveringAnswer(bbox, deps.now()) ?? data;
+}
+
+/** Asks each Overpass server in turn within the budget; the first usable answer wins. */
+async function askOverpass(deps: EnrichDeps, lines: readonly Position[][]): Promise<MapData> {
   const query = corridorQuery(lines);
   const key = createHash('sha256').update(query).digest('hex');
   const [w, s, e, n] = bboxOf(lines.flat());
@@ -299,6 +331,7 @@ async function fetchSlopes(deps: EnrichDeps, lines: readonly { stageId: string; 
 /** Forgets cached map answers and tiles (tests, or after a provider outage). */
 export function clearEnrichCaches(): void {
   mapCache.clear();
+  recentGood.splice(0);
   tileCache.clear();
 }
 

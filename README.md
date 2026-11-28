@@ -34,7 +34,8 @@ Startet die API im Testmodus und die Web-App. Öffne http://localhost:5173.
 | SMS-Code | immer `000000`, es wird keine SMS gesendet (der Code steht auch im API-Log) |
 | Eigenes Konto | „Konto erstellen“, beliebige Handynummer, Code `000000` |
 | Abmelden | Konto-Symbol oben rechts |
-| Ablauf zeigen | Planen → Wunsch eingeben → „Auf der Karte prüfen“ → „Offline speichern“ → Meine Touren |
+| Profil & Gear | Konto-Symbol → „Profil & Gear“ (Gewicht und Größe braucht der Essensplan) |
+| Ablauf zeigen | Planen → Wunsch eingeben, z. B. „2 Tage Hüttenwanderung ab Zermatt zu zweit“ → „Ausrüstung & Essen“ → „Auf der Karte prüfen“ → „Offline speichern“ → Meine Touren |
 
 Testkonten liegen in `apps/api/data/users.dev.json` (nicht im Git). Datei löschen setzt sie zurück. Der Testmodus läuft nur auf localhost; der gehostete Server braucht `SESSION_SECRET`, `VONAGE_API_KEY` und `VONAGE_API_SECRET` (siehe `.env.example`, change [user-accounts](openspec/changes/user-accounts/design.md)).
 

@@ -150,3 +150,15 @@ test('POST /planning/enrich and /planning/annotate use the same path', async () 
   const direct = await annotateLine(stage1.geometry.coordinates, { fetch: stub([], { overpassDown: true }) as never, now: Date.now, timeoutMs: 3000 });
   assert.equal(direct.unchecked.length, 1);
 });
+
+test('when every Overpass server fails, a recent answer for the same area (planner line) fills the saved tour', async () => {
+  clearEnrichCaches();
+  const at = () => Date.parse('2026-11-28T12:00:00Z');
+  const line = tour.stages.flatMap((stage) => stage.geometry.coordinates);
+  await annotateLine(line, { fetch: stub([]) as never, now: at, timeoutMs: 5000 });
+  const enriched = await enrichTour(tour, { fetch: stub([], { overpassDown: true }) as never, now: at, timeoutMs: 3000 });
+  assert.deepEqual(enriched.pois?.map((poi) => poi.kind).sort(), ['hut', 'water']);
+  // Older than 30 minutes: not used, the tour says what was not checked.
+  const later = await enrichTour(tour, { fetch: stub([], { overpassDown: true }) as never, now: () => at() + 31 * 60_000, timeoutMs: 3000 });
+  assert.equal(later.pois?.length ?? 0, 0);
+});
