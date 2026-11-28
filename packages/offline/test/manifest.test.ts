@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { createPack } from './build.ts';
-import { ageMs, freshnessOf } from './freshness.ts';
-import { ManifestError, OfflineRightsError, attributions, readPackManifest } from './manifest.ts';
+import { createPack } from '../src/build.ts';
+import { ageMs, freshnessOf } from '../src/freshness.ts';
+import { ManifestError, OfflineRightsError, attributions, readPackManifest } from '../src/manifest.ts';
 
 const text = (value: string) => new TextEncoder().encode(value);
 const FIXTURE = {

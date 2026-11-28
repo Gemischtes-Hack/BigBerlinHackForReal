@@ -9,8 +9,8 @@
     "./testing": "./src/memory.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json",
-    "test": "node --test \"src/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test \"test/**/*.test.ts\"",
     "check": "npm run typecheck && npm test"
   },
   "devDependencies": {
@@ -18,6 +18,6 @@
     "typescript": "7.0.2"
   },
   "dependencies": {
-    "@wander/contracts": "*"
+    "@wander/contracts": "0.0.0"
   }
 }

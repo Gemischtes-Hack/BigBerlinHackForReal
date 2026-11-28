@@ -4,8 +4,8 @@ import { test } from 'node:test';
 
 import { parseTour } from '@wander/contracts';
 
-import { createPack } from './build.ts';
-import type { BuiltPack, PackFile } from './build.ts';
+import { createPack } from '../src/build.ts';
+import type { BuiltPack, PackFile } from '../src/build.ts';
 import {
   deleteAllPacks,
   deletePack,
@@ -16,11 +16,11 @@ import {
   readAsset,
   recoverInterruptedTransfers,
   verifyPack,
-} from './library.ts';
-import type { InstallRequest } from './library.ts';
-import { createMemoryDevice, openSession } from './memory.ts';
-import { StorageFullError } from './ports.ts';
-import type { FetchAsset } from './ports.ts';
+} from '../src/library.ts';
+import type { InstallRequest } from '../src/library.ts';
+import { createMemoryDevice, openSession } from '../src/memory.ts';
+import { StorageFullError } from '../src/ports.ts';
+import type { FetchAsset } from '../src/ports.ts';
 
 const PERMISSION = {
   providerId: 'wander-fixture',
