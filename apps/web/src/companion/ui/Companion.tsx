@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { MicIcon } from '../../ui/icons.tsx';
 import type { VoiceStore } from '../../voice/offline/offline.ts';
 import { thinkingChime } from '../../voice/player.ts';
+import { TOUR_CHOICES, type TourChoice } from './saved-tour.ts';
 import { useCompanion } from './useCompanion.ts';
 import { OFFLINE_VOICE_NOTE, useVoice, type VoicePhase } from './useVoice.ts';
 import './companion.css';
@@ -388,6 +389,16 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
       <section className="panel companion-model">
         <p>{modelLine(companion.model, companion.modelName, companion.modelBytes)}</p>
         <p data-testid="voice-store">{voiceStoreLine(voice.store)}</p>
+        <label className="companion-tour-choice">
+          Tour
+          <select value={companion.choice} onChange={(event) => companion.setChoice(event.target.value as TourChoice)}>
+            {TOUR_CHOICES.map((entry) => (
+              <option key={entry.id} value={entry.id}>
+                {entry.label}
+              </option>
+            ))}
+          </select>
+        </label>
         {(companion.model.state === 'idle' || companion.model.state === 'error') && (
           <button type="button" className="segment" onClick={companion.loadModel}>
             Sprachmodell laden

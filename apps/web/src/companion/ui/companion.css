@@ -301,3 +301,18 @@
 .companion-speak {
   justify-self: start;
 }
+
+.companion-tour-choice {
+  display: grid;
+  gap: var(--space-xs);
+  font-size: var(--font-size-label);
+}
+
+.companion-tour-choice select {
+  min-height: var(--touch-target);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-control);
+  background: var(--color-inspector);
+  color: var(--color-text-primary);
+  font: inherit;
+}
