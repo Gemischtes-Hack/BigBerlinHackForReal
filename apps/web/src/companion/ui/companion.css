@@ -552,3 +552,26 @@
   width: 100%;
   min-width: 0;
 }
+
+.companion-stage {
+  display: block;
+  min-width: 0;
+}
+
+.companion-stage select {
+  width: 100%;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 0 var(--space-xs);
+  border: 0;
+  background: transparent;
+  color: var(--color-route);
+  font: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  text-overflow: ellipsis;
+}
+
+.companion-clock {
+  font-size: var(--font-size-caption);
+}

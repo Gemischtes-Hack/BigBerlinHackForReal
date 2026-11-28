@@ -75,6 +75,11 @@ function micLabel(phase: VoicePhase, thinking: boolean): string {
   return 'Tap to speak';
 }
 
+const day = (instant: string, timeZone: string): string =>
+  new Date(instant).toLocaleDateString('en-GB', { timeZone, weekday: 'short', day: 'numeric', month: 'short' });
+const time = (instant: string, timeZone: string): string =>
+  new Date(instant).toLocaleTimeString('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' });
+
 const clock = (min: number): string => {
   const m = ((Math.round(min) % 1440) + 1440) % 1440;
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -295,6 +300,25 @@ export function Companion() {
             <span className="badge">{companion.origin?.kind === 'device' ? 'gespeichert' : 'Beispiel'}</span>{' '}
             <span className="companion-net">{offline ? 'Offline now' : 'Works offline'}</span>
           </p>
+          {companion.stages && (
+            <>
+              <label className="companion-stage">
+                <span className="visually-hidden">Etappe</span>
+                <select value={companion.stages.index} onChange={(event) => companion.stages?.set(Number(event.target.value))}>
+                  {companion.stages.names.map((name, index) => (
+                    <option key={name} value={index}>
+                      Stage {index + 1} of {companion.stages!.names.length} · {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p className="companion-clock">
+                Planned {day(companion.stages.departureAt, companion.stages.timeZone)}, start{' '}
+                {time(companion.stages.departureAt, companion.stages.timeZone)}
+                {companion.stages.demoClock && <> · demo clock {time(companion.stages.now(), companion.stages.timeZone)}</>}
+              </p>
+            </>
+          )}
         </div>
         <button type="button" className="companion-sos" onClick={() => setEmergency(true)} aria-label="Notruf 112">
           SOS

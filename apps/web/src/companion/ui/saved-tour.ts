@@ -21,14 +21,17 @@ const KESCH_URL = '/examples/kesch-trek.tour.json';
 
 const CHOICE_KEY = 'wander-companion-tour';
 
-/** `?tour=kesch` wins, then the last choice on this device. */
+/** `?tour=kesch` wins, then the last choice on this device, then VITE_COMPANION_DEFAULT_TOUR. */
 export function readTourChoice(): TourChoice {
   const asked = new URLSearchParams(location.search).get('tour');
   if (asked === 'kesch' || asked === 'saved') return asked;
+  // a local demo can start on the Kesch-Trek; the app's own default stays the saved tour
+  const fallback: TourChoice = import.meta.env.VITE_COMPANION_DEFAULT_TOUR === 'kesch' ? 'kesch' : 'saved';
   try {
-    return localStorage.getItem(CHOICE_KEY) === 'kesch' ? 'kesch' : 'saved';
+    const stored = localStorage.getItem(CHOICE_KEY);
+    return stored === 'kesch' || stored === 'saved' ? stored : fallback;
   } catch {
-    return 'saved';
+    return fallback;
   }
 }
 

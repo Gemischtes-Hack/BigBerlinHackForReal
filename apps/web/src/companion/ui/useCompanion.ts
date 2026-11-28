@@ -1,11 +1,16 @@
+import { localTime } from '@wander/contracts';
 import {
   answer,
   createCompanion,
+  plannedAt,
+  stageView,
+  walkedByDay,
   type ActiveTour,
   type AnswerFocus,
   type CompanionEngine,
   type Exchange,
   type LoadState,
+  type TourSource,
 } from '@wander/offline/companion';
 import wasmUrl from '@wllama/wllama/esm/single-thread/wllama.wasm?url';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -15,6 +20,12 @@ import { createWllamaEngine } from '../wllama-engine.ts';
 import { readTourChoice, savedTourSource, writeTourChoice, type SavedTourOrigin, type TourChoice } from './saved-tour.ts';
 
 const config = readCompanionConfig(import.meta.env as Record<string, string | undefined>, wasmUrl);
+
+/** Stage of a trek walked by day, 0-based: `?stage=2`, else VITE_COMPANION_DEFAULT_STAGE, else the first. */
+function readStage(): number {
+  const asked = Number(new URLSearchParams(location.search).get('stage') ?? import.meta.env.VITE_COMPANION_DEFAULT_STAGE ?? 1);
+  return Number.isInteger(asked) && asked >= 1 ? asked - 1 : 0;
+}
 
 export function useCompanion() {
   const [origin, setOrigin] = useState<SavedTourOrigin | null>(null);
@@ -28,7 +39,24 @@ export function useCompanion() {
   const [active, setActive] = useState<ActiveTour | null>(null);
   /** Demo: "you are here" set by hand along the route, in km; null follows GPS or the plan. */
   const [manualKm, setManualKm] = useState<number | null>(null);
-  const source = useMemo(() => savedTourSource(setOrigin, choice), [choice]);
+  /** The whole saved tour; `active` is the stage being walked when the tour spans several days. */
+  const [full, setFull] = useState<ActiveTour | null>(null);
+  const [stage, setStageState] = useState(readStage);
+  const stageRef = useRef(stage);
+  stageRef.current = stage;
+  const opened = useRef(Date.now());
+  const saved = useMemo(() => savedTourSource(setOrigin, choice), [choice]);
+  const source = useMemo<TourSource>(
+    () => ({
+      async active() {
+        const whole = await saved.active();
+        if (whole.state !== 'ready' || !walkedByDay(whole.tour)) return whole;
+        const view = stageView(whole.tour, whole.extras, stageRef.current);
+        return { ...whole, tour: view.tour, extras: view.extras };
+      },
+    }),
+    [saved],
+  );
   const companion = useMemo(
     () =>
       createCompanion({
@@ -42,11 +70,20 @@ export function useCompanion() {
   // Name the tour right away instead of after the first question.
   useEffect(() => {
     let live = true;
+    void saved.active().then((tour) => live && setFull(tour));
     void source.active().then((tour) => live && setActive(tour));
     return () => {
       live = false;
     };
-  }, [source]);
+  }, [saved, source, stage]);
+
+  const byDay = full?.state === 'ready' && walkedByDay(full.tour) ? full.tour : null;
+  const stageIndex = byDay ? Math.min(stage, byDay.stages.length - 1) : 0;
+  const setStage = useCallback((next: number) => {
+    setStageState(next);
+    setExchange(null);
+    setManualKm(null);
+  }, []);
 
   const setChoice = useCallback((next: TourChoice) => {
     writeTourChoice(next);
@@ -54,6 +91,7 @@ export function useCompanion() {
     setExchange(null);
     setManualKm(null);
     setActive(null);
+    setFull(null);
   }, []);
 
   useEffect(() => watchLocation(setReading), []);
@@ -73,14 +111,28 @@ export function useCompanion() {
     engine.current?.load(setModel).catch(() => {});
   }, []);
 
+  /**
+   * A trek walked by day keeps its stage's planned day: on that day the real
+   * clock, otherwise a demo clock that starts at the stage's departure when the
+   * screen opened, or the planned time at a hand-set position.
+   */
+  const now = useCallback((): string => {
+    const real = new Date().toISOString();
+    if (!byDay) return real;
+    const departure = byDay.stages[stageIndex]!.departureAt;
+    if (localTime(real, byDay.timeZone).date === localTime(departure, byDay.timeZone).date) return real;
+    if (manualKm !== null) return plannedAt(byDay, stageIndex, manualKm * 1000);
+    return new Date(Date.parse(departure) + (Date.now() - opened.current)).toISOString();
+  }, [byDay, stageIndex, manualKm]);
+
   const situation = useCallback(
     () => ({
-      now: new Date().toISOString(),
+      now: now(),
       location: reading.location,
       ...(reading.status ? { locationStatus: reading.status } : {}),
       ...(manualKm !== null ? { manualKm } : {}),
     }),
-    [reading, manualKm],
+    [reading, manualKm, now],
   );
 
   // Moving "you are here" by hand answers the last question again from there, without the model.
@@ -130,5 +182,17 @@ export function useCompanion() {
     setChoice,
     manualKm,
     setManualKm,
+    /** Set for a trek walked by day: its stages, the one being walked and whether the clock is a demo clock. */
+    stages: byDay
+      ? {
+          names: byDay.stages.map((entry) => `${entry.from.name} → ${entry.to.name}`),
+          index: stageIndex,
+          set: setStage,
+          departureAt: byDay.stages[stageIndex]!.departureAt,
+          timeZone: byDay.timeZone,
+          demoClock: localTime(new Date().toISOString(), byDay.timeZone).date !== localTime(byDay.stages[stageIndex]!.departureAt, byDay.timeZone).date,
+          now,
+        }
+      : null,
   };
 }
