@@ -555,6 +555,7 @@
   padding: 16px;
   border: 1px solid var(--sup-line);
   border-radius: 16px;
+  overflow: hidden;
 }
 
 .sup-gear-head {
@@ -980,8 +981,21 @@
     grid-column: 1 / -1;
   }
 
+  /* Tiers become a swipe row so a long gear list stays short on phones. */
   .sup-tiers {
-    grid-template-columns: 1fr;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 78%;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    margin: 0 -16px;
+    padding: 0 16px 4px;
+    scroll-padding: 0 16px;
+    scrollbar-width: none;
+  }
+
+  .sup-tier {
+    scroll-snap-align: start;
   }
 
   .sup-gear-head {
