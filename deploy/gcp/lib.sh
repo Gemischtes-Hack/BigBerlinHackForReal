@@ -41,7 +41,6 @@ SECRET_MAP=(
   "VONAGE_API_KEY:wander-vonage-api-key"
   "VONAGE_API_SECRET:wander-vonage-api-secret"
   "SESSION_SECRET:wander-session-secret"
-  "DEMO_PASSWORD_HASH:wander-demo-password-hash"
 )
 
 # Model files: local source -> object path below gs://$BUCKET/$MODELS_PREFIX/ (= /models/<path> in the app).
@@ -94,7 +93,7 @@ secret_values() {
     done
   else
     for entry in "${SECRET_MAP[@]}"; do
-      case "${entry%%:*}" in SESSION_SECRET | DEMO_PASSWORD_HASH) continue ;; esac
+      case "${entry%%:*}" in SESSION_SECRET) continue ;; esac
       gc secrets versions access latest --secret="${entry#*:}" 2>/dev/null && echo
     done
   fi | awk 'length($0) >= 8'

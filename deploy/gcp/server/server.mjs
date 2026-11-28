@@ -2,18 +2,21 @@
 // the Fastify API (apps/api) on $PORT. It adds what the repo's dev servers do
 // not: security and cache headers, a /models redirect to the public bucket,
 // per-IP rate limits on the routes that spend partner credits, and the
-// private-access gate (#27) as a switch.
+// account sign-in (#45: e-mail + password + Vonage SMS code) as a switch.
 //
 // Env:
 //   PORT              port to listen on (Cloud Run sets it)
 //   WANDER_ROOT       repo root inside the image (default /app)
 //   WEB_DIST          built web app (default $WANDER_ROOT/apps/web/dist)
 //   MODELS_BASE_URL   public bucket prefix; /models/<path> redirects to <MODELS_BASE_URL>/<path>
-//   WANDER_ACCESS     open   – no sign-in; rate limits only
-//                     costly – page, offline companion, forecast open; /api/planning/* and /api/voice/* need a session
-//                     gate   – everything behind the #27 sign-in (password + Vonage SMS code)
+//   WANDER_ACCESS     open   – no sign-in; rate limits only (account pages: profile, gear, supplies answer 401)
+//                     costly – page, offline companion, forecast open; planning, voice and the account
+//                              routes (profile, gear, supplies) need an account session
+//                     gate   – everything behind the account sign-in
 //   SESSION_TTL_MIN   session length for costly/gate (default 240)
-//   DEMO_PASSWORD_HASH, SESSION_SECRET, VONAGE_API_KEY, VONAGE_API_SECRET   needed for costly/gate
+//   SESSION_SECRET, VONAGE_API_KEY, VONAGE_API_SECRET   needed for costly/gate (DEMO_PASSWORD_HASH is no longer used since #45)
+//   USER_STORE_PATH   accounts file for costly/gate (default /tmp/users.json; Cloud Run's /tmp is per instance and lost on restart)
+//   PROFILE_STORE_PATH profiles and gear per account (apps/api default; set to /tmp/profiles.json in the image)
 //   GEMINI_API_KEY, GRADIUM_API_KEY, TAVILY_API_KEY                         read by apps/api, never sent to clients
 import http from 'node:http';
 import { createReadStream } from 'node:fs';
@@ -31,37 +34,50 @@ if (!['open', 'costly', 'gate'].includes(ACCESS)) throw new Error(`WANDER_ACCESS
 const load = (rel) => import(pathToFileURL(join(ROOT, rel)).href);
 const { buildApp } = await load('apps/api/src/app.ts');
 
-// ---------------------------------------------------------------- API + gate
+// ---------------------------------------------------------------- API + accounts
+// `api` answers the public routes. With sign-in on, `accountApi` is a second
+// instance of the same app with #45's accounts: it serves the sign-in flow and
+// every route that needs an account, and its own hook rejects requests without
+// a session. Both share the account store and the session secret.
 const api = buildApp();
 await api.ready();
 
-let authApp = null;
-let readSessionToken = () => null;
+let accountApi = null;
+let hasSession = () => false;
 if (ACCESS !== 'open') {
-  const required = ['DEMO_PASSWORD_HASH', 'SESSION_SECRET', 'VONAGE_API_KEY', 'VONAGE_API_SECRET'];
+  const required = ['SESSION_SECRET', 'VONAGE_API_KEY', 'VONAGE_API_SECRET'];
   const missing = required.filter((name) => !process.env[name]);
   // Refuse to start rather than run a gate that is silently open.
   if (missing.length) throw new Error(`WANDER_ACCESS=${ACCESS} needs env: ${missing.join(', ')}`);
-  const { default: Fastify } = await import('fastify');
-  const { registerAuth } = await load('apps/api/src/auth/routes.ts');
+  const { JsonUserStore } = await load('apps/api/src/auth/users.ts');
   const { vonageVerifier } = await load('apps/api/src/auth/vonage.ts');
   const { readSession, parseCookies, SESSION_COOKIE } = await load('apps/api/src/auth/session.ts');
-  authApp = Fastify({ logger: false, bodyLimit: 16 * 1024 });
-  registerAuth(authApp, {
-    passwordHash: process.env.DEMO_PASSWORD_HASH,
-    sessionSecret: process.env.SESSION_SECRET,
-    verifier: vonageVerifier(process.env.VONAGE_API_KEY, process.env.VONAGE_API_SECRET, (url, init) => fetch(url, init)),
-    sessionTtlMs: Number(process.env.SESSION_TTL_MIN ?? 240) * 60_000,
+  const users = new JsonUserStore(process.env.USER_STORE_PATH ?? '/tmp/users.json');
+  accountApi = buildApp({}, {
+    auth: {
+      users,
+      sessionSecret: process.env.SESSION_SECRET,
+      verifier: vonageVerifier(process.env.VONAGE_API_KEY, process.env.VONAGE_API_SECRET, (url, init) => fetch(url, init)),
+      sessionTtlMs: Number(process.env.SESSION_TTL_MIN ?? 240) * 60_000,
+    },
   });
-  await authApp.ready();
-  readSessionToken = (req) => readSession(process.env.SESSION_SECRET, parseCookies(req.headers.cookie)[SESSION_COOKIE], Date.now());
+  await accountApi.ready();
+  // For pages only (gate); the API instance checks sessions itself, including logouts.
+  hasSession = (req) => {
+    const session = readSession(process.env.SESSION_SECRET, parseCookies(req.headers.cookie)[SESSION_COOKIE], Date.now());
+    return Boolean(session && users.byId(session.userId));
+  };
 }
+
+/** Routes served by the account instance: planning and voice spend partner credits, the rest belong to an account. */
+const ACCOUNT_ROUTES = /^\/api\/(auth|planning|voice|profile|gear|supplies)(\/|$)/;
 
 // ---------------------------------------------------------------- rate limits
 // Fixed windows per client IP plus a per-instance ceiling, so a leaked URL
 // cannot burn partner credits. Counts are per instance (max-instances caps the total).
 const LIMITS = [
   { name: 'planning', match: (p, m) => m === 'POST' && p.startsWith('/api/planning/'), perIp: 12, ipWindowMs: 10 * 60_000, global: 200, globalWindowMs: 60 * 60_000 },
+  { name: 'supplies', match: (p, m) => m === 'POST' && p.startsWith('/api/supplies/'), perIp: 12, ipWindowMs: 10 * 60_000, global: 200, globalWindowMs: 60 * 60_000 },
   { name: 'voice', match: (p, m) => m === 'POST' && p.startsWith('/api/voice/'), perIp: 60, ipWindowMs: 10 * 60_000, global: 800, globalWindowMs: 60 * 60_000 },
   { name: 'signin', match: (p, m) => m === 'POST' && p.startsWith('/api/auth/'), perIp: 6, ipWindowMs: 15 * 60_000, global: 40, globalWindowMs: 60 * 60_000 },
   { name: 'community-write', match: (p, m) => m === 'POST' && p.startsWith('/api/community/'), perIp: 20, ipWindowMs: 10 * 60_000, global: 300, globalWindowMs: 60 * 60_000 },
@@ -206,16 +222,15 @@ async function serveStatic(req, res, urlPath) {
 }
 
 // ---------------------------------------------------------------- request routing
-function hasSession(req) {
-  return Boolean(readSessionToken(req));
+/** Pages and static files behind the sign-in (gate only); API routes are checked by the account instance. */
+function pageNeedsSession(path) {
+  return ACCESS === 'gate' && !path.startsWith('/api/') && !path.startsWith('/models/');
 }
 
-function needsSession(path) {
-  if (ACCESS === 'open') return false;
-  if (path === '/health' || path.startsWith('/api/auth/')) return false;
-  if (ACCESS === 'costly') return path.startsWith('/api/planning/') || path.startsWith('/api/voice/');
-  // gate: everything except the sign-in flow and the model files (public in the bucket anyway).
-  return !path.startsWith('/models/');
+/** Which app instance answers an API path. */
+function apiFor(path) {
+  if (!accountApi) return api;
+  return ACCESS === 'gate' || ACCOUNT_ROUTES.test(path) ? accountApi : api;
 }
 
 const server = http.createServer(async (req, res) => {
@@ -240,7 +255,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 302, '', { location: `${MODELS_BASE_URL}${url.pathname.slice('/models'.length)}`, 'cache-control': 'public, max-age=300' });
     }
 
-    if (needsSession(path) && !hasSession(req)) {
+    if (pageNeedsSession(path) && !hasSession(req)) {
       const wantsPage = req.method === 'GET' && String(req.headers.accept ?? '').includes('text/html');
       if (wantsPage) return send(res, 302, '', { location: '/api/auth/login' });
       return json(res, 401, { error: 'unauthenticated', login: '/api/auth/login' });
@@ -260,13 +275,10 @@ const server = http.createServer(async (req, res) => {
       const setHeader = res.setHeader.bind(res);
       res.setHeader = (name, value) => (String(name).toLowerCase() === 'access-control-allow-origin' ? res : setHeader(name, value));
 
-      if (path.startsWith('/api/auth/')) {
-        if (!authApp) return json(res, 404, { error: 'access-open', message: 'Sign-in is switched off (WANDER_ACCESS=open).' });
-        return authApp.routing(req, res);
-      }
-      // apps/api routes have no /api prefix (the dev proxies strip it, too).
-      req.url = (req.url ?? '/').slice('/api'.length) || '/';
-      return api.routing(req, res);
+      if (path.startsWith('/api/auth/') && !accountApi)
+        return json(res, 404, { error: 'access-open', message: 'Sign-in is switched off (WANDER_ACCESS=open).' });
+      // apps/api strips the /api prefix itself (#45), except for the sign-in flow under /api/auth/.
+      return apiFor(path).routing(req, res);
     }
 
     return await serveStatic(req, res, path);

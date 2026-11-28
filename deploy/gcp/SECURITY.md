@@ -6,8 +6,8 @@ burn our credits faster than a small, capped rate.
 ## 1. Where keys live
 
 - **Only in Secret Manager** of `$PROJECT_ID` (`wander-gemini-api-key`, `wander-gradium-api-key`,
-  `wander-tavily-api-key`, `wander-vonage-api-key`, `wander-vonage-api-secret`, `wander-session-secret`,
-  `wander-demo-password-hash`). Replication is user-managed in the deploy region.
+  `wander-tavily-api-key`, `wander-vonage-api-key`, `wander-vonage-api-secret`, `wander-session-secret`).
+  Replication is user-managed in the deploy region.
 - `secrets.sh` reads `$ENV_FILE` (default `apps/api/.env.local`) and sends each value to `gcloud … --data-file=-` through a
   pipe. Values are never echoed, never passed as arguments and never written to a file. The deploy
   folder holds no values.
@@ -72,19 +72,19 @@ Handled in `server/server.mjs`, in front of the Fastify API:
   out on purpose: wllama, whisper and phonon all run single-threaded, so the app needs no
   SharedArrayBuffer, and COEP would block map tiles and the bucket.
 
-### Private-access gate (#27): `WANDER_ACCESS`
+### Sign-in (#45 accounts): `WANDER_ACCESS`
 
-| Mode | Open | Needs sign-in (password + Vonage SMS) |
+| Mode | Open | Needs an account session (e-mail + password + Vonage SMS) |
 |---|---|---|
-| `open` | everything, protected by the limits above | nothing |
-| `costly` (**recommended when the URL is shared publicly**) | page, offline companion, model files, forecast, regional | `/api/planning/*`, `/api/voice/*` |
-| `gate` | `/health`, sign-in pages, model files | everything else (the repo's #27 behaviour) |
+| `open` | everything, protected by the limits above | nothing (account features answer 401) |
+| `costly` (**recommended when the URL is shared publicly**) | page, offline companion, model files, forecast, regional | planning, voice, profile, gear, supplies |
+| `gate` | `/health`, sign-in pages, model files | everything else |
 
-In `costly`/`gate` the server refuses to start without `DEMO_PASSWORD_HASH`, `SESSION_SECRET` and
-the Vonage key and secret, so a broken gate can never end up silently open. Sessions last
-`SESSION_TTL_MIN` (240 min). Sign in at `/api/auth/login` before the demo. Note: the web UI does
-not yet show a sign-in prompt when it gets a 401. Planning and voice then just show an error, which
-is why the presenter signs in first.
+In `costly`/`gate` the server refuses to start without `SESSION_SECRET` and the Vonage key and
+secret, so a broken gate can never end up silently open. Sessions last `SESSION_TTL_MIN`
+(240 min). The account instance checks sessions (incl. logouts) itself; pages in `gate` are
+checked by the wrapper against the same secret and account store. Sign-ups are open and each one
+sends an SMS: #45 caps code requests per IP, the wrapper's `signin` rule caps them further.
 
 ## 4. Provider-side caps (do these by hand; they cannot be scripted from here)
 

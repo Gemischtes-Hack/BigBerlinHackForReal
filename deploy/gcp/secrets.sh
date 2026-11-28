@@ -56,16 +56,8 @@ if ! has_version wander-session-secret 2>/dev/null; then
   openssl rand -base64 48 | tr -d '\n' | put_secret wander-session-secret
 fi
 
-# Demo password for the #27 gate: only needed for WANDER_ACCESS=costly|gate.
-if [[ "$WANDER_ACCESS" != open ]] && ! has_version wander-demo-password-hash 2>/dev/null; then
-  [[ -t 0 ]] || die "WANDER_ACCESS=$WANDER_ACCESS needs a demo password: run ./secrets.sh in a terminal"
-  read -r -s -p "Demo password for the sign-in gate (hidden): " password
-  echo >&2
-  [[ ${#password} -ge 10 ]] || die "use at least 10 characters"
-  # apps/api/scripts/hash-password.ts reads stdin and prints scrypt:<salt>:<hash>.
-  printf '%s' "$password" | (cd "$REPO_DIR/apps/api" && node scripts/hash-password.ts) | tr -d '\n' | put_secret wander-demo-password-hash
-  unset password
-fi
+# Since #45 (user accounts) there is no shared demo password: visitors register with e-mail,
+# password and an SMS code (Vonage), so costly/gate need only SESSION_SECRET and the Vonage pair.
 
 for entry in "${SECRET_MAP[@]}"; do
   id="${entry#*:}"

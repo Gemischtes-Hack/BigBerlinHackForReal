@@ -7,7 +7,7 @@ One container (`Dockerfile`) serves the built web app and the API on `$PORT`. Th
 | `deploy.sh` | All steps, idempotent. `PROJECT_ID`, `REGION`, `SERVICE` at the top, everything else from the environment |
 | `lib.sh` | Shared settings (all overridable) and helpers |
 | `Dockerfile`, `.gcloudignore` | Multi-stage Node 24 build, then a runtime image |
-| `server/server.mjs` | Production entry: static files plus headers, `/api/*` to Fastify, `/models/*` redirect to the bucket, rate limits, access switch |
+| `server/server.mjs` | Production entry: static files plus headers, `/api/*` to Fastify, `/models/*` redirect to the bucket, rate limits, sign-in switch |
 | `server/scan-bundle.mjs`, `server/precompress.mjs` | Key scan (source, build, live bundle) and brotli/gzip of the build |
 | `secrets.sh` | Secret Manager from the env file, values never printed |
 | `bucket.sh` | Model bucket, upload, public read on this bucket only, CORS |
@@ -83,23 +83,40 @@ Phones that already stored the model and the tour keep working offline while the
 - [ ] `--min-instances=1` is set before judging and back to 0 afterwards.
 - [ ] Keys used during development are rotated (SECURITY.md, section 4).
 
-## Private access (#27)
+## Sign-in (#45 user accounts)
 
-`apps/api/src/server.ts` always requires the gate and refuses to start without `DEMO_PASSWORD_HASH`, `SESSION_SECRET`, `VONAGE_API_KEY` and `VONAGE_API_SECRET`. The hosted container does not use `server.ts`: `server/server.mjs` builds the same app (`buildApp`, `registerAuth`) and adds the switch `WANDER_ACCESS`:
+Since #45 the repo's `apps/api/src/server.ts` runs accounts (e-mail + password + Vonage SMS code)
+and refuses to start without `SESSION_SECRET`, `VONAGE_API_KEY` and `VONAGE_API_SECRET`
+(`WANDER_DEV=1` is a loopback-only test mode with code `000000`). There is no shared demo password
+any more. The hosted container does not use `server.ts`. `server/server.mjs` builds the same app
+(`buildApp`) once without accounts for the public routes and, when sign-in is on, a second time
+with #45's accounts for the sign-in flow and the routes that need an account:
 
 | `WANDER_ACCESS` | Behaviour |
 |---|---|
-| `open` | No sign-in. Rate limits and `max-instances=3` cap spend. Planning and voice work for everyone with the URL |
-| `costly` | Page, offline companion, models and forecast are open. `/api/planning/*` and `/api/voice/*` need the #27 sign-in (password + Vonage SMS code, session 4 h) |
-| `gate` | Everything behind the sign-in, like #27 in the repo |
+| `open` | No sign-in. Rate limits and `max-instances=3` cap spend. Planning and voice work for everyone with the URL; profile, gear and supplies (account features) answer 401 |
+| `costly` | Page, offline companion, models, forecast and regional are open. Planning, voice, profile, gear and supplies need an account session (4 h). Note: the web app (#45) sends every online visitor without a session to `/api/auth/login`, so in practice visitors register first |
+| `gate` | Everything behind the sign-in |
+
+Accounts and profiles live in `USER_STORE_PATH` and `PROFILE_STORE_PATH` (`/tmp/…` in the image):
+per instance and gone after a restart or scale-in. Fine for a demo; a shared store needs a volume or a database.
+
+Switch it like this:
 
 ```bash
-WANDER_ACCESS=costly ./secrets.sh          # asks once for the demo password (hidden), stores only its scrypt hash
+WANDER_ACCESS=costly ./secrets.sh          # SESSION_SECRET generated once; Vonage key/secret from the env file
 WANDER_ACCESS=costly ./deploy.sh deploy smoke
+# back to open
 WANDER_ACCESS=open ./deploy.sh deploy smoke
 ```
 
-Sign in at `<URL>/api/auth/login` before the demo; the web UI shows no prompt of its own on a 401. `open` suits a pitch on our own phone; switch to `costly` as soon as the URL is shared publicly. The companion and offline mode keep working for everyone, only the credit-burning cloud calls need the password.
+**Recommendation:** `open` for the pitch. The demo runs on our own phone, the limits keep worst
+case spend at a few euros, and nobody needs to register. Choose `costly` as soon as the URL goes
+out publicly; every sign-up then costs one SMS (capped by #45 per IP and by the rate limits here).
+
+Locally without accounts: `WANDER_DEV=1 npm start` in `apps/api` (test mode), or run
+`server/server.mjs` with `WANDER_ACCESS=open`. The old `patches/0001-api-private-access-off-flag.patch`
+no longer applies after #45 and is not needed.
 
 ## How the app finds the models
 

@@ -13,7 +13,7 @@ PROJECT_ID="${PROJECT_ID:-wander-bbh-2026}"
 REGION="${REGION:-europe-west3}"          # Frankfurt; europe-west6 = Zürich, europe-west10 = Berlin (same Tier-2 prices)
 SERVICE="${SERVICE:-wander}"
 
-WANDER_ACCESS="${WANDER_ACCESS:-open}"     # open | costly | gate   (see README: private access #27)
+WANDER_ACCESS="${WANDER_ACCESS:-open}"     # open | costly | gate   (see README: sign-in, #45 accounts)
 MIN_INSTANCES="${MIN_INSTANCES:-0}"        # 1 during judging (no cold start), back to 0 afterwards
 MAX_INSTANCES="${MAX_INSTANCES:-3}"        # hard cap on parallel instances = cap on spend and on abuse
 CONCURRENCY="${CONCURRENCY:-40}"
@@ -79,8 +79,8 @@ secret_flags() {
   for entry in "${SECRET_MAP[@]}"; do
     name="${entry%%:*}" id="${entry#*:}"
     [[ -n "$(gc secrets versions list "$id" --filter='state=ENABLED' --limit=1 --format='value(name)' 2>/dev/null)" ]] || continue
-    # The gate secrets are only mounted when the gate is on.
-    if [[ "$WANDER_ACCESS" == open && ( "$name" == DEMO_PASSWORD_HASH || "$name" == SESSION_SECRET ) ]]; then continue; fi
+    # The session secret is only mounted when sign-in is on.
+    if [[ "$WANDER_ACCESS" == open && "$name" == SESSION_SECRET ]]; then continue; fi
     out+=("${name}=${id}:latest")
   done
   local IFS=,
