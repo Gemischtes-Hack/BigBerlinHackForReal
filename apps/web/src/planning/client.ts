@@ -1,5 +1,5 @@
 import type { Tour as ContractTour } from '@wander/contracts';
-import type { Intent, Plan, RevisionAction } from '@wander/planning';
+import type { HikerProfile, Intent, Itinerary, Plan, PlanWarning, RevisionAction, TripMeta, TripOverrides } from '@wander/planning';
 
 /** Server-side API base. Contains no secrets; provider keys live only in apps/api. */
 export const PLANNING_API = '/api';
@@ -18,12 +18,27 @@ export interface PlaceRef {
   lat: number;
 }
 
+export interface PlannerInfo {
+  kind: 'agent' | 'regeln';
+  model: string | null;
+  geminiCalls: number;
+  toolCalls: number;
+  routerCalls: number;
+  durationMs: number;
+}
+
 export interface PlanResult extends Plan {
+  sentence?: string;
+  profile?: HikerProfile;
   intentSource: 'gemini' | 'regeln';
   notes: string[];
   places: PlaceRef[];
   start: PlaceRef;
   evidence: { status: 'ok' | 'unavailable'; reason?: string; sources: SourcePage[] };
+  itineraries: Itinerary[];
+  warnings: PlanWarning[];
+  assumptions: string[];
+  planner?: PlannerInfo;
 }
 
 export type StreamEvent =
@@ -31,7 +46,9 @@ export type StreamEvent =
   | { type: 'result'; plan: PlanResult }
   | { type: 'error'; message: string };
 
-async function post(path: string, body: unknown, signal: AbortSignal, onProgress: (step: string) => void): Promise<PlanResult> {
+export type OnProgress = (step: string, detail?: string) => void;
+
+async function post(path: string, body: unknown, signal: AbortSignal, onProgress: OnProgress): Promise<PlanResult> {
   const res = await fetch(`${PLANNING_API}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -49,7 +66,7 @@ async function post(path: string, body: unknown, signal: AbortSignal, onProgress
     while ((nl = buffer.indexOf('\n')) >= 0) {
       const event = JSON.parse(buffer.slice(0, nl)) as StreamEvent;
       buffer = buffer.slice(nl + 1);
-      if (event.type === 'progress') onProgress(event.step);
+      if (event.type === 'progress') onProgress(event.step, event.detail);
       else if (event.type === 'result') return event.plan;
       else throw new Error(event.message);
     }
@@ -57,21 +74,23 @@ async function post(path: string, body: unknown, signal: AbortSignal, onProgress
   throw new Error('Antwort unvollständig');
 }
 
-export const requestPlan = (sentence: string, signal: AbortSignal, p: (s: string) => void) => post('/planning/plan', { sentence }, signal, p);
-export const requestReplan = (intent: Intent, revision: number, signal: AbortSignal, p: (s: string) => void) =>
-  post('/planning/replan', { intent, revision }, signal, p);
-export const requestRevision = (plan: PlanResult, action: RevisionAction, signal: AbortSignal, p: (s: string) => void) =>
+export const requestPlan = (sentence: string, trip: TripOverrides, profile: HikerProfile | undefined, signal: AbortSignal, p: OnProgress) =>
+  post('/planning/plan', { sentence, ...(Object.keys(trip).length ? { trip } : {}), ...(profile ? { profile } : {}) }, signal, p);
+export const requestReplan = (plan: PlanResult, intent: Intent, signal: AbortSignal, p: OnProgress) =>
+  post('/planning/replan', { intent, revision: plan.revision, ...(plan.sentence ? { sentence: plan.sentence } : {}), ...(plan.profile ? { profile: plan.profile } : {}) }, signal, p);
+export const requestRevision = (plan: PlanResult, action: RevisionAction, signal: AbortSignal, p: OnProgress) =>
   post('/planning/revise', { plan, action }, signal, p);
 
-/** One measured alternative as a contract tour, ready for map, forecast and offline pack. */
-export async function requestTour(plan: PlanResult, alternativeId: string, signal?: AbortSignal): Promise<ContractTour> {
+/** One measured itinerary as a contract tour (one stage per day), plus the trip data that is not part of the contract. */
+export async function requestTour(plan: PlanResult, itineraryId: string, signal?: AbortSignal): Promise<{ tour: ContractTour; trip: TripMeta }> {
   const res = await fetch(`${PLANNING_API}/planning/tour`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ plan, alternativeId }),
+    body: JSON.stringify({ plan, itineraryId }),
     signal,
   });
-  const body = (await res.json().catch(() => ({}))) as { tour?: ContractTour; error?: string };
+  const body = (await res.json().catch(() => ({}))) as { tour?: ContractTour; trip?: TripMeta; error?: string };
   if (!res.ok || !body.tour) throw new Error(body.error ?? `API ${res.status}`);
-  return body.tour;
+  const days = body.tour.stages.length;
+  return { tour: body.tour, trip: body.trip ?? { days, groupSize: plan.intent.groupSize?.value ?? 1, children: plan.intent.children?.value ?? false } };
 }

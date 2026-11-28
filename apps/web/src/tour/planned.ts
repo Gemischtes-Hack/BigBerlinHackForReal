@@ -39,3 +39,40 @@ export function rememberPlannedTour(tour: Tour): void {
 
 /** `#karte/<id>` opens a planned tour on the map. */
 export const mapHash = (tourId: string) => `#karte/${encodeURIComponent(tourId)}`;
+
+/**
+ * Trip data that belongs to a planned tour but not to the tour contract:
+ * group size, children and number of days. Kept beside the tour by id so
+ * the map, the start check and the offline pack can pass it on.
+ */
+const TRIP_KEY = 'wander.planned-trips.v1';
+
+export interface PlannedTrip {
+  days: number;
+  groupSize: number;
+  children: boolean;
+}
+
+function readTrips(): Record<string, PlannedTrip> {
+  try {
+    const raw = localStorage.getItem(TRIP_KEY);
+    const value = raw ? (JSON.parse(raw) as unknown) : {};
+    return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, PlannedTrip>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function plannedTrip(tourId: string): PlannedTrip | undefined {
+  return readTrips()[tourId];
+}
+
+export function rememberPlannedTrip(tourId: string, trip: PlannedTrip): void {
+  const kept = new Set(read().map((tour) => tour.id));
+  const next = Object.fromEntries(Object.entries({ ...readTrips(), [tourId]: trip }).filter(([id]) => kept.has(id) || id === tourId));
+  try {
+    localStorage.setItem(TRIP_KEY, JSON.stringify(next));
+  } catch {
+    // Same as the tour: the trip data still applies for this page view.
+  }
+}
