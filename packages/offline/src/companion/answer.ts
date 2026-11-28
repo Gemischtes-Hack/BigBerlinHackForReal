@@ -112,8 +112,9 @@ function locate(t: Trail, s: Situation, m: Messages): Here {
   const nowMin = dayIndex * 1440 + local.min;
   const base = { nowMin, date: local.date, dayIndex };
 
+  // On another day the walk has not started by the plan: count from the start.
   let planned = 0;
-  while (planned < t.points.length - 1 && pointAt(t, planned + 1).min <= nowMin) planned += 1;
+  while (onTourDay && planned < t.points.length - 1 && pointAt(t, planned + 1).min <= nowMin) planned += 1;
 
   if (s.manualKm != null) {
     const i = nearestByKm(t, s.manualKm);
