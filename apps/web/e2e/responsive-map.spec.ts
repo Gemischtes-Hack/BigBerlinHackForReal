@@ -1,0 +1,380 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { colors } from '@wander/theme';
+import * as format from '../src/tour/format.ts';
+import { loadExampleTour } from '../src/tour/source.ts';
+import {
+  attachScreenshot,
+  box,
+  centre,
+  countMapPixels,
+  cssVariable,
+  expectRouteVisible,
+  freeArea,
+  isCompact,
+  openExample,
+  scrubTo,
+  setSheet,
+  settle,
+} from './support.ts';
+
+const tour = loadExampleTour();
+const stage = tour.stages[0]!;
+
+test.describe('Requirement: Responsive map', () => {
+  test('acceptance: on a phone in dark mode the route stays visible while the sheet exposes stage metrics and hazards', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'phone-dark', 'The scenario names a phone in dark mode');
+    await openExample(page);
+
+    // Dark comes from the system setting, with no override stored.
+    expect(await cssVariable(page, '--color-land')).toBe(colors.dark.land);
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme');
+    await expect(page.locator('.map')).toHaveAttribute('data-renderer', 'webgl');
+
+    const sheet = page.getByTestId('sheet');
+    await expect(sheet).toHaveAttribute('data-position', 'metrics');
+    const metrics = page.getByTestId('metrics');
+    await expect(metrics).toContainText(`${format.km(stage.distanceM)} km`);
+    await expect(metrics).toContainText(format.metres(stage.ascentM));
+    await expect(metrics).toContainText(format.duration(stage.durationS));
+    await expect(metrics).toBeInViewport({ ratio: 1 });
+    await expectRouteVisible(page);
+
+    await setSheet(page, 'detail');
+    await expect(metrics).toBeInViewport({ ratio: 1 });
+    const rows = page.getByTestId('hazard-list').getByRole('button');
+    await expect(rows).toHaveCount(stage.hazards.length);
+    await expect(rows.first()).toBeInViewport({ ratio: 1 });
+    for (const [index, hazard] of stage.hazards.entries()) {
+      await expect(rows.nth(index)).toContainText(hazard.label);
+      await expect(rows.nth(index)).toContainText(format.severityLabel[hazard.severity]);
+      await expect(rows.nth(index)).toContainText(format.kmRange(hazard.fromM, hazard.toM));
+    }
+
+    // Both ends of the stage sit between header and sheet, and the line itself is drawn there.
+    await expectRouteVisible(page);
+    const drawn = (await countMapPixels(page, colors.dark.hazard)) + (await countMapPixels(page, colors.dark.caution));
+    expect(drawn, 'route pixels in the free part of the map').toBeGreaterThan(300);
+    await attachScreenshot(page, testInfo, 'phone-dark-sheet-detail');
+
+    await setSheet(page, 'collapsed');
+    await expectRouteVisible(page);
+    await attachScreenshot(page, testInfo, 'phone-dark-sheet-collapsed');
+  });
+
+  test('desktop floats the inspector at the left, layer controls at the top right and the profile along the route', async ({ page }, testInfo) => {
+    test.skip(isCompact(page), 'Wide layout only');
+    await openExample(page);
+    const viewport = page.viewportSize()!;
+
+    const inspector = await box(page.locator('.inspector'));
+    const controls = await box(page.locator('.display-controls'));
+    const profile = await box(page.locator('.profile-card'));
+    expect(inspector.x).toBeLessThan(40);
+    expect(controls.y).toBeLessThan(40);
+    expect(viewport.width - (controls.x + controls.width)).toBeLessThan(40);
+    expect(profile.x).toBeGreaterThan(inspector.x + inspector.width);
+    expect(viewport.height - (profile.y + profile.height)).toBeLessThan(40);
+    await expect(page.getByTestId('sheet')).toHaveCount(0);
+
+    await expectRouteVisible(page);
+    // Scale and attribution stay above the profile instead of under it.
+    const corner = await box(page.locator('.maplibregl-ctrl-bottom-right'));
+    expect(corner.y + corner.height).toBeLessThanOrEqual(profile.y);
+    await attachScreenshot(page, testInfo, 'desktop-light');
+  });
+
+  test('the sheet has collapsed, metrics and detail positions reachable by buttons, drag and keys', async ({ page }) => {
+    test.skip(!isCompact(page), 'Sheet layout only');
+    await openExample(page);
+    const sheet = page.getByTestId('sheet');
+    const height = async () => (await box(sheet)).height;
+
+    // Buttons
+    await setSheet(page, 'collapsed');
+    const collapsed = await height();
+    await setSheet(page, 'metrics');
+    const metrics = await height();
+    await setSheet(page, 'detail');
+    const detail = await height();
+    expect(collapsed).toBeLessThan(metrics);
+    expect(metrics).toBeLessThan(detail);
+    await expect(page.getByRole('button', { name: 'Blatt vergrößern' })).toBeDisabled();
+    // The map keeps a usable strip even at the tallest position.
+    expect(page.viewportSize()!.height - detail).toBeGreaterThanOrEqual(240);
+
+    // Drag: pull the grip down past the metrics position, then back up.
+    const grip = centre(await box(page.locator('.sheet-handle')));
+    await page.mouse.move(grip.x, grip.y);
+    await page.mouse.down();
+    await page.mouse.move(grip.x, grip.y + (detail - collapsed), { steps: 8 });
+    await page.waitForTimeout(150);
+    await page.mouse.up();
+    await expect(sheet).toHaveAttribute('data-position', 'collapsed');
+    await settle(page);
+    const low = centre(await box(page.locator('.sheet-handle')));
+    await page.mouse.move(low.x, low.y);
+    await page.mouse.down();
+    await page.mouse.move(low.x, low.y - (metrics - collapsed), { steps: 8 });
+    await page.waitForTimeout(150);
+    await page.mouse.up();
+    await expect(sheet).toHaveAttribute('data-position', 'metrics');
+
+    // A quick flick upwards carries on to the next position.
+    await settle(page);
+    const mid = centre(await box(page.locator('.sheet-handle')));
+    await page.mouse.move(mid.x, mid.y);
+    await page.mouse.down();
+    await page.mouse.move(mid.x, mid.y - 40, { steps: 3 });
+    await page.mouse.up();
+    await expect(sheet).toHaveAttribute('data-position', 'detail');
+    await setSheet(page, 'metrics');
+
+    // Keys on the grip
+    await page.locator('.sheet-handle').focus();
+    await page.keyboard.press('ArrowUp');
+    await expect(sheet).toHaveAttribute('data-position', 'detail');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expect(sheet).toHaveAttribute('data-position', 'collapsed');
+    await page.keyboard.press('Enter');
+    await expect(sheet).toHaveAttribute('data-position', 'metrics');
+
+    // Collapsed content leaves the tab order.
+    await setSheet(page, 'collapsed');
+    await expect(page.locator('.sheet-body')).toHaveAttribute('inert', '');
+  });
+
+  test('the selection survives resizing between the panel and the sheet layout', async ({ page }) => {
+    test.skip(isCompact(page), 'Starts from the wide layout');
+    await openExample(page);
+    await scrubTo(page, 3200);
+    await page.getByTestId('hazard-stage-1-snow-slope').click();
+    const before = await page.getByTestId('readout-profile').textContent();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByTestId('sheet')).toBeVisible();
+    await expect(page.getByTestId('hazard-stage-1-snow-slope')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('readout-profile')).toHaveText(before!);
+    await settle(page);
+    await expectRouteVisible(page);
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(page.locator('.inspector')).toBeVisible();
+    await expect(page.getByTestId('hazard-stage-1-snow-slope')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('readout-map')).toContainText('km 3,2');
+  });
+
+  test('theme starts from the system, can be overridden and the override persists', async ({ page }, testInfo) => {
+    await openExample(page);
+    const system = testInfo.project.use.colorScheme === 'dark' ? 'dark' : 'light';
+    const other = system === 'dark' ? 'light' : 'dark';
+    expect(await cssVariable(page, '--color-inspector')).toBe(colors[system].inspector);
+
+    await page.emulateMedia({ colorScheme: other });
+    expect(await cssVariable(page, '--color-inspector')).toBe(colors[other].inspector);
+    await page.emulateMedia({ colorScheme: system });
+
+    await page.getByRole('button', { name: 'Darstellung' }).click();
+    await page.getByRole('radio', { name: other === 'dark' ? 'Dunkel' : 'Hell' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', other);
+    expect(await cssVariable(page, '--color-route')).toBe(colors[other].route);
+    await page.keyboard.press('Escape');
+
+    await page.reload();
+    await expect(page.getByTestId('pin-start')).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', other);
+
+    await page.getByRole('button', { name: 'Darstellung' }).click();
+    await page.getByRole('radio', { name: 'System' }).click();
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme');
+    expect(await cssVariable(page, '--color-route')).toBe(colors[system].route);
+  });
+
+  test('panels can be made opaque when blur reduces legibility', async ({ page }) => {
+    await openExample(page);
+    const panel = page.locator(isCompact(page) ? '.sheet' : '.inspector');
+    const surface = () => panel.evaluate((el) => ({ background: getComputedStyle(el).backgroundColor, blur: getComputedStyle(el).backdropFilter }));
+    expect((await surface()).blur).toContain('blur');
+
+    await page.getByRole('button', { name: 'Darstellung' }).click();
+    await page.getByRole('switch', { name: /Deckende Tafeln/ }).click();
+    await page.keyboard.press('Escape');
+    const opaque = await surface();
+    expect(opaque.blur).toBe('none');
+    // A fully opaque colour has no alpha component.
+    expect(opaque.background).toMatch(/^rgb\(/);
+
+    // The system preference gives the same result without touching the setting.
+    await page.getByRole('button', { name: 'Darstellung' }).click();
+    await page.getByRole('switch', { name: /Deckende Tafeln/ }).click();
+    await page.keyboard.press('Escape');
+    await page.emulateMedia({ contrast: 'more' });
+    expect((await surface()).blur).toBe('none');
+  });
+
+  test('imagery keeps a casing under the route', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'phone-no-webgl', 'The plain map has no layers');
+    await openExample(page);
+    const theme = testInfo.project.use.colorScheme === 'dark' ? 'dark' : 'light';
+    if (isCompact(page)) await page.getByRole('button', { name: 'Darstellung' }).click();
+    await page.getByRole('radio', { name: 'Luftbild' }).click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.map')).toHaveAttribute('data-basemap', 'aerial');
+    await settle(page);
+    // The casing is the theme's inspector colour: light under the dark route, dark under the light one.
+    expect(await countMapPixels(page, colors[theme].inspector, 20)).toBeGreaterThan(150);
+    expect((await countMapPixels(page, colors[theme].hazard)) + (await countMapPixels(page, colors[theme].caution))).toBeGreaterThan(300);
+    await attachScreenshot(page, testInfo, `aerial-${theme}`);
+  });
+
+  test('keyboard reaches hazards, profile, stages and the map; Escape clears the selection', async ({ page }, testInfo) => {
+    await openExample(page);
+    if (isCompact(page)) await setSheet(page, 'detail');
+
+    const row = page.getByTestId('hazard-stage-1-icing');
+    await row.focus();
+    await page.keyboard.press('Enter');
+    await expect(row).toHaveAttribute('aria-pressed', 'true');
+    expect(await row.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none');
+    await page.keyboard.press('Space');
+    await expect(row).toHaveAttribute('aria-pressed', 'false');
+
+    const cursor = page.getByTestId('profile-cursor');
+    await cursor.focus();
+    await page.keyboard.press('End');
+    await expect(cursor).toHaveAttribute('aria-valuenow', String(stage.distanceM));
+    await expect(cursor).toHaveAttribute('aria-valuetext', new RegExp(`^${format.kmPoint(stage.distanceM)}, \\d{2}:\\d{2} Uhr Ortszeit`));
+    await page.keyboard.press('ArrowLeft');
+    await expect(cursor).toHaveAttribute('aria-valuenow', String(stage.distanceM - 50));
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('readout-profile')).toHaveCount(0);
+    await expect(page.getByTestId('position-dot')).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Nächste Etappe' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(format.stageName(tour.stages[1]!));
+    await page.getByRole('button', { name: 'Vorherige Etappe' }).press('Enter');
+    await settle(page);
+
+    if (testInfo.project.name !== 'phone-no-webgl') {
+      const canvas = page.locator('.maplibregl-canvas');
+      await expect(canvas).toHaveAttribute('aria-label', /Pfeiltasten/);
+      const before = await box(page.getByTestId('pin-start'));
+      await canvas.focus();
+      await page.keyboard.press('ArrowRight');
+      await expect.poll(async () => (await box(page.getByTestId('pin-start'))).x).not.toBe(before.x);
+      // After a manual move the workspace offers the way back to the whole route.
+      await page.getByRole('button', { name: 'Route zeigen' }).click();
+      await settle(page);
+      await expectRouteVisible(page);
+    }
+  });
+
+  test('pointer targets are at least 44 px', async ({ page }) => {
+    await openExample(page);
+    if (isCompact(page)) await setSheet(page, 'detail');
+    await page.getByTestId('hazard-stage-1-icing').click();
+
+    const buttons = page.locator('button:visible:not(.hazard-marker)');
+    const count = await buttons.count();
+    expect(count).toBeGreaterThan(8);
+    for (let i = 0; i < count; i++) {
+      const button = buttons.nth(i);
+      const size = await box(button);
+      const name = (await button.getAttribute('aria-label')) ?? (await button.textContent()) ?? `button ${i}`;
+      // The callout's close button is 36 px on purpose: it sits inside a small callout and Escape does the same.
+      const minimum = (await button.getAttribute('class'))?.includes('callout-close') ? 36 : 44;
+      expect(size.width, `${name} width`).toBeGreaterThanOrEqual(minimum);
+      expect(size.height, `${name} height`).toBeGreaterThanOrEqual(minimum);
+    }
+
+    // Markers are small pills with an invisible margin that brings the target up to size.
+    const marker = page.getByTestId('marker-stage-1-icing');
+    const pill = await box(marker);
+    const margin = await marker.evaluate((el) => {
+      const after = getComputedStyle(el, '::after');
+      return { vertical: -Number.parseFloat(after.top) - Number.parseFloat(after.bottom), horizontal: -Number.parseFloat(after.left) - Number.parseFloat(after.right) };
+    });
+    expect(pill.height + margin.vertical).toBeGreaterThanOrEqual(44);
+    expect(pill.width + margin.horizontal).toBeGreaterThanOrEqual(44);
+  });
+
+  test('reduced motion removes transitions and steps playback', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openExample(page);
+    expect(await cssVariable(page, '--motion')).toMatch(/^0m?s$/);
+    if (isCompact(page)) {
+      expect(await page.getByTestId('sheet').evaluate((el) => getComputedStyle(el).transitionDuration)).toBe('0s');
+    }
+
+    await page.getByTestId('playback').click();
+    const seen = new Set<string>();
+    for (let i = 0; i < 12; i++) {
+      const cursor = await page.getByTestId('profile-cursor').getAttribute('aria-valuenow');
+      seen.add(cursor ?? '');
+      await page.waitForTimeout(200);
+    }
+    await page.getByTestId('playback').click();
+    // 2.4 s of smooth playback would pass through dozens of positions; stepping gives one per second.
+    expect(seen.size).toBeGreaterThanOrEqual(2);
+    expect(seen.size).toBeLessThanOrEqual(4);
+  });
+
+  test('has no serious accessibility violations and exposes the hazards as an ordered list', async ({ page }) => {
+    await openExample(page);
+    if (isCompact(page)) await setSheet(page, 'detail');
+
+    const list = page.getByRole('list', { name: 'Hinweise entlang der Etappe' });
+    await expect(list).toHaveJSProperty('tagName', 'OL');
+    await expect(list.getByRole('listitem')).toHaveCount(stage.hazards.length);
+    await expect(list.getByRole('button').first()).toHaveAccessibleName(new RegExp(`${stage.hazards[0]!.label}.*${format.severityLabel[stage.hazards[0]!.severity]}`));
+
+    const scan = async () => (await new AxeBuilder({ page }).analyze()).violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+    expect(await scan()).toEqual([]);
+    await page.getByTestId('hazard-stage-1-snow-slope').click();
+    await settle(page);
+    expect(await scan()).toEqual([]);
+  });
+});
+
+test.describe('Plain map without WebGL', () => {
+  test('stays readable and keeps route, markers and tap selection', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'phone-no-webgl', 'Runs in the browser started without WebGL');
+    await openExample(page);
+    await expect(page.locator('.map')).toHaveAttribute('data-renderer', 'fallback');
+    await expect(page.locator('.map canvas')).toHaveCount(0);
+    await expect(page.getByTestId('fallback-notice')).toContainText('WebGL ist hier nicht verfügbar');
+    await expect(page.getByRole('img', { name: /Vereinfachte Karte/ })).toBeVisible();
+
+    await expectRouteVisible(page);
+    const notice = await box(page.getByTestId('fallback-notice'));
+    expect(centre(await box(page.getByTestId('pin-start'))).y, 'route starts below the notice').toBeGreaterThan(notice.y + notice.height);
+    expect((await countMapPixels(page, colors.light.hazard)) + (await countMapPixels(page, colors.light.caution))).toBeGreaterThan(300);
+
+    await page.getByTestId('marker-stage-1-wind-chill').click();
+    await expect(page.locator('.fallback-selected')).toHaveCount(1);
+    await expect(page.getByTestId('readout-map')).toContainText('km 4,3');
+    await attachScreenshot(page, testInfo, 'no-webgl-selected');
+
+    const area = await freeArea(page);
+    expect((await box(page.getByTestId('readout-map'))).y).toBeGreaterThanOrEqual(area.top);
+
+    // The notice can be closed to give the route its space back.
+    await page.keyboard.press('Escape');
+    const before = await box(page.getByTestId('pin-start'));
+    await page.getByRole('button', { name: 'Hinweis zur vereinfachten Karte schließen' }).click();
+    await expect(page.getByTestId('fallback-notice')).toHaveCount(0);
+    await settle(page);
+    expect((await box(page.getByTestId('pin-start'))).y).toBeLessThan(before.y);
+    await expectRouteVisible(page);
+  });
+
+  test('can be requested by URL where WebGL exists', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'phone-no-webgl', 'Covered by the browser without WebGL');
+    await openExample(page, '?renderer=fallback');
+    await expect(page.locator('.map')).toHaveAttribute('data-renderer', 'fallback');
+    await expect(page.getByTestId('fallback-notice')).toBeVisible();
+    await expectRouteVisible(page);
+  });
+});
