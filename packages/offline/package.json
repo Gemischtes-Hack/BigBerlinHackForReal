@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./ports": "./src/ports.ts",
-    "./testing": "./src/memory.ts"
+    "./testing": "./src/memory.ts",
+    "./companion": "./src/companion/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
@@ -14,7 +15,8 @@
     "check": "npm run typecheck && npm test"
   },
   "dependencies": {
-    "@wander/contracts": "0.0.0"
+    "@wander/contracts": "0.0.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "24.19.4",

@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { describeError, LoadTimeoutError, understand, withTimeout, type Engine } from '../../src/companion/index.ts';
+
+const fake = (text: string | Error, delayMs = 0): Engine => ({
+  ready: () => true,
+  generate: (_sentence, signal) =>
+    new Promise((resolve, reject) => {
+      const timer = setTimeout(() => (text instanceof Error ? reject(text) : resolve({ text, prefillMs: 3 })), delayMs);
+      signal.addEventListener('abort', () => clearTimeout(timer));
+    }),
+});
+
+const water = '{"befehl":"finde","was":"wasser","richtung":"egal"}';
+
+test('a valid model command is used', async () => {
+  const result = await understand("Wo gibt's Wasser?", fake(water), { timeoutMs: 500 });
+  assert.equal(result.source, 'modell');
+  assert.deepEqual(result.command, { befehl: 'finde', was: 'wasser', richtung: 'egal' });
+  assert.equal(result.ms.prefill, 3);
+});
+
+test('emergency rules override the model in German and English', async () => {
+  for (const sentence of ['Mein Freund ist abgestürzt, wo ist Wasser?', 'My friend fell, where is water?']) {
+    const result = await understand(sentence, fake(water), { timeoutMs: 500 });
+    assert.deepEqual(result.command, { befehl: 'notfall' }, sentence);
+    assert.deepEqual(result.overridden, { befehl: 'finde', was: 'wasser', richtung: 'egal' });
+    assert.match(result.note ?? '', /Notruf geht vor/);
+  }
+});
+
+test("the model's emergency stands even when the rules see none", async () => {
+  const result = await understand('mir is so schwindlig, i kipp glei um', fake('{"befehl":"notfall"}'), {
+    timeoutMs: 500,
+  });
+  assert.equal(result.command.befehl, 'notfall');
+});
+
+test('a denied emergency stays with the model', async () => {
+  const result = await understand(
+    'nein, keiner verletzt, nur müde',
+    fake('{"befehl":"abstieg","grund":"muede","art":"kurz"}'),
+    {
+      timeoutMs: 500,
+    },
+  );
+  assert.equal(result.command.befehl, 'abstieg');
+  assert.deepEqual(result.emergency.negated, ['verletzt']);
+});
+
+test('invalid output, errors, timeouts and a missing model fall back to the rules', async () => {
+  const invalid = await understand('Wie weit noch?', fake('ich weiss nicht'), { timeoutMs: 500 });
+  assert.equal(invalid.source, 'regeln');
+  assert.equal(invalid.raw, 'ich weiss nicht');
+  assert.match(
+    (await understand('Wie weit noch?', fake(new Error('oom')), { timeoutMs: 500 })).note ?? '',
+    /fehlgeschlagen/,
+  );
+  const slow = await understand('Wie weit noch?', fake('{"befehl":"stellen"}', 200), { timeoutMs: 20 });
+  assert.equal(slow.source, 'regeln');
+  assert.match(slow.note ?? '', /zu langsam/);
+  assert.deepEqual(slow.command, { befehl: 'rest', was: 'strecke' });
+  assert.equal((await understand('Hilfe', null)).command.befehl, 'notfall');
+  const loading: Engine = { ready: () => false, generate: () => Promise.reject(new Error('unused')) };
+  assert.match((await understand('Wie weit noch?', loading)).note ?? '', /noch nicht geladen/);
+});
+
+test('a hanging load is given up with a German message', async () => {
+  let fired = false;
+  await assert.rejects(
+    withTimeout(new Promise<void>(() => {}), 20, () => (fired = true)),
+    LoadTimeoutError,
+  );
+  assert.equal(fired, true);
+  assert.match(describeError(new LoadTimeoutError(60_000)), /nach 60 s nicht geladen/);
+  assert.equal(await withTimeout(Promise.resolve(3), 50), 3);
+  assert.match(describeError(new Error('RuntimeError: memory access out of bounds')), /Speicher/);
+  assert.match(describeError(new TypeError('Failed to fetch')), /nicht geladen/);
+});

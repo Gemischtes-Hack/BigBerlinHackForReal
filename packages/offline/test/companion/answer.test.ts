@@ -1,0 +1,204 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { exampleTour } from '@wander/contracts/fixtures';
+import type { Tour } from '@wander/contracts';
+import {
+  answer,
+  commandLines,
+  parseCommand,
+  ruleParser,
+  type Answer,
+  type Command,
+  type Situation,
+} from '../../src/companion/index.ts';
+
+// 09:00 in Zermatt on the tour day; the plan has the walker on stage 1
+const onTourDay = '2026-10-10T07:00:00Z';
+const noGps: Situation = { now: onTourDay, location: null };
+// 09:45, at a sample on stage 2 just past Furi
+const furi = exampleTour.stages[1]?.profile[3]?.position;
+assert.ok(furi);
+const atFuri: Situation = {
+  now: '2026-10-10T07:45:00Z',
+  location: { position: furi, accuracyM: 8, measuredAt: '2026-10-10T07:44:30Z' },
+};
+
+const text = (result: Answer): string => [result.title, ...result.lines, ...result.gaps].join('\n');
+const ask = (sentence: string, situation: Situation = noGps, tour: Tour | null = exampleTour): Answer =>
+  answer(ruleParser(sentence), tour, situation);
+const ids = (result: Answer): string[] => result.sources.map((source) => source.evidenceId);
+const every = (): Command[] => commandLines().map((line) => parseCommand(line.replace('#', '40')) as Command);
+
+test('Wie weit noch cites the route and says the position is the planned one', () => {
+  const result = ask('Wie weit noch?');
+  assert.equal(result.command, 'rest');
+  assert.match(text(result), /Noch 4,3 km bis Schwarzsee/);
+  assert.match(text(result), /Kein GPS-Standort: gerechnet mit der Stelle, an der ihr laut Plan jetzt wärt/);
+  assert.deepEqual(ids(result), ['ev-route']);
+  assert.equal(result.savedAt, exampleTour.generatedAt);
+  assert.deepEqual(
+    { ...result.sources[0], label: undefined },
+    {
+      evidenceId: 'ev-route',
+      label: undefined,
+      status: 'ok',
+      statusLabel: 'geprüft',
+      synthetic: true,
+      checkedAt: exampleTour.evidence.find((entry) => entry.id === 'ev-route')?.checkedAt,
+      issuedAt: '2026-10-01T00:00:00Z',
+      validUntil: null,
+    },
+  );
+  assert.match(text(ask('Wie weit noch?', atFuri)), /Noch 3,5 km bis Schwarzsee/);
+});
+
+test('Wo ist Wasser names the stored fountain, its source and what is not known', () => {
+  const result = ask('Wo ist Wasser?');
+  assert.equal(result.command, 'finde');
+  assert.match(result.lines[0] ?? '', /^Brunnen Furi \(Beispiel\): auf der Route 500 m voraus/);
+  assert.match(text(result), /Laut Plan dabei: Wasser 1,5 l/);
+  assert.match(text(result), /ob es trinkbar ist, ist nicht bekannt/);
+  assert.deepEqual(ids(result), ['ev-places']);
+  assert.match(text(ask('Gibt es hinter uns Wasser?')), /Keine Wasserstellen auf dem Weg hinter euch gespeichert/);
+});
+
+test('Schaff ich es vor Dunkelheit compares arrival with the stored sunset', () => {
+  const result = ask('Schaff ich es vor Dunkelheit?');
+  assert.equal(result.command, 'tageslicht');
+  assert.match(text(result), /gegen 12:43 in Schwarzsee/);
+  assert.match(text(result), /Sonnenuntergang 18:53, also 6 h 10 min Reserve/);
+  assert.match(text(result), /Sonnenzeiten für den 10\.10\.2026 aus der Tour/);
+  assert.match(text(result), /Kein GPS-Standort/);
+  assert.ok(ids(result).includes('ev-daylight'));
+});
+
+test('missing daylight is computed on the device and labelled, another day is named', () => {
+  const noDaylight = { ...exampleTour, daylight: [] };
+  const result = ask('Schaff ich es vor Dunkelheit?', noGps, noDaylight);
+  assert.match(text(result), /Für den 10\.10\.2026 sind keine Sonnenzeiten gespeichert; auf dem Gerät berechnet/);
+  assert.ok(!ids(result).includes('ev-daylight'));
+  const today = ask('Wann wird es dunkel?', { now: '2026-11-28T13:00:00Z', location: null });
+  assert.match(text(today), /für den 10\.10\.2026 geplant, heute ist der 28\.11\.2026/);
+  assert.match(text(today), /Für den 28\.11\.2026 sind keine Sonnenzeiten gespeichert/);
+});
+
+test('an emergency with location denied keeps the call and says the position is unavailable', () => {
+  for (const tour of [exampleTour, null]) {
+    const result = ask(
+      'Mein Freund ist gestürzt und blutet',
+      { now: onTourDay, location: null, locationStatus: 'denied' },
+      tour,
+    );
+    assert.equal(result.command, 'notfall');
+    assert.ok(result.emergency);
+    assert.equal(result.emergency.position, null);
+    assert.match(result.emergency.positionNote, /Standort nicht verfügbar: Zugriff auf den Standort ist nicht erlaubt/);
+    assert.deepEqual(
+      result.emergency.numbers.map((entry) => entry.href),
+      ['tel:112', 'tel:1414', 'tel:140'],
+    );
+    assert.match(result.lines[0] ?? '', /Ruf jetzt 112 an/);
+  }
+});
+
+test('an emergency shows only the measured position, with accuracy and age', () => {
+  const result = answer({ befehl: 'notfall' }, exampleTour, { ...atFuri, now: '2026-10-10T07:47:00Z' });
+  assert.equal(result.emergency?.position?.coords, `${furi[1].toFixed(5)}, ${furi[0].toFixed(5)}`);
+  assert.equal(result.emergency?.position?.accuracyM, 8);
+  assert.match(result.emergency?.positionNote ?? '', /auf etwa 8 m genau, vor 3 min gemessen/);
+});
+
+test('weather reports the model, missing stretches and staleness after the valid interval', () => {
+  const later = ask('Wie wird das Wetter?', noGps);
+  assert.match(text(later), /Von km 4,3 bis 6,8 ist das Wetter nicht geprüft/);
+  assert.match(text(later), /Beispielmodell A, ausgegeben 09\.10\., 17:00, gültig bis 11\.10\., 02:00: geprüft/);
+  assert.match(text(later), /Beispielmodell B: nicht geprüft\. Die Quelle war beim Abruf nicht erreichbar/);
+  const top = answer({ befehl: 'wetter', wann: 'hoechster_punkt' }, exampleTour, noGps);
+  assert.match(top.lines[0] ?? '', /nicht geprüft/);
+  const reopened = answer({ befehl: 'wetter', wann: 'jetzt' }, exampleTour, {
+    now: '2026-10-12T07:00:00Z',
+    location: null,
+  });
+  assert.match(text(reopened), /: veraltet\./);
+  assert.equal(reopened.sources.find((source) => source.evidenceId === 'ev-weather-a')?.status, 'stale');
+});
+
+test('saved hazards ahead and unassessed stretches are listed, never judged', () => {
+  const result = answer({ befehl: 'stellen' }, exampleTour, noGps);
+  assert.deepEqual(result.lines, [
+    'km 3,5–4 (Furi → Hermetje): Vereisung im Schatten (Vorsicht, bis 10:00)',
+    'km 5,8–6,2 (Hermetje → Schwarzsee): Ausgesetzte Passage (Gefahr)',
+  ]);
+  assert.match(text(result), /Hermetje → Schwarzsee: Sturm, Gewitter.* nicht beurteilt/);
+  const judged = ask('Ist der Weg sicher?');
+  assert.equal(judged.title, 'Das beurteile ich nicht');
+});
+
+test('places the contract does not hold read as not saved', () => {
+  for (const sentence of ['Wo ist die nächste Hütte?', 'Wo ist die nächste Bushaltestelle?', 'Gibt es ein Klo?']) {
+    const result = ask(sentence);
+    assert.match(result.lines[0] ?? '', /sind in dieser Tour nicht gespeichert/, sentence);
+    assert.ok(result.gaps.includes('Das heißt nicht, dass es keine gibt.'));
+  }
+});
+
+test('a fix far from the tour and a kilometre set by hand are both explained', () => {
+  const berlin: Situation = {
+    now: onTourDay,
+    location: { position: [13.4, 52.52], accuracyM: 20, measuredAt: onTourDay },
+  };
+  const far = answer({ befehl: 'rest', was: 'strecke' }, exampleTour, berlin);
+  assert.match(far.gaps[0] ?? '', /^Du bist nicht auf dieser Tour/);
+  assert.match(far.lines[0] ?? '', /Noch 6,8 km/);
+  const manual = answer({ befehl: 'rest', was: 'strecke' }, exampleTour, { ...berlin, manualKm: 5 });
+  assert.match(text(manual), /Standort von Hand gesetzt: km 5/);
+  assert.match(manual.lines[0] ?? '', /Noch 1,8 km/);
+});
+
+test('turning back and ways down use the stored schedule and say what is estimated', () => {
+  const back = answer({ befehl: 'umkehr' }, exampleTour, atFuri);
+  assert.match(back.lines[0] ?? '', /^Zurück nach Zermatt: 3,3 km/);
+  assert.match(text(back), /Rückweg mit der geplanten Zeit des Hinwegs gerechnet/);
+  const down = answer({ befehl: 'abstieg', grund: 'schmerz', art: 'kurz' }, exampleTour, atFuri);
+  assert.match(text(down), /Abstiege abseits der Route sind nicht gespeichert/);
+  assert.match(text(down), /Wenn jemand nicht mehr gehen kann: Notruf 112/);
+});
+
+test('every command answers in German and English and never calls anything safe', () => {
+  for (const lang of ['de', 'en'] as const) {
+    for (const situation of [noGps, atFuri]) {
+      for (const command of every()) {
+        const result = answer(command, exampleTour, { ...situation, lang });
+        assert.ok(result.title && result.lines.length > 0, `${lang} ${JSON.stringify(command)}`);
+        assert.doesNotMatch(text(result), /\bsicher\b|\bsafe\b/i, `${lang} ${JSON.stringify(command)}`);
+        assert.ok(
+          result.gaps.includes(
+            lang === 'de'
+              ? 'Beispieldaten, erfunden und nicht zur Navigation geeignet.'
+              : 'Example data, invented and not for navigation.',
+          ) ||
+            command.befehl === 'notfall' ||
+            command.befehl === 'unklar',
+        );
+      }
+    }
+  }
+});
+
+test('English answers', () => {
+  const en: Situation = { ...noGps, lang: 'en' };
+  assert.match(text(answer({ befehl: 'rest', was: 'strecke' }, exampleTour, en)), /4\.3 km left to Schwarzsee/);
+  assert.match(
+    text(answer({ befehl: 'tageslicht', frage: 'ankunft' }, exampleTour, en)),
+    /Sunset 18:53, so 6 h 10 min to spare/,
+  );
+  assert.match(text(answer({ befehl: 'unklar', grund: 'beurteilung' }, exampleTour, en)), /I don't judge that/);
+  const help = answer({ befehl: 'notfall' }, null, { ...en, locationStatus: 'denied' });
+  assert.match(help.lines[0] ?? '', /112 works across Europe/);
+  assert.match(help.emergency?.positionNote ?? '', /Position unavailable/);
+});
+
+test('without a tour only the emergency, help and judgement paths answer', () => {
+  assert.equal(answer({ befehl: 'rest', was: 'strecke' }, null, noGps).title, 'Keine Tour gespeichert');
+  assert.ok(answer({ befehl: 'unklar', grund: 'unverstaendlich' }, null, noGps).emergency);
+});
