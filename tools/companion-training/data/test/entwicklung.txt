@@ -1,0 +1,254 @@
+# Entwicklungsteil: 36 Familien, je 5 Sätze. Aufbau siehe training/README.md
+# [d] Dialekt  [t] Tippfehler  [a] Spracherkennungsfehler  [m] mehrdeutig  [o] ausserhalb
+
+== e01-verspaetung-zahl | {"befehl":"verspaetung","minuten":60,"richtung":"spaeter"}
+Wir sind eine Stunde zu spät, was jetzt?
+wir sin ne gute stunde hinterher [d]
+Wir sind eine halbe Stunde zu spät dran => {"befehl":"verspaetung","minuten":30,"richtung":"spaeter"}
+mir hend a dreiviertelstund verspätung [d] => {"befehl":"verspaetung","minuten":45,"richtung":"spaeter"}
+Wir liegen zwanzig Minuten hinter dem Plan => {"befehl":"verspaetung","minuten":20,"richtung":"spaeter"}
+
+== e02-verspaetung-ohne-zahl | {"befehl":"verspaetung","minuten":null,"richtung":"spaeter"}
+Wir sind viel zu langsam, schaffen wir den Zeitplan noch?
+wir sind später dran als geplant
+Ich glaub wir hinken dem Plan hinterher
+wir sind zu spet losgegangen [t]
+simmer z spoot? [d][m]
+
+== e03-vorsprung | {"befehl":"verspaetung","minuten":30,"richtung":"frueher"}
+Wir sind eine halbe Stunde früher dran als gedacht
+Wir haben 30 Minuten Vorsprung
+Wir sind schneller als geplant => {"befehl":"verspaetung","minuten":null,"richtung":"frueher"}
+mir san scho a stund z frua [d] => {"befehl":"verspaetung","minuten":60,"richtung":"frueher"}
+Wir sind 15 min vor dem Zeitplan => {"befehl":"verspaetung","minuten":15,"richtung":"frueher"}
+
+== e04-pause-zahl | {"befehl":"pause","minuten":20}
+Können wir zwanzig Minuten Pause machen?
+reicht es für 20 min pause
+Haben wir Zeit für eine Stunde Pause? => {"befehl":"pause","minuten":60}
+Gehd sich a halbe stund rast no aus? [d] => {"befehl":"pause","minuten":30}
+wir würden gern ne viertel stunde Pauße machen [t] => {"befehl":"pause","minuten":15}
+
+== e05-pause-ohne-zahl | {"befehl":"pause","minuten":null}
+Haben wir noch Zeit für eine Pause?
+Können wir kurz rasten?
+liegt ne Pause drin [d]
+Dürfen wir uns mal hinsetzen und ausruhen oder wird das knapp? [m]
+kömma a pause machn [d][t]
+
+== e06-abstieg-schmerz | {"befehl":"abstieg","grund":"schmerz","art":"kurz"}
+Knie tut weh, kürzester Weg runter
+Mein Knie tut weh
+Ich hab mir den Fuß vertreten, wie komm ich am schnellsten runter?
+mei knia duad weh, wo geahts am schnellschta nab [d]
+knie schmerzt schnellster abstig [t]
+
+== e07-abstieg-sanft | {"befehl":"abstieg","grund":"schmerz","art":"sanft"}
+Meine Knie schmerzen, gibt es einen flacheren Weg nach unten?
+Welcher Abstieg ist am wenigsten steil? => {"befehl":"abstieg","grund":null,"art":"sanft"}
+Ich such einen gelenkschonenden Weg runter => {"befehl":"abstieg","grund":null,"art":"sanft"}
+Gibt's einen bequemeren Weg ins Tal, der Rücken macht nicht mehr mit
+gits en flachere wäg abe? [d] => {"befehl":"abstieg","grund":null,"art":"sanft"}
+
+== e08-abstieg-muede | {"befehl":"abstieg","grund":"muede","art":"kurz"}
+Ich kann nicht mehr, wie kommen wir am schnellsten runter?
+Wir sind total kaputt, kürzester Weg ins Tal bitte
+die kinder sind müde wir wollen runter
+i bin fix und fertig, wo gehts obi [d]
+Meine Beine sind Pudding, ich will nur noch runter
+
+== e09-abstieg-wetter | {"befehl":"abstieg","grund":"wetter","art":"kurz"}
+Es zieht zu, wir wollen so schnell wie möglich runter
+Es regnet immer stärker, wie kommen wir ins Tal?
+Da kommt ein Gewitter, schnellster Abstieg?
+Bei dem Nebel wollen wir abbrechen, wo geht's runter?
+'s schiffet wia blöd, mir wellet nab [d]
+
+== e10-abstieg-neutral | {"befehl":"abstieg","grund":null,"art":"kurz"}
+Wie kommen wir am schnellsten ins Tal?
+Gibt es eine Abkürzung nach unten?
+wir wollen abbrechen, wo ist der nächste ausstieg
+kürzeste weg runter bitte [t]
+Es wird zu spät, wir wollen absteigen => {"befehl":"abstieg","grund":"zeit","art":"kurz"}
+
+== e11-umkehr | {"befehl":"umkehr"}
+Wir wollen umkehren
+Lass uns zurück zum Start gehen
+wir drehen um
+I will wieder hoam zum Parkplatz [d]
+Wir gehen den gleichen Weg zurück zum Auto
+
+== e12-umkehr-dauer | {"befehl":"umkehr"}
+Wie lange brauchen wir zurück zum Ausgangspunkt?
+Wann müssen wir spätestens umkehren?
+wie weit ist es zurück bis zum parkplatz
+wenn mer etz umdrehn wie lang braucht mer zrück [d]
+Lohnt sich umdrehen noch, wie lang dauert der Rückweg? [m]
+
+== e13-dunkel | {"befehl":"tageslicht","frage":"dunkel"}
+Wann wird es dunkel?
+Wie lange ist es noch hell?
+wann geht die sonne unter
+wenn wirds finschter [d]
+Wie lang hamma no liacht? [d]
+
+== e14-kein-notfall | {"befehl":"unklar","grund":"ausserhalb"}
+Wo im Rucksack ist das Notfallset? [o]
+Kein Notfall, aber wo ist die nächste Hütte? => {"befehl":"finde","was":"huette","richtung":"egal"}
+Alles gut, niemand ist verletzt, wann sind wir da? => {"befehl":"ankunft","ziel":"ende"}
+Letztes Jahr ist hier einer abgestürzt, oder? [o]
+Ich bin verletzt worden, emotional, vom Schokoriegelpreis [o][m]
+
+== e15-hell | {"befehl":"tageslicht","frage":"hell"}
+Wann wird es morgen hell?
+Wann geht die Sonne auf?
+ab wann hats licht in der früh [d]
+Um wie viel Uhr ist Sonnenaufgang?
+wann kann man ohne stirnlampe loslaufen
+
+== e16-vor-dunkel | {"befehl":"tageslicht","frage":"ankunft"}
+Schaffen wir es vor der Dunkelheit?
+Sind wir vor Sonnenuntergang unten?
+kommen wir noch im hellen an
+Brauchen wir die Stirnlampe oder sind wir vorher da? [m]
+glangt des no bevors dunkel wird [d]
+
+== e17-wasser | {"befehl":"finde","was":"wasser","richtung":"egal"}
+Wo ist Wasser?
+Wo kann ich meine Flasche auffüllen?
+gibt es hier eine Quelle
+Wo hots an Brunna? [d]
+wo ist die nächste waser stelle [t]
+
+== e18-wasser-richtung | {"befehl":"finde","was":"wasser","richtung":"voraus"}
+Kommt auf dem Weg noch Wasser?
+Gibt es vor uns noch einen Brunnen?
+kommt no a quelln [d]
+Wo war vorhin auf dem Weg der letzte Brunnen? => {"befehl":"finde","was":"wasser","richtung":"zurueck"}
+Haben wir hinter uns eine Wasserstelle verpasst? => {"befehl":"finde","was":"wasser","richtung":"zurueck"}
+
+== e19-huette | {"befehl":"finde","was":"huette","richtung":"egal"}
+Wo ist die nächste Hütte?
+Wo können wir heute schlafen, gibt es hier eine Berghütte?
+nächste hüte wo [t]
+wo isch d nächscht hütte [d]
+Kommt noch eine Hütte? => {"befehl":"finde","was":"huette","richtung":"voraus"}
+
+== e20-einkehr | {"befehl":"finde","was":"einkehr","richtung":"egal"}
+Wo kann man hier was essen?
+Gibt es in der Nähe ein Gasthaus?
+I hob an hunger, gibts a alm zum einkehrn [d]
+Wo kriegen wir einen Kaffee?
+Wo ist das nächste Klo? => {"befehl":"finde","was":"wc","richtung":"egal"}
+
+== e21-unterstand | {"befehl":"finde","was":"unterstand","richtung":"egal"}
+Wo können wir uns unterstellen?
+Gibt es hier einen Unterstand gegen den Regen?
+wo finde ich schutz vor dem wind
+Wo kömmer underestoh? [d]
+Gibt es ein Dach oder eine Schutzhütte in der Nähe? [m]
+
+== e22-haltestelle | {"befehl":"finde","was":"haltestelle","richtung":"egal"}
+Wo ist die nächste Bushaltestelle?
+Gibt es hier eine Seilbahn?
+wo fahrt der bus ab [d]
+nächster Banhof bitte [t]
+Kommen wir noch an einer Gondel vorbei? => {"befehl":"finde","was":"haltestelle","richtung":"voraus"}
+
+== e23-ankunft-ende | {"befehl":"ankunft","ziel":"ende"}
+Wann sind wir da?
+Um wie viel Uhr kommen wir an?
+wann samma am ziel [d]
+wan kommen wir im Tal an [t]
+Wann sind wir an der Hütte? => {"befehl":"ankunft","ziel":"huette"}
+
+== e24-ankunft-oben | {"befehl":"ankunft","ziel":"hoechster_punkt"}
+Wann sind wir oben?
+Wann erreichen wir den Gipfel?
+wann simmer uf em pass [d]
+um wieviel uhr sind wir am höchsten punkt
+Wann sind wir auf dem Gippfel [t]
+
+== e25-rest-strecke | {"befehl":"rest","was":"strecke"}
+Wie weit ist es noch?
+Wie viele Kilometer noch?
+wia weit isch no [d]
+wieviel km haben wir noch vor uns
+Wie weit noch bis zum Ziel
+
+== e26-rest-zeit | {"befehl":"rest","was":"zeit"}
+Wie lange müssen wir noch laufen?
+Wie lange dauert es noch?
+wia lang hemmer no [d]
+wie viele stunden noch
+Wie lang brauchen wir noch bis zum Ziel?
+
+== e27-rest-hoehenmeter | {"befehl":"rest","was":"aufstieg"}
+Wie viele Höhenmeter müssen wir noch hoch?
+Geht es noch viel bergauf?
+wieviel höhenmeter aufstieg kommen noch
+Wie viel Abstieg haben wir noch? => {"befehl":"rest","was":"abstieg"}
+wieviel gehts no nunter [d] => {"befehl":"rest","was":"abstieg"}
+
+== e28-position-ort | {"befehl":"position","was":"ort"}
+Wo sind wir?
+Wo sind wir gerade auf der Route?
+wo bin i grad [d]
+Zeig mir meinen Standort
+bei welchem kilometer sind wir
+
+== e29-position-hoehe | {"befehl":"position","was":"hoehe"}
+Wie hoch sind wir?
+Auf welcher Höhe bin ich gerade?
+wie viel meter über meer sind wir
+wia hoch samma [d]
+wie hoch sind wir jezt [t]
+
+== e30-wetter-jetzt-spaeter | {"befehl":"wetter","wann":"spaeter"}
+Wie wird das Wetter später?
+Kommt heute noch ein Gewitter?
+Regnets no? [d][m]
+Wie ist das Wetter laut Vorhersage jetzt gerade hier? => {"befehl":"wetter","wann":"jetzt"}
+wie kalt ist es hier grade => {"befehl":"wetter","wann":"jetzt"}
+
+== e31-wetter-ort | {"befehl":"wetter","wann":"hoechster_punkt"}
+Wie ist das Wetter am Gipfel?
+Wie windig ist es oben am Pass?
+wia kalt isch obe [d]
+Wie wird das Wetter bei der Ankunft im Tal? => {"befehl":"wetter","wann":"ende"}
+regnet es wenn wir am ziel ankommen => {"befehl":"wetter","wann":"ende"}
+
+== e32-stellen | {"befehl":"stellen"}
+Kommen noch gefährliche Stellen?
+Was kommt auf dem Weg noch Schwieriges?
+gibts no a ausgesetzte stelln [d]
+Welche Gefahren sind auf der Route noch eingetragen?
+kommt noch ne kletterstelle
+
+== e33-notfall-verletzt | {"befehl":"notfall"}
+Mein Freund ist abgestürzt
+Sie ist gestürzt und blutet stark am Kopf
+er isch bewusstlos [d]
+Ich hab mir das Bein gebrochen
+Er bekommt keine Luft und hat Schmerzen in der Brust
+
+== e34-notfall-lage | {"befehl":"notfall"}
+Hilfe!
+Wir haben uns verirrt und finden den Weg nicht mehr
+Lawine, zwei sind verschüttet
+Wir kommen nicht vor und nicht zurück, wir sitzen im Fels fest
+was is die nummer von der bergrettung [d]
+
+== e35-beurteilung | {"befehl":"unklar","grund":"beurteilung"}
+Ist der Weg sicher?
+Können wir über das Schneefeld gehen?
+Hält die Brücke uns aus?
+Is des gfährlich do drüber [d]
+Sollen wir bei dem Wind auf den Grat?
+
+== e36-ausserhalb | {"befehl":"unklar","grund":"ausserhalb"}
+Spiel mal Musik [o]
+Wie heisst die Blume da? [o]
+wer hat gestern gewonnen [o]
+äh also ich mein so [a] => {"befehl":"unklar","grund":"unverstaendlich"}
+der hund die kiste morgen blau [a] => {"befehl":"unklar","grund":"unverstaendlich"}
