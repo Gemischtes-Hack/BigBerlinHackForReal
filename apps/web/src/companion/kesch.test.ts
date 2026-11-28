@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { answer, detectLang, headsUp, plannedAt, readStored, stageView } from '@wander/offline/companion';
+import { answer, detectLang, headsUp, plannedAt, readStored, stageView, withNamedPlace } from '@wander/offline/companion';
 import { describe, expect, it } from 'vitest';
 import { keschForCompanion, type KeschDocument } from './kesch.ts';
 import { SCENARIOS } from './kesch-scenarios.ts';
@@ -27,7 +27,10 @@ describe('Kesch-Trek scenarios', () => {
   for (const scenario of SCENARIOS) {
     it(`stage ${scenario.stage}, km ${scenario.km}: ${scenario.question}`, () => {
       const { view, situation } = at(scenario.stage, scenario.km, detectLang(scenario.question));
-      const result = answer(scenario.command, view.tour, situation, view.extras);
+      // a place named in the question decides the arrival, as in the companion
+      const named = withNamedPlace(scenario.command, scenario.question, view.extras);
+      expect(named.command).toEqual(scenario.command);
+      const result = answer(named.command, view.tour, { ...situation, target: named.target }, view.extras);
       const text = [result.title, ...result.lines].join('\n');
       for (const fact of scenario.facts) expect(text).toMatch(new RegExp(fact));
       // answers describe what is saved; they never call anything safe
@@ -63,5 +66,21 @@ describe('Kesch-Trek heads-ups', () => {
         const { view, situation } = at(stage, km, 'en');
         for (const note of headsUp(view.tour, situation, view.extras)) expect(note.text).not.toMatch(/\bsafe\b/i);
       }
+  });
+});
+
+describe('Kesch-Trek chips', () => {
+  it('every kept chip answers on its stage, on that day', async () => {
+    const { CHIPS_BY_STAGE } = await import('./kesch-chips.ts');
+    for (const [stage, chips] of Object.entries(CHIPS_BY_STAGE)) {
+      expect(chips.length).toBeGreaterThanOrEqual(3);
+      for (const chip of chips) {
+        const { view, situation } = at(Number(stage), 2, 'en');
+        const named = withNamedPlace(chip.command, chip.label, view.extras);
+        const result = answer(named.command, view.tour, { ...situation, target: named.target }, view.extras);
+        expect(result.lines.length, chip.label).toBeGreaterThan(0);
+        expect(result.lines.join(' ')).not.toMatch(/after midnight/);
+      }
+    }
   });
 });
