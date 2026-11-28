@@ -575,3 +575,32 @@
 .companion-clock {
   font-size: var(--font-size-caption);
 }
+
+/* heads-up from the saved tour: amber, red for a hazard; tap shows it on the map */
+.companion-headsup {
+  flex: none;
+  display: block;
+  width: 100%;
+  padding: var(--space-xs) var(--space-md);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-caution) 12%, transparent);
+  color: var(--color-caution);
+  font: inherit;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.companion-headsup[data-danger='true'] {
+  background: color-mix(in srgb, var(--color-hazard) 12%, transparent);
+  color: var(--color-hazard);
+}
+
+.companion-headsup-more {
+  font-weight: var(--font-weight-medium);
+}

@@ -2,6 +2,8 @@ import { localTime } from '@wander/contracts';
 import {
   answer,
   createCompanion,
+  headsUp,
+  type HeadsUp,
   plannedAt,
   stageView,
   walkedByDay,
@@ -145,6 +147,13 @@ export function useCompanion() {
     });
   }, [manualKm]);
 
+  /** What the saved tour holds on or just ahead, without a question. */
+  const notes = useMemo((): HeadsUp[] => {
+    if (active?.state !== 'ready') return [];
+    const lang = exchange?.answer.lang ?? 'en';
+    return headsUp(active.tour, { ...situation(), lang, savedAt: active.savedAt }, active.extras);
+  }, [active, situation, exchange?.answer.lang]);
+
   /** Before any question: the route and where the answers would count from. */
   const baseFocus = useMemo((): AnswerFocus | null => {
     if (active?.state !== 'ready') return null;
@@ -178,6 +187,7 @@ export function useCompanion() {
     emergency: (lang: 'de' | 'en') => companion.emergency({ ...situation(), lang }),
     active,
     baseFocus,
+    notes,
     choice,
     setChoice,
     manualKm,

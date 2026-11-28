@@ -272,7 +272,13 @@ export function Companion() {
   }, [exchange]);
   const recording = voice.phase === 'recording';
   const thinking = companion.busy || voice.phase === 'transcribing';
-  const focus = exchange && !companion.busy ? (exchange.answer.focus ?? companion.baseFocus) : companion.baseFocus;
+  // a tapped heads-up shows its stretch until the next answer
+  const [shownNote, setShownNote] = useState<string | null>(null);
+  useEffect(() => setShownNote(null), [exchange]);
+  const note = companion.notes[0] ?? null;
+  const noteFocus = note && shownNote === note.text ? note.focus : null;
+  const focus =
+    noteFocus ?? (exchange && !companion.busy ? (exchange.answer.focus ?? companion.baseFocus) : companion.baseFocus);
   const totalKm = tour ? tour.stages.reduce((sum, stage) => sum + stage.distanceM, 0) / 1000 : 0;
   const hereKm = focus?.here.km ?? 0;
 
@@ -324,6 +330,19 @@ export function Companion() {
           SOS
         </button>
       </header>
+
+      {note && (
+        <button
+          type="button"
+          className="companion-headsup"
+          data-danger={note.danger}
+          aria-pressed={shownNote === note.text}
+          onClick={() => setShownNote(shownNote === note.text ? null : note.text)}
+        >
+          <span aria-hidden="true">⚠</span> {note.text}
+          {companion.notes.length > 1 && <span className="companion-headsup-more"> +{companion.notes.length - 1}</span>}
+        </button>
+      )}
 
       <section className="companion-mapcard">
         <CompanionMap tour={tour} focus={focus} />
