@@ -47,7 +47,11 @@ export function stageView(tour: Tour, extras: TourExtras, index: number): { tour
         return entry.stageId === stage.id ? [entry] : [];
       }),
     },
-    extras: { places, exits },
+    extras: {
+      places,
+      exits,
+      ...(extras.coverageGaps ? { coverageGaps: own(extras.coverageGaps) } : {}),
+    },
   };
 }
 

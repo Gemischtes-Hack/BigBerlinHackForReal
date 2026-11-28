@@ -951,6 +951,77 @@ function focusOf(c: Context, command: Command): AnswerFocus {
   return focus;
 }
 
+/** A note from the stored tour shown without a question; it says what is saved, never that something is safe. */
+export interface HeadsUp {
+  kind: 'hazard' | 'coverage' | 'last-departure' | 'dusk';
+  text: string;
+  /** Red rather than amber. */
+  danger: boolean;
+  focus: AnswerFocus;
+}
+
+const SOON_MIN = 90;
+
+/** The heads-ups for where the hiker is now, most pressing first. */
+export function headsUp(tour: Tour, situation: Situation, extras: TourExtras = NO_EXTRAS): HeadsUp[] {
+  const m = MESSAGES[situation.lang ?? 'de'];
+  const t = trailOf(tour, extras);
+  const c: Context = { t, s: situation, m, h: locate(t, situation, m), cited: new Set() };
+  const { h } = c;
+  const base = (): AnswerFocus => focusOf(c, { befehl: 'position', was: 'ort' });
+  const minutesTo = (km: number): number => Math.max(0, pointAt(t, nearestByKm(t, km)).min - h.p.min);
+  const out: HeadsUp[] = [];
+
+  const hazard = t.hazards.filter((entry) => entry.toKm >= h.p.km).sort((a, b) => a.fromKm - b.fromKm)[0];
+  if (hazard && (hazard.fromKm <= h.p.km || minutesTo(hazard.fromKm) <= SOON_MIN)) {
+    const name = hazard.hazard.title.split(',')[0]!.trim();
+    const focus = base();
+    const coordinates = slice(t, hazard.fromKm, hazard.toKm);
+    focus.hazards = [{ severity: hazard.hazard.severity, title: hazard.hazard.title, coordinates }];
+    out.push({
+      kind: 'hazard',
+      danger: hazard.hazard.severity === 'hazard',
+      text:
+        hazard.fromKm <= h.p.km
+          ? m.headsHazardNow(name, hazard.fromKm, hazard.toKm)
+          : m.headsHazardSoon(name, m.dur(Math.max(1, minutesTo(hazard.fromKm))), hazard.fromKm, hazard.toKm),
+      focus,
+    });
+  }
+
+  const gap = t.coverageGaps.filter((entry) => entry.toKm >= h.p.km).sort((a, b) => a.fromKm - b.fromKm)[0];
+  if (gap && (gap.fromKm <= h.p.km || minutesTo(gap.fromKm) <= SOON_MIN)) {
+    const focus = base();
+    focus.hazards = [{ severity: 'caution', title: 'coverage', coordinates: slice(t, gap.fromKm, gap.toKm) }];
+    const soon = gap.fromKm > h.p.km ? m.dur(Math.max(1, minutesTo(gap.fromKm))) : null;
+    out.push({ kind: 'coverage', danger: false, text: m.headsNoCoverage(gap.fromKm, gap.toKm, soon), focus });
+  }
+
+  const train = chosenWays(c, 'kurz').find((way) => way.stop?.availability === 'available' && way.stop.departures);
+  if (train?.stop) {
+    const arriveMin = h.nowMin + train.minutes - h.dayIndex * 1440;
+    const risk = lastDepartureRisk(train.stop, h.date, arriveMin);
+    if (risk && (risk.late || risk.tight)) {
+      const focus = base();
+      focus.exits = train.geometry ? [{ label: train.name, coordinates: train.geometry }] : [];
+      focus.pins = [{ label: train.stop.label, position: train.stop.position, kind: 'haltestelle' }];
+      const text = m.headsLastTrain(train.stop.label, risk.last, m.clock(arriveMin));
+      out.push({ kind: 'last-departure', danger: risk.late, text, focus });
+    }
+  }
+
+  const s = sun(c);
+  if (s.set !== null) {
+    const reserve = s.set - arrivalAtEnd(t, h);
+    if (reserve < RESERVE_MIN) {
+      const focus = base();
+      focus.stretches = [{ kind: 'ahead', coordinates: slice(t, h.p.km, t.totalKm) }];
+      out.push({ kind: 'dusk', danger: reserve < 0, text: m.headsDusk(reserve < 0, m.clock(s.set)), focus });
+    }
+  }
+  return out.sort((a, b) => Number(b.danger) - Number(a.danger));
+}
+
 /** The answer to one command from the stored tour, or the emergency path, which needs no tour. */
 export function answer(
   command: Command,

@@ -76,9 +76,19 @@ export const ExitSchema = z.object({
 });
 export type Exit = z.infer<typeof ExitSchema>;
 
+/** A stretch without mobile coverage on the coverage map used when planning. */
+export const CoverageGapSchema = z.object({
+  stageId: IdSchema,
+  fromM: DistanceSchema,
+  toM: DistanceSchema,
+  evidenceId: IdSchema,
+});
+export type CoverageGap = z.infer<typeof CoverageGapSchema>;
+
 export interface TourExtras {
   places: Place[];
   exits: Exit[];
+  coverageGaps?: CoverageGap[];
 }
 
 export const NO_EXTRAS: TourExtras = { places: [], exits: [] };
@@ -103,6 +113,17 @@ function readList<T extends { stageId: string; distanceM: number; evidenceId: st
 /** Places and ways off the route from the stored document, entry by entry; invalid entries are skipped. */
 export function readExtras(document: unknown, tour: Tour): TourExtras {
   if (typeof document !== 'object' || document === null) return NO_EXTRAS;
-  const raw = document as { places?: unknown; exits?: unknown };
-  return { places: readList(raw.places, PlaceSchema, tour), exits: readList(raw.exits, ExitSchema, tour) };
+  const raw = document as { places?: unknown; exits?: unknown; coverageGaps?: unknown };
+  const gaps = readList(
+    Array.isArray(raw.coverageGaps)
+      ? raw.coverageGaps.map((gap) => ({ ...(gap as object), distanceM: (gap as { toM?: unknown }).toM }))
+      : undefined,
+    CoverageGapSchema.extend({ distanceM: DistanceSchema }),
+    tour,
+  ).map(({ distanceM: _, ...gap }) => gap);
+  return {
+    places: readList(raw.places, PlaceSchema, tour),
+    exits: readList(raw.exits, ExitSchema, tour),
+    ...(gaps.length ? { coverageGaps: gaps } : {}),
+  };
 }

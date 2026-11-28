@@ -74,6 +74,8 @@ export interface Trail {
   /** Kinds the stored tour has data for; any other kind is "nicht gespeichert". */
   savedKinds: Set<PlaceKind>;
   exits: TrailExit[];
+  /** No mobile coverage on the planning map, in km along the walk. */
+  coverageGaps: { fromKm: number; toKm: number; evidenceId: string }[];
   carried: Extract<FoodEntry, { type: 'carry' }>[];
   startName: string;
   endName: string;
@@ -182,8 +184,15 @@ export function trailOf(tour: Tour, extras: TourExtras = NO_EXTRAS): Trail {
     toPosition: exit.to.position,
   }));
 
+  const coverageGaps = (extras.coverageGaps ?? []).map((gap) => ({
+    fromKm: kmAt(gap.stageId, gap.fromM).km,
+    toKm: kmAt(gap.stageId, gap.toM).km,
+    evidenceId: gap.evidenceId,
+  }));
+
   return {
     tour,
+    coverageGaps,
     points,
     hazards,
     places,

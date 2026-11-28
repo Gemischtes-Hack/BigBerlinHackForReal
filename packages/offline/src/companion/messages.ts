@@ -257,6 +257,26 @@ function make(lang: Lang) {
         ? `Winterraum${size}: ${confirmed ? 'Öffnung unbekannt' : 'nur in Sekundärquellen erwähnt, nicht bestätigt'}.`
         : `Winter room${size}: ${confirmed ? 'opening unknown' : 'only mentioned in secondary sources, not confirmed'}.`;
     },
+    headsHazardNow: (name: string, from: number, to: number) =>
+      de ? `Jetzt auf: ${name} (km ${n(from)}–${n(to)})` : `Now on: ${name} (km ${n(from)}–${n(to)})`,
+    headsHazardSoon: (name: string, d: string, from: number, to: number) =>
+      de ? `${name} in etwa ${d} (km ${n(from)}–${n(to)})` : `${name} in about ${d} (km ${n(from)}–${n(to)})`,
+    headsNoCoverage: (from: number, to: number, d: string | null) =>
+      de
+        ? `Kein Mobilnetz km ${n(from)}–${n(to)}${d ? ` (in etwa ${d})` : ' (jetzt)'}: 112 geht nur, wo ein Netz ist.`
+        : `No mobile coverage km ${n(from)}–${n(to)}${d ? ` (in about ${d})` : ' (now)'}: 112 needs some network.`,
+    headsLastTrain: (stop: string, last: string, at: string) =>
+      de
+        ? `Letzte Abfahrt ab ${stop} um ${last}; auf dem schnellsten Weg dorthin an um ${at}.`
+        : `Last departure from ${stop} at ${last}; by the quickest way there you arrive at ${at}.`,
+    headsDusk: (late: boolean, set: string) =>
+      de
+        ? late
+          ? `Ankunft nach Sonnenuntergang (${set}) bei diesem Tempo.`
+          : `Weniger als 60 min Tageslicht-Reserve bei Ankunft (Sonnenuntergang ${set}).`
+        : late
+          ? `Arrival after sunset (${set}) at this pace.`
+          : `Daylight reserve below 60 min at arrival (sunset ${set}).`,
     passAt: (name: string, ele: number | null, km: number) =>
       ele === null ? `${name} (km ${n(km)})` : `${name} (${Math.round(ele)} m, km ${n(km)})`,
     behind: (name: string) => (de ? `${name}: liegt schon hinter euch.` : `${name}: already behind you.`),
