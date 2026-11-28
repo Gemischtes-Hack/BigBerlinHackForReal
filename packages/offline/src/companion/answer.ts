@@ -269,7 +269,25 @@ function climb(t: Trail, a: number, b: number): { up: number; down: number } {
 }
 
 /** The day's departures at a stop, from the timetable stored with the tour; the nearest checked day otherwise. */
-function departuresLine(c: Context, place: TrailPlace | undefined): string | null {
+const minutesOf = (clock: string): number => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5));
+
+/** Against the last departure: a warning when the planned arrival (minutes of the walking day) is late or tight. */
+export function lastDepartureRisk(
+  place: TrailPlace,
+  date: string,
+  arriveMin: number,
+): { last: string; late: boolean; tight: boolean } | null {
+  const days = place.departures;
+  if (!days) return null;
+  const dates = Object.keys(days).sort();
+  const day = days[date] ?? days[dates.filter((d) => d <= date).pop() ?? dates[dates.length - 1] ?? ''];
+  const last = day?.last;
+  if (!day || !last || day.count === 0) return null;
+  const lastMin = minutesOf(last);
+  return { last, late: arriveMin > lastMin, tight: arriveMin <= lastMin && lastMin - arriveMin < 30 };
+}
+
+function departuresLine(c: Context, place: TrailPlace | undefined, arriveMin?: number): string | null {
   const days = place?.departures;
   if (!place || !days) return null;
   const dates = Object.keys(days).sort();
@@ -281,7 +299,13 @@ function departuresLine(c: Context, place: TrailPlace | undefined): string | nul
   const latest = [...day.directions].filter((d) => d.last !== null).sort((a, b) => (b.last ?? '').localeCompare(a.last ?? ''))[0];
   if (day.count === 0 || !latest?.last) return c.m.noDepartures(place.label, asOf);
   const every = latest.typicalIntervalMin === null ? null : c.m.every(latest.typicalIntervalMin);
-  return c.m.departures(place.label, every, latest.last, latest.to, asOf);
+  const risk = arriveMin === undefined ? null : lastDepartureRisk(place, c.h.date, arriveMin);
+  const warning = risk?.late
+    ? c.m.missedLast(c.m.clock(arriveMin!), risk.last)
+    : risk?.tight
+      ? c.m.tightLast(c.m.clock(arriveMin!), risk.last)
+      : '';
+  return c.m.departures(place.label, every, latest.last, latest.to, asOf) + warning;
 }
 
 /** A stored stop where a way down ends. */
@@ -372,7 +396,7 @@ function wayLines(c: Context, kind: 'kurz' | 'sanft'): { lines: string[]; gaps: 
         m.clock(h.nowMin + way.minutes),
       ) +
       (spots ? m.waySpots(spots) : '') +
-      (way.stop ? ` ${departuresLine(c, way.stop) ?? ''}`.trimEnd() : '')
+      (way.stop ? ` ${departuresLine(c, way.stop, h.nowMin + way.minutes - h.dayIndex * 1440) ?? ''}`.trimEnd() : '')
     );
   });
   citeKind(c, 'route', 'terrain');

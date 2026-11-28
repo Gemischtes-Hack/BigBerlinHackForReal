@@ -212,3 +212,32 @@ test("a hut's winter room is named with its source state, unconfirmed when only 
   const find = answer({ befehl: 'finde', was: 'huette', richtung: 'egal' }, exampleTour, en, more);
   assert.ok(find.lines.includes('Winter room (20 places): only mentioned in secondary sources, not confirmed.'));
 });
+
+test('a way down that reaches its stop after the last departure says so', () => {
+  const late = {
+    id: 'place-station-zmutt-late',
+    kind: 'transit_stop',
+    label: 'Zmutt',
+    stageId: 'stage-2',
+    distanceM: 1320,
+    offRouteM: 900,
+    position: [7.717, 46.008],
+    availability: 'available',
+    detail: null,
+    evidenceId: 'ev-places',
+    timetable: {
+      days: {
+        '2026-10-10': {
+          count: 3,
+          first: '06:00',
+          last: '08:00',
+          directions: [{ to: 'Zermatt', count: 3, first: '06:00', last: '08:00', typicalIntervalMin: 60 }],
+        },
+      },
+    },
+  };
+  const read = readStored({ document: { ...document, places: [...document.places, late] }, savedAt: '2026-10-09T20:00:00Z' });
+  const more = read.state === 'ready' ? read.extras : extras;
+  const down = answer({ befehl: 'abstieg', grund: null, art: 'sanft' }, exampleTour, { ...situation, lang: 'en' }, more);
+  assert.ok(down.lines.some((line) => /Note: arriving \d\d:\d\d, after the last departure \(08:00\)\./.test(line)), down.lines.join('\n'));
+});

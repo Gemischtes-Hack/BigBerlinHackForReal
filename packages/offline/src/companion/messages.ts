@@ -319,6 +319,14 @@ function make(lang: Lang) {
       de
         ? `Ab ${stop}: ${every ? `etwa ${every}` : 'wenige Abfahrten'}, letzte um ${last} Richtung ${to}${asOf ? ` (Fahrplan vom ${asOf})` : ''}.`
         : `From ${stop}: ${every ? `about ${every}` : 'few departures'}, last at ${last} towards ${to}${asOf ? ` (timetable of ${asOf})` : ''}.`,
+    missedLast: (at: string, last: string) =>
+      de
+        ? ` Achtung: An um ${at}, nach der letzten Abfahrt (${last}).`
+        : ` Note: arriving ${at}, after the last departure (${last}).`,
+    tightLast: (at: string, last: string) =>
+      de
+        ? ` Knapp: An um ${at}, weniger als 30 min vor der letzten Abfahrt (${last}).`
+        : ` Tight: arriving ${at}, less than 30 min before the last departure (${last}).`,
     noDepartures: (stop: string, asOf: string | null) =>
       de
         ? `Ab ${stop} laut Fahrplan keine Abfahrt${asOf ? ` (Stand ${asOf})` : ''}.`
