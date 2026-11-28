@@ -1,0 +1,1111 @@
+{
+ "source": "recorded",
+ "recordedAt": "2026-11-28T14:22:34Z",
+ "fallbackReason": null,
+ "synthetic": false,
+ "tourId": "example-zermatt-schwarzsee",
+ "verdict": {
+  "suggested": true,
+  "summary": "Startvorschlag 2026-11-29 08:00 Uhr. Schw\u00e4chstes Ensemble: ICON-CH2-EPS mit 21 von 21 L\u00e4ufen innerhalb der Grenzen. Das ist ein Anteil von Modelll\u00e4ufen, keine Wahrscheinlichkeit. Nicht gepr\u00fcft: ICON-CH1-EPS, Lawinenbulletin, Nebel, Regen auf Schnee.",
+  "departureAt": "2026-11-29T07:00:00Z",
+  "arrivalAt": "2026-11-29T11:40:16Z",
+  "pace": "normal",
+  "reasons": [],
+  "models": [
+   {
+    "evidenceId": "ev-om-ch1-recorded",
+    "modelId": "meteoswiss_icon_ch1_ensemble",
+    "modelName": "ICON-CH1-EPS",
+    "product": "ensemble",
+    "outcome": "not_reaching",
+    "runs": 11,
+    "okRuns": null,
+    "sharePercent": null,
+    "meetsShare": null,
+    "failures": {
+     "precipitation": 0,
+     "gusts": 0,
+     "thunderstorm": 0,
+     "icing": 0
+    },
+    "firstGap": {
+     "stageId": "stage-3",
+     "distanceM": 600,
+     "at": "2026-11-29T10:02:39Z"
+    },
+    "reason": "Reicht nicht bis zum Ende der Tour (keine vollst\u00e4ndigen Werte ab 11:02 Uhr am 2026-11-29)."
+   },
+   {
+    "evidenceId": "ev-om-ch2-recorded",
+    "modelId": "meteoswiss_icon_ch2_ensemble",
+    "modelName": "ICON-CH2-EPS",
+    "product": "ensemble",
+    "outcome": "counted",
+    "runs": 21,
+    "okRuns": 21,
+    "sharePercent": 100,
+    "meetsShare": true,
+    "failures": {
+     "precipitation": 0,
+     "gusts": 0,
+     "thunderstorm": 0,
+     "icing": 0
+    },
+    "firstGap": null,
+    "reason": null
+   },
+   {
+    "evidenceId": "ev-om-d2-recorded",
+    "modelId": "icon_d2_eps",
+    "modelName": "ICON-D2-EPS",
+    "product": "ensemble",
+    "outcome": "counted",
+    "runs": 20,
+    "okRuns": 20,
+    "sharePercent": 100,
+    "meetsShare": true,
+    "failures": {
+     "precipitation": 0,
+     "gusts": 0,
+     "thunderstorm": 0,
+     "icing": 0
+    },
+    "firstGap": null,
+    "reason": null
+   },
+   {
+    "evidenceId": "ev-om-eu-recorded",
+    "modelId": "icon_eu_eps",
+    "modelName": "ICON-EU-EPS",
+    "product": "ensemble",
+    "outcome": "counted",
+    "runs": 40,
+    "okRuns": 40,
+    "sharePercent": 100,
+    "meetsShare": true,
+    "failures": {
+     "precipitation": 0,
+     "gusts": 0,
+     "thunderstorm": 0,
+     "icing": 0
+    },
+    "firstGap": null,
+    "reason": null
+   },
+   {
+    "evidenceId": "ev-om-ecmwf-recorded",
+    "modelId": "ecmwf_ifs025_ensemble",
+    "modelName": "ECMWF ENS",
+    "product": "ensemble",
+    "outcome": "counted",
+    "runs": 51,
+    "okRuns": 51,
+    "sharePercent": 100,
+    "meetsShare": true,
+    "failures": {
+     "precipitation": 0,
+     "gusts": 0,
+     "thunderstorm": 0,
+     "icing": 0
+    },
+    "firstGap": null,
+    "reason": null
+   }
+  ],
+  "weakest": {
+   "evidenceId": "ev-om-ch2-recorded",
+   "modelName": "ICON-CH2-EPS",
+   "okRuns": 21,
+   "runs": 21,
+   "sharePercent": 100
+  },
+  "daylight": {
+   "evidenceId": "ev-forecast-daylight",
+   "date": "2026-11-29",
+   "sunriseAt": "2026-11-29T06:48:00Z",
+   "sunsetAt": "2026-11-29T15:47:00Z",
+   "sunriseMs": 1795934880000,
+   "sunsetMs": 1795967220000,
+   "startsBeforeSunrise": false,
+   "reserveMin": 246,
+   "ok": true
+  },
+  "hazards": [
+   {
+    "id": "hazard-exposure",
+    "category": "exposure",
+    "severity": "hazard",
+    "title": "Ausgesetzte Passage",
+    "detail": "Schmaler Pfad \u00fcber steilem Gel\u00e4nde. Trittsicherheit erforderlich.",
+    "stageId": "stage-3",
+    "fromM": 1500,
+    "toM": 1900,
+    "window": null,
+    "evidenceIds": [
+     "ev-terrain",
+     "ev-route"
+    ]
+   }
+  ],
+  "passages": [
+   {
+    "hazardId": "hazard-exposure",
+    "enterAt": "2026-11-29T10:43:48Z",
+    "exitAt": "2026-11-29T11:03:24Z",
+    "active": true
+   }
+  ],
+  "unassessed": [
+   {
+    "categories": [
+     "fog",
+     "rain_on_snow"
+    ],
+    "stageId": "stage-1",
+    "fromM": 0,
+    "toM": 3003,
+    "evidenceId": "ev-om-ch1-recorded",
+    "reason": "Kein Modell liefert Sichtweite oder Schneedecke. Nebel und Regen auf Schnee sind nicht gepr\u00fcft."
+   },
+   {
+    "categories": [
+     "fog",
+     "rain_on_snow"
+    ],
+    "stageId": "stage-2",
+    "fromM": 0,
+    "toM": 1320,
+    "evidenceId": "ev-om-ch1-recorded",
+    "reason": "Kein Modell liefert Sichtweite oder Schneedecke. Nebel und Regen auf Schnee sind nicht gepr\u00fcft."
+   },
+   {
+    "categories": [
+     "fog",
+     "rain_on_snow"
+    ],
+    "stageId": "stage-3",
+    "fromM": 0,
+    "toM": 2468,
+    "evidenceId": "ev-om-ch1-recorded",
+    "reason": "Kein Modell liefert Sichtweite oder Schneedecke. Nebel und Regen auf Schnee sind nicht gepr\u00fcft."
+   }
+  ],
+  "avalanche": {
+   "findings": [],
+   "context": [],
+   "notChecked": [
+    {
+     "stageId": "stage-1",
+     "fromM": 0,
+     "toM": 3003
+    },
+    {
+     "stageId": "stage-2",
+     "fromM": 0,
+     "toM": 1320
+    },
+    {
+     "stageId": "stage-3",
+     "fromM": 0,
+     "toM": 2468
+    }
+   ]
+  },
+  "notChecked": [
+   {
+    "evidenceId": "ev-om-ch1-recorded",
+    "label": "ICON-CH1-EPS",
+    "reason": "Reicht nicht bis zum Ende der Tour (keine vollst\u00e4ndigen Werte ab 11:02 Uhr am 2026-11-29)."
+   },
+   {
+    "evidenceId": "ev-slf-bulletin-recorded",
+    "label": "Lawinenbulletin",
+    "reason": "F\u00fcr Teile der Tour gilt zur Durchgangszeit kein Lawinenbulletin."
+   },
+   {
+    "evidenceId": null,
+    "label": "Nebel, Regen auf Schnee",
+    "reason": "Keine Quelle verf\u00fcgbar."
+   }
+  ],
+  "evidence": [
+   {
+    "id": "ev-route",
+    "kind": "route",
+    "provider": {
+     "id": "wander-fixture",
+     "name": "Wander Beispieldaten"
+    },
+    "model": null,
+    "product": "map_data",
+    "synthetic": true,
+    "checkedAt": "2026-10-09T18:05:00Z",
+    "coverage": {
+     "extent": "full",
+     "intervals": [
+      {
+       "stageId": "stage-1",
+       "fromM": 0,
+       "toM": 3003
+      },
+      {
+       "stageId": "stage-2",
+       "fromM": 0,
+       "toM": 1320
+      },
+      {
+       "stageId": "stage-3",
+       "fromM": 0,
+       "toM": 2468
+      }
+     ]
+    },
+    "status": "ok",
+    "issuedAt": "2026-10-01T00:00:00Z",
+    "valid": {
+     "from": "2026-10-01T00:00:00Z",
+     "until": null
+    },
+    "detail": "Erfundene Linie, nicht zur Navigation geeignet."
+   },
+   {
+    "id": "ev-terrain",
+    "kind": "terrain",
+    "provider": {
+     "id": "wander-fixture",
+     "name": "Wander Beispieldaten"
+    },
+    "model": null,
+    "product": "map_data",
+    "synthetic": true,
+    "checkedAt": "2026-10-09T18:05:00Z",
+    "coverage": {
+     "extent": "full",
+     "intervals": [
+      {
+       "stageId": "stage-1",
+       "fromM": 0,
+       "toM": 3003
+      },
+      {
+       "stageId": "stage-2",
+       "fromM": 0,
+       "toM": 1320
+      },
+      {
+       "stageId": "stage-3",
+       "fromM": 0,
+       "toM": 2468
+      }
+     ]
+    },
+    "status": "ok",
+    "issuedAt": "2026-10-01T00:00:00Z",
+    "valid": {
+     "from": "2026-10-01T00:00:00Z",
+     "until": null
+    },
+    "detail": "Erfundenes H\u00f6henprofil."
+   },
+   {
+    "id": "ev-daylight",
+    "kind": "daylight",
+    "provider": {
+     "id": "wander",
+     "name": "Wander"
+    },
+    "model": {
+     "id": "noaa-solar-calculator",
+     "name": "NOAA-Sonnenstandsformeln"
+    },
+    "product": "computed",
+    "synthetic": false,
+    "checkedAt": "2026-10-09T18:05:00Z",
+    "coverage": {
+     "extent": "full",
+     "intervals": [
+      {
+       "stageId": "stage-1",
+       "fromM": 0,
+       "toM": 3003
+      },
+      {
+       "stageId": "stage-2",
+       "fromM": 0,
+       "toM": 1320
+      },
+      {
+       "stageId": "stage-3",
+       "fromM": 0,
+       "toM": 2468
+      }
+     ]
+    },
+    "status": "ok",
+    "issuedAt": "2026-10-09T18:05:00Z",
+    "valid": {
+     "from": "2026-10-09T22:00:00Z",
+     "until": "2026-10-10T22:00:00Z"
+    },
+    "detail": "Berechnet f\u00fcr Zermatt am geometrischen Horizont, ohne Abschattung durch Berge."
+   },
+   {
+    "id": "ev-weather-a",
+    "kind": "weather",
+    "provider": {
+     "id": "wander-fixture",
+     "name": "Wander Beispieldaten"
+    },
+    "model": {
+     "id": "example-model-a",
+     "name": "Beispielmodell A"
+    },
+    "product": "deterministic",
+    "synthetic": true,
+    "checkedAt": "2026-10-09T18:05:00Z",
+    "coverage": {
+     "extent": "partial",
+     "intervals": [
+      {
+       "stageId": "stage-1",
+       "fromM": 0,
+       "toM": 3003
+      },
+      {
+       "stageId": "stage-2",
+       "fromM": 0,
+       "toM": 1320
+      }
+     ]
+    },
+    "status": "ok",
+    "issuedAt": "2026-10-09T15:00:00Z",
+    "valid": {
+     "from": "2026-10-09T15:00:00Z",
+     "until": "2026-10-11T00:00:00Z"
+    },
+    "detail": "F\u00fcr den Abschnitt oberhalb von Hermetje lieferte die Quelle keine Werte."
+   },
+   {
+    "id": "ev-weather-b",
+    "kind": "weather",
+    "provider": {
+     "id": "wander-fixture",
+     "name": "Wander Beispieldaten"
+    },
+    "model": {
+     "id": "example-model-b",
+     "name": "Beispielmodell B"
+    },
+    "product": "ensemble",
+    "synthetic": true,
+    "checkedAt": "2026-10-09T18:05:00Z",
+    "coverage": {
+     "extent": "none",
+     "intervals": []
+    },
+    "status": "unavailable",
+    "issuedAt": null,
+    "valid": null,
+    "detail": "Die Quelle war beim Abruf nicht erreichbar (Zeit\u00fcberschreitung)."
+   },
+   {
+    "id": "ev-places",
+    "kind": "place",
+    "provider": {
+     "id": "wander-fixture",
+     "name": "Wander Beispieldaten"
+    },
+    "model": null,
+    "product": "map_data",
+    "synthetic": true,
+    "checkedAt": "2026-10-09T18:05:00Z",
+    "coverage": {
+     "extent": "full",
+     "intervals": [
+      {
+       "stageId": "stage-1",
+       "fromM": 0,
+       "toM": 3003
+      },
+      {
+       "stageId": "stage-2",
+       "fromM": 0,
+       "toM": 1320
+      },
+      {
+       "stageId": "stage-3",
+       "fromM": 0,
+       "toM": 2468
+      }
+     ]
+    },
+    "status": "ok",
+    "issuedAt": "2026-10-01T00:00:00Z",
+    "valid": {
+     "from": "2026-10-01T00:00:00Z",
+     "until": null
+    },
+    "detail": "Erfundene Einkehr- und Wasserstellen. \u00d6ffnungszeiten wurden nicht gepr\u00fcft."
+   },
+   {
+    "id": "ev-om-ch1-recorded",
+    "kind": "weather",
+    "provider": {
+     "id": "open-meteo",
+     "name": "Open-Meteo (Aufzeichnung)"
+    },
+    "model": {
+     "id": "meteoswiss_icon_ch1_ensemble",
+     "name": "ICON-CH1-EPS"
+    },
+    "product": "ensemble",
+    "synthetic": false,
+    "checkedAt": "2026-11-28T14:22:34Z",
+    "coverage": {
+     "extent": "full",
+     "intervals": [
+      {
+       "stageId": "stage-1",
+       "fromM": 0,
+       "toM": 3003
+      },
+      {
+       "stageId": "stage-2",
+       "fromM": 0,
+       "toM": 1320
+      },
+      {
+       "stageId": "stage-3",
+       "fromM": 0,
+       "toM": 2468
+      }
+     ]
+    },
+    "status": "ok",
+    "issuedAt": "2026-11-27T00:00:00Z",
+    "valid": {
+     "from": "2026-11-27T00:00:00Z",
+     "until": "2026-11-29T10:00:00Z"
+    },
+    "detail": "Aufgezeichnete Antwort vom 2026-11-28 15:22 Uhr. Ausgewertet zum Zeitpunkt der Aufzeichnung, nicht aktuell."
+   },
+   {
+    "id": "ev-om-ch2-recorded",
+    "kind": "weather",
+    "provider": {
+     "id": "open-meteo",
+     "name": "Open-Meteo (Aufzeichnung)"
+    },
+    "model": {
+     "id": "meteoswiss_icon_ch2_ensemble",
+     "name": "ICON-CH2-EPS"
+    },
+    "product": "ensemble",
+    "synthetic": false,
+    "checkedAt": "2026-11-28T14:22:34Z",
+    "coverage": {
+     "extent": "full",
+     "intervals": [
+      {
+       "stageId": "stage-1",
+       "fromM": 0,
+       "toM": 3003
+      },
+      {
+       "stageId": "stage-2",
+       "fromM": 0,
+       "toM": 1320
+      },
+      {
+       "stageId": "stage-3",
+       "fromM": 0,
+       "toM": 2468
+      }
+     ]
+    },
+    "status": "ok",
+    "issuedAt": "2026-11-27T00:00:00Z",
+    "valid": {
+     "from": "2026-11-27T00:00:00Z",
+     "until": "2026-12-02T10:00:00Z"
+    },
+    "detail": "Aufgezeichnete Antwort vom 2026-11-28 15:22 Uhr. Ausgewertet zum Zeitpunkt der Aufzeichnung, nicht aktuell."
+   },
+   {
+    "id": "ev-om-d2-recorded",
+    "kind": "weather",
+    "provider": {
+     "id": "open-meteo",
+     "name": "Open-Meteo (Aufzeichnung)"
+    },
+    "model": {
+     "id": "icon_d2_eps",
+     "name": "ICON-D2-EPS"
+    },
+    "product": "ensemble",
+    "synthetic": false,
+    "checkedAt": "2026-11-28T14:22:34Z",
+    "coverage": {
+     "extent": "full",
+     "intervals": [
+      {
+       "stageId": "stage-1",
+       "fromM": 0,
+       "toM": 3003
+      },
+      {
+       "stageId": "stage-2",
+       "fromM": 0,
+       "toM": 1320
+      },
+      {
+       "stageId": "stage-3",
+       "fromM": 0,
+       "toM": 2468
+      }
+     ]
+    },
+    "status": "ok",
+    "issuedAt": "2026-11-27T00:00:00Z",
+    "valid": {
+     "from": "2026-11-27T00:00:00Z",
+     "until": "2026-11-30T12:00:00Z"
+    },
+    "detail": "Aufgezeichnete Antwort vom 2026-11-28 15:22 Uhr. Ausgewertet zum Zeitpunkt der Aufzeichnung, nicht aktuell."
+   },
+   {
+    "id": "ev-om-eu-recorded",
+    "kind": "weather",
+    "provider": {
+     "id": "open-meteo",
+     "name": "Open-Meteo (Aufzeichnung)"
+    },
+    "model": {
+     "id": "icon_eu_eps",
+     "name": "ICON-EU-EPS"
+    },
+    "product": "ensemble",
+    "synthetic": false,
+    "checkedAt": "2026-11-28T14:22:34Z",
+    "coverage": {
+     "extent": "full",
+     "intervals": [
+      {
+       "stageId": "stage-1",
+       "fromM": 0,
+       "toM": 3003
+      },
+      {
+       "stageId": "stage-2",
+       "fromM": 0,
+       "toM": 1320
+      },
+      {
+       "stageId": "stage-3",
+       "fromM": 0,
+       "toM": 2468
+      }
+     ]
+    },
+    "status": "ok",
+    "issuedAt": "2026-11-27T00:00:00Z",
+    "valid": {
+     "from": "2026-11-27T00:00:00Z",
+     "until": "2026-12-03T06:00:00Z"
+    },
+    "detail": "Aufgezeichnete Antwort vom 2026-11-28 15:22 Uhr. Ausgewertet zum Zeitpunkt der Aufzeichnung, nicht aktuell."
+   },
+   {
+    "id": "ev-om-ecmwf-recorded",
+    "kind": "weather",
+    "provider": {
+     "id": "open-meteo",
+     "name": "Open-Meteo (Aufzeichnung)"
+    },
+    "model": {
+     "id": "ecmwf_ifs025_ensemble",
+     "name": "ECMWF ENS"
+    },
+    "product": "ensemble",
+    "synthetic": false,
+    "checkedAt": "2026-11-28T14:22:34Z",
+    "coverage": {
+     "extent": "full",
+     "intervals": [
+      {
+       "stageId": "stage-1",
+       "fromM": 0,
+       "toM": 3003
+      },
+      {
+       "stageId": "stage-2",
+       "fromM": 0,
+       "toM": 1320
+      },
+      {
+       "stageId": "stage-3",
+       "fromM": 0,
+       "toM": 2468
+      }
+     ]
+    },
+    "status": "ok",
+    "issuedAt": "2026-11-27T00:00:00Z",
+    "valid": {
+     "from": "2026-11-27T00:00:00Z",
+     "until": "2026-12-13T00:00:00Z"
+    },
+    "detail": "Aufgezeichnete Antwort vom 2026-11-28 15:22 Uhr. Ausgewertet zum Zeitpunkt der Aufzeichnung, nicht aktuell."
+   },
+   {
+    "id": "ev-forecast-daylight",
+    "kind": "daylight",
+    "provider": {
+     "id": "wander",
+     "name": "Wander (berechnet)"
+    },
+    "model": {
+     "id": "noaa-solar-calculator",
+     "name": "NOAA-Sonnenstandsformeln"
+    },
+    "product": "computed",
+    "synthetic": false,
+    "checkedAt": "2026-11-28T14:22:34Z",
+    "coverage": {
+     "extent": "full",
+     "intervals": [
+      {
+       "stageId": "stage-1",
+       "fromM": 0,
+       "toM": 3003
+      },
+      {
+       "stageId": "stage-2",
+       "fromM": 0,
+       "toM": 1320
+      },
+      {
+       "stageId": "stage-3",
+       "fromM": 0,
+       "toM": 2468
+      }
+     ]
+    },
+    "status": "ok",
+    "issuedAt": "2026-11-28T14:22:34Z",
+    "valid": {
+     "from": "2026-11-28T14:22:34Z",
+     "until": null
+    },
+    "detail": "Geometrischer Horizont. Abschattung durch Berge ist nicht ber\u00fccksichtigt."
+   },
+   {
+    "id": "ev-slf-bulletin-recorded",
+    "kind": "avalanche_bulletin",
+    "provider": {
+     "id": "slf",
+     "name": "SLF (Aufzeichnung)"
+    },
+    "model": null,
+    "product": "bulletin",
+    "synthetic": false,
+    "checkedAt": "2026-11-28T14:22:34Z",
+    "coverage": {
+     "extent": "full",
+     "intervals": [
+      {
+       "stageId": "stage-1",
+       "fromM": 0,
+       "toM": 3003
+      },
+      {
+       "stageId": "stage-2",
+       "fromM": 0,
+       "toM": 1320
+      },
+      {
+       "stageId": "stage-3",
+       "fromM": 0,
+       "toM": 2468
+      }
+     ]
+    },
+    "status": "ok",
+    "issuedAt": "2026-11-27T16:00:00Z",
+    "valid": {
+     "from": "2026-11-27T16:00:00Z",
+     "until": "2026-11-28T16:00:00Z"
+    },
+    "detail": "Aufgezeichnete Antwort vom 2026-11-28 15:22 Uhr. Ausgewertet zum Zeitpunkt der Aufzeichnung, nicht aktuell. Hangrichtung wird nicht ausgewertet."
+   }
+  ],
+  "timeline": [
+   {
+    "stageId": "stage-1",
+    "distanceM": 0,
+    "at": "2026-11-29T07:00:00Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 100,
+    "at": "2026-11-29T07:01:36Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 200,
+    "at": "2026-11-29T07:03:18Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 300,
+    "at": "2026-11-29T07:04:54Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 400,
+    "at": "2026-11-29T07:06:42Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 500,
+    "at": "2026-11-29T07:08:24Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 600,
+    "at": "2026-11-29T07:10:12Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 700,
+    "at": "2026-11-29T07:12:06Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 800,
+    "at": "2026-11-29T07:13:54Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 900,
+    "at": "2026-11-29T07:15:48Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 1000,
+    "at": "2026-11-29T07:17:48Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 1100,
+    "at": "2026-11-29T07:19:54Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 1200,
+    "at": "2026-11-29T07:22:00Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 1300,
+    "at": "2026-11-29T07:24:12Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 1400,
+    "at": "2026-11-29T07:26:33Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 1500,
+    "at": "2026-11-29T07:29:06Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 1600,
+    "at": "2026-11-29T07:31:39Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 1700,
+    "at": "2026-11-29T07:34:24Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 1800,
+    "at": "2026-11-29T07:36:57Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 1900,
+    "at": "2026-11-29T07:40:54Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 2000,
+    "at": "2026-11-29T07:44:51Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 2100,
+    "at": "2026-11-29T07:48:24Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 2200,
+    "at": "2026-11-29T07:51:21Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 2300,
+    "at": "2026-11-29T07:53:42Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 2400,
+    "at": "2026-11-29T07:55:26Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 2500,
+    "at": "2026-11-29T07:57:02Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 2600,
+    "at": "2026-11-29T08:01:47Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 2700,
+    "at": "2026-11-29T08:06:44Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 2800,
+    "at": "2026-11-29T08:12:05Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 2900,
+    "at": "2026-11-29T08:17:02Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 3000,
+    "at": "2026-11-29T08:21:35Z"
+   },
+   {
+    "stageId": "stage-1",
+    "distanceM": 3003,
+    "at": "2026-11-29T08:21:49Z"
+   },
+   {
+    "stageId": "stage-2",
+    "distanceM": 0,
+    "at": "2026-11-29T08:36:49Z"
+   },
+   {
+    "stageId": "stage-2",
+    "distanceM": 100,
+    "at": "2026-11-29T08:39:46Z"
+   },
+   {
+    "stageId": "stage-2",
+    "distanceM": 200,
+    "at": "2026-11-29T08:42:55Z"
+   },
+   {
+    "stageId": "stage-2",
+    "distanceM": 300,
+    "at": "2026-11-29T08:46:28Z"
+   },
+   {
+    "stageId": "stage-2",
+    "distanceM": 400,
+    "at": "2026-11-29T08:49:49Z"
+   },
+   {
+    "stageId": "stage-2",
+    "distanceM": 500,
+    "at": "2026-11-29T08:53:10Z"
+   },
+   {
+    "stageId": "stage-2",
+    "distanceM": 600,
+    "at": "2026-11-29T08:56:31Z"
+   },
+   {
+    "stageId": "stage-2",
+    "distanceM": 700,
+    "at": "2026-11-29T08:59:28Z"
+   },
+   {
+    "stageId": "stage-2",
+    "distanceM": 800,
+    "at": "2026-11-29T09:01:40Z"
+   },
+   {
+    "stageId": "stage-2",
+    "distanceM": 900,
+    "at": "2026-11-29T09:03:24Z"
+   },
+   {
+    "stageId": "stage-2",
+    "distanceM": 1000,
+    "at": "2026-11-29T09:06:21Z"
+   },
+   {
+    "stageId": "stage-2",
+    "distanceM": 1100,
+    "at": "2026-11-29T09:12:06Z"
+   },
+   {
+    "stageId": "stage-2",
+    "distanceM": 1200,
+    "at": "2026-11-29T09:17:51Z"
+   },
+   {
+    "stageId": "stage-2",
+    "distanceM": 1300,
+    "at": "2026-11-29T09:24:24Z"
+   },
+   {
+    "stageId": "stage-2",
+    "distanceM": 1320,
+    "at": "2026-11-29T09:25:45Z"
+   },
+   {
+    "stageId": "stage-3",
+    "distanceM": 0,
+    "at": "2026-11-29T09:35:45Z"
+   },
+   {
+    "stageId": "stage-3",
+    "distanceM": 100,
+    "at": "2026-11-29T09:40:18Z"
+   },
+   {
+    "stageId": "stage-3",
+    "distanceM": 200,
+    "at": "2026-11-29T09:44:51Z"
+   },
+   {
+    "stageId": "stage-3",
+    "distanceM": 300,
+    "at": "2026-11-29T09:49:24Z"
+   },
+   {
+    "stageId": "stage-3",
+    "distanceM": 400,
+    "at": "2026-11-29T09:53:45Z"
+   },
+   {
+    "stageId": "stage-3",
+    "distanceM": 500,
+    "at": "2026-11-29T09:58:06Z"
+   },
+   {
+    "stageId": "stage-3",
+    "distanceM": 600,
+    "at": "2026-11-29T10:02:39Z"
+   },
+   {
+    "stageId": "stage-3",
+    "distanceM": 700,
+    "at": "2026-11-29T10:07:00Z"
+   },
+   {
+    "stageId": "stage-3",
+    "distanceM": 800,
+    "at": "2026-11-29T10:11:45Z"
+   },
+   {
+    "stageId": "stage-3",
+    "distanceM": 900,
+    "at": "2026-11-29T10:16:18Z"
+   },
+   {
+    "stageId": "stage-3",
+    "distanceM": 1000,
+    "at": "2026-11-29T10:20:51Z"
+   },
+   {
+    "stageId": "stage-3",
+    "distanceM": 1100,
+    "at": "2026-11-29T10:25:24Z"
+   },
+   {
+    "stageId": "stage-3",
+    "distanceM": 1200,
+    "at": "2026-11-29T10:29:57Z"
+   },
+   {
+    "stageId": "stage-3",
+    "distanceM": 1300,
+    "at": "2026-11-29T10:34:30Z"
+   },
+   {
+    "stageId": "stage-3",
+    "distanceM": 1400,
+    "at": "2026-11-29T10:38:51Z"
+   },
+   {
+    "stageId": "stage-3",
+    "distanceM": 1500,
+    "at": "2026-11-29T10:43:48Z"
+   },
+   {
+    "stageId": "stage-3",
+    "distanceM": 1600,
+    "at": "2026-11-29T10:48:33Z"
+   },
+   {
+    "stageId": "stage-3",
+    "distanceM": 1700,
+    "at": "2026-11-29T10:53:18Z"
+   },
+   {
+    "stageId": "stage-3",
+    "distanceM": 1800,
+    "at": "2026-11-29T10:58:15Z"
+   },
+   {
+    "stageId": "stage-3",
+    "distanceM": 1900,
+    "at": "2026-11-29T11:03:24Z"
+   },
+   {
+    "stageId": "stage-3",
+    "distanceM": 2000,
+    "at": "2026-11-29T11:09:09Z"
+   },
+   {
+    "stageId": "stage-3",
+    "distanceM": 2100,
+    "at": "2026-11-29T11:14:30Z"
+   },
+   {
+    "stageId": "stage-3",
+    "distanceM": 2200,
+    "at": "2026-11-29T11:20:03Z"
+   },
+   {
+    "stageId": "stage-3",
+    "distanceM": 2300,
+    "at": "2026-11-29T11:27:12Z"
+   },
+   {
+    "stageId": "stage-3",
+    "distanceM": 2400,
+    "at": "2026-11-29T11:36:09Z"
+   },
+   {
+    "stageId": "stage-3",
+    "distanceM": 2468,
+    "at": "2026-11-29T11:40:16Z"
+   }
+  ]
+ }
+}

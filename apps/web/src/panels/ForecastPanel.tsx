@@ -1,0 +1,166 @@
+import type { StartResponse } from '../forecast/overlay.ts';
+import { timedHazards } from '../forecast/overlay.ts';
+import { useSelection } from '../state/SelectionProvider.tsx';
+import * as format from '../tour/format.ts';
+import { SeverityIcon } from '../ui/icons.tsx';
+
+export const SHIFT_STEP_MIN = 15;
+export const SHIFT_MIN = -120;
+export const SHIFT_MAX = 240;
+
+export type ForecastState =
+  | { status: 'loading'; data: StartResponse | null }
+  | { status: 'ready'; data: StartResponse }
+  | { status: 'unavailable'; data: null; reason: string };
+
+const OUTCOME_LABEL: Record<string, string> = {
+  counted: 'gezählt',
+  deterministic: 'Einzellauf, nicht gezählt',
+  experimental: 'experimentell, nicht gezählt',
+  not_reaching: 'reicht nicht',
+  not_checked: 'nicht geprüft',
+};
+
+/** The start answer for the example: proposal or why not, the departure shift and what the forecast saw. */
+export function ForecastPanel({ state, shiftMin, onShift }: { state: ForecastState; shiftMin: number; onShift: (min: number) => void }) {
+  const { tour, selection, dispatch } = useSelection();
+  const data = state.data;
+  const verdict = data?.verdict ?? null;
+  const zone = tour.timeZone;
+  const set = (min: number) => onShift(Math.max(SHIFT_MIN, Math.min(SHIFT_MAX, min)));
+
+  if (state.status === 'unavailable') {
+    return (
+      <section className="forecast" data-testid="forecast" data-status="unavailable" aria-label="Startprüfung">
+        <p className="forecast-answer">Keine Startprüfung: {state.reason}</p>
+      </section>
+    );
+  }
+
+  const timed = verdict ? timedHazards(verdict) : [];
+  const passages = new Map(verdict?.passages.map((p) => [p.hazardId, p]) ?? []);
+  const shiftLabel = shiftMin === 0 ? 'geplant' : `${shiftMin > 0 ? '+' : '−'}${Math.abs(shiftMin)} min`;
+
+  return (
+    <section
+      className="forecast"
+      data-testid="forecast"
+      data-status={state.status}
+      data-suggested={verdict?.suggested ?? undefined}
+      aria-label="Startprüfung"
+      aria-busy={state.status === 'loading'}
+    >
+      <p className="forecast-answer" data-testid="forecast-answer" aria-live="polite">
+        {verdict === null
+          ? 'Startprüfung wird geladen …'
+          : verdict.suggested
+            ? `Startvorschlag ${format.shortDate(verdict.departureAt, zone)} ${format.clock(verdict.departureAt, zone)} Uhr`
+            : `Kein Vorschlag, weil ${verdict.reasons.map((reason) => reason.text.replace(/\.$/, '')).join('; ')}.`}
+      </p>
+      {verdict?.weakest && (
+        <p className="forecast-meta">
+          Schwächstes Ensemble {verdict.weakest.modelName}: {verdict.weakest.okRuns} von {verdict.weakest.runs} Läufen in den Grenzen. Anteil
+          von Läufen, keine Wahrscheinlichkeit.
+        </p>
+      )}
+
+      <div className="forecast-shift">
+        <button type="button" className="shift-button" onClick={() => set(shiftMin - SHIFT_STEP_MIN)} disabled={shiftMin <= SHIFT_MIN}>
+          −15
+        </button>
+        <label className="forecast-slider">
+          <span>
+            Start {verdict ? format.clock(verdict.departureAt, zone) : '…'} <span className="forecast-shift-value">({shiftLabel})</span>
+          </span>
+          <input
+            type="range"
+            data-testid="departure-shift"
+            min={SHIFT_MIN}
+            max={SHIFT_MAX}
+            step={SHIFT_STEP_MIN}
+            value={shiftMin}
+            aria-valuetext={`Start ${shiftLabel}`}
+            onChange={(event) => set(Number(event.currentTarget.value))}
+          />
+        </label>
+        <button type="button" className="shift-button" onClick={() => set(shiftMin + SHIFT_STEP_MIN)} disabled={shiftMin >= SHIFT_MAX}>
+          +15
+        </button>
+      </div>
+
+      {timed.length > 0 && (
+        <ul className="forecast-timed" aria-label="Zeitgebundene Hinweise" data-testid="timed-hazards">
+          {timed.map((hazard) => {
+            const passage = passages.get(hazard.id);
+            const stageIndex = tour.stages.findIndex((stage) => stage.id === hazard.stageId);
+            return (
+              <li key={hazard.id} data-severity={hazard.severity}>
+                <button
+                  type="button"
+                  className="hazard-row"
+                  aria-pressed={selection.hazardId === hazard.id}
+                  data-testid={`timed-${hazard.id}`}
+                  onClick={() => {
+                    dispatch({ type: 'stage', stageId: hazard.stageId });
+                    dispatch({ type: 'hazard', hazardId: hazard.id });
+                  }}
+                >
+                  <span className="hazard-icon">
+                    <SeverityIcon severity={hazard.severity} size={18} />
+                  </span>
+                  <span className="hazard-text">
+                    <span className="hazard-label">{hazard.title}</span>
+                    <span className="hazard-meta">
+                      <span className="hazard-severity">{format.severityLabel[hazard.severity]}</span> · Etappe {stageIndex + 1},{' '}
+                      {format.kmRange(hazard.fromM, hazard.toM)}
+                    </span>
+                    {passage && (
+                      <span className="hazard-meta" data-active={passage.active}>
+                        Durchgang {format.clock(passage.enterAt, zone)}–{format.clock(passage.exitAt, zone)} Uhr
+                        {passage.active ? ', im Zeitfenster' : ', ausserhalb des Zeitfensters'}
+                      </span>
+                    )}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {verdict && (
+        <details className="forecast-details">
+          <summary>Modelle, Lücken und Quelle</summary>
+          <ul className="forecast-models" data-testid="forecast-models">
+            {verdict.models.map((model) => (
+              <li key={model.evidenceId} data-outcome={model.outcome}>
+                <strong>{model.modelName}</strong>{' '}
+                {model.okRuns !== null ? `${model.okRuns} von ${model.runs} Läufen` : `${model.runs} Läufe`} · {OUTCOME_LABEL[model.outcome]}
+              </li>
+            ))}
+          </ul>
+          {verdict.notChecked.length > 0 && (
+            <ul className="unassessed-list" data-testid="forecast-gaps" aria-label="Nicht geprüft">
+              {verdict.notChecked.map((gap) => (
+                <li key={gap.label}>
+                  <strong>Nicht geprüft · {gap.label}</strong>
+                  <span>{gap.reason}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </details>
+      )}
+
+      {data && (
+        <p className="forecast-meta" data-testid="forecast-source">
+          <strong>Quelle:</strong> Open-Meteo-Ensembles, SLF-Bulletin ·{' '}
+          {data.source === 'recorded' && data.recordedAt
+            ? `Aufzeichnung vom ${format.stamp(data.recordedAt, zone)} Uhr, nicht aktuell`
+            : `live, abgefragt ${format.stamp(verdict?.evidence.find((e) => e.kind === 'weather')?.checkedAt ?? new Date().toISOString(), zone)} Uhr`}
+          {data.fallbackReason && ` (${data.fallbackReason})`}
+        </p>
+      )}
+    </section>
+  );
+}

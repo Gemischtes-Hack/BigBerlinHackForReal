@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { fetchStart, forecastTourView } from './forecast/overlay.ts';
+import { ForecastPanel, type ForecastState } from './panels/ForecastPanel.tsx';
 import { MapView } from './map/MapView.tsx';
 import type { Insets } from './map/surface.ts';
 import { DisplayControls } from './panels/DisplayControls.tsx';
@@ -47,7 +49,7 @@ function useBox(ref: RefObject<HTMLElement | null>, active: boolean): Box {
   return box;
 }
 
-function Workspace() {
+function Workspace({ forecast }: { forecast: ReactNode }) {
   const preferences = usePreferences();
   const compact = useMediaQuery(COMPACT_QUERY);
   const { dispatch } = useSelection();
@@ -106,6 +108,7 @@ function Workspace() {
 
       {compact ? (
         <Sheet position={sheetPosition} onPositionChange={setSheetPosition} onHeight={onSheetHeight} summary={<StageSwitcher />}>
+          {forecast}
           <Metrics />
           <ElevationProfile chartHeight={72} />
           <HazardList />
@@ -115,6 +118,7 @@ function Workspace() {
         <>
           <aside className="inspector panel" ref={inspectorRef} aria-label="Etappe">
             <StageSwitcher />
+            {forecast}
             <Metrics />
             <HazardList />
             <EvidenceNote mapSources={webgl ? MAP_CREDITS : null} />
@@ -146,16 +150,44 @@ function TourProblemScreen({ problem }: { problem: TourProblem }) {
   );
 }
 
+/** Asks the API for the start verdict at the shifted departure; keeps the last answer while the next one loads. */
+function useStartForecast(enabled: boolean, shiftMin: number): ForecastState {
+  const [state, setState] = useState<ForecastState>({ status: 'loading', data: null });
+  useEffect(() => {
+    if (!enabled) return;
+    const controller = new AbortController();
+    setState((previous) => ({ status: 'loading', data: previous.data }));
+    const timer = window.setTimeout(() => {
+      fetchStart(shiftMin, controller.signal)
+        .then((data) => setState({ status: 'ready', data }))
+        .catch((error: unknown) => {
+          if (controller.signal.aborted) return;
+          setState({ status: 'unavailable', data: null, reason: `Vorhersagedienst nicht erreichbar (${String(error)}). Die Karte zeigt die Beispieldaten.` });
+        });
+    }, 150);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [enabled, shiftMin]);
+  return state;
+}
+
 export function App() {
-  // `?example=complete` and `?example=incompatible` open the contract's other fixtures.
+  // `?example=complete` and `?example=incompatible` open the contract's other fixtures; `?forecast=1` adds the start check.
+  const params = useMemo(() => new URLSearchParams(window.location.search), []);
   const loaded = useMemo(() => {
-    const name = new URLSearchParams(window.location.search).get('example');
+    const name = params.get('example');
     return loadExampleTour(isExampleName(name) ? name : 'shared');
-  }, []);
+  }, [params]);
+  const withForecast = params.get('forecast') === '1' && params.get('example') === null;
+  const [shiftMin, setShiftMin] = useState(0);
+  const forecast = useStartForecast(withForecast, shiftMin);
+  const forecastTour = useMemo(() => (forecast.data ? forecastTourView(forecast.data.verdict) : null), [forecast.data]);
   if (!loaded.ok) return <TourProblemScreen problem={loaded.problem} />;
   return (
-    <SelectionProvider tour={loaded.tour}>
-      <Workspace />
+    <SelectionProvider tour={forecastTour ?? loaded.tour}>
+      <Workspace forecast={withForecast ? <ForecastPanel state={forecast} shiftMin={shiftMin} onShift={setShiftMin} /> : null} />
     </SelectionProvider>
   );
 }

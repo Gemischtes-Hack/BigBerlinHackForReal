@@ -16,12 +16,15 @@ function wanderTheme(): Plugin {
   };
 }
 
+/** apps/api; without keys it answers from the recorded Zermatt → Schwarzsee responses. */
+const API = process.env.WANDER_API_URL ?? 'http://127.0.0.1:8787';
+
 export default mergeConfig(
   defineConfig({
     plugins: [react(), wanderTheme()],
     // voice-input: /api goes to apps/api so provider keys stay server-side.
-    server: { port: 5173, strictPort: false, proxy: { '/api': { target: 'http://127.0.0.1:8787', rewrite: (path) => path.replace(/^\/api/, '') } } },
-    preview: { port: 4173, strictPort: true },
+    server: { port: 5173, strictPort: false, proxy: { '/api': { target: API, rewrite: (path) => path.replace(/^\/api/, '') }, '/forecast': API } },
+    preview: { port: 4173, strictPort: true, proxy: { '/forecast': API } },
     build: { target: 'es2023', chunkSizeWarningLimit: 1300 },
   }),
   offlineShell,
