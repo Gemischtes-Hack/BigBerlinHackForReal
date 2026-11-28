@@ -1,0 +1,72 @@
+// The on-device model sits behind these interfaces so the runtime can be swapped
+// and faked in tests. Browser adapters live in the clients.
+
+export interface Generation {
+  text: string;
+  tokens?: number;
+  /** Reading the sentence until the first token can be picked. */
+  prefillMs?: number;
+  decodeMs?: number;
+}
+
+/** Anything that turns a sentence into model text. */
+export interface Engine {
+  ready(): boolean;
+  generate(sentence: string, signal: AbortSignal): Promise<Generation>;
+}
+
+export type LoadState =
+  | { state: 'idle' }
+  | { state: 'downloading'; fraction: number }
+  | { state: 'loading' }
+  | { state: 'preparing' }
+  | { state: 'ready'; loadMs: number; warmMs?: number; detail?: string }
+  | { state: 'error'; message: string };
+
+export interface CompanionEngine extends Engine {
+  readonly name: string;
+  state(): LoadState;
+  isCached(): Promise<boolean>;
+  /** Downloads and keeps the model without loading it. */
+  download(onProgress: (fraction: number) => void): Promise<void>;
+  load(onState?: (state: LoadState) => void): Promise<void>;
+  dispose(): Promise<void>;
+}
+
+/** A runtime that has not finished loading by then is given up; the rules answer meanwhile. */
+export const LOAD_TIMEOUT_MS = 60_000;
+/** Per sentence. */
+export const ANSWER_TIMEOUT_MS = 6_000;
+
+export class LoadTimeoutError extends Error {
+  constructor(ms: number) {
+    super(
+      `Das Sprachmodell ist nach ${Math.round(ms / 1000)} s nicht geladen. Unterwegs verstehen feste Regeln die Fragen.`,
+    );
+    this.name = 'LoadTimeoutError';
+  }
+}
+
+/** Rejects after `ms`; a hanging runtime must not block the companion. */
+export function withTimeout<T>(promise: Promise<T>, ms: number, onTimeout?: () => void): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        onTimeout?.();
+        reject(new LoadTimeoutError(ms));
+      }, ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
+
+/** German message for anything a runtime throws. */
+export function describeError(error: unknown): string {
+  if (error instanceof LoadTimeoutError) return error.message;
+  const message = error instanceof Error ? error.message : String(error);
+  if (/memory|out of bounds|oom|allocation/i.test(message))
+    return `Zu wenig Speicher für das Sprachmodell (${message}).`;
+  if (/fetch|network|download/i.test(message)) return `Sprachmodell konnte nicht geladen werden (${message}).`;
+  return `Sprachmodell-Fehler: ${message}`;
+}
