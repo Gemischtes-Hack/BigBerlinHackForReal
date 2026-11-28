@@ -13,5 +13,7 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 4173,
     strictPort: true,
+    // An iPhone needs HTTPS to register the service worker; docs/offline-acceptance.md reaches this preview through a tunnel.
+    allowedHosts: ['.trycloudflare.com'],
   },
 });

@@ -81,18 +81,8 @@ async function servePackAsset(tourId: string, path: string): Promise<Response> {
     const manifest = await activeManifest(tourId, reload);
     const asset = manifest ? findAsset(manifest, path) : undefined;
     const stored = asset ? await cache.match(`${ASSET_PREFIX}${asset.sha256}`) : undefined;
-    if (manifest && asset && stored) {
-      return new Response(stored.body, {
-        status: 200,
-        headers: {
-          'content-type': asset.mediaType,
-          'content-length': String(asset.bytes),
-          'cache-control': 'no-store',
-          'x-wander-source': 'offline-pack',
-          'x-wander-pack-version': manifest.version,
-        },
-      });
-    }
+    // The stored response already carries the asset's media type and length.
+    if (manifest && asset && stored) return stored;
     // A miss may mean the cached manifest predates an update or a deletion: read again once.
   }
   const manifest = manifests.get(tourId);
@@ -104,8 +94,8 @@ async function serveShell(path: string, request: Request): Promise<Response> {
   const cache = await caches.open(SHELL_CACHE);
   const cached = await cache.match(path);
   if (!cached) return fetch(request);
-  // Safari refuses to use a response for a navigation if it was ever redirected; hand out a fresh one.
-  return new Response(cached.body, { status: 200, headers: cached.headers });
+  // Safari refuses a response for a navigation if it was ever redirected; hand out a clean copy.
+  return cached.redirected ? new Response(await cached.blob(), { status: 200, headers: cached.headers }) : cached;
 }
 
 self.addEventListener('fetch', (event) => {
