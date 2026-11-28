@@ -35,6 +35,7 @@ export interface TrailPlace {
   offRouteM: number;
   evidenceId: string;
   elevationM?: number;
+  winterRoom?: { status: 'available' | 'unavailable' | 'unknown'; places: number | null; confirmed: boolean };
   /** Stops only: departures per local date. */
   departures?: Record<string, DeparturesDay>;
 }
@@ -160,6 +161,7 @@ export function trailOf(tour: Tour, extras: TourExtras = NO_EXTRAS): Trail {
       evidenceId: place.evidenceId,
       ...(place.timetable ? { departures: place.timetable.days } : {}),
       ...(place.elevationM != null ? { elevationM: place.elevationM } : {}),
+      ...(place.winterRoom ? { winterRoom: place.winterRoom } : {}),
     });
   }
   const savedKinds = new Set<PlaceKind>([

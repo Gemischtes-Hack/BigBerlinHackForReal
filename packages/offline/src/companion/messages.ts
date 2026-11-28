@@ -249,6 +249,14 @@ function make(lang: Lang) {
       de ? `${name}: in ${d}, gegen ${at}.` : `${name}: in ${d}, around ${at}.`,
     highest: (ele: number, km: number) =>
       de ? `Höchster Punkt (${ele} m, km ${n(km)})` : `Highest point (${ele} m, km ${n(km)})`,
+    winterRoom: (status: 'available' | 'unavailable' | 'unknown', places: number | null, confirmed: boolean) => {
+      const size = places ? (de ? ` (${places} Plätze)` : ` (${places} places)`) : '';
+      if (status === 'available') return de ? `Winterraum${size} laut Quelle offen.` : `Winter room${size} open according to the source.`;
+      if (status === 'unavailable') return de ? `Winterraum${size} laut Quelle geschlossen.` : `Winter room${size} closed according to the source.`;
+      return de
+        ? `Winterraum${size}: ${confirmed ? 'Öffnung unbekannt' : 'nur in Sekundärquellen erwähnt, nicht bestätigt'}.`
+        : `Winter room${size}: ${confirmed ? 'opening unknown' : 'only mentioned in secondary sources, not confirmed'}.`;
+    },
     passAt: (name: string, ele: number | null, km: number) =>
       ele === null ? `${name} (km ${n(km)})` : `${name} (${Math.round(ele)} m, km ${n(km)})`,
     behind: (name: string) => (de ? `${name}: liegt schon hinter euch.` : `${name}: already behind you.`),

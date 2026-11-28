@@ -42,6 +42,15 @@ export const PlaceSchema = z.object({
   availability: z.enum(['available', 'unavailable', 'unknown']),
   detail: z.string().min(1).nullable(),
   evidenceId: IdSchema,
+  /** Huts only: the unstaffed room kept open outside the season. */
+  winterRoom: z
+    .object({
+      status: z.enum(['available', 'unavailable', 'unknown']),
+      places: z.number().int().positive().nullable(),
+      /** False when only secondary sources mention it. */
+      confirmed: z.boolean(),
+    })
+    .optional(),
   /** Passes only: the height of the saddle. */
   elevationM: z.number().nullable().optional(),
   /** Stops only: departures per local date, from the timetable checked when planning. */

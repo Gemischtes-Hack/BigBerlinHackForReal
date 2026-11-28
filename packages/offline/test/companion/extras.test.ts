@@ -197,3 +197,18 @@ test('the top on the way is the next saved pass, by name, with arrival and dayli
   const water = answer({ befehl: 'finde', was: 'wasser', richtung: 'egal' }, exampleTour, situation, more);
   assert.ok(!water.lines.join(' ').includes('Furgg'));
 });
+
+test("a hut's winter room is named with its source state, unconfirmed when only secondary sources know it", () => {
+  const hut = document.places.find((place) => place.id === 'place-hut-schwarzsee')!;
+  const withRoom = { ...hut, availability: 'unavailable', winterRoom: { status: 'unknown', places: 20, confirmed: false } };
+  const read = readStored({
+    document: { ...document, places: [...document.places.filter((place) => place !== hut), withRoom] },
+    savedAt: '2026-10-09T20:00:00Z',
+  });
+  const more = read.state === 'ready' ? read.extras : extras;
+  const en = { ...situation, lang: 'en' as const };
+  const next = answer({ befehl: 'ankunft', ziel: 'huette' }, exampleTour, en, more);
+  assert.equal(next.lines[1], 'Winter room (20 places): only mentioned in secondary sources, not confirmed.');
+  const find = answer({ befehl: 'finde', was: 'huette', richtung: 'egal' }, exampleTour, en, more);
+  assert.ok(find.lines.includes('Winter room (20 places): only mentioned in secondary sources, not confirmed.'));
+});

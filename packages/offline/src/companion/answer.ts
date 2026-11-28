@@ -539,7 +539,10 @@ function find(c: Context, command: CommandOf<'finde'>): Partial<Answer> {
       m.availability(place.availability),
       place.offRouteM >= 30 ? m.dist(place.offRouteM / 1000) : null,
     );
-    return departures ? [line, departures] : [line];
+    const room = place.winterRoom
+      ? m.winterRoom(place.winterRoom.status, place.winterRoom.places, place.winterRoom.confirmed)
+      : null;
+    return [line, ...(departures ? [departures] : []), ...(room ? [room] : [])];
   });
   const placeDetails = hits
     .map((place) => t.tour.evidence.find((entry) => entry.id === place.evidenceId)?.detail ?? null)
@@ -574,8 +577,9 @@ function arrival(c: Context, command: CommandOf<'ankunft'>): Partial<Answer> {
     if (!t.savedKinds.has('huette')) {
       return { title: m.arrivalTitle, lines: [m.placesNotSaved(many)], gaps: [...h.gaps, m.absenceIsNotProof] };
     }
+    // the hut the day started from does not count as the next one
     const hut = t.places
-      .filter((place) => place.kind === 'huette' && place.km >= h.p.km)
+      .filter((place) => place.kind === 'huette' && place.km >= h.p.km && !(h.p.km < 0.3 && place.km < 0.3))
       .sort((a, b) => a.km - b.km)[0];
     if (hut === undefined) {
       return { title: m.arrivalTitle, lines: [m.noneSaved(many, 'voraus')], gaps: [...h.gaps, m.absenceIsNotProof] };
@@ -600,12 +604,17 @@ function arrival(c: Context, command: CommandOf<'ankunft'>): Partial<Answer> {
   }
   const top = pointAt(t, j);
   if (j < h.i) return { title: m.arrivalTitle, lines: [m.behind(name)], gaps: h.gaps };
+  const hutNow =
+    command.ziel === 'huette'
+      ? t.places.find((place) => place.kind === 'huette' && place.label === name && place.winterRoom)
+      : undefined;
+  const room = hutNow?.winterRoom ? [m.winterRoom(hutNow.winterRoom.status, hutNow.winterRoom.places, hutNow.winterRoom.confirmed)] : [];
   const start = !h.measured && h.nowMin < firstPoint(t).min ? firstPoint(t).min : h.nowMin;
   const arrive = start + top.min - h.p.min;
   const vs = versusSunset(c, arrive);
   return {
     title: m.arrivalTitle,
-    lines: [m.arriveIn(name, m.dur(top.min - h.p.min), m.clock(arrive)), ...(vs.line ? [vs.line] : [])],
+    lines: [m.arriveIn(name, m.dur(top.min - h.p.min), m.clock(arrive)), ...room, ...(vs.line ? [vs.line] : [])],
     gaps: [...h.gaps, m.plannedPace, ...vs.gaps],
   };
 }
