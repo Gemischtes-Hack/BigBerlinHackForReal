@@ -35,6 +35,18 @@ interface Challenge {
 
 /** Paths reachable without a session: health and the account flow. */
 const PUBLIC = [/^\/health$/, /^\/api\/auth\//];
+/** The signed-in account as later routes see it (`request.account`); null on public paths or without auth. */
+export interface RequestAccount {
+  id: string;
+  email: string;
+}
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    account: RequestAccount | null;
+  }
+}
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 10;
 /** Compared against when the e-mail is unknown, so a miss costs the same scrypt time as a hit. */
@@ -85,10 +97,15 @@ export function registerAuth(app: FastifyInstance, options: AuthOptions): void {
   const html = (reply: FastifyReply, status: number, body: string) =>
     reply.code(status).header('content-type', 'text/html; charset=utf-8').header('cache-control', 'no-store').send(body);
 
+  app.decorateRequest('account', null);
   app.addHook('onRequest', async (request, reply) => {
     const path = request.url.split('?')[0] ?? '/';
     if (PUBLIC.some((pattern) => pattern.test(path))) return;
-    if (sessionUser(request)) return;
+    const found = sessionUser(request);
+    if (found) {
+      request.account = { id: found.user.id, email: found.user.email };
+      return;
+    }
     const wantsPage = request.method === 'GET' && (request.headers.accept ?? '').includes('text/html');
     if (wantsPage) return reply.redirect('/api/auth/login', 302);
     return reply.code(401).header('cache-control', 'no-store').send({ error: 'unauthenticated', login: '/api/auth/login' });
