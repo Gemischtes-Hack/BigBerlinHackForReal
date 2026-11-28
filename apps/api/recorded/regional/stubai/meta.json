@@ -1,0 +1,15 @@
+{
+  "recordedAt": "2026-11-28T16:23:47.109Z",
+  "preset": "stubai",
+  "errors": {
+    "slf": null,
+    "albina": null,
+    "overpass": null
+  },
+  "attribution": [
+    "SLF",
+    "Lawinenwarndienst Euregio (avalanche.report), CC BY 4.0",
+    "EAWS micro-regions",
+    "© OpenStreetMap-Mitwirkende, ODbL"
+  ]
+}

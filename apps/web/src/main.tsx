@@ -5,6 +5,7 @@ import { App } from './App.tsx';
 import { OfflineApp, startOffline } from './offline/index.ts';
 // route-planning: the planner lives under #plan.
 import { PlanningPanel } from './planning/PlanningPanel.tsx';
+import { RegionalPage } from './regional/RegionalPage.tsx';
 import './styles.css';
 // voice-input: standalone voice planning page under `#voice`.
 import { VoicePlanner } from './voice/VoicePlanner.tsx';
@@ -27,6 +28,7 @@ function Root() {
   }, []);
   if (hash.startsWith('#plan')) return <PlanningPanel />;
   if (hash === '#voice') return <VoicePlanner />;
+  if (hash.startsWith('#regional')) return <RegionalPage />;
   return hash.startsWith('#/') ? <OfflineApp /> : <App />;
 }
 
