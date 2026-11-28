@@ -31,3 +31,5 @@ The account migration and two independent authenticated Fastify instances were v
 - [x] 5.3 Use the shared PostgreSQL schema for both persistence modes, with embedded PostgreSQL for loopback development.
 - [x] 5.4 Verify independent weather fallback, steep winter passages with and without usable wind and snow data, and missing coverage states.
 - [ ] 5.5 Verify MapTiler imagery and shared terrain controls. Local Chrome passed with the browser key. Hosted verification with a site-restricted key remains open.
+- [x] 5.6 Verify the real tile download in Chrome with and without service worker control, the stored POI popup, and the offline companion’s dated weather sample.
+- [ ] 5.7 Compare the live global ensemble against an independent provider trial across representative regions. Verify variable coverage, access limits and the permission to retain forecast snapshots.

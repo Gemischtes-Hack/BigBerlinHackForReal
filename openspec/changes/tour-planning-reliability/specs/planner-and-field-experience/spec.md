@@ -40,3 +40,9 @@ The app SHALL identify additional planning inputs as optional, keep the route ti
 - **WHEN** the saved-tour library loses and regains its API connection
 - **THEN** it retains its cached index and local download indicators while disconnected
 - **AND** it refreshes the signed-in account index after reconnection without duplicating entries
+
+#### Scenario: Save, download and start
+- **WHEN** a user inspects a planned route
+- **THEN** Speichern adds it to Meine Touren and Speicheroptionen offers an offline download
+- **AND** Tour starten opens Unterwegs and the map download is identifiable by its state in Meine Touren
+- **AND** appearance settings sit beside the profile and section navigation sits in the navigation bar

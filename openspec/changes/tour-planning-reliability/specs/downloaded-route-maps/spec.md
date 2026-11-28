@@ -29,3 +29,9 @@ The default configuration SHALL provide an offline-permitted standard map for a 
 - **THEN** MapLibre displays the imagery with the selected route, hazard overlays and provider attribution
 - **AND** **3D** and **Steigung** use the same elevation and slope sources as **Einfach**
 - **AND** no satellite tiles enter the offline package
+
+#### Scenario: Open a downloaded map and inspect a POI
+- **WHEN** the account tour has a complete download and its map link opens without a network
+- **THEN** Karte shows the installed tiles and keeps the stored route, forecast samples and POIs available
+- **AND** an accessible button at each saved POI opens its stored details from the map
+- **AND** the installed tile assets can draw while the app is open before service worker activation

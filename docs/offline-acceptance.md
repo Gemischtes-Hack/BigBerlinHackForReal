@@ -9,6 +9,10 @@ The follow-up production build ran in Chrome on the same Mac at 320 and 1280 px.
 On 2026-11-28, desktop Chrome at 1280 px running the local Vite build loaded MapTiler Satellite imagery with the configured key. The example route used the same MapLibre canvas in **Einfach** and **Satellit**, with the MapTiler credits visible and **3D** and **Steigung** working on satellite. A direct provider check for Boží Dar returned a 512 px JPEG tile at zoom 17. Hosted imagery and iPhone airplane-mode acceptance remain open. [Planned-route scenarios](../openspec/changes/tour-planning-reliability/tasks.md#4-handoff)
 
 
+## Save flow and offline map follow-up
+
+A Chrome desktop run downloaded all 55 real OpenFreeMap tiles from the example corridor. The map and stored POI worked in Vite without a service worker. In the production build, a new tab with networking disabled opened the account route directly under **Karte** without tile errors. Its saved POI opened from the map, and **Unterwegs** answered with the stored dated weather sample. The account and enrichment responses were synthetic fixtures. Physical phone acceptance is still open.
+
 ## Existing prepared-pack verification
 
 Change `offline-tours`, issue #3. This file records which checks ran where. The delta spec asks for a cold launch in airplane mode on an actual phone; a desktop browser with its network switched off is a simulation of that and is listed separately.

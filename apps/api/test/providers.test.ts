@@ -93,3 +93,23 @@ test('forecast requests share one in-flight burst and honor the rate-limit coold
   await fetchEnsembles(tour, { fetch, nowMs: NOW + 60_000, departureMs: NOW + 180 * 86_400_000 });
   assert.equal(calls, after);
 });
+
+test('a planned tour fetches the global ensemble first and queries only route days plus icing history', async () => {
+  const requests: URL[] = [];
+  const fetch = async (request: string) => {
+    requests.push(new URL(request));
+    return new Response(JSON.stringify({ reason: 'Daily API request limit exceeded.' }), { status: 429 });
+  };
+  const departure = NOW + 7 * 86_400_000;
+  const options = { fetch, nowMs: NOW, departureMs: departure, arrivalMs: departure + 86_400_000 };
+  const models = await fetchEnsembles(tour, options);
+  assert.equal(requests.length, 1);
+  const params = requests[0]!.searchParams;
+  assert.equal(params.get('models'), 'ecmwf_ifs025_ensemble');
+  assert.equal(params.get('start_date'), new Date(departure - 86_400_000).toISOString().slice(0, 10));
+  assert.equal(params.get('end_date'), new Date(options.arrivalMs + 3_600_000).toISOString().slice(0, 10));
+  assert.equal(params.has('forecast_days'), false);
+  assert.match(models.find(({ model }) => model.key === 'ecmwf')?.input.evidence.detail ?? '', /Tageskontingent/);
+  await fetchEnsembles(tour, { ...options, nowMs: NOW + 15 * 60_000 });
+  assert.equal(requests.length, 1);
+});

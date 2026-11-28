@@ -1,3 +1,4 @@
+import { AppearanceMenu } from '../panels/DisplayControls.tsx';
 import type { ReactNode } from 'react';
 import { clearLocalAccount, useAccount } from '../account.ts';
 import './shell.css';
@@ -75,7 +76,10 @@ export function Shell({ active, children }: { active: Section | AccountPage; chi
             </a>
           ))}
         </nav>
-        <AccountMenu current={active === 'profile'} />
+        <div className="shell-actions">
+          <AppearanceMenu />
+          <AccountMenu current={active === 'profile'} />
+        </div>
       </header>
       <div className="shell-main">{children}</div>
     </>

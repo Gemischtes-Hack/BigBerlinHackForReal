@@ -268,12 +268,13 @@ export async function saveBuiltTour(tour: ContractTour, map?: DownloadMap, seaso
   try {
     const previous = (await listLibrary(deps)).find((entry) => entry.tourId === tour.id)?.active?.manifest.packVersion ?? 0;
     await requestPersistence();
-    const estimate = await deps.quota.estimate();
-    if (map && estimate && estimate.quotaBytes - estimate.usageBytes < map.maxBytes) throw new Error('Zu wenig freier Speicher für die Kartenkacheln.');
     const signal = state.controller.signal;
     const [mapFiles, supplies] = await Promise.all([
       map ? downloadMapFiles(map, signal) : [],
-      account ? loadTourSupplies(tour.id) : {},
+      account ? loadTourSupplies(tour.id).catch(async () => {
+        const cached = await readPackJson(tour.id, PACK_PATHS.supplies).catch(() => undefined);
+        return (cached as { results?: Awaited<ReturnType<typeof loadTourSupplies>> } | undefined)?.results ?? {};
+      }) : {},
     ]);
     const providers = new Set(tour.evidence.map((evidence) => evidence.provider.id));
     const sources = [...PLANNED_SOURCES, ...[SLF_PERMISSION, MET_PERMISSION].filter((permission) => providers.has(permission.providerId))];
@@ -374,6 +375,15 @@ export async function readPackJson(tourId: string, path: string): Promise<unknow
   if (isAccountRoute(tourId) && !await openTour(tourId)) return undefined;
   const found = await readAsset(deps, tourId, path);
   return found ? (JSON.parse(new TextDecoder().decode(found.data)) as unknown) : undefined;
+}
+
+/** Reads a tile without depending on a service worker controlling this page. */
+export async function readPackTile(tourId: string, path: string): Promise<ArrayBuffer> {
+  const entry = await deps.library.get(tourId);
+  if (!entry || (isAccountRoute(tourId) && !canOpen(entry, await localAccountId()))) throw new Error('Offlinekarte nicht verfügbar.');
+  const found = await readAsset(deps, tourId, path);
+  if (!found) throw new Error('Kachel fehlt im Download.');
+  return new Uint8Array(found.data).buffer;
 }
 
 /** Catalog entry → request for saveTour. */

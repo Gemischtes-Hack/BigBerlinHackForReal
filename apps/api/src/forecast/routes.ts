@@ -3,7 +3,7 @@ import { seasonalForTour } from '../providers/seasonal.ts';
 import type { FastifyInstance } from 'fastify';
 import { parseTour, type Tour } from '@wander/contracts';
 import type { Pace } from '@wander/forecast';
-import { addDays, assessStart, findWindows, localClock, localDate, zonedToUtc } from '@wander/forecast';
+import { addDays, buildTimeline, assessStart, findWindows, localClock, localDate, zonedToUtc } from '@wander/forecast';
 import type { Fetch } from '../providers/open-meteo.ts';
 import { metNorway } from '../providers/met-norway.ts';
 import { loadInputs } from './inputs.ts';
@@ -92,8 +92,9 @@ export function registerForecastRoutes(app: FastifyInstance, deps: ForecastDeps)
       const shift = request.body.departureShiftMin ?? 0;
       const now = deps.now();
       const options = { departureAt: departureMs, departureShiftMin: shift, pace: request.body.pace ?? 'normal', now } as const;
+      const timeline = buildTimeline(given, options);
       const [inputs, localWeather] = await Promise.all([
-        loadInputs(given, { mode: 'live', fetch: deps.fetch, nowMs: now, recordedDir: deps.recordedDir, departureMs: departureMs + shift * 60_000 }),
+        loadInputs(given, { mode: 'live', fetch: deps.fetch, nowMs: now, recordedDir: deps.recordedDir, departureMs: timeline.departureMs, arrivalMs: timeline.arrivalMs }),
         given.synthetic ? [] : localForecast(given, options, now),
       ]);
       const verdict = assessStart({ tour: given, models: inputs.models, bulletins: inputs.bulletins, localWeather }, options);

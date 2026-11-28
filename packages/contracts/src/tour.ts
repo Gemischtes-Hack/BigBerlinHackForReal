@@ -221,6 +221,18 @@ export const DaylightDaySchema = z.object({
 });
 export type DaylightDay = z.infer<typeof DaylightDaySchema>;
 
+const WeatherSnapshotSchema = z.object({
+  stageId: IdSchema,
+  distanceM: DistanceSchema,
+  at: InstantSchema,
+  evidenceId: IdSchema,
+  temperatureC: z.number(),
+  windKmh: z.number().nonnegative(),
+  windType: z.enum(['mean', 'gust']),
+  precipitationMmPerH: z.number().nonnegative().nullable(),
+});
+export type WeatherSnapshot = z.infer<typeof WeatherSnapshotSchema>;
+
 const tourShape = z.object({
   schema: z.literal(TOUR_SCHEMA),
   schemaVersion: z.string().regex(/^\d+\.\d+\.\d+$/),
@@ -243,6 +255,7 @@ const tourShape = z.object({
   food: z.array(FoodEntrySchema),
   /** Places along the route, ordered by stage and distance. Since 1.1.0; absent in 1.0 documents. */
   pois: z.array(PoiSchema).optional(),
+  weatherSnapshots: z.array(WeatherSnapshotSchema).optional(),
   evidence: z.array(EvidenceSchema).min(1),
 });
 
@@ -365,6 +378,13 @@ function checkIntegrity(tour: TourShape, report: Report): void {
     if (isEvidenceAvailable(entry) && entry.valid.until !== null && ms(entry.valid.until) <= ms(entry.valid.from)) {
       report(['evidence', index, 'valid', 'until'], 'valid.until must be after valid.from');
     }
+  });
+
+  tour.weatherSnapshots?.forEach((sample, index) => {
+    const path = ['weatherSnapshots', index];
+    const stage = stages.get(sample.stageId);
+    if (!stage || sample.distanceM > stage.distanceM) report([...path, 'distanceM'], 'Weather sample outside its stage');
+    checkEvidenceId(sample.evidenceId, [...path, 'evidenceId'], 'weather');
   });
 
   tour.hazards.forEach((hazard, index) => {

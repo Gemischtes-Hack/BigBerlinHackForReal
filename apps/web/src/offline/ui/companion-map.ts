@@ -11,7 +11,7 @@ export async function loadCompanionMap(tourId: string) {
   if (parsed.outcome !== 'complete' && parsed.outcome !== 'partial') return undefined;
   return {
     tourId, tour: parsed.tour, version: active.manifest.packVersion, overlay: toGeoJson(parsed.tour),
-    descriptor: readMapDescriptor(rawDescriptor),
+    descriptor: rawDescriptor === undefined ? undefined : readMapDescriptor(rawDescriptor),
     attribution: [...new Set(active.manifest.assets.flatMap((asset) => asset.permissions.map((source) => source.attribution)))],
   };
 }

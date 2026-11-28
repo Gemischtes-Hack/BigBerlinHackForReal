@@ -12,7 +12,7 @@ import { localClock, localDate, toInstant, toMs } from './time.ts';
 import { buildTimeline, pointStretch, timeAt } from './timeline.ts';
 import type { Pace, TimedPoint, Timeline, TimelineOptions } from './timeline.ts';
 import { localWeatherEvidence, winterTerrain, type LocalWeather } from './winter.ts';
-import type { Evidence, Hazard, HazardCategory, Instant, MissingEvidence, Tour, Unassessed } from '@wander/contracts';
+import type { Evidence, Hazard, HazardCategory, Instant, MissingEvidence, Tour, Unassessed, WeatherSnapshot } from '@wander/contracts';
 
 export interface AssessInput {
   tour: Tour;
@@ -104,6 +104,8 @@ export interface StartVerdict {
   avalanche: BulletinAssessment;
   notChecked: NotChecked[];
   evidence: Evidence[];
+  /** Representative forecast points kept with the saved tour. */
+  weatherSnapshots?: WeatherSnapshot[];
   /** Arrival at every profile sample, for map and profile. */
   timeline: { stageId: string; distanceM: number; at: Instant }[];
 }
@@ -468,6 +470,28 @@ export function assessStart(input: AssessInput, options: AssessOptions = {}): St
     ...(input.bulletins ?? []).map((bulletin) => bulletin.evidence),
   ];
 
+  const weatherSnapshots: WeatherSnapshot[] = readings.map((reading, index) => ({
+    stageId: reading.stageId, distanceM: reading.distanceM, at: reading.from,
+    evidenceId: localEvidence[index]!.id, temperatureC: reading.temperatureC,
+    windKmh: reading.windKmh, windType: 'mean', precipitationMmPerH: null,
+  }));
+  const primary = evaluated.find(({ result }) => result.outcome === 'counted')?.reads;
+  const median = (runs: RunPoint[], get: (run: RunPoint) => number) => {
+    const sorted = runs.map(get).sort((a, b) => a - b);
+    return (sorted[Math.floor((sorted.length - 1) / 2)]! + sorted[Math.floor(sorted.length / 2)]!) / 2;
+  };
+  if (primary) for (const stage of timeline.stages) {
+    const index = Math.floor((stage.from + stage.to - 1) / 2);
+    const point = timeline.points[index];
+    const runs = primary.perPoint[index];
+    if (!point || !runs?.length) continue;
+    weatherSnapshots.push({
+      stageId: stage.stageId, distanceM: point.distanceM, at: toInstant(point.atMs), evidenceId: primary.evidenceId,
+      temperatureC: median(runs, (run) => run.temperatureC), windKmh: median(runs, (run) => run.gustKmh),
+      windType: 'gust', precipitationMmPerH: median(runs, (run) => run.precipitationMm),
+    });
+  }
+
   const suggested = uniqueReasons.length === 0;
   const startLocal = `${localDate(timeline.departureMs, tz)} ${localClock(timeline.departureMs, tz)}`;
   const notCheckedText = notChecked.map((entry) => entry.label).join(', ');
@@ -491,6 +515,7 @@ export function assessStart(input: AssessInput, options: AssessOptions = {}): St
     avalanche,
     notChecked,
     evidence,
+    weatherSnapshots,
     timeline: timeline.points.map((point) => ({
       stageId: point.stageId,
       distanceM: point.distanceM,

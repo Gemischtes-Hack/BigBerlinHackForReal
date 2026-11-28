@@ -122,7 +122,10 @@ test('model outage retains an independent snapshot and flags windy snowfall at a
   assert.equal(verdict.suggested, false);
   assert.match(verdict.hazards.find(({ id }: { id: string }) => id === hazard.id)?.detail, /Triebschnee/);
   assert.ok(verdict.evidence.some((entry: { provider: { id: string } }) => entry.provider.id === 'met-no'));
-  assert.equal(parseTour(applyVerdict(tour, verdict)).outcome, 'partial');
+  const saved = parseTour(applyVerdict(tour, verdict));
+  assert.equal(saved.outcome, 'partial');
+  assert.equal(saved.tour.weatherSnapshots?.[0]?.temperatureC, -5);
+  assert.equal(saved.tour.weatherSnapshots?.[0]?.windType, 'mean');
 
   const noWeatherApp = buildApp({ now: () => now, fetch: offline });
   const { verdict: withoutWeather } = (await noWeatherApp.inject({ method: 'POST', url: '/forecast/start', payload: { tour } })).json();

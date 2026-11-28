@@ -22,7 +22,7 @@ test.describe('Requirement: Basemaps for planning', () => {
       ['Satellit', 'aerial'],
       ['Einfach', 'topo'],
     ] as const) {
-      if (isCompact(page)) await page.getByRole('button', { name: 'Darstellung' }).click();
+      if (isCompact(page)) await page.getByRole('button', { name: 'Kartenebene' }).click();
       const option = page.getByRole('radio', { name: label, exact: true });
       await expect(option).toHaveAttribute('title', /.+/);
       await option.click();
@@ -37,7 +37,7 @@ test.describe('Requirement: Basemaps for planning', () => {
     await expect(page.getByTestId('basemap-notice')).toHaveCount(0);
 
     // The choice is kept for the next visit.
-    if (isCompact(page)) await page.getByRole('button', { name: 'Darstellung' }).click();
+    if (isCompact(page)) await page.getByRole('button', { name: 'Kartenebene' }).click();
     await page.getByRole('radio', { name: 'Satellit', exact: true }).click();
     await page.reload();
     await expect(map).toHaveAttribute('data-basemap', 'aerial');

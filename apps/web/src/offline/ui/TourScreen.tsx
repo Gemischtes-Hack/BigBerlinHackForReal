@@ -199,7 +199,7 @@ async function readDocuments(tourId: string): Promise<PackDocuments> {
   };
 }
 
-export function TourScreen({ tourId }: { tourId: string }) {
+export function TourScreen({ tourId, fromMap = false }: { tourId: string; fromMap?: boolean }) {
   const online = useOnline();
   const now = useNow();
   const row = useOfflineValue(() => openTour(tourId), [tourId]);
@@ -237,6 +237,7 @@ export function TourScreen({ tourId }: { tourId: string }) {
         ← Bibliothek
       </a>
       <h2>{tour?.title ?? entry.title}</h2>
+      {fromMap && online && <a className="button" href={`#karte/${encodeURIComponent(tourId)}`}>Live-Karte</a>}
       {readable && row.value?.health.state === 'complete' && <a className="button button--primary" href={fieldHash(tourId)}>Tour starten</a>}
       <p className="meta" data-testid="tour-copy">
         <span className="tag tag--ok">Gespeicherte Kopie</span> <span className="tag">{online ? 'Gerät online' : 'Gerät offline'}</span> Gespeichert{' '}
@@ -319,7 +320,7 @@ export function TourScreen({ tourId }: { tourId: string }) {
             </>
           ) : (
             <p className="notice notice--caution" data-testid="map-absent">
-              Dieses Paket enthält keine Karte. Route, Profil und Bedingungen stehen unten.
+              Diese gespeicherte Tour enthält noch keine Offline-Karte. Öffne sie bei Empfang in der Live-Karte und starte den Download.
             </p>
           )}
 
@@ -336,6 +337,17 @@ export function TourScreen({ tourId }: { tourId: string }) {
             <h3 id="stages-heading">Etappen und Wetter</h3>
             <p className="meta">Alle Zeiten in der Zeitzone der Route ({tour.timeZone}).</p>
             <ol className="cards">
+              {tour.weatherSnapshots?.map((sample) => {
+                const source = tour.evidence.find(({ id }) => id === sample.evidenceId);
+                const stage = tour.stages.find(({ id }) => id === sample.stageId);
+                return <p className="card" key={`${sample.stageId}-${sample.evidenceId}`}>
+                  <strong>{stage?.name} · Wetterstichprobe</strong>{' '}
+                  bei km {formatNumber(sample.distanceM / 1000)} · {formatInstant(sample.at, tour.timeZone)} ·{' '}
+                  {formatNumber(sample.temperatureC)} °C · {sample.windType === 'gust' ? 'Böen (Ensemble-Median)' : 'Wind im Mittel'} {formatNumber(sample.windKmh)} km/h
+                  {sample.precipitationMmPerH !== null && ` · Niederschlag ${formatNumber(sample.precipitationMmPerH)} mm/h`}
+                  {source && <><br />{source.model?.name ?? source.provider.name} · {evidenceStanding(source, now).label}</>}
+                </p>;
+              })}
               {tour.stages.map((stage, index) => (
                 <StageCard key={stage.id} stage={stage} index={index} tour={tour} now={now} />
               ))}

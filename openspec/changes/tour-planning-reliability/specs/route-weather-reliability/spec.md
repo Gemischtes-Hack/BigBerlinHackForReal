@@ -32,3 +32,8 @@ A primary provider outage SHALL trigger an independent weather source within its
 - **THEN** available fallback weather and terrain findings remain visible with distinct sources
 - **AND** steep stretches retain a caution when dated weather is missing
 - **AND** no local avalanche danger level or route clearance is inferred from the screening
+
+#### Scenario: Public ensemble allowance is exhausted
+- **WHEN** the public provider returns a daily rate limit
+- **THEN** the route shows the quota problem without issuing an ensemble recommendation
+- **AND** dated samples from available sources keep their original time and source and remain usable from the saved tour

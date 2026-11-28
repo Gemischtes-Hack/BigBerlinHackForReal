@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { mapCorridor } from '@wander/offline';
 import { exampleTour } from '@wander/contracts/fixtures';
 import { tourFromItinerary, type Itinerary } from '@wander/planning';
 import { signIn } from './support.ts';
@@ -87,6 +88,14 @@ test('a planned variant opens on the map, is saved for offline use and reopens f
     return route.fulfill({ json: { tour, trip: { days: 1, groupSize: 1, children: false } } });
   });
   await page.route('**/api/forecast/start', (route) => route.fulfill({ contentType: 'application/json', body: verdict }));
+  const corridor = mapCorridor(tour)!;
+  await page.route('**/api/maps/offline-plan', (route) => route.fulfill({ json: {
+    ...corridor, format: 'raster', maxBytes: 5_000_000,
+    permission: { providerId: 'fixture', providerName: 'Fixture', attribution: 'Synthetic test tile', license: 'CC0', offlineUse: 'permitted', termsUrl: null },
+  } }));
+  const tile = readFileSync(new URL('../public/icons/icon-192.png', import.meta.url));
+  await page.route('**/api/maps/base/**', (route) => route.fulfill({ contentType: 'image/png', body: tile }));
+
 
   await page.goto('/#plan');
   await expect(page.getByRole('link', { name: 'Planen' })).toHaveAttribute('aria-current', 'page');
@@ -101,9 +110,11 @@ test('a planned variant opens on the map, is saved for offline use and reopens f
   await expect(page.locator('.tour-header h1')).toHaveText('Zermatt → Schwarzsee (Variante A)');
   await expect(page.getByTestId('forecast-answer')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Offline speichern' }).click();
+  await page.getByRole('button', { name: 'Speicheroptionen' }).click();
+  await page.getByRole('button', { name: 'Offline herunterladen' }).click();
+  await page.getByRole('button', { name: 'Jetzt herunterladen' }).click();
   const saved = page.getByTestId('saved-offline');
-  await expect(saved).toHaveText('Offline gespeichert');
+  await expect(saved).toHaveText('Heruntergeladen');
 
   // Reload: the planned tour is still on the map and still known as saved.
   await page.reload();

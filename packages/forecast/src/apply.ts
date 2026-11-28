@@ -22,5 +22,6 @@ export function applyVerdict(tour: Tour, verdict: StartVerdict): Tour {
     hazards: verdict.hazards,
     unassessed: verdict.unassessed,
     evidence: verdict.evidence,
+    ...(verdict.weatherSnapshots ? { weatherSnapshots: verdict.weatherSnapshots } : {}),
   };
 }

@@ -52,15 +52,14 @@ export function anchorsFor(tour: Tour): Anchor[] {
   }));
 }
 
-export function ensembleUrl(model: OpenMeteoModel, anchors: readonly Anchor[]): string {
+export function ensembleUrl(model: OpenMeteoModel, anchors: readonly Anchor[], dates?: { start: string; end: string }): string {
   const params = new URLSearchParams({
     latitude: anchors.map((a) => a.position[1]).join(','),
     longitude: anchors.map((a) => a.position[0]).join(','),
     elevation: anchors.map((a) => a.elevationM).join(','),
     hourly: VARIABLES.map((v) => v.name).join(','),
     models: model.id,
-    past_days: '1',
-    forecast_days: '16',
+    ...(dates ? { start_date: dates.start, end_date: dates.end } : { past_days: '1', forecast_days: '16' }),
     timeformat: 'unixtime',
     timezone: 'GMT',
   });
@@ -246,6 +245,8 @@ export interface FetchedModel {
 }
 
 const MINUTE = 60_000;
+const DAY = 86_400_000;
+const utcDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 export const FORECAST_HORIZON_HOURS = 15 * 24;
 const horizonHours: Record<string, number> = { ch1: 33, ch2: 120, d2: 48, eu: 120, ecmwf: FORECAST_HORIZON_HOURS };
 
@@ -290,7 +291,11 @@ class ForecastRequests {
         const header = response.headers?.get('retry-after');
         const seconds = header ? Number(header) : NaN;
         const until = !header ? NaN : Number.isFinite(seconds) ? options.nowMs + seconds * 1000 : Date.parse(header);
-        this.cooldownUntil = Math.max(this.cooldownUntil, options.nowMs + MINUTE, Number.isFinite(until) ? until : options.nowMs + 5 * MINUTE);
+        const body = await response.json().catch(() => null);
+        const daily = isRecord(body) && typeof body['reason'] === 'string' && /daily/i.test(body['reason']);
+        const reset = daily ? Math.floor(options.nowMs / DAY) * DAY + DAY : options.nowMs + 5 * MINUTE;
+        this.cooldownUntil = Math.max(this.cooldownUntil, options.nowMs + MINUTE, Number.isFinite(until) ? until : reset);
+        throw new ProviderError(daily ? 'HTTP 429, Tageskontingent ausgeschöpft' : 'HTTP 429');
       }
       if (!response.ok) throw new ProviderError(`HTTP ${response.status}`);
       const entry = { body: await response.json(), checkedAt: options.nowMs };
@@ -311,13 +316,15 @@ const providers = new WeakMap<Fetch, ForecastRequests>();
 
 export async function fetchEnsembles(
   tour: Tour,
-  options: { fetch: Fetch; nowMs: number; timeoutMs?: number; departureMs?: number; },
+  options: { fetch: Fetch; nowMs: number; timeoutMs?: number; departureMs?: number; arrivalMs?: number; },
 ): Promise<FetchedModel[]> {
   const anchors = anchorsFor(tour);
   const requests = providers.get(options.fetch) ?? new ForecastRequests();
   providers.set(options.fetch, requests);
-  return Promise.all(ENSEMBLE_MODELS.map(async (model): Promise<FetchedModel> => {
-    const url = ensembleUrl(model, anchors);
+  // Get the global model into the limited provider queue ahead of regional requests.
+  const ordered = options.departureMs === undefined ? ENSEMBLE_MODELS
+    : [...ENSEMBLE_MODELS.slice(-1), ...ENSEMBLE_MODELS.slice(0, -1)];
+  const results = await Promise.all(ordered.map(async (model): Promise<FetchedModel> => {
     const unavailable = (reason: string, status: Evidence['status'] = 'unavailable'): FetchedModel => {
       const input = unavailableModel(model, options.nowMs, reason);
       return { model, input: { ...input, evidence: { ...input.evidence, status } } as ModelInput, body: null, failed: status === 'unavailable' };
@@ -328,6 +335,13 @@ export async function fetchEnsembles(
         return unavailable('Abfahrt außerhalb des Prognosehorizonts.', 'not_checked');
       }
     }
+    const horizonMs = (horizonHours[model.key] ?? FORECAST_HORIZON_HOURS) * 3_600_000;
+    const dates = options.departureMs === undefined ? undefined : {
+      start: utcDay(Math.max(options.nowMs - DAY, options.departureMs - DAY)),
+      end: utcDay(Math.min((options.arrivalMs ?? options.departureMs) + 3_600_000, options.nowMs + horizonMs)),
+    };
+    if (dates && dates.end < dates.start) return unavailable('Tourzeit liegt vor dem verfügbaren Prognosefenster.', 'not_checked');
+    const url = ensembleUrl(model, anchors, dates);
     const parse = (entry: StoredResponse) => parseEnsemble(entry.body, model, tour, anchors, entry.checkedAt);
     try {
       const entry = await requests.fetch(url, options, parse);
@@ -351,4 +365,5 @@ export async function fetchEnsembles(
       return unavailable(reason);
     }
   }));
+  return ENSEMBLE_MODELS.map((model) => results.find((entry) => entry.model === model)!);
 }

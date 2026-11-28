@@ -1,3 +1,4 @@
+import { ActionIcon, offlineMapHash } from '../SaveOffline.tsx';
 import { useState } from 'react';
 import { fieldHash, mergeSavedTours, useSavedAccountTours } from './saved-tours.ts';
 import { deleteAccountTour } from '../../planning/client.ts';
@@ -128,6 +129,7 @@ function TransferNotice({ row, catalogTour }: { row: LibraryRow; catalogTour: Ca
 function SavedTour({ row, catalogTour, online, account, deleteAccount }: { row: LibraryRow; catalogTour: CatalogTour | undefined; online: boolean; account: boolean; deleteAccount: () => void }) {
   const { entry, health } = row;
   const active = entry.active;
+  const hasMap = active?.manifest.assets.some(({ path }) => path === 'map.json');
   const [report, setReport] = useState<VerifyReport | undefined>();
   const updateAvailable =
     active && catalogTour && (catalogTour.packId !== active.manifest.packId || catalogTour.packVersion > active.manifest.packVersion);
@@ -139,7 +141,7 @@ function SavedTour({ row, catalogTour, online, account, deleteAccount }: { row: 
       {active ? (
         <>
           <p className="meta">
-            <span className="tag tag--ok">{health.state === 'complete' ? 'Heruntergeladen' : 'Download unvollständig'}</span>
+            <span className="tag tag--ok">{health.state === 'complete' ? hasMap ? 'Heruntergeladen' : 'Tourdatei gespeichert' : 'Download unvollständig'}</span>
           </p>
           <p className="meta">
             Gespeichert {formatInstant(active.installedAt)} · Datenstand {formatInstant(active.manifest.createdAt)} · {formatBytes(active.manifest.totalBytes)} ·
@@ -169,11 +171,11 @@ function SavedTour({ row, catalogTour, online, account, deleteAccount }: { row: 
       ) : null}
 
       <div className="actions">
-        {(health.state === 'complete' || account && online) && <a className="button button--primary" href={fieldHash(entry.tourId)}>Tour starten</a>}
-        {account && online && <a className="button" href={mapHash(entry.tourId)}>Karte</a>}
+        {(health.state === 'complete' || account && online) && <a className="button button--primary" href={fieldHash(entry.tourId)}><ActionIcon kind="start" /> Starten</a>}
+        {account && online && <a className="button" href={mapHash(entry.tourId)}>Tour ansehen</a>}
         {active ? (
-          <a className="button" href={`#/tour/${entry.tourId}`} data-testid="open">
-            Öffnen
+          <a className="button" href={offlineMapHash(entry.tourId)} data-testid="open">
+            <ActionIcon kind="download" /> {hasMap ? 'Offline-Karte' : 'Offline-Details'}
           </a>
         ) : null}
         {active && catalogTour && (updateAvailable || health.state === 'damaged') && !busy && entry.transfer?.state !== 'failed' ? (
@@ -190,7 +192,10 @@ function SavedTour({ row, catalogTour, online, account, deleteAccount }: { row: 
           <ConfirmButton label="Download entfernen" confirmLabel="Vom Gerät löschen" onConfirm={() => void removeTour(entry.tourId)} testId="delete" />
         ) : null}
       </div>
-      {account && online && <ConfirmButton label="Tour löschen" confirmLabel="Tour löschen" onConfirm={deleteAccount} />}
+      {account && online && <details className="tour-library-manage">
+        <summary>Verwalten</summary>
+        <ConfirmButton label="Tour löschen" confirmLabel="Tour löschen" onConfirm={deleteAccount} />
+      </details>}
       {updateAvailable && !entry.transfer ? <p className="meta">Neuer Datenstand verfügbar: {formatInstant(catalogTour.createdAt)}.</p> : null}
     </li>
   );
@@ -239,9 +244,12 @@ export function Library() {
                 <h3>{title}</h3>
                 <div className="actions">
                   {online ? <>
-                    <a className="button button--primary" href={fieldHash(id)}>Tour starten</a>
-                    <a className="button" href={mapHash(id)}>Karte und Download</a>
-                    <ConfirmButton label="Tour löschen" confirmLabel="Tour löschen" onConfirm={() => deleteSaved(id)} />
+                    <a className="button button--primary" href={fieldHash(id)}><ActionIcon kind="start" /> Starten</a>
+                    <a className="button" href={mapHash(id)}>Tour ansehen</a>
+                    <details className="tour-library-manage">
+                      <summary>Verwalten</summary>
+                      <ConfirmButton label="Tour löschen" confirmLabel="Tour löschen" onConfirm={() => deleteSaved(id)} />
+                    </details>
                   </> : <p className="meta">Für diese Tour ist eine Verbindung nötig.</p>}
                 </div>
               </li>)}

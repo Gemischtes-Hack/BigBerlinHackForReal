@@ -526,3 +526,33 @@ body:has(> #root > .offline-app) {
   stroke: currentColor;
   stroke-width: 1.4;
 }
+
+.offline-map-poi {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #355c4c;
+  background: #fafbf6;
+  color: #213f32;
+  font: bold 20px/1 system-ui;
+  cursor: pointer;
+}
+
+.offline-map .maplibregl-popup-content {
+  background: var(--color-inspector);
+  color: var(--color-text-primary);
+  padding: 12px 24px 10px 12px;
+}
+
+.offline-map .maplibregl-popup-close-button { color: inherit; }
+
+.tour-library-manage summary {
+  width: fit-content;
+  cursor: pointer;
+  padding: 6px 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+}

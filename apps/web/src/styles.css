@@ -1514,3 +1514,19 @@ button {
 }
 
 .plan-optional { margin: 0; color: var(--color-text-secondary); font-size: var(--font-size-caption); }
+
+.tour-start {
+  background: var(--color-text-primary);
+  color: var(--color-inspector);
+}
+
+.save-options-trigger {
+  border: 1px solid var(--panel-border);
+  background: transparent;
+  color: var(--color-text-primary);
+}
+
+.tour-save-menu { display: grid; gap: 8px; z-index: 60; }
+.tour-save-menu .segment { display: flex; align-items: center; gap: 8px; }
+.tour-save-menu p { margin: 0; font-size: var(--font-size-caption); }
+.offline-app .actions .button { display: inline-flex; align-items: center; gap: 6px; }

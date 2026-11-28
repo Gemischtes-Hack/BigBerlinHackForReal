@@ -72,7 +72,7 @@ export function loadRecorded(tour: Tour, directory: string, fallbackReason: stri
 
 export async function loadInputs(
   tour: Tour,
-  options: { mode: SourceMode; fetch: Fetch; nowMs: number; recordedDir: string; departureMs?: number },
+  options: { mode: SourceMode; fetch: Fetch; nowMs: number; recordedDir: string; departureMs?: number; arrivalMs?: number },
 ): Promise<ForecastInputs> {
   if (options.mode === 'recorded') return loadRecorded(tour, options.recordedDir);
 

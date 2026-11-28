@@ -42,13 +42,16 @@ function store(key: string, value: string) {
 
 function useStored<T extends string>(key: string, allowed: readonly T[], fallback: T) {
   const [value, setValue] = useState<T>(() => readStored(key, allowed, fallback));
-  const update = useCallback(
-    (next: T) => {
-      setValue(next);
-      store(key, next);
-    },
-    [key],
-  );
+  const channel = `wander:preference:${key}`;
+  useEffect(() => {
+    const sync = (event: Event) => setValue((event as CustomEvent<T>).detail);
+    window.addEventListener(channel, sync);
+    return () => window.removeEventListener(channel, sync);
+  }, [channel]);
+  const update = useCallback((next: T) => {
+    store(key, next);
+    window.dispatchEvent(new CustomEvent(channel, { detail: next }));
+  }, [key, channel]);
   return [value, update] as const;
 }
 

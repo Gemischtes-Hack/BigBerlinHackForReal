@@ -37,8 +37,8 @@ export function ForecastPanel({ state, shiftMin, onShift, farOut = false }: { st
     );
   }
 
-  const independent = verdict?.evidence.filter((entry) => entry.provider.id === 'met-no' &&
-    entry.status === 'ok' && entry.coverage.intervals.some((interval) => interval.stageId === stage?.id)) ?? [];
+  const independent = verdict?.weatherSnapshots?.filter((sample) => sample.stageId === stage.id && sample.windType === 'mean') ?? [];
+  const rateLimited = verdict?.models.some((model) => model.reason?.includes('429'));
   const timed = verdict ? timedHazards(verdict) : [];
   const passages = new Map(verdict?.passages.map((p) => [p.hazardId, p]) ?? []);
   const shiftLabel = shiftMin === 0 ? 'geplant' : `${shiftMin > 0 ? '+' : '−'}${Math.abs(shiftMin)} min`;
@@ -60,12 +60,13 @@ export function ForecastPanel({ state, shiftMin, onShift, farOut = false }: { st
             : farOut
               ? 'Dein Termin liegt außerhalb des Prognosefensters.'
               : verdict.reasons.some(({ code }) => code === 'no_reaching_ensemble')
-                ? 'Für eine Startempfehlung fehlen durchgehende Modellläufe.'
+                ? rateLimited ? 'Wetterkontingent erreicht. Die Startzeit kann derzeit nicht geprüft werden.'
+                  : 'Für die Startprüfung fehlen Prognosedaten entlang der Tour.'
                 : 'Keine Startempfehlung. Hinweise stehen unter Modelle, Lücken und Quelle.'}
       </p>
-      {independent.map((entry) => (
-        <p className="forecast-meta" key={entry.id}>
-          {entry.provider.name} · {entry.detail} {entry.valid && `Gültig ab ${format.stamp(entry.valid.from, zone)} Uhr.`}
+      {independent.map((sample) => (
+        <p className="forecast-meta" key={sample.evidenceId}>
+          MET Norway · km {format.km(sample.distanceM)} · {Math.round(sample.temperatureC)} °C · Wind Ø {Math.round(sample.windKmh)} km/h · {format.stamp(sample.at, zone)} Uhr
         </p>
       ))}
       {verdict?.weakest && (

@@ -1,24 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { AttributionControl, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl';
+import { addProtocol, AttributionControl, Map as MapLibreMap, Marker, NavigationControl, Popup, setWorkerUrl } from 'maplibre-gl';
 import type { GeoJSONSource, GeoJSONSourceSpecification, LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 
-import { packAssetUrl } from '../client.ts';
+import { packAssetUrl, readPackTile } from '../client.ts';
 import type { Tour, TourFeatureCollection } from '@wander/contracts';
 
 import type { MapDescriptor } from '../pack-documents.ts';
+import { offRouteText, poiFacts, poiTitle } from '../../ui/poi.tsx';
 import { routeBounds } from '../tour-distance.ts';
 
-/**
- * PLACEHOLDER map for the offline tour view. The map workspace (lane A) owns the
- * map; its component replaces this one and keeps reading tiles through
- * `packAssetUrl` and the pack's map descriptor.
- */
-
-// The worker script is a build asset, so the service worker can serve it without a network.
+// Published builds normally serve tiles through the worker. Vite development
+// and the first page before worker activation can already read installed tiles.
 setWorkerUrl(workerUrl);
+addProtocol('wander-pack', async ({ url }, controller) => {
+  const path = new URL(url);
+  const data = await readPackTile(path.hostname, path.pathname.slice(1));
+  controller.signal.throwIfAborted();
+  return { data };
+});
+const tileUrl = (id: string, path: string) => navigator.serviceWorker?.controller
+  ? packAssetUrl(id, path)
+  : `wander-pack://${id}/${path}`;
 
 interface Props {
   tourId: string;
@@ -38,7 +43,7 @@ function buildStyle({ tourId, overlay, descriptor, online }: Props): StyleSpecif
   const vector = descriptor?.basemap.format === 'vector';
   const basemap: SourceSpecification | undefined = descriptor ? {
     type: vector ? 'vector' : 'raster',
-    tiles: [packAssetUrl(tourId, descriptor.basemap.tiles)],
+    tiles: [tileUrl(tourId, descriptor.basemap.tiles)],
     minzoom: descriptor.basemap.minzoom, maxzoom: descriptor.basemap.maxzoom, bounds: descriptor.bounds,
     ...(vector ? {} : { tileSize: descriptor.basemap.tileSize }),
   } : online ? { type: 'raster', tiles: ['https://a.tile.opentopomap.org/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 17, attribution: '© OpenTopoMap, © OpenStreetMap contributors' } : undefined;
@@ -52,7 +57,7 @@ function buildStyle({ tourId, overlay, descriptor, online }: Props): StyleSpecif
   ] : basemap ? [{ id: 'basemap', type: 'raster', source: 'basemap' }] : [];
   const dem = descriptor?.terrain && {
     type: 'raster-dem' as const,
-    tiles: [packAssetUrl(tourId, descriptor.terrain.tiles)],
+    tiles: [tileUrl(tourId, descriptor.terrain.tiles)],
     tileSize: descriptor.terrain.tileSize,
     minzoom: descriptor.terrain.minzoom,
     maxzoom: descriptor.terrain.maxzoom,
@@ -95,14 +100,6 @@ function buildStyle({ tourId, overlay, descriptor, online }: Props): StyleSpecif
         filter: ['==', ['get', 'feature'], 'hazard'],
         layout: { 'line-cap': 'butt' },
         paint: { 'line-color': ['match', ['get', 'severity'], 'hazard', '#BD3033', '#925300'], 'line-width': 6, 'line-dasharray': [1, 0.6] },
-      },
-      // Places along the route, from tour.json; the list below names them.
-      {
-        id: 'pois',
-        type: 'circle',
-        source: 'tour',
-        filter: ['==', ['get', 'feature'], 'poi'],
-        paint: { 'circle-radius': 4, 'circle-color': '#FAFBF6', 'circle-stroke-color': '#505E55', 'circle-stroke-width': 1.5 },
       },
       {
         id: 'stops',
@@ -158,6 +155,8 @@ export function MapPanel(props: Props) {
       if ('sourceId' in event) setFailedTiles((count) => count + 1);
     });
     map.once('idle', () => setState('ready'));
+    const observer = new ResizeObserver(() => map.resize());
+    observer.observe(container.current);
 
     // Labels are DOM markers: a text layer would need glyph files in every pack.
     tour.stages.forEach((stage, index) => {
@@ -166,6 +165,7 @@ export function MapPanel(props: Props) {
     new Marker({ element: pin('offline-map-pin offline-map-pin--end', 'Ziel'), anchor: 'center' }).setLngLat(tour.stages.at(-1)!.to.position).addTo(map);
 
     return () => {
+      observer.disconnect();
       mapRef.current = undefined;
       markerRef.current = undefined;
       liveMarker.current = undefined;
@@ -205,6 +205,34 @@ export function MapPanel(props: Props) {
     liveMarker.current ??= new Marker({ element, anchor: 'center' }).setLngLat(location).addTo(map);
     liveMarker.current.setLngLat(location);
   }, [location]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || state !== 'ready') return;
+    const markers = (tour.pois ?? []).map((poi) => {
+      const title = poiTitle(poi);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'offline-map-poi';
+      button.textContent = '•';
+      button.setAttribute('aria-label', title);
+      const content = document.createElement('div');
+      const name = document.createElement('strong');
+      name.textContent = title;
+      const facts = document.createElement('p');
+      facts.textContent = [...poiFacts(poi), offRouteText(poi.offRouteM)].join(' · ');
+      content.append(name, facts);
+      const popup = new Popup({ offset: 18 }).setDOMContent(content);
+      const marker = new Marker({ element: button, anchor: 'center' }).setLngLat(poi.position).addTo(map);
+      button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        if (popup.isOpen()) popup.remove();
+        else popup.setLngLat(poi.position).addTo(map);
+      });
+      return { marker, popup };
+    });
+    return () => markers.forEach(({ marker, popup }) => { marker.remove(); popup.remove(); });
+  }, [state, tour.pois]);
 
   const toggleRelief = () => {
     const map = mapRef.current;

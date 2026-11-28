@@ -7,7 +7,9 @@ import { isAccountRoute, openAccountTour, saveAccountTour } from './planning/cli
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { Tour as ContractTour } from '@wander/contracts';
 import { applyVerdict, fetchStart, forecastTourView } from './forecast/overlay.ts';
-import { SaveOffline } from './offline/SaveOffline.tsx';
+import { openTour } from './offline/client.ts';
+import { OfflineApp } from './offline/ui/OfflineApp.tsx';
+import { ActionIcon, SaveOffline } from './offline/SaveOffline.tsx';
 import { SuppliesButton } from './supplies/SuppliesDialog.tsx';
 import { tripFromTour } from './supplies/trip.ts';
 import { ForecastPanel, type ForecastState } from './panels/ForecastPanel.tsx';
@@ -205,28 +207,36 @@ export function App({ tourId }: { tourId?: string | undefined }) {
   const [remote, setRemote] = useState<Tour | undefined>();
   const [routeError, setRouteError] = useState<string>();
   const [saved, setSaved] = useState(false);
+  const [offlineFallback, setOfflineFallback] = useState(false);
   const planned = remote ?? cached;
   useEffect(() => {
-    if (!tourId || !isAccountRoute(tourId) || cached) return;
+    if (!tourId || !isAccountRoute(tourId)) return;
     const controller = new AbortController();
     void openAccountTour(tourId, controller.signal).then(({ tour, trip, savedAt }) => {
       if (controller.signal.aborted) return;
-      rememberPlannedTour(tour);
-      rememberPlannedTrip(tour.id, trip);
       setSaved(Boolean(savedAt));
-      setRemote(tour);
-    }).catch((error: Error) => {
-      if (!controller.signal.aborted) setRouteError(error.message);
+      rememberPlannedTrip(tour.id, trip);
+      if (!cached) {
+        rememberPlannedTour(tour);
+        setRemote(tour);
+      }
+    }).catch(async (error: Error) => {
+      const pack = await openTour(tourId).catch(() => undefined);
+      if (controller.signal.aborted) return;
+      if (pack?.entry.active) setOfflineFallback(true);
+      else setRouteError(error.message);
     });
     return () => controller.abort();
   }, [tourId, cached]);
   const [enriched, setEnriched] = useState<Tour>();
   const [regional, setRegional] = useState<RouteBulletinSummary>();
   const [checkingTerrain, setCheckingTerrain] = useState(false);
+  const [terrainComplete, setTerrainComplete] = useState(false);
   useEffect(() => {
     if (!planned || !isAccountRoute(planned.id)) return;
     const controller = new AbortController();
     setCheckingTerrain(true);
+    setTerrainComplete(false);
     const post = (path: string) => fetch(path, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tour: planned }),
       signal: controller.signal,
@@ -234,7 +244,7 @@ export function App({ tourId }: { tourId?: string | undefined }) {
     void post('/api/planning/enrich').then((body) => {
       if (!controller.signal.aborted && body) setEnriched((body as { tour: Tour }).tour);
     }).catch(() => undefined).finally(() => {
-      if (!controller.signal.aborted) setCheckingTerrain(false);
+      if (!controller.signal.aborted) { setCheckingTerrain(false); setTerrainComplete(true); }
     });
     void post('/api/forecast/region').then((body) => {
       if (!controller.signal.aborted && body) setRegional(body as RouteBulletinSummary);
@@ -255,7 +265,7 @@ export function App({ tourId }: { tourId?: string | undefined }) {
   }, [assessedRoute, tourId, params]);
   const withForecast = planned !== undefined || (params.get('forecast') === '1' && params.get('example') === null);
   const [shiftMin, setShiftMin] = useState(0);
-  const forecast = useStartForecast(withForecast, shiftMin, assessedRoute);
+  const forecast = useStartForecast(withForecast && !checkingTerrain && (!planned || !isAccountRoute(planned.id) || terrainComplete), shiftMin, assessedRoute);
   const farOut = Boolean(planned && Date.parse(planned.stages[0]!.departureAt) > Date.now() + FORECAST_HORIZON_DAYS * 86_400_000);
   const [seasonal, setSeasonal] = useState<SeasonalOutlook>();
   const [seasonalRequested, setSeasonalRequested] = useState(false);
@@ -278,6 +288,7 @@ export function App({ tourId }: { tourId?: string | undefined }) {
   const forecastTour = useMemo(() => (forecast.data ? forecastTourView(forecast.data.verdict, assessedRoute) : null), [forecast.data, assessedRoute]);
   // What gets saved: the planned tour with the forecast it was checked against.
   const toSave = useMemo(() => (assessedRoute && forecast.data ? applyVerdict(assessedRoute, forecast.data.verdict) : assessedRoute), [assessedRoute, forecast.data]);
+  if (offlineFallback && tourId) return <OfflineApp mapTourId={tourId} />;
   if (tourId && isAccountRoute(tourId) && !planned && !routeError) return <p role="status">Tour wird geladen …</p>;
   if (!loaded.ok) return <TourProblemScreen problem={routeError ? { ...loaded.problem, explanation: routeError } : loaded.problem} />;
   return (
@@ -304,19 +315,20 @@ export function App({ tourId }: { tourId?: string | undefined }) {
           toSave ? (
             <span className="tour-actions">
               <SuppliesButton routeId={isAccountRoute(toSave.id) ? toSave.id : undefined} trip={tripFromTour(toSave, plannedTrip(toSave.id))} />
-              {isAccountRoute(toSave.id) && <button className="save-offline" type="button" disabled={saved} onClick={() => {
-                void saveAccountTour(toSave.id).then(() => { setSaved(true); setRouteError(undefined); }).catch((error: Error) => setRouteError(error.message));
-              }}>{saved ? 'Im Konto gespeichert' : 'Im Konto speichern'}</button>}
-              <button className="save-offline" type="button" onClick={() => {
+              <button className="save-offline tour-start" type="button" onClick={() => {
                 const start = async () => {
                   if (isAccountRoute(toSave.id) && navigator.onLine) await saveAccountTour(toSave.id);
                   rememberFieldTour(toSave);
                   location.hash = fieldHash(toSave.id);
                 };
                 void start().catch((error: Error) => setRouteError(error.message));
-              }}>Tour starten</button>
+              }}><ActionIcon kind="start" /> Tour starten</button>
               {routeError && <span role="alert">{routeError}</span>}
-              <SaveOffline tour={toSave} ready={forecast.status !== 'loading' && !checkingTerrain} seasonal={seasonal} />
+              <SaveOffline tour={toSave} ready={forecast.status !== 'loading' && !checkingTerrain && (!(farOut || seasonalRequested) || Boolean(seasonal || seasonalError))} seasonal={seasonal} saved={saved} onSave={async () => {
+                await saveAccountTour(toSave.id);
+                setSaved(true);
+                setRouteError(undefined);
+              }} />
             </span>
           ) : null
         }
