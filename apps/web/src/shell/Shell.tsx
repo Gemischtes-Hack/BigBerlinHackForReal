@@ -3,6 +3,8 @@ import { useAccount } from '../account.ts';
 import './shell.css';
 
 export type Section = 'plan' | 'map' | 'library' | 'companion' | 'regional';
+/** Pages reached from the account menu, not from the section nav. */
+export type AccountPage = 'profile';
 
 const ICONS: Record<Section, ReactNode> = {
   plan: <path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z" />,
@@ -28,11 +30,11 @@ function Icon({ children }: { children: ReactNode }) {
   );
 }
 
-function AccountMenu() {
+function AccountMenu({ current }: { current: boolean }) {
   const account = useAccount();
   if (!account) return <span className="shell-account-placeholder" aria-hidden="true" />;
   return (
-    <details className="shell-account">
+    <details className="shell-account" data-current={current || undefined}>
       <summary aria-label={`Konto ${account.email}`}>
         <span className="shell-avatar" aria-hidden="true">
           {account.email.slice(0, 1).toUpperCase()}
@@ -41,6 +43,10 @@ function AccountMenu() {
       <div className="shell-menu" role="menu">
         <p className="shell-menu-label">Angemeldet als</p>
         <p className="shell-menu-email">{account.email}</p>
+        {/* trip-supplies: profile questionnaire and "Mein Gear" */}
+        <a className="shell-menu-link" href="#profil" role="menuitem" aria-current={current ? 'page' : undefined} onClick={(e) => e.currentTarget.closest('details')?.removeAttribute('open')}>
+          Profil &amp; Gear
+        </a>
         <form method="post" action="/api/auth/logout">
           <button type="submit" role="menuitem">
             Abmelden
@@ -52,7 +58,7 @@ function AccountMenu() {
 }
 
 /** App frame: one header with the sections and the account; pages fill the space below it. */
-export function Shell({ active, children }: { active: Section; children: ReactNode }) {
+export function Shell({ active, children }: { active: Section | AccountPage; children: ReactNode }) {
   return (
     <>
       <header className="shell-header">
@@ -71,7 +77,7 @@ export function Shell({ active, children }: { active: Section; children: ReactNo
             </a>
           ))}
         </nav>
-        <AccountMenu />
+        <AccountMenu current={active === 'profile'} />
       </header>
       <div className="shell-main">{children}</div>
     </>
