@@ -647,7 +647,11 @@ function arrival(c: Context, command: CommandOf<'ankunft'>): Partial<Answer> {
   const vs = versusSunset(c, arrive);
   return {
     title: m.arrivalTitle,
-    lines: [m.arriveIn(name, m.dur(top.min - h.p.min), m.clock(arrive)), ...room, ...(vs.line ? [vs.line] : [])],
+    lines: [
+      m.arriveIn(name, m.dist(top.km - h.p.km), m.dur(top.min - h.p.min), m.clock(arrive)),
+      ...room,
+      ...(vs.line ? [vs.line] : []),
+    ],
     gaps: [...h.gaps, m.plannedPace, ...vs.gaps],
   };
 }

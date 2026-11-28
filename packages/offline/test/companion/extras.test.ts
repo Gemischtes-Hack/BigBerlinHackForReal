@@ -99,7 +99,7 @@ test('stored stops, toilets and huts are found with their distance off the route
     /^WC Furi/,
   );
   const hut = answer({ befehl: 'ankunft', ziel: 'huette' }, exampleTour, situation, extras);
-  assert.match(hut.lines[0] ?? '', /^Hütte Schwarzsee \(Beispiel\): in 3 h 4\d min, gegen 12:4\d/);
+  assert.match(hut.lines[0] ?? '', /^Hütte Schwarzsee \(Beispiel\): [\d,]+ km, in 3 h 4\d min, gegen 12:4\d/);
   const shelter = answer({ befehl: 'finde', was: 'unterstand', richtung: 'egal' }, exampleTour, situation, extras);
   assert.match(shelter.lines[0] ?? '', /Unterstände sind in dieser Tour nicht gespeichert/);
 });

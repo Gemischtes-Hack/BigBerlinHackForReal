@@ -245,8 +245,8 @@ function make(lang: Lang) {
     // arrival
     arrivalTitle: de ? 'Ankunft' : 'Arrival',
     arriveAt: (name: string, at: string) => (de ? `${name}: gegen ${at}.` : `${name}: around ${at}.`),
-    arriveIn: (name: string, d: string, at: string) =>
-      de ? `${name}: in ${d}, gegen ${at}.` : `${name}: in ${d}, around ${at}.`,
+    arriveIn: (name: string, dist: string, d: string, at: string) =>
+      de ? `${name}: ${dist}, in ${d}, gegen ${at}.` : `${name}: ${dist}, in ${d}, around ${at}.`,
     highest: (ele: number, km: number) =>
       de ? `Höchster Punkt (${ele} m, km ${n(km)})` : `Highest point (${ele} m, km ${n(km)})`,
     winterRoom: (status: 'available' | 'unavailable' | 'unknown', places: number | null, confirmed: boolean) => {
