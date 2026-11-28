@@ -1,5 +1,22 @@
 {
   "name": "@wander/api",
   "version": "0.0.0",
-  "private": true
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.ts",
+    "record": "node scripts/record.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "check": "npm run typecheck && npm test"
+  },
+  "dependencies": {
+    "@wander/contracts": "0.0.0",
+    "@wander/forecast": "0.0.0",
+    "fastify": "5.12.8"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "typescript": "7.0.2"
+  }
 }
