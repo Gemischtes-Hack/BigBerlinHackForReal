@@ -49,23 +49,32 @@ export const CHIP_CANDIDATES: Record<number, Chip[]> = {
 };
 
 /**
- * Chips the trained model (r10) mapped right in all three phrasings, from
- * scripts/kesch-model-check.ts (28.11.). Dropped: the pass chips ("pass when?"
- * became a daylight question) and "Should we turn around?" ("how long would it
- * take us to go back" became time left).
+ * Chips the trained model (r11) mapped right in all three phrasings, from
+ * scripts/kesch-model-check.ts (29.11.). Dropped: "Should we turn around?" (read
+ * as a judgement, and "how long would it take us to go back" as time left) and
+ * "Is there water somewhere?" ("can we fill up our water bottles somewhere" was
+ * not understood).
  */
 const KEPT: Record<number, string[]> = {
   1: ['How far to the Grialetsch hut?', 'Will we make it before dark?', 'Any dangerous spots ahead?', 'Where is the nearest train?'],
   2: [
     'How far is it still?',
+    'When are we at the pass?',
     'When do we reach the Kesch hut?',
     'Will we make it before dark?',
     'Is there water ahead?',
     'Quickest way down?',
     'Any dangerous spots ahead?',
   ],
-  3: ['How far to the Es-cha hut?', 'Will we make it before dark?', 'Quickest way down to a train?', 'Any steep parts ahead?', 'Where can we take shelter?'],
-  4: ['How far to Preda?', 'When do we arrive in Preda?', 'Where is the next train station?', 'Is there water somewhere?', 'Quickest way down?'],
+  3: [
+    'How far to the Es-cha hut?',
+    'When are we at Fuorcla Pischa?',
+    'Will we make it before dark?',
+    'Quickest way down to a train?',
+    'Any steep parts ahead?',
+    'Where can we take shelter?',
+  ],
+  4: ['How far to Preda?', 'When are we at the Albula pass?', 'When do we arrive in Preda?', 'Where is the next train station?', 'Quickest way down?'],
 };
 
 export const CHIPS_BY_STAGE: Record<number, Chip[]> = Object.fromEntries(
