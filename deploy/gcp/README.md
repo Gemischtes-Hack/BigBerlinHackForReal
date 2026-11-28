@@ -65,7 +65,16 @@ GIT_REF=origin/main ./deploy.sh deploy smoke
 
 This needs neither the env file nor the model files: secrets and bucket stay as they are, and the exact-value key scan reads the values from Secret Manager.
 
-### Checklist
+## Pause overnight
+
+```bash
+./deploy.sh pause          # ingress internal, no public invoker, bucket not public; nothing is deleted
+./deploy.sh resume smoke   # public again, then the smoke test
+```
+
+Phones that already stored the model and the tour keep working offline while the service is paused. A `deploy` step also makes the service public again.
+
+## Checklist
 
 - [ ] `gcloud auth list` shows the right account.
 - [ ] Billing is linked (`gcloud billing projects describe $PROJECT_ID` shows `billingEnabled: true`) and the budget alert exists.

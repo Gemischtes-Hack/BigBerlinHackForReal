@@ -3,6 +3,7 @@
 #   ./deploy.sh                 all steps: preflight apis accounts bucket secrets deploy cors smoke qr
 #   ./deploy.sh deploy smoke    only some steps (any order you list)
 #   ./deploy.sh billing         link BILLING_ACCOUNT to the project (explicit only, not part of "all")
+#   ./deploy.sh pause | resume  take the service and the bucket off the internet and back (explicit only)
 # Idempotent: re-running skips what exists. Needs gcloud (logged in) and node locally; no Docker.
 # Only "secrets" reads the local env file and only "bucket" the local model files, so a redeploy
 # (./deploy.sh deploy smoke) needs neither.
@@ -127,6 +128,26 @@ step_cors() {
   [[ -n "$urls" ]] || die "service URL unknown; deploy first"
   # shellcheck disable=SC2086
   "$HERE/bucket.sh" cors $urls
+}
+
+# Off the internet without deleting anything: internal ingress, no public invoker, bucket not public.
+step_pause() {
+  local role
+  gc run services update "$SERVICE" --region="$REGION" --ingress=internal >/dev/null
+  gc run services remove-iam-policy-binding "$SERVICE" --region="$REGION" \
+    --member=allUsers --role=roles/run.invoker >/dev/null 2>&1 || true
+  for role in roles/storage.objectViewer roles/storage.legacyObjectReader; do
+    gc storage buckets remove-iam-policy-binding "gs://$BUCKET" --member=allUsers --role="$role" >/dev/null 2>&1 || true
+  done
+  log "paused: $SERVICE only reachable internally, gs://$BUCKET not public (./deploy.sh resume smoke)"
+}
+
+step_resume() {
+  gc run services update "$SERVICE" --region="$REGION" --ingress=all >/dev/null
+  gc run services add-iam-policy-binding "$SERVICE" --region="$REGION" \
+    --member=allUsers --role=roles/run.invoker >/dev/null
+  gc storage buckets add-iam-policy-binding "gs://$BUCKET" --member=allUsers --role=roles/storage.objectViewer >/dev/null
+  log "resumed: $SERVICE public again, allUsers can read gs://$BUCKET"
 }
 
 step_smoke() { "$HERE/smoke.sh" "$(service_url)"; }
