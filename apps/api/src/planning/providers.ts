@@ -49,7 +49,10 @@ export async function geminiIntent(cfg: PlanningConfig, f: Fetch, sentence: stri
     }),
     signal: signal(abort, cfg.timeoutMs),
   });
-  if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+  if (!res.ok) {
+    const detail = ((await res.json().catch(() => ({}))) as { error?: { message?: string } }).error?.message ?? '';
+    throw new Error(`Gemini HTTP ${res.status} ${detail.slice(0, 80)}`.trim());
+  }
   const body = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
   const text = body.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!text) throw new Error('Gemini ohne Antwort');

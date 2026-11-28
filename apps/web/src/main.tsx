@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
 // offline-tours: registers the service worker and names downloads the last session left unfinished.
 import { OfflineApp, startOffline } from './offline/index.ts';
+// route-planning: the planner lives under #plan.
+import { PlanningPanel } from './planning/PlanningPanel.tsx';
 import './styles.css';
 
 const root = document.getElementById('root');
@@ -21,6 +23,7 @@ function Root() {
     window.addEventListener('hashchange', update);
     return () => window.removeEventListener('hashchange', update);
   }, []);
+  if (hash.startsWith('#plan')) return <PlanningPanel />;
   return hash.startsWith('#/') ? <OfflineApp /> : <App />;
 }
 

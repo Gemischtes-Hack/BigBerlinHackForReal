@@ -24,6 +24,14 @@ async function stream(request: FastifyRequest, reply: FastifyReply, run: (abort:
 }
 
 export function registerPlanningRoutes(app: FastifyInstance, deps: PlanningDeps): void {
+  // The web client runs on another dev port; allow it for planning routes only.
+  app.addHook('onRequest', async (request, reply) => {
+    if (!request.url.startsWith('/planning/')) return;
+    reply.raw.setHeader('Access-Control-Allow-Origin', '*');
+    reply.raw.setHeader('Access-Control-Allow-Headers', 'content-type');
+    reply.raw.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  });
+  app.options('/planning/*', async (_request, reply) => reply.code(204).send());
   app.get('/planning/config', async () => ({
     gemini: Boolean(deps.config.geminiKey),
     tavily: Boolean(deps.config.tavilyKey),

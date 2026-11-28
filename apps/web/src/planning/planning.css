@@ -1,0 +1,26 @@
+.plan-app { position: fixed; inset: 0; background: var(--color-land); color: var(--color-text-primary); font-family: var(--font-family); }
+.plan-map { position: absolute; inset: 0; }
+.plan-panel {
+  position: absolute; top: var(--space-md, 12px); left: var(--space-md, 12px); bottom: var(--space-md, 12px);
+  width: min(420px, calc(100vw - 24px)); overflow-y: auto; padding: 16px; box-sizing: border-box;
+  background: var(--color-inspector); border-radius: var(--radius-md, 12px); display: flex; flex-direction: column; gap: 12px;
+}
+@media (max-width: 640px) { .plan-panel { top: auto; height: 60vh; left: 12px; right: 12px; width: auto; } }
+.plan-prompt { display: flex; flex-direction: column; gap: 6px; }
+.plan-prompt textarea, .plan-field input:not([type='checkbox']), .plan-field select { font: inherit; padding: 6px 8px; min-height: 36px; box-sizing: border-box; width: 100%; }
+.plan-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.plan-panel button { font: inherit; min-height: var(--touch-target, 44px); padding: 0 12px; cursor: pointer; }
+.plan-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border: 1px solid var(--color-contour); border-radius: 8px; }
+.plan-fields > button { grid-column: 1 / -1; }
+.plan-field { display: flex; flex-direction: column; gap: 2px; font-size: 0.9em; }
+.plan-assumed { color: var(--color-caution); font-style: italic; }
+.plan-field[data-source='angenommen'] input, .plan-field[data-source='angenommen'] select { border-style: dashed; }
+.plan-alts { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.plan-alts > li > button { width: 100%; text-align: left; padding: 8px 12px; }
+.plan-alts > li > button[aria-pressed='true'] { outline: 3px solid var(--color-route); }
+.plan-explain { margin: 4px 0 0; padding-left: 16px; font-size: 0.85em; color: var(--color-text-secondary); }
+.plan-explain [data-kind='miss'] { color: var(--color-caution); }
+.plan-error { color: var(--color-hazard); }
+.plan-summary { font-weight: var(--font-weight-semibold, 600); }
+.plan-sources, .plan-notes { font-size: 0.85em; color: var(--color-text-secondary); padding-left: 16px; }
+.plan-panel h2 { font-size: 1em; margin: 0; }
