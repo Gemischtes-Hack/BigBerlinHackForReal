@@ -1,6 +1,7 @@
 import { Popover, Switch, ToggleGroup } from 'radix-ui';
 import { SlidersIcon } from '../ui/icons.tsx';
 import type { Basemap, ThemePreference, usePreferences } from '../ui/hooks.ts';
+import { BASEMAP_OPTIONS } from '../map/basemaps.ts';
 
 type Preferences = ReturnType<typeof usePreferences>;
 
@@ -20,12 +21,17 @@ function LayerToggle({ preferences, className }: { preferences: Preferences; cla
         if (value) preferences.setBasemap(value as Basemap);
       }}
     >
-      <ToggleGroup.Item className="segment" value="topo">
-        Karte
-      </ToggleGroup.Item>
-      <ToggleGroup.Item className="segment" value="aerial">
-        Luftbild
-      </ToggleGroup.Item>
+      {BASEMAP_OPTIONS.map((option) => (
+        <ToggleGroup.Item
+          key={option.value}
+          className="segment"
+          value={option.value}
+          title={option.description}
+          aria-description={option.description}
+        >
+          {option.label}
+        </ToggleGroup.Item>
+      ))}
     </ToggleGroup.Root>
   );
 }
@@ -50,7 +56,7 @@ export function DisplayControls({ preferences, mapHasLayers, compact }: DisplayC
         <Popover.Portal>
           <Popover.Content className="panel popover" align="end" sideOffset={8} collisionPadding={12}>
             <h2 className="popover-title">Darstellung</h2>
-            {mapHasLayers && compact && <LayerToggle preferences={preferences} className="segmented segmented-full" />}
+            {mapHasLayers && compact && <LayerToggle preferences={preferences} className="segmented segmented-full basemap-grid" />}
             <ToggleGroup.Root
               className="segmented segmented-full"
               type="single"

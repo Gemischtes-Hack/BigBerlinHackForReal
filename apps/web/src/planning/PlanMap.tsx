@@ -4,12 +4,13 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { colors, type ThemeName } from '@wander/theme';
 import type { PlanResult } from './client.ts';
+import { DEFAULT_BASEMAP } from '../map/basemaps.ts';
 import { buildStyle } from '../map/style.ts';
 import type { RouteParts } from '../map/routeData.ts';
 
 maplibregl.setWorkerUrl(workerUrl);
 
-/** The workspace basemap without its tour layers. */
+/** The workspace's default basemap (the topographic map) without its tour layers. */
 const EMPTY_ROUTE = { line: { coordinates: [] }, others: [], intervals: [], selected: null } as unknown as RouteParts;
 
 function data(plan: PlanResult | undefined, selected: string) {
@@ -55,7 +56,7 @@ export function PlanMap({ plan, selected, theme }: { plan: PlanResult | undefine
   useEffect(() => {
     if (!container.current) return;
     const c = colors[theme];
-    const m = new maplibregl.Map({ container: container.current, style: buildStyle({ theme, basemap: 'topo', route: EMPTY_ROUTE, contours: null }), center: [11.75, 47.7], zoom: 10, attributionControl: { compact: true } });
+    const m = new maplibregl.Map({ container: container.current, style: buildStyle({ theme, basemap: DEFAULT_BASEMAP, route: EMPTY_ROUTE, contours: null }), center: [11.75, 47.7], zoom: 10, attributionControl: { compact: true } });
     map.current = m;
     m.on('load', () => {
       m.addSource('plan-lines', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });

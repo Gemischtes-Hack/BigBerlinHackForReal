@@ -1405,3 +1405,73 @@ button {
 .app[data-layout='compact'] .save-offline-short {
   display: inline;
 }
+
+/* ------------------------------------------------------------------
+ * map-basemaps: basemap switcher, free 3D camera and their hints
+ * (openspec/changes/map-basemaps). Appended so the sections above stay as they were.
+ * ------------------------------------------------------------------ */
+
+/* Four basemaps fit the top-right bar; segments keep the touch-target height. */
+.display-controls .segmented .segment {
+  min-width: 56px;
+  padding: 0 var(--space-sm);
+}
+
+/* In the narrow popover the four basemaps sit in two rows instead of widening it. */
+.popover .basemap-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+/* The compass only means something when the camera can turn and tilt. */
+.map-canvas[data-camera='2d'] .maplibregl-ctrl-compass {
+  display: none;
+}
+
+/* In 3D the compass joins the zoom buttons, so the terrain buttons move down by one button. */
+.map:has(.map-canvas[data-camera='3d']) .terrain-controls {
+  top: calc(var(--inset-top) + 108px + var(--touch-target));
+}
+
+.map-canvas.camera-turning,
+.map-canvas.camera-turning .maplibregl-canvas {
+  cursor: move;
+}
+
+/* Hints sit centred in the free part of the map and never take a tap. */
+.camera-hint,
+.basemap-notice {
+  position: absolute;
+  left: 50%;
+  max-width: min(420px, calc(100% - var(--inset-left) - var(--inset-right) - 2 * var(--space-md)));
+  margin: 0;
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-caption);
+  text-align: center;
+  pointer-events: none;
+  translate: calc(-50% + (var(--inset-left) - var(--inset-right)) / 2) 0;
+}
+
+.camera-hint {
+  bottom: calc(var(--inset-bottom) + var(--space-md) + 44px);
+  background: var(--color-inspector);
+  color: var(--color-text-primary);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+}
+
+.basemap-notice {
+  top: calc(var(--inset-top) + var(--space-xs));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .camera-hint {
+    animation: camera-hint-in 200ms ease-out;
+  }
+}
+
+@keyframes camera-hint-in {
+  from {
+    opacity: 0;
+  }
+}

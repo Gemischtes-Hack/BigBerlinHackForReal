@@ -1,9 +1,10 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ThemeName } from '@wander/theme';
 import { useSelection } from '../state/SelectionProvider.tsx';
-import { nearestOnLine, type Point } from '../tour/geometry.ts';
+import { bounds, nearestOnLine, type Point } from '../tour/geometry.ts';
 import { CloseIcon, TargetIcon } from '../ui/icons.tsx';
 import { useReducedMotion, type Basemap } from '../ui/hooks.ts';
+import { BASEMAP_OPTIONS, touchesSwitzerland } from './basemaps.ts';
 import { FallbackMap } from './FallbackMap.tsx';
 import { MapOverlay } from './MapOverlay.tsx';
 import type { MapHandle } from './MapLibreMap.tsx';
@@ -63,6 +64,13 @@ export function MapView({ insets, theme, basemap }: { insets: Insets; theme: The
   }, []);
 
   const route = useMemo(() => routeParts(tour.stages, stage, selection.hazardId), [tour.stages, stage, selection.hazardId]);
+  // A Swiss-only basemap says so when the stage lies outside its coverage;
+  // the topographic map underneath then carries the view.
+  const swissOnly = BASEMAP_OPTIONS.find((option) => option.value === basemap)?.swissOnly ?? false;
+  const outsideCoverage = useMemo(
+    () => swissOnly && route.line.coordinates.length > 0 && !touchesSwitzerland(bounds(route.line.coordinates)),
+    [swissOnly, route.line.coordinates],
+  );
 
   // The plain map hands over to the WebGL map when it has loaded; only the
   // renderer that is still current may clear the surface on its way out.
@@ -153,6 +161,12 @@ export function MapView({ insets, theme, basemap }: { insets: Insets; theme: The
 
       {renderer.kind === 'webgl' && (
         <TerrainControls camera={camera} slope={slope} fallbackNotice={terrainNotice} onCamera={chooseCamera} onSlope={setSlope} />
+      )}
+
+      {renderer.kind === 'webgl' && outsideCoverage && (
+        <p className="panel basemap-notice" role="status" data-testid="basemap-notice">
+          Swisstopo deckt nur die Schweiz ab. Hier zeigt die Karte Topo (OpenTopoMap).
+        </p>
       )}
 
       {renderer.kind === 'webgl' && userMoved && (

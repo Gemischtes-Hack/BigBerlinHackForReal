@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
@@ -6,8 +6,10 @@ import mlcontour from 'maplibre-contour';
 import type { ThemeName } from '@wander/theme';
 import { bounds, type Point } from '../tour/geometry.ts';
 import type { Basemap } from '../ui/hooks.ts';
+import { attachMetaDrag, isApplePlatform, type MetaDrag } from './cameraGestures.ts';
 import type { RouteParts } from './routeData.ts';
 import { buildStyle, SOURCES } from './style.ts';
+import { registerSwissTiles } from './swissTiles.ts';
 import { createEmitter, type Insets, type Surface } from './surface.ts';
 import { watchFrames } from './terrain/performance.ts';
 import { loadSlopeTile, SLOPE_PROTOCOL, withTerrain, type Camera } from './terrain/terrainStyle.ts';
@@ -27,6 +29,8 @@ const elevation = new mlcontour.DemSource({
 });
 elevation.setupMaplibre(maplibregl);
 
+registerSwissTiles();
+
 // Slope classes are coloured in the browser from the same keyless elevation tiles.
 maplibregl.addProtocol(SLOPE_PROTOCOL, async (params, abort) => ({ data: await loadSlopeTile(params.url, abort.signal) }));
 
@@ -45,6 +49,7 @@ const LOCALE = {
   'AttributionControl.ToggleAttribution': 'Quellenangaben ein- oder ausblenden',
   'AttributionControl.MapFeedback': 'Rückmeldung zur Karte',
   'Map.Title': 'Karte',
+  'NavigationControl.ResetBearing': 'Nach Norden ausrichten und Neigung zurücksetzen; ziehen dreht die Karte',
   'NavigationControl.ZoomIn': 'Hineinzoomen',
   'NavigationControl.ZoomOut': 'Herauszoomen',
   'ScaleControl.Meters': 'm',
@@ -53,7 +58,34 @@ const LOCALE = {
 
 const ROUTE_MARGIN = 36;
 const PITCH_3D = 60;
-const MAX_PITCH_3D = 75;
+/** Steep enough to look along a valley or up at a face, as in other map apps. */
+const MAX_PITCH_3D = 85;
+const HINT_KEY = 'wander.hint3d';
+const ARIA_2D = 'Topografische Karte der Etappe. Pfeiltasten verschieben den Ausschnitt, Plus und Minus zoomen.';
+const ARIA_3D =
+  'Topografische 3D-Karte der Etappe. Pfeiltasten verschieben den Ausschnitt, Plus und Minus zoomen, Umschalt und Pfeiltasten drehen und neigen die Ansicht.';
+
+function hintSeen(): boolean {
+  try {
+    return window.localStorage.getItem(HINT_KEY) === 'seen';
+  } catch {
+    return false;
+  }
+}
+
+function rememberHint() {
+  try {
+    window.localStorage.setItem(HINT_KEY, 'seen');
+  } catch {
+    /* Storage can be blocked; the hint then returns next visit. */
+  }
+}
+
+/** Short and platform-specific: ⌘ on a Mac, Strg elsewhere, fingers on touch screens. */
+function hintText(): string {
+  if (window.matchMedia('(pointer: coarse)').matches) return 'Ansicht drehen und neigen: mit zwei Fingern ziehen';
+  return `Ansicht drehen und neigen: ${isApplePlatform() ? '⌘' : 'Strg'} + Ziehen oder rechte Maustaste`;
+}
 /** Narrower maps start with the credits behind the info button. */
 const CREDITS_INLINE_FROM_PX = 640;
 const CREDITS_ROOM_PX = 52;
@@ -112,6 +144,17 @@ export default function MapLibreMap(props: MapLibreMapProps) {
   const drawnRef = useRef<{ theme: ThemeName; basemap: Basemap; route: RouteParts; camera: Camera; slope: boolean } | null>(null);
   /** The 2D view to return to when 3D ends; cleared when a new stage comes into view. */
   const saved2dRef = useRef<{ center: maplibregl.LngLat; zoom: number } | null>(null);
+  const metaDragRef = useRef<MetaDrag | null>(null);
+  /** The turn-and-tilt hint shows in 3D until the user has turned the view once. */
+  const [hint, setHint] = useState<string | null>(null);
+  const hintUsedRef = useRef(hintSeen());
+  const markTurned = () => {
+    if (!hintUsedRef.current) rememberHint();
+    hintUsedRef.current = true;
+    setHint(null);
+  };
+  const markTurnedRef = useRef(markTurned);
+  markTurnedRef.current = markTurned;
   const style = (input: { theme: ThemeName; basemap: Basemap; route: RouteParts; camera: Camera; slope: boolean }) =>
     withTerrain(buildStyle({ ...input, contours: CONTOURS }), { ...input, demTiles: CONTOURS.demTiles });
 
@@ -155,8 +198,10 @@ export default function MapLibreMap(props: MapLibreMapProps) {
         locale: LOCALE,
         maxZoom: 18,
         minZoom: 8,
+        // Turning and tilting are switched on with 3D; pitchWithRotate lets
+        // the same right-drag (or Ctrl+drag) do both once it is.
         dragRotate: false,
-        pitchWithRotate: false,
+        pitchWithRotate: true,
         touchPitch: false,
         maxPitch: 0,
       });
@@ -168,7 +213,15 @@ export default function MapLibreMap(props: MapLibreMapProps) {
     drawnRef.current = { theme, basemap, route: latest.current.route, camera, slope };
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    // The compass shows only in 3D (see styles.css); a click returns to north and flat.
+    map.addControl(new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }), 'top-right');
+    metaDragRef.current = attachMetaDrag(map, () => markTurnedRef.current());
+    // Right-drag, Ctrl+drag and two-finger gestures from MapLibre count as use too.
+    const turned = (event: { originalEvent?: unknown }) => {
+      if (event.originalEvent) markTurnedRef.current();
+    };
+    map.on('rotatestart', turned);
+    map.on('pitchstart', turned);
     map.addControl(new maplibregl.ScaleControl({ maxWidth: 96, unit: 'metric' }), 'bottom-right');
 
     // MapLibre opens the compact credits once sources arrive and keeps them
@@ -184,10 +237,7 @@ export default function MapLibreMap(props: MapLibreMapProps) {
     }
 
     const canvas = map.getCanvas();
-    canvas.setAttribute(
-      'aria-label',
-      'Topografische Karte der Etappe. Pfeiltasten verschieben den Ausschnitt, Plus und Minus zoomen.',
-    );
+    canvas.setAttribute('aria-label', ARIA_2D);
 
     const emitter = createEmitter();
     const unregister = register({
@@ -218,6 +268,8 @@ export default function MapLibreMap(props: MapLibreMapProps) {
 
     return () => {
       unregister();
+      metaDragRef.current?.destroy();
+      metaDragRef.current = null;
       mapRef.current = null;
       map.remove();
     };
@@ -250,10 +302,15 @@ export default function MapLibreMap(props: MapLibreMapProps) {
     if (camera === '3d') {
       saved2dRef.current = { center: map.getCenter(), zoom: map.getZoom() };
       map.setMaxPitch(MAX_PITCH_3D);
+      // Free camera: right-drag, Ctrl+drag and ⌘+drag turn and tilt,
+      // two fingers turn and tilt on touch screens, Shift+arrows on the keyboard.
       map.dragRotate.enable();
       map.touchPitch.enable();
       map.touchZoomRotate.enableRotation();
       map.keyboard.enableRotation();
+      metaDragRef.current?.setEnabled(true);
+      map.getCanvas().setAttribute('aria-label', ARIA_3D);
+      if (!hintUsedRef.current) setHint(hintText());
       map.easeTo({ pitch: PITCH_3D, duration });
       const stop = watchFrames(
         () => map.isMoving() || !map.areTilesLoaded(),
@@ -261,6 +318,9 @@ export default function MapLibreMap(props: MapLibreMapProps) {
       );
       return stop;
     }
+    setHint(null);
+    metaDragRef.current?.setEnabled(false);
+    map.getCanvas().setAttribute('aria-label', ARIA_2D);
     map.dragRotate.disable();
     map.touchPitch.disable();
     map.touchZoomRotate.disableRotation();
@@ -290,5 +350,14 @@ export default function MapLibreMap(props: MapLibreMapProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stageId, insets.top, insets.right, insets.bottom, insets.left]);
 
-  return <div ref={containerRef} className="map-canvas" data-map-state="loading" data-camera="2d" />;
+  return (
+    <>
+      <div ref={containerRef} className="map-canvas" data-map-state="loading" data-camera="2d" />
+      {hint && (
+        <p className="camera-hint" data-testid="camera-hint" role="status">
+          {hint}
+        </p>
+      )}
+    </>
+  );
 }
