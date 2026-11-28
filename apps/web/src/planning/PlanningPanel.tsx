@@ -15,6 +15,8 @@ import {
 } from '@wander/planning';
 import { usePreferences } from '../ui/hooks.ts';
 import { mapHash, rememberPlannedTour, rememberPlannedTrip } from '../tour/planned.ts';
+import { SuppliesButton } from '../supplies/SuppliesDialog.tsx';
+import { tripFromItinerary } from '../supplies/trip.ts';
 import { VoiceInput } from '../voice/VoiceInput.tsx';
 import '../voice/voice.css';
 import { requestPlan, requestReplan, requestRevision, requestTour, type PlanResult } from './client.ts';
@@ -338,7 +340,8 @@ export function PlanningPanel({ sentence: external, autoSubmit = false, profile 
     try {
       const { tour, trip: meta } = await requestTour({ ...plan, itineraries: itinerariesOf(plan) }, itineraryId);
       rememberPlannedTour(tour);
-      rememberPlannedTrip(tour.id, meta);
+      const chosen = itinerariesOf(plan).find((it) => it.id === itineraryId);
+      rememberPlannedTrip(tour.id, { ...meta, overnights: chosen?.days.map((day) => day.overnight.type) ?? [], region: plan.intent.region.value });
       location.hash = mapHash(tour.id);
     } catch (e) {
       setError(`Tour konnte nicht erstellt werden: ${(e as Error).message}`);
@@ -449,6 +452,12 @@ export function PlanningPanel({ sentence: external, autoSubmit = false, profile 
                       >
                         {opening === it.id ? 'Tour wird erstellt …' : it.failedDays.length > 0 ? `Tag ${it.failedDays.join(', ')} nicht messbar` : 'Auf der Karte prüfen'}
                       </button>
+                    )}
+                    {/* trip-supplies: gear and meals for this variant, before it becomes a tour. */}
+                    {active && it.failedDays.length === 0 && (
+                      <div className="plan-supplies">
+                        <SuppliesButton trip={tripFromItinerary(it, completeIntent(plan.intent, new Date().toISOString().slice(0, 10)))} />
+                      </div>
                     )}
                   </li>
                 );

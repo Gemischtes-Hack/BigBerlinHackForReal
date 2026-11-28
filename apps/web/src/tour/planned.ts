@@ -1,3 +1,4 @@
+import type { OvernightType } from '@wander/planning';
 import type { Tour } from '@wander/contracts';
 
 /**
@@ -51,6 +52,10 @@ export interface PlannedTrip {
   days: number;
   groupSize: number;
   children: boolean;
+  /** Overnight after each day, from the planner (gear and meals depend on it). */
+  overnights?: OvernightType[];
+  /** Region named in the request. */
+  region?: string;
 }
 
 function readTrips(): Record<string, PlannedTrip> {

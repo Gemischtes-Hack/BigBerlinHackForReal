@@ -205,7 +205,7 @@ test('a two-day plan lists each day with its overnight and opens as a two-stage 
   await expect(page).toHaveURL(/#karte\/plan-e2e-2$/);
   expect(built).toMatchObject({ itineraryId: 'it-1' });
   const trip = await page.evaluate(() => JSON.parse(localStorage.getItem('wander.planned-trips.v1') ?? '{}'));
-  expect(trip['plan-e2e-2']).toEqual({ days: 2, groupSize: 4, children: false });
+  expect(trip['plan-e2e-2']).toEqual({ days: 2, groupSize: 4, children: false, overnights: ['hotel', 'none'], region: 'Zermatt' });
 
   const switcher = page.locator('.stage-switcher').first();
   await expect(switcher).toContainText('Tag 1: Zermatt → Furi');

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import type { Tour as ContractTour } from '@wander/contracts';
 import { applyVerdict, fetchStart, forecastTourView } from './forecast/overlay.ts';
 import { SaveOffline } from './offline/SaveOffline.tsx';
+import { SuppliesButton } from './supplies/SuppliesDialog.tsx';
+import { tripFromTour } from './supplies/trip.ts';
 import { ForecastPanel, type ForecastState } from './panels/ForecastPanel.tsx';
 import { MapView } from './map/MapView.tsx';
 import type { Insets } from './map/surface.ts';
@@ -11,7 +13,7 @@ import { Sheet, type SheetPosition } from './panels/Sheet.tsx';
 import { EvidenceNote, HazardList, Metrics, StageSwitcher, TourHeader } from './panels/StagePanels.tsx';
 import { PoiList } from './panels/PoiList.tsx';
 import { SelectionProvider, useSelection } from './state/SelectionProvider.tsx';
-import { latestPlannedTour, plannedTour } from './tour/planned.ts';
+import { latestPlannedTour, plannedTour, plannedTrip } from './tour/planned.ts';
 import { isExampleName, loadExampleTour, readTour, type TourProblem } from './tour/source.ts';
 import { COMPACT_QUERY, useMediaQuery, usePreferences } from './ui/hooks.ts';
 import { canUseWebGL } from './map/webgl.ts';
@@ -213,7 +215,14 @@ export function App({ tourId }: { tourId?: string | undefined }) {
     <SelectionProvider tour={forecastTour ?? loaded.tour}>
       <Workspace
         forecast={withForecast ? <ForecastPanel state={forecast} shiftMin={shiftMin} onShift={setShiftMin} /> : null}
-        action={toSave ? <SaveOffline tour={toSave} ready={forecast.status !== 'loading'} /> : null}
+        action={
+          toSave ? (
+            <span className="tour-actions">
+              <SuppliesButton trip={tripFromTour(toSave, planned ? plannedTrip(planned.id) : undefined)} />
+              <SaveOffline tour={toSave} ready={forecast.status !== 'loading'} />
+            </span>
+          ) : null
+        }
       />
     </SelectionProvider>
   );

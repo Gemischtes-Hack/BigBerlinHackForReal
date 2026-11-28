@@ -745,3 +745,16 @@
     grid-column: 1 / -1;
   }
 }
+
+/* trip-supplies: secondary action under the selected variant. */
+.plan-supplies {
+  display: flex;
+  justify-content: center;
+  padding: 0 8px 10px;
+}
+
+.plan-supplies .supplies-open {
+  width: 100%;
+  height: 40px;
+  border-radius: 12px;
+}

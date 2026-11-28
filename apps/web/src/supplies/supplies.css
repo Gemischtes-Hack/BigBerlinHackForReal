@@ -1032,3 +1032,95 @@
   align-items: baseline;
   gap: 4px 10px;
 }
+
+/* Dialog around TripSupplies, opened from planner and map. */
+.supplies-dialog {
+  width: min(760px, calc(100vw - 24px));
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+  border-radius: 20px;
+  background: var(--color-inspector);
+  color: var(--color-text-primary);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.25);
+  font-family: var(--font-family);
+}
+
+.supplies-dialog::backdrop {
+  background: rgb(10 20 15 / 0.45);
+}
+
+.supplies-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.supplies-dialog > :last-child {
+  overflow-y: auto;
+  padding: 0 24px 24px;
+}
+
+.supplies-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px 16px;
+}
+
+.supplies-dialog-head h2 {
+  font-size: 20px;
+  font-weight: var(--font-weight-bold);
+}
+
+.supplies-dialog-head p {
+  margin-top: 4px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+}
+
+.supplies-dialog-close {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.supplies-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--color-route) 40%, transparent);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-route);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.supplies-open:hover {
+  background: color-mix(in srgb, var(--color-route) 8%, transparent);
+}
+
+@media (max-width: 760px) {
+  .supplies-dialog {
+    width: 100vw;
+    max-width: 100vw;
+    max-height: 92dvh;
+    margin: auto 0 0;
+    border-radius: 20px 20px 0 0;
+  }
+
+  .supplies-dialog > :last-child {
+    padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+}

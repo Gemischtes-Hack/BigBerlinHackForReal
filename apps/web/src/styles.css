@@ -1475,3 +1475,28 @@ button {
     opacity: 0;
   }
 }
+
+/* trip-supplies: gear & meals next to "Offline speichern" in the tour header. */
+.tour-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tour-header[data-has-action] {
+  width: 600px;
+  max-width: calc(100vw - 2 * var(--edge) - 220px);
+}
+
+.app[data-layout='compact'] .tour-actions .supplies-open {
+  width: 36px;
+  padding: 0;
+}
+
+.app[data-layout='compact'] .tour-actions .supplies-open span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
