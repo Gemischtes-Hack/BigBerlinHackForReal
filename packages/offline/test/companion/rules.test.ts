@@ -160,3 +160,22 @@ test('"can\'t continue" counts like "can\'t go on", as in the native app', () =>
   for (const sentence of ['Is it safe to continue?', 'Should we continue to the hut?', "Nobody here can't continue"])
     assert.equal(isEmergency(sentence), false, sentence);
 });
+
+test('asking for the avalanche bulletin is no emergency; an avalanche victim or "man down" is', () => {
+  for (const sentence of [
+    "what's the avalanche danger at scaletta",
+    'avalanche risk level at Albula pass?',
+    'is the avalanche forecast still current',
+    'lawinengefahr heute',
+    'Was sagt das Lawinenbulletin?',
+  ])
+    assert.equal(isEmergency(sentence), false, sentence);
+  for (const sentence of [
+    'caught in small avalanche at Scalettapass need rescue',
+    'avalanche risk high Porchabella glacier man down',
+    'an avalanche buried my friend',
+    'eine Lawine hat ihn mitgerissen',
+    'hiker down near the Kesch hut',
+  ])
+    assert.equal(isEmergency(sentence), true, sentence);
+});

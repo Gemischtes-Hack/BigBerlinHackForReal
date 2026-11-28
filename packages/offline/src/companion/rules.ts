@@ -54,7 +54,10 @@ const EMERGENCY = [
   /\b(unconscious|passed out|collapsed|not breathing|cant breathe|unresponsive)\b/,
   /\b(cant|cannot|can not) (move|walk|stand|get up|go on|continue)\b/,
   /\bbroken (leg|arm|ankle|wrist|bone)\b|\bbroke (his|her|my) \w+/,
-  /\b(heart attack|stroke|chest pain|seizure|hypothermia|frostbite|avalanche|buried)\b/,
+  // "avalanche danger", "avalanche bulletin" and the like ask for the bulletin (wetter lawinen), not for help
+  /\b(heart attack|stroke|chest pain|seizure|hypothermia|frostbite|buried)\b/,
+  /\bavalanche(?! (danger|risk|bulletin|forecast|report|level|warnings?|situation|terrain|conditions|rating|beacon|transceiver|gear))\b/,
+  /\b(man|person|someone|somebody|hiker) down\b/,
   /\b(we are|were|i am|im) (lost|stuck)\b|\bgot lost\b|\bmissing\b/,
 ];
 
