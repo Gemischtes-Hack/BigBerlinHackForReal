@@ -106,8 +106,8 @@ function make(lang: Lang) {
     // where and when
     otherDay: (planned: string, today: string) =>
       de
-        ? `Die Tour ist für den ${dmy(planned)} geplant, heute ist der ${dmy(today)}. Gerechnet mit den Uhrzeiten des Plans.`
-        : `The tour is planned for ${dmy(planned)}, today is ${dmy(today)}. Computed with the plan's clock times.`,
+        ? `Die Tour ist für den ${dmy(planned)} geplant, heute ist der ${dmy(today)}. Gerechnet ab dem Start im geplanten Tempo.`
+        : `The tour is planned for ${dmy(planned)}, today is ${dmy(today)}. Computed from the start at the planned pace.`,
     manualKm: (km: number) => (de ? `Standort von Hand gesetzt: km ${n(km)}.` : `Position set by hand: km ${n(km)}.`),
     plannedSpot: de
       ? 'Kein GPS-Standort: gerechnet mit der Stelle, an der ihr laut Plan jetzt wärt.'
