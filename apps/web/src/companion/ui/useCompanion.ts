@@ -1,0 +1,79 @@
+import { createCompanion, type CompanionEngine, type Exchange, type LoadState } from '@wander/offline/companion';
+import wasmUrl from '@wllama/wllama/esm/single-thread/wllama.wasm?url';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { readCompanionConfig } from '../config.ts';
+import { watchLocation, type LocationReading } from '../position.ts';
+import { createWllamaEngine } from '../wllama-engine.ts';
+import { savedTourSource, type SavedTourOrigin } from './saved-tour.ts';
+
+const config = readCompanionConfig(import.meta.env as Record<string, string | undefined>, wasmUrl);
+
+export function useCompanion() {
+  const [origin, setOrigin] = useState<SavedTourOrigin | null>(null);
+  const [reading, setReading] = useState<LocationReading>({ location: null, status: 'pending' });
+  const [model, setModel] = useState<LoadState>({ state: 'idle' });
+  const [exchange, setExchange] = useState<Exchange | null>(null);
+  const [busy, setBusy] = useState(false);
+  const engine = useRef<CompanionEngine | null>(null);
+
+  const companion = useMemo(
+    () =>
+      createCompanion({
+        source: savedTourSource(setOrigin),
+        engine: () => engine.current,
+        timeoutMs: config.timeoutMs,
+      }),
+    [],
+  );
+
+  useEffect(() => watchLocation(setReading), []);
+
+  // A model stored on an earlier visit loads by itself; a download needs a tap.
+  useEffect(() => {
+    const created = createWllamaEngine(config);
+    engine.current = created;
+    void created.isCached().then((cached) => {
+      if (cached) created.load(setModel).catch(() => {});
+    });
+    return () => void created.dispose();
+  }, []);
+
+  const loadModel = useCallback(() => {
+    engine.current?.load(setModel).catch(() => {});
+  }, []);
+
+  const situation = useCallback(
+    () => ({
+      now: new Date().toISOString(),
+      location: reading.location,
+      ...(reading.status ? { locationStatus: reading.status } : {}),
+    }),
+    [reading],
+  );
+
+  const ask = useCallback(
+    async (sentence: string) => {
+      if (!sentence.trim() || busy) return;
+      setBusy(true);
+      try {
+        setExchange(await companion.ask(sentence.trim(), situation()));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [busy, companion, situation],
+  );
+
+  return {
+    origin,
+    reading,
+    model,
+    modelName: config.model.name,
+    modelBytes: config.model.bytes,
+    exchange,
+    busy,
+    ask,
+    loadModel,
+    emergency: (lang: 'de' | 'en') => companion.emergency({ ...situation(), lang }),
+  };
+}

@@ -1,6 +1,8 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
+// field-companion: companion screen under #/unterwegs.
+import { Companion } from './companion/ui/Companion.tsx';
 // offline-tours: registers the service worker and names downloads the last session left unfinished.
 import { OfflineApp, startOffline } from './offline/index.ts';
 // route-planning: the planner lives under #plan.
@@ -29,6 +31,7 @@ function Root() {
   if (hash.startsWith('#plan')) return <PlanningPanel />;
   if (hash === '#voice') return <VoicePlanner />;
   if (hash.startsWith('#regional')) return <RegionalPage />;
+  if (hash === '#/unterwegs') return <Companion />;
   return hash.startsWith('#/') ? <OfflineApp /> : <App />;
 }
 
