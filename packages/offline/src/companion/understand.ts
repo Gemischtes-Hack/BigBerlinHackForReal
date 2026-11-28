@@ -10,9 +10,27 @@ export interface Understood {
   /** The model proposed this, but emergency words were found. */
   overridden: Command | null;
   emergency: EmergencyCheck;
+  /** The model picked a token far down its ranking and the rules read the sentence differently. */
+  lowConfidence?: boolean;
   /** German note on why the rules answered or the model was overruled. */
   note: string | null;
   ms: { total: number; model: number | null; rules: number; prefill?: number; decode?: number; tokens?: number };
+}
+
+/**
+ * A pick this far down the model's ranking (or from the long list) counts as unsure.
+ * Measured on the Kesch scenarios with r8: correct mappings stay below it.
+ */
+export const LOW_CONFIDENCE_RANK = 3;
+
+/** Same command and the same main field (what, where to, which question). */
+function sameIntent(a: Command, b: Command): boolean {
+  if (a.befehl !== b.befehl) return false;
+  const main = (command: Command) => {
+    const fields = command as Record<string, unknown>;
+    return fields['was'] ?? fields['ziel'] ?? fields['frage'] ?? fields['wann'] ?? null;
+  };
+  return main(a) === main(b);
 }
 
 const now = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -24,7 +42,7 @@ const now = (): number => (typeof performance !== 'undefined' ? performance.now(
 export async function understand(
   sentence: string,
   engine: Engine | null,
-  options: { timeoutMs?: number } = {},
+  options: { timeoutMs?: number; lowConfidenceRank?: number } = {},
 ): Promise<Understood> {
   const timeoutMs = options.timeoutMs ?? ANSWER_TIMEOUT_MS;
   const t0 = now();
@@ -63,6 +81,20 @@ export async function understand(
     const modelMs = now() - m0;
     const parsed = parseCommand(out.text);
     if (parsed === null) return fromRules('Modell gab keinen gültigen Befehl, feste Regeln.', out.text, modelMs);
+    const unsure = (out.worstRank ?? 0) >= (options.lowConfidenceRank ?? LOW_CONFIDENCE_RANK);
+    if (unsure && !emergency.emergency && parsed.befehl !== 'notfall' && !sameIntent(ruleParser(sentence), parsed)) {
+      // unsure and the rules disagree: better to ask again than to answer the wrong question
+      return {
+        command: { befehl: 'unklar', grund: 'unverstaendlich' },
+        source: 'modell',
+        raw: out.text,
+        overridden: parsed,
+        lowConfidence: true,
+        emergency,
+        note: 'Modell unsicher, bitte anders fragen.',
+        ms: { total: now() - t0, model: modelMs, rules: rulesMs },
+      };
+    }
     const override = emergency.emergency && parsed.befehl !== 'notfall';
     const ms: Understood['ms'] = { total: now() - t0, model: modelMs, rules: rulesMs };
     if (out.prefillMs !== undefined) ms.prefill = out.prefillMs;
