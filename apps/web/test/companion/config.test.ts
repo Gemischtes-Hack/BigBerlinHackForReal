@@ -7,7 +7,7 @@ test('without build variables the base model runs with the hint and the 60 s loa
   assert.deepEqual(config.model, BASE_MODEL);
   assert.equal(config.model.prompt, 'hint');
   assert.equal(config.loadTimeoutMs, 60_000);
-  assert.equal(config.timeoutMs, 6_000);
+  assert.equal(config.timeoutMs, 8_000);
   assert.equal(config.wasmUrl, '/assets/wllama.wasm');
 });
 

@@ -35,8 +35,8 @@ export interface CompanionEngine extends Engine {
 
 /** A runtime that has not finished loading by then is given up; the rules answer meanwhile. */
 export const LOAD_TIMEOUT_MS = 60_000;
-/** Per sentence. */
-export const ANSWER_TIMEOUT_MS = 6_000;
+/** Per sentence. The short model needs 2–3 s on an iPhone, long sentences about 6 s. */
+export const ANSWER_TIMEOUT_MS = 8_000;
 
 export class LoadTimeoutError extends Error {
   constructor(ms: number) {
