@@ -1052,6 +1052,7 @@ button {
 .map .maplibregl-ctrl-attrib.maplibregl-compact {
   min-width: var(--touch-target);
   min-height: var(--touch-target);
+  box-sizing: border-box;
   padding: 13px var(--touch-target) 13px 12px;
   border-radius: 22px;
   background: var(--color-inspector);
@@ -1072,8 +1073,9 @@ button {
   background-repeat: no-repeat;
 }
 
-.map .maplibregl-ctrl-attrib a {
-  color: inherit;
+.map .maplibregl-ctrl-attrib-inner,
+.map .maplibregl-ctrl-attrib-inner a {
+  color: var(--color-text-primary);
 }
 
 :root[data-theme='dark'] .maplibregl-ctrl-icon,

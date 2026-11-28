@@ -47,6 +47,9 @@ const LOCALE = {
 };
 
 const ROUTE_MARGIN = 36;
+/** Narrower maps start with the credits behind the info button. */
+const CREDITS_INLINE_FROM_PX = 640;
+const CREDITS_ROOM_PX = 52;
 
 export interface MapHandle {
   /** Bring the whole active stage back into the space the panels leave free. */
@@ -71,10 +74,12 @@ function padding(map: maplibregl.Map, insets: Insets) {
   const { clientWidth: width, clientHeight: height } = map.getContainer();
   // Less breathing room where the free space is small, so the route keeps its size.
   const margin = Math.min(ROUTE_MARGIN, Math.max(20, (height - insets.top - insets.bottom) * 0.14));
+  // On wide maps the credits are written out along the bottom of the free space; keep the route above them.
+  const credits = width >= CREDITS_INLINE_FROM_PX ? CREDITS_ROOM_PX : 0;
   const wanted = {
     top: insets.top + margin,
     right: insets.right + margin,
-    bottom: insets.bottom + margin,
+    bottom: insets.bottom + margin + credits,
     left: insets.left + margin,
   };
   // MapLibre refuses a fit whose padding leaves no room; keep at least a strip free.
@@ -155,7 +160,7 @@ export default function MapLibreMap(props: MapLibreMapProps) {
     // open until the first drag. On a phone that covers the end of the route,
     // so they start behind the info button there; the same credits are listed
     // with the stage sources.
-    if (container.clientWidth < 640) {
+    if (container.clientWidth < CREDITS_INLINE_FROM_PX) {
       map.once('load', () => {
         const credits = container.querySelector('.maplibregl-ctrl-attrib');
         credits?.classList.remove('maplibregl-compact-show');
