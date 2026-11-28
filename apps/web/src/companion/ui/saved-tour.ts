@@ -21,17 +21,47 @@ const KESCH_URL = '/examples/kesch-trek.tour.json';
 
 const CHOICE_KEY = 'wander-companion-tour';
 
+interface KeschPlace {
+  kind?: string;
+  label?: string;
+  winterRoom?: { exists?: unknown; places?: number | null; status?: string; confirmed?: boolean } | null;
+  [key: string]: unknown;
+}
+
 interface KeschDocument {
   title?: string;
   generatedAt: string;
-  places?: unknown[];
-  prep?: { otherPlaces?: { kind?: string }[] };
+  places?: KeschPlace[];
+  prep?: {
+    otherPlaces?: KeschPlace[];
+    mobileCoverage?: { gaps4g?: { stageId: string; fromM: number; toM: number }[] };
+  };
 }
 
-/** The Kesch file keeps springs and inns from OSM under prep.otherPlaces; they answer "where is water" too. */
-function withOtherPlaces(document: KeschDocument): KeschDocument {
-  const extra = (document.prep?.otherPlaces ?? []).filter((place) => place.kind === 'water' || place.kind === 'restaurant');
-  return { ...document, places: [...(document.places ?? []), ...extra] };
+/**
+ * The Kesch file keeps more than the 1.1 proposal reads: springs, inns and
+ * passes under prep.otherPlaces, winter rooms as their own entries, coverage
+ * gaps under prep.mobileCoverage. Handed over in the proposed shape.
+ */
+function withOtherPlaces(document: KeschDocument): KeschDocument & { coverageGaps: unknown[] } {
+  const huts = (document.places ?? []).map((place): KeschPlace => {
+    const room = place.winterRoom;
+    if (place.kind !== 'hut' || !room) return place;
+    const status = room.status === 'available' || room.status === 'unavailable' ? room.status : 'unknown';
+    return { ...place, winterRoom: { status, places: room.places ?? null, confirmed: room.exists === true } };
+  });
+  // the hut carries its winter room; the separate entry would be a second hut
+  const places = huts.filter((place) => !(place.kind === 'hut' && /^Winterraum /.test(place.label ?? '')));
+  const extra = (document.prep?.otherPlaces ?? []).filter(
+    (place) => place.kind === 'water' || place.kind === 'restaurant' || place.kind === 'pass',
+  );
+  const coverageGaps = (document.prep?.mobileCoverage?.gaps4g ?? []).map((gap) => ({
+    stageId: gap.stageId,
+    fromM: gap.fromM,
+    toM: gap.toM,
+    evidenceId: 'ev-coverage',
+  }));
+  return { ...document, places: [...places, ...extra], coverageGaps };
 }
 
 /** `?tour=kesch` wins, then the last choice on this device, then VITE_COMPANION_DEFAULT_TOUR. */
