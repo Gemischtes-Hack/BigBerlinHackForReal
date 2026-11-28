@@ -14,7 +14,9 @@ import {
   matchOwned,
   missingForEnergy,
   parseTrip,
+  PRICE_DOMAINS,
   priceAppears,
+  priceFromResults,
   sanitizeGear,
   sanitizeProfile,
   shoppingTotals,
@@ -30,6 +32,7 @@ import {
   type Profile,
   type RunCost,
   type SearchResult,
+  type TierPick,
   type TripSummary,
 } from '@wander/supplies';
 import type { Fetch, PlanningConfig } from '../planning/providers.ts';
@@ -196,6 +199,7 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
   const maxResearch = deps.maxResearch ?? 8;
   const searches = new Cache<SearchResult[]>(now);
   const tiers = new Cache<GearResearch>(now);
+  const inflight = new Map<string, Promise<SearchResult[]>>();
 
   const accountOf = (request: FastifyRequest) => request.account ?? null;
   const unauthenticated = (reply: FastifyReply) =>
@@ -212,6 +216,42 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
     const results = await tavilySearch(config, deps.fetch, query, abort);
     searches.set(key, results);
     return results;
+  }
+
+  /**
+   * Test sites rarely name prices: for each pick without one, ask German shops
+   * and price comparisons (cheap basic search). A price is kept only when it
+   * is written next to the product on the returned page, which is then cited.
+   */
+  async function withPrices(picks: TierPick[], meter: Meter, abort: AbortSignal): Promise<TierPick[]> {
+    return Promise.all(
+      picks.map(async (pick) => {
+        if (pick.priceEur !== null) return pick;
+        const query = `${pick.brand} ${pick.product} Preis`.trim();
+        const key = `preis:${query.toLowerCase()}`;
+        try {
+          let results = searches.get(key);
+          if (results) meter.cost.cachedSearches += 1;
+          else {
+            // Items researched in parallel often ask for the same product: one search serves all.
+            let pending = inflight.get(key);
+            if (pending) meter.cost.cachedSearches += 1;
+            else {
+              meter.cost.tavilySearches += 1;
+              pending = tavilySearch(config, deps.fetch, query, abort, 5, { domains: PRICE_DOMAINS, depth: 'basic' }).finally(() => inflight.delete(key));
+              inflight.set(key, pending);
+            }
+            results = await pending;
+            searches.set(key, results);
+          }
+          const found = priceFromResults(pick.product, pick.brand, results);
+          return found ? { ...pick, priceEur: found.priceEur, priceUrl: found.url, priceTitle: found.title } : pick;
+        } catch (error) {
+          if (abort.aborted) throw error;
+          return pick;
+        }
+      }),
+    );
   }
 
   // --- Profile and "Mein Gear" -------------------------------------------------
@@ -272,7 +312,7 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
         abort,
       );
       meter.gemini(usage);
-      const picks = validatePicks(data, results);
+      const picks = await withPrices(validatePicks(data, results), meter, abort);
       const research: GearResearch = picks.length
         ? { status: 'ok', picks, searchedAt }
         : { status: 'keine-treffer', picks: [], searchedAt, reason: 'In den Suchergebnissen stand kein belegbares Produkt.' };

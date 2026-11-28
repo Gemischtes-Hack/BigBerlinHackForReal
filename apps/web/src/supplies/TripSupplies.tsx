@@ -115,7 +115,14 @@ function Tier({ pick }: { pick: TierPick }) {
       <p className="sup-tier-name">
         {pick.brand && <span className="sup-tier-brand">{pick.brand}</span>} {pick.product}
       </p>
-      <p className="sup-tier-price">{pick.priceEur != null ? eur.format(pick.priceEur) : <span className="sup-muted">Preis nicht gefunden</span>}</p>
+      <p className="sup-tier-price">
+        {pick.priceEur != null ? eur.format(pick.priceEur) : <span className="sup-muted">Preis nicht gefunden</span>}
+        {pick.priceEur != null && pick.priceUrl ? (
+          <a className="sup-price-source" href={pick.priceUrl} target="_blank" rel="noopener noreferrer" title={pick.priceTitle}>
+            bei {host(pick.priceUrl)}
+          </a>
+        ) : null}
+      </p>
       {pick.why && <p className="sup-tier-why">{pick.why}</p>}
       <a className="sup-source" href={pick.sourceUrl} target="_blank" rel="noopener noreferrer" title={pick.sourceTitle}>
         Quelle: {host(pick.sourceUrl)}

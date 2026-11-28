@@ -83,12 +83,27 @@ export async function geminiJson(
 }
 
 /** Tavily web search; results carry the page excerpt the validators check prices and names against. */
-export async function tavilySearch(cfg: PlanningConfig, f: Fetch, query: string, abort: AbortSignal, maxResults = 6): Promise<SearchResult[]> {
+export async function tavilySearch(
+  cfg: PlanningConfig,
+  f: Fetch,
+  query: string,
+  abort: AbortSignal,
+  maxResults = 6,
+  options: { domains?: readonly string[]; depth?: 'basic' | 'advanced' } = {},
+): Promise<SearchResult[]> {
   if (!cfg.tavilyKey) throw new Error('Tavily nicht konfiguriert');
   const res = await f('https://api.tavily.com/search', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.tavilyKey}` },
-    body: JSON.stringify({ query, max_results: maxResults, search_depth: 'advanced', chunks_per_source: 3, country: 'germany', include_answer: false }),
+    body: JSON.stringify({
+      query,
+      max_results: maxResults,
+      search_depth: options.depth ?? 'advanced',
+      ...(options.depth === 'basic' ? {} : { chunks_per_source: 3 }),
+      country: 'germany',
+      include_answer: false,
+      ...(options.domains ? { include_domains: options.domains } : {}),
+    }),
     signal: signal(abort, 20_000),
   });
   if (!res.ok) throw new Error(`Tavily HTTP ${res.status}`);

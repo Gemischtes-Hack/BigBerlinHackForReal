@@ -1124,3 +1124,10 @@
     padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+.sup-price-source {
+  margin-left: 6px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-regular);
+}

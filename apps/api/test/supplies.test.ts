@@ -151,12 +151,16 @@ test('gear: owned items are marked, missing ones get cited tiers only, research 
   for (const line of researched) {
     assert.deepEqual(line.research!.picks.map((p) => [p.tier, p.brand, p.priceEur]), [
       ['Budget', 'Decathlon', 59.99],
-      ['Premium', 'Vaude', null],
+      // Gemini's 249 € is not in the source and is dropped; the shop search finds 199,95 € next to the product.
+      ['Premium', 'Vaude', 199.95],
     ]);
     assert.ok(line.research!.picks.every((p) => p.sourceUrl.startsWith('https://test.example/')));
+    const premium = line.research!.picks.find((p) => p.tier === 'Premium')!;
+    assert.equal(premium.priceUrl, `https://test.example/${encodeURIComponent('Vaude Croz 3L Preis')}`);
   }
   assert.ok(result.lines.some((l) => l.research?.status === 'nicht-recherchiert'));
-  assert.equal(result.cost.tavilySearches, 3);
+  // Three item searches plus one shared price search.
+  assert.equal(result.cost.tavilySearches, 4);
   assert.equal(stub.calls.tiers, 3);
 
   const again = lines((await app.inject({ method: 'POST', url: '/api/supplies/gear', headers: { cookie }, payload: { trip } })).body).at(-1).result as GearResult;

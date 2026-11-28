@@ -40,6 +40,9 @@ export interface TierPick {
   sourceUrl: string;
   sourceTitle: string;
   why: string;
+  /** Set when the price comes from a separate shop or price-comparison page. */
+  priceUrl?: string;
+  priceTitle?: string;
 }
 
 export interface GearResearch {
@@ -226,6 +229,46 @@ export function validatePicks(raw: unknown, results: SearchResult[]): TierPick[]
     });
   }
   return TIERS.flatMap((t) => (out.has(t) ? [out.get(t)!] : []));
+}
+
+/** German shops and price comparisons asked when a recommendation's source names no price. */
+export const PRICE_DOMAINS = [
+  'idealo.de', 'geizhals.de', 'bergfreunde.de', 'globetrotter.de', 'bergzeit.de', 'campz.de',
+  'sport-schuster.de', 'sportscheck.com', 'decathlon.de', 'intersport.de', 'amazon.de', 'outdoor-renner.de',
+];
+
+const PRICE = /(?:(\d{1,4}(?:\.\d{3})?(?:[.,]\d{2})?|\d{1,4}),?-?\s?(?:€|eur\b|euro\b))|(?:(?:€|eur\b)\s?(\d{1,4}(?:[.,]\d{2})?))/gi;
+
+/**
+ * The first euro price written shortly after the product's distinctive name
+ * on a page that names brand and product. Null when no such price is written.
+ * Prices outside 5–3000 EUR are ignored (shipping, bundles, typos).
+ */
+export function priceFromResults(product: string, brand: string, results: readonly SearchResult[]): { priceEur: number; url: string; title: string } | null {
+  const words = norm(product).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3 && !GENERIC.has(w) && w !== norm(brand).trim());
+  const anchor = words[0];
+  for (const result of results) {
+    const text = `${result.title}\n${result.content}`;
+    if (!productAppears(product, brand, text)) continue;
+    const hay = norm(text);
+    const at = anchor ? hay.indexOf(anchor) : hay.indexOf(norm(brand).trim());
+    if (at < 0) continue;
+    // Start after the whole product name, so model numbers ("Brenta 30") are not read as prices.
+    let end = at;
+    for (const token of norm(product).split(/[^\p{L}\p{N}]+/u).filter(Boolean)) {
+      const pos = hay.indexOf(token, end);
+      if (pos >= 0 && pos - end <= 40) end = pos + token.length;
+    }
+    const window = text.slice(end, end + 400);
+    for (const match of window.matchAll(PRICE)) {
+      const raw = (match[1] ?? match[2] ?? '').replace(/\.(?=\d{3}\b)/, '').replace(',', '.');
+      const value = Number(raw);
+      if (Number.isFinite(value) && value >= 5 && value <= 3000) {
+        return { priceEur: Math.round(value * 100) / 100, url: result.url, title: result.title.slice(0, 160) };
+      }
+    }
+  }
+  return null;
 }
 
 /** Missing required items first, then optional ones; at most `limit`. */
