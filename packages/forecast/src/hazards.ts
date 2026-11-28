@@ -1,4 +1,5 @@
 import type { DaylightCheck } from './daylight.ts';
+import { daylightFor } from './daylight.ts';
 import { FINDING_THRESHOLDS, LIMITS, isFreezingRain, isIcing, isThunderstorm, meetsShare } from './limits.ts';
 import type { RunPoint } from './limits.ts';
 import { MS_PER_HOUR, MS_PER_MINUTE, toInstant } from './time.ts';
@@ -206,16 +207,18 @@ export function weatherFindings(timeline: Timeline, reads: ModelReads): Hazard[]
 
 /** Darkness findings from the computed daylight. */
 export function darknessFindings(timeline: Timeline, daylight: DaylightCheck): Hazard[] {
-  const reserveStart = daylight.sunsetMs - LIMITS.daylightReserveMin * MS_PER_MINUTE;
   const perPoint = timeline.points.map((point): PointFinding[] => {
-    if (point.atMs < daylight.sunriseMs) {
-      return [{ category: 'darkness', severity: 'hazard', fromMs: null, untilMs: daylight.sunriseMs, value: 0 }];
+    // Each hiking day has its own sunrise and sunset.
+    const { sunriseMs, sunsetMs } = daylightFor(daylight, point.stageId);
+    const reserveStart = sunsetMs - LIMITS.daylightReserveMin * MS_PER_MINUTE;
+    if (point.atMs < sunriseMs) {
+      return [{ category: 'darkness', severity: 'hazard', fromMs: null, untilMs: sunriseMs, value: 0 }];
     }
-    if (point.atMs > daylight.sunsetMs) {
-      return [{ category: 'darkness', severity: 'hazard', fromMs: daylight.sunsetMs, untilMs: null, value: 0 }];
+    if (point.atMs > sunsetMs) {
+      return [{ category: 'darkness', severity: 'hazard', fromMs: sunsetMs, untilMs: null, value: 0 }];
     }
     if (point.atMs > reserveStart) {
-      return [{ category: 'darkness', severity: 'caution', fromMs: reserveStart, untilMs: daylight.sunsetMs, value: 0 }];
+      return [{ category: 'darkness', severity: 'caution', fromMs: reserveStart, untilMs: sunsetMs, value: 0 }];
     }
     return [];
   });

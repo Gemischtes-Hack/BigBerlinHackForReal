@@ -44,16 +44,49 @@
 }
 
 .plan-progress {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  display: grid;
+  gap: 8px;
   padding: 12px 14px;
   border-radius: 12px;
   background: var(--plan-soft);
 }
 
-.plan-progress span:nth-child(2) {
+.plan-progress-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.plan-progress-head span:nth-child(2) {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plan-steps {
+  display: grid;
+  gap: 3px;
+  padding-left: 10px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+}
+
+.plan-steps li {
+  position: relative;
+  padding-left: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plan-steps li::before {
+  content: '✓';
+  position: absolute;
+  left: 0;
+  color: var(--color-route);
+  font-weight: var(--font-weight-bold);
 }
 
 .plan-spinner {
@@ -373,6 +406,308 @@
   color: var(--color-text-secondary);
 }
 
+/* Trip fields: days, group, children, start date */
+.trip-fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.trip-field {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--plan-line);
+  border-radius: 12px;
+}
+
+.trip-field[data-auto='true'] {
+  border-style: dashed;
+}
+
+.trip-label {
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.trip-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+}
+
+.trip-stepper button {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--plan-soft);
+  color: var(--color-text-primary);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.trip-stepper button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-route) 14%, transparent);
+}
+
+.trip-stepper button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.trip-stepper output {
+  min-width: 0;
+  overflow: hidden;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.trip-field[data-auto='true'] output {
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-medium);
+}
+
+.trip-switch {
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--plan-soft);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+
+.trip-switch[aria-checked='true'] {
+  background: var(--color-route);
+  color: var(--color-inspector);
+}
+
+.trip-field input[type='date'] {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--plan-soft);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 12px;
+}
+
+.trip-hint,
+.trip-reset {
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trip-reset {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-route);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Itineraries */
+.plan-alt-name {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+}
+
+.plan-alt-summary {
+  padding: 0 12px 10px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: 1.5;
+}
+
+.plan-days {
+  display: grid;
+  gap: 0;
+  margin: 0 8px 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-day {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 10px;
+  padding: 8px 4px 10px;
+}
+
+/* The line between day badges, in the day's colour. */
+.plan-day:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 17px;
+  top: 38px;
+  bottom: -6px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--day-color);
+  opacity: 0.45;
+}
+
+.plan-day-badge {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--day-color);
+  color: var(--color-inspector);
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+}
+
+.plan-day-body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.plan-day-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.35;
+}
+
+.plan-day-date {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
+}
+
+.plan-day-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-day-night {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
+}
+
+.plan-day-night svg {
+  flex: none;
+  color: var(--day-color);
+}
+
+.plan-day-night .plan-day-note {
+  flex-basis: 100%;
+  padding-left: 22px;
+}
+
+.plan-day-note {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-regular);
+  line-height: 1.45;
+}
+
+.plan-day-failed {
+  color: var(--color-hazard);
+  font-size: var(--font-size-caption);
+}
+
+.plan-warnings {
+  display: grid;
+  gap: 8px;
+}
+
+.plan-warnings li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px 10px 14px;
+  border-left: 3px solid var(--color-text-secondary);
+  border-radius: 4px 12px 12px 4px;
+  background: var(--plan-soft);
+  font-size: var(--font-size-caption);
+  line-height: 1.45;
+}
+
+.plan-warnings li[data-severity='caution'] {
+  border-left-color: var(--color-caution);
+  background: color-mix(in srgb, var(--color-caution) 8%, transparent);
+}
+
+.plan-warnings li[data-severity='danger'] {
+  border-left-color: var(--color-hazard);
+  background: color-mix(in srgb, var(--color-hazard) 8%, transparent);
+}
+
+.plan-warnings strong {
+  font-size: var(--font-size-body);
+}
+
+.plan-warnings span {
+  color: var(--color-text-secondary);
+}
+
+.plan-assumptions {
+  display: grid;
+  gap: 6px;
+  padding-left: 18px;
+  list-style: disc;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: 1.45;
+}
+
+.plan-planner {
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.plan-day-marker {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--color-inspector);
+  border-radius: 50%;
+  background: var(--day-color);
+  color: var(--color-inspector);
+  font: var(--font-weight-bold) 12px / 1 var(--font-family);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+}
+
 @media (max-width: 760px) {
   .plan-panel {
     top: auto;
@@ -388,5 +723,25 @@
 
   .plan-head p {
     display: none;
+  }
+
+  .trip-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .trip-field {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 4px 8px;
+    padding: 6px 8px;
+  }
+
+  .trip-hint {
+    display: none;
+  }
+
+  .trip-reset {
+    grid-column: 1 / -1;
   }
 }

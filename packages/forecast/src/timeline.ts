@@ -9,6 +9,9 @@ export type Pace = 'normal' | 'leisurely' | 'child';
  */
 export const PACE_FACTORS: Readonly<Record<Pace, number>> = { normal: 1, leisurely: 1.25, child: 1.5 };
 
+/** A planned stop at least this long is a night between hiking days. */
+export const OVERNIGHT_STOP_MS = 6 * 60 * MS_PER_MINUTE;
+
 export interface TimedPoint {
   /** Position of this point in the timeline, 0-based across all stages. */
   index: number;
@@ -73,6 +76,11 @@ export function buildTimeline(tour: Tour, options: TimelineOptions = {}): Timeli
       const stopMs = Date.parse(stage.departureAt) - Date.parse(previous.arrivalAt);
       const previousArrival = stages[stageIndex - 1]?.arrivalMs ?? stageDeparture;
       stageDeparture = previousArrival + stopMs;
+      // An overnight stop: the next day starts at its own planned time (moved
+      // with the first departure), not later because the previous day was slow.
+      if (stopMs >= OVERNIGHT_STOP_MS) {
+        stageDeparture = Math.max(previousArrival, Date.parse(stage.departureAt) + (departureMs - planned));
+      }
     }
     const plannedDeparture = Date.parse(stage.departureAt);
     const from = points.length;

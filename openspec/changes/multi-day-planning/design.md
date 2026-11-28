@@ -1,0 +1,18 @@
+# Design
+
+## Decisions
+
+- **Shared logic in `@wander/planning`:** `Intent` gains `days`, `groupSize` and `children` (with `source` like every field); `withOverrides` applies the form fields, `completeIntent` fills fields older clients do not send. `itinerary.ts` holds the itinerary types, `validateDraft` (shape, last night is `none`, stage count against the request), `buildItinerary` (per-day measurement with `measure`, dates, transfers, failed days, matches and misses) and the conversions between one-day itineraries and alternatives, so revisions keep working.
+- **Agent in `apps/api`:** `agent.ts` runs Gemini `generateContent` with `functionDeclarations` in a loop until `submit_plan` is accepted, the step limit (`PLANNING_AGENT_MAX_STEPS`, 25) is reached or the time budget (`PLANNING_AGENT_BUDGET_MS`, 90 s) asks the model to submit. The model's content is sent back unchanged (thought signatures), each tool answer carries the call id. Lookups of one turn run in parallel; BRouter requests run one at a time (fair use). The system prompt follows the prototype: data over memory, every stage checked with `route_stage`, profile- and group-appropriate days, season and hut opening, legality of wild camping, assumptions instead of questions, nothing invented. A first `submit_plan` with problems is answered with the problems once.
+- **Measurement:** a `RouteCache` per run shares routed geometry between the agent's checks and the app's own measurement of the submitted waypoints; every day is measured by the app, sequentially. The numbers shown are the app's, never the model's.
+- **Fallback:** without a Gemini key or when the agent fails, one-day requests use the existing three-direction probe; multi-day requests chain days along a bearing (a polygon for round trips) and end each night at the nearest hut or inn from Overpass. Notes say that the AI was not used.
+- **Tour:** `tourFromItinerary` builds one contract stage per day (`Tag N: A → B`, the plain name for one day) with profile samples, route evidence per stage and weather `not_checked`; `POST /planning/tour` takes `itineraryId` (or `alternativeId`), starts each day 08:00 in the route's zone and answers `{ tour, trip }`. The web app keeps `trip` (`days`, `groupSize`, `children`) in `wander.planned-trips.v1` next to the planned tour.
+- **Forecast:** `checkDaylight` groups stages by local departure date and checks sunrise, sunset and reserve per day; darkness findings use the day of each point. In `buildTimeline` a planned stop of six hours or more keeps the next stage's own planned departure (moved with the departure shift) instead of following a slower pace. Single-day tours give the same verdicts as before.
+- **UI:** compact steppers for days and group, a switch for children and a date field beside the voice input; empty means "from the sentence" and shows what was recognised. Progress lists the agent's steps. Each variant shows totals and, when selected, its days with date, km, hm, walking time, highest point and overnight with icon and text. Warnings by severity, assumptions, sources and a line with model, Gemini calls, routes and duration. PlanMap draws each day of the selected variant in its own colour with numbered markers at the overnights.
+
+## Limits
+
+- Latency: a multi-day plan takes one to three minutes (Gemini turns plus public Photon, Overpass and BRouter); a day tour about one minute.
+- Overpass and Photon are public fair-use services and can be slow or refuse requests; the agent then gets an error and has to work around it.
+- Hut opening, free beds and winter rooms are never confirmed; the plan says so.
+- Revisions (shorter, reverse, meal) apply to day tours only; a multi-day plan is changed by planning again.

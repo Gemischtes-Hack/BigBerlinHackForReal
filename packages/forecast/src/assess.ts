@@ -310,6 +310,13 @@ function compareShare(a: { okRuns: number; runs: number }, b: { okRuns: number; 
   return a.okRuns * b.runs - b.okRuns * a.runs;
 }
 
+/** " an Tag N" when a multi-day tour's tightest day is not obvious. */
+function dayLabel(daylight: DaylightCheck): string {
+  if (daylight.days.length < 2) return '';
+  const index = daylight.days.findIndex((day) => day.sunsetMs === daylight.sunsetMs && day.reserveMin === daylight.reserveMin);
+  return index >= 0 ? ` an Tag ${index + 1}` : '';
+}
+
 /** Judges one start of the tour against every model, the bulletin, daylight and timed hazards. */
 export function assessStart(input: AssessInput, options: AssessOptions = {}): StartVerdict {
   const { tour } = input;
@@ -363,13 +370,13 @@ export function assessStart(input: AssessInput, options: AssessOptions = {}): St
       evidenceIds: [daylight.evidenceId],
     });
   }
-  if (daylight.sunsetMs - timeline.arrivalMs < LIMITS.daylightReserveMin * 60_000) {
+  if (daylight.reserveMin < LIMITS.daylightReserveMin) {
     reasons.push({
       code: 'daylight_reserve',
       text:
         daylight.reserveMin < 0
-          ? `Ankunft nach Sonnenuntergang (${localClock(daylight.sunsetMs, tz)} Uhr).`
-          : `Nur ${daylight.reserveMin} Minuten Tageslicht nach der Ankunft, nötig sind ${LIMITS.daylightReserveMin}.`,
+          ? `Ankunft nach Sonnenuntergang (${localClock(daylight.sunsetMs, tz)} Uhr)${dayLabel(daylight)}.`
+          : `Nur ${daylight.reserveMin} Minuten Tageslicht nach der Ankunft${dayLabel(daylight)}, nötig sind ${LIMITS.daylightReserveMin}.`,
       evidenceIds: [daylight.evidenceId],
     });
   }
