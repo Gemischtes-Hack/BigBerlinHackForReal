@@ -18,11 +18,6 @@ const allFailed = (raw: RawRegional): boolean => raw.warning.slf === null && raw
 
 export function registerRegionalRoutes(app: FastifyInstance, deps: RegionalDeps): void {
   const cache = new Map<string, { atMs: number; raw: RawRegional }>();
-  // Public bulletin and map data only, so the web dev server may read it from another port.
-  app.addHook('onSend', async (request, reply) => {
-    if (request.url.startsWith('/regional')) reply.header('access-control-allow-origin', '*');
-  });
-
   app.get('/regional/presets', async () => Object.values(PRESETS).map(({ id, label, synthetic }) => ({ id, label, synthetic })));
 
   app.get<{ Params: { preset: string }; Querystring: { source: SourceMode } }>(

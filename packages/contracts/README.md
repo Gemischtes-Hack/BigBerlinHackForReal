@@ -54,6 +54,12 @@ The last three carry no issue time or valid interval and must give a `detail`. `
 
 `synthetic: true` on a source or on the tour marks invented data. Label it in the interface.
 
+## Places along the route (since 1.1.0)
+
+`tour.pois` is optional. Each place has a `kind` (`hut`, `shelter`, `water`, `spring`, `peak`, `viewpoint`, `saddle`, `toilet`, `transport`, `restaurant`, `campsite`, `parking`, `shop`, `emergency_phone`), a `name` or `null`, `position`, `elevationM` or `null`, the `stageId` and `distanceM` of the nearest route point, the straight-line `offRouteM` from there, and an `evidenceId` of kind `place`. `details` carries only what the source states (`openingHours`, `website`, `phone`, `seasonal`, `drinkable`); absent or `null` means the source said nothing. Validation checks the stage, the distance and the evidence kind. `toGeoJson` adds every place as a `poi` point feature, so packs show them without network.
+
+1.0 documents have no `pois` and still read unchanged; the published example is kept at 1.0.0 for that reason. A 1.0 reader drops `pois` from a 1.1 document with a `newer_minor` notice.
+
 ## Reading a document
 
 `parseTour` and `parsePackManifest` never throw.

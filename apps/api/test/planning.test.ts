@@ -37,3 +37,20 @@ test('planning streams progress, falls back to rules without Gemini and marks Ta
   assert.ok(plan.alternatives.length >= 1 && plan.alternatives.length <= 3);
   for (const alt of plan.alternatives) assert.ok(alt.visits.every((v: { matched: boolean }) => v.matched));
 });
+
+test('a planned alternative becomes a contract tour in the route time zone, starting 08:00 local', async () => {
+  const app = Fastify();
+  const withZone = async (url: string) => (url.includes('open-meteo') ? json({ timezone: 'Europe/Berlin' }) : fetchStub(url));
+  registerPlanningRoutes(app, { config: configFromEnv({}), fetch: withZone as never, now: () => Date.parse('2026-11-28T10:00:00Z') });
+  const res = await app.inject({ method: 'POST', url: '/planning/plan', payload: { sentence: 'Rundweg am Tegernsee am 2026-12-06, 10 km, zur Neureuthütte' } });
+  const plan = res.body.trim().split('\n').map((l) => JSON.parse(l)).at(-1).plan;
+  const made = await app.inject({ method: 'POST', url: '/planning/tour', payload: { plan, alternativeId: plan.alternatives[0].id } });
+  assert.equal(made.statusCode, 200, made.body);
+  const { tour } = made.json();
+  const { parseTour } = await import('@wander/contracts');
+  assert.notEqual(parseTour(tour).outcome, 'invalid');
+  assert.equal(tour.timeZone, 'Europe/Berlin');
+  assert.equal(tour.stages[0].departureAt, '2026-12-06T07:00:00Z');
+  const missing = await app.inject({ method: 'POST', url: '/planning/tour', payload: { plan, alternativeId: 'alt-9' } });
+  assert.equal(missing.statusCode, 422);
+});

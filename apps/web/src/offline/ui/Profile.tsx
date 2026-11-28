@@ -2,6 +2,7 @@ import type { Tour } from '@wander/contracts';
 
 import { locate, stageOffsets, totalDistanceM } from '../tour-distance.ts';
 import { formatClock, formatKm, formatMetres, formatNumber, zoneAbbreviation } from './format.ts';
+import { POI_LABEL, poiTitle } from '../../ui/poi.tsx';
 
 const WIDTH = 600;
 const HEIGHT = 170;
@@ -32,6 +33,7 @@ export function Profile({ tour, distanceM, onDistance }: Props) {
   const area = `${line} L${x(total).toFixed(1)},${HEIGHT - PAD.bottom} L${x(0).toFixed(1)},${HEIGHT - PAD.bottom} Z`;
 
   const here = locate(tour, distanceM);
+  const nearPoi = (tour.pois ?? []).find((poi) => Math.abs((offsetOf.get(poi.stageId) ?? 0) + poi.distanceM - distanceM) <= 150);
   const weather = here.sample.weather.values;
   const place = `${formatKm(distanceM)} · ${formatMetres(here.elevationM)} · ca. ${formatClock(here.at, tour.timeZone)} ${zoneAbbreviation(here.at, tour.timeZone)} · ${here.stage.name}`;
   const conditions = weather
@@ -54,6 +56,20 @@ export function Profile({ tour, distanceM, onDistance }: Props) {
           );
         })}
         <path d={line} className="offline-profile__line" />
+        {(tour.pois ?? []).map((poi) => {
+          const d = (offsetOf.get(poi.stageId) ?? 0) + poi.distanceM;
+          return (
+            <g key={poi.id} className="offline-profile__poi" data-kind={poi.kind}>
+              <line x1={x(d)} x2={x(d)} y1={HEIGHT - PAD.bottom - 6} y2={HEIGHT - PAD.bottom} />
+              <circle cx={x(d)} cy={HEIGHT - PAD.bottom - 8} r={2.6}>
+                <title>
+                  {poiTitle(poi)}
+                  {poi.name ? ` (${POI_LABEL[poi.kind]})` : ''}
+                </title>
+              </circle>
+            </g>
+          );
+        })}
         {offsets.slice(1).map(({ stage, offsetM }) => (
           <line key={stage.id} x1={x(offsetM)} x2={x(offsetM)} y1={PAD.top} y2={HEIGHT - PAD.bottom} className="offline-profile__break" />
         ))}
@@ -73,13 +89,19 @@ export function Profile({ tour, distanceM, onDistance }: Props) {
         value={distanceM}
         onChange={(event) => onDistance(Number(event.target.value))}
         aria-label="Position auf der Route"
-        aria-valuetext={`${place}. ${conditions}`}
+        aria-valuetext={`${place}. ${conditions}${nearPoi ? `. Hier: ${poiTitle(nearPoi)}` : ''}`}
         data-testid="profile-scrubber"
       />
       <p className="offline-profile__readout" aria-live="polite" data-testid="profile-readout">
         {place}
         <br />
         {conditions}
+        {nearPoi ? (
+          <>
+            <br />
+            <span data-testid="profile-poi">Hier: {poiTitle(nearPoi)}{nearPoi.name ? ` (${POI_LABEL[nearPoi.kind]})` : ''}</span>
+          </>
+        ) : null}
       </p>
     </div>
   );

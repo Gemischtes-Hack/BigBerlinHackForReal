@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import './regional.css';
 
 /** Server-side API; only public map and bulletin data passes through it. */
-const API = (import.meta.env['VITE_API_URL'] as string | undefined) ?? 'http://127.0.0.1:8787';
+const API = '/api';
 
 interface Coverage {
   stageId: string;
@@ -53,7 +53,10 @@ export function RegionalPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch(`${API}/regional/presets`).then((r) => r.json()).then(setPresets, () => setError('API nicht erreichbar.'));
+    fetch(`${API}/regional/presets`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((list: unknown) => (Array.isArray(list) ? setPresets(list as { id: string; label: string }[]) : Promise.reject(new Error('unerwartete Antwort'))))
+      .catch(() => setError('Regionen konnten nicht geladen werden.'));
   }, []);
   useEffect(() => {
     setData(null);
@@ -66,11 +69,11 @@ export function RegionalPage() {
   return (
     <main className="regional">
       <header>
-        <h1>Regionale Evidenz</h1>
-        <p><a href="#">Zur Karte</a></p>
+        <h1>Regionen</h1>
+        <p className="regional-lead">Was sich entlang einer Route prüfen lässt: Lawinenbulletin, Gletscher und Hütten in der Nähe.</p>
         <div className="regional-controls">
           <label>
-            Route{' '}
+            <span>Route</span>
             <select value={preset} onChange={(e) => setPreset(e.target.value)}>
               {presets.map((p) => (
                 <option key={p.id} value={p.id}>{p.label}</option>
@@ -78,7 +81,7 @@ export function RegionalPage() {
             </select>
           </label>
           <label>
-            Quelle{' '}
+            <span>Quelle</span>
             <select value={source} onChange={(e) => setSource(e.target.value as typeof source)}>
               <option value="auto">live, sonst Aufzeichnung</option>
               <option value="live">nur live</option>
@@ -88,7 +91,7 @@ export function RegionalPage() {
         </div>
       </header>
       {error !== null && <p role="alert">{error}</p>}
-      {data === null && error === null && <p aria-live="polite">Lädt …</p>}
+      {data === null && error === null && <p className="regional-loading" aria-live="polite">Daten werden abgefragt …</p>}
       {data !== null && (
         <>
           <p className="regional-meta">

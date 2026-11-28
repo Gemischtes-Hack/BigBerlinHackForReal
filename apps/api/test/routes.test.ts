@@ -74,3 +74,16 @@ test('invalid queries are rejected', async () => {
   assert.equal((await app.inject({ url: '/forecast/example/start?departureShiftMin=7.5' })).statusCode, 400);
   assert.equal((await app.inject({ url: '/forecast/example/windows?days=16' })).statusCode, 400);
 });
+
+test('any valid tour can be assessed with live sources; an unreachable provider is reported, not invented', async () => {
+  const { exampleTour } = await import('@wander/contracts/fixtures');
+  const app = buildApp({ fetch: offline });
+  const res = await app.inject({ method: 'POST', url: '/forecast/start', payload: { tour: { ...exampleTour, id: 'plan-x' } } });
+  assert.equal(res.statusCode, 200, res.body);
+  const body = res.json();
+  assert.equal(body.tourId, 'plan-x');
+  assert.equal(body.source, 'live');
+  assert.equal(body.verdict.suggested, false);
+  const bad = await app.inject({ method: 'POST', url: '/forecast/start', payload: { tour: { schema: 'nope' } } });
+  assert.equal(bad.statusCode, 422);
+});

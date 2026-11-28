@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import type { Tour } from '@wander/contracts';
+import { parseTour, type Tour } from '@wander/contracts';
 import type { Pace } from '@wander/forecast';
 import { addDays, assessStart, findWindows, localClock, localDate, zonedToUtc } from '@wander/forecast';
 import type { Fetch } from '../providers/open-meteo.ts';
@@ -60,6 +60,41 @@ export function registerForecastRoutes(app: FastifyInstance, deps: ForecastDeps)
         { departureAt: zonedToUtc(date, hour, minute, tour.timeZone), departureShiftMin: q.departureShiftMin, pace: q.pace, now: inputs.nowMs },
       );
       return { ...sourceInfo(inputs), tourId: tour.id, verdict };
+    },
+  );
+
+  // Any tour (a planned one): live sources only, since recordings exist for the example alone.
+  app.post<{ Body: { tour: unknown; departureShiftMin?: number; pace?: Pace } }>(
+    '/forecast/start',
+    {
+      bodyLimit: 2 * 1024 * 1024,
+      schema: {
+        body: {
+          type: 'object',
+          required: ['tour'],
+          properties: {
+            tour: { type: 'object' },
+            pace: paceSchema,
+            departureShiftMin: { type: 'integer', minimum: -720, maximum: 720, default: 0 },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const parsed = parseTour(request.body.tour);
+      if (parsed.outcome !== 'complete' && parsed.outcome !== 'partial') return reply.code(422).send({ error: 'invalid-tour', outcome: parsed.outcome });
+      const given = parsed.tour;
+      const inputs = await loadInputs(given, { mode: 'live', fetch: deps.fetch, nowMs: deps.now(), recordedDir: deps.recordedDir });
+      const verdict = assessStart(
+        { tour: given, models: inputs.models, bulletins: inputs.bulletins },
+        {
+          departureAt: Date.parse(given.stages[0]?.departureAt ?? given.generatedAt),
+          departureShiftMin: request.body.departureShiftMin ?? 0,
+          pace: request.body.pace ?? 'normal',
+          now: inputs.nowMs,
+        },
+      );
+      return { ...sourceInfo(inputs), synthetic: given.synthetic, tourId: given.id, verdict };
     },
   );
 

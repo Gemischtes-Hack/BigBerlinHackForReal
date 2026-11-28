@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { TOUR_SCHEMA_VERSION } from '@wander/contracts';
 import { loadExampleTour, readTour } from './source.ts';
-import { WHILE_VALID } from './testing.ts';
+import { WHILE_VALID, exampleWithPois } from './testing.ts';
 
 describe('reading tour documents', () => {
   it('opens the shared example as partial and groups hazards and gaps per stage', () => {
@@ -25,7 +26,7 @@ describe('reading tour documents', () => {
     if (loaded.ok) return;
     expect(loaded.problem.kind).toBe('incompatible');
     expect(loaded.problem.explanation).toMatch(/Version/);
-    expect(loaded.problem.details.join(' ')).toContain('Unterstützt: wander.tour 1.0.0');
+    expect(loaded.problem.details.join(' ')).toContain(`Unterstützt: wander.tour ${TOUR_SCHEMA_VERSION}`);
   });
 
   it('reports a document that breaks the contract, with paths, and never throws', () => {
@@ -35,5 +36,14 @@ describe('reading tour documents', () => {
     expect(loaded.problem.kind).toBe('invalid');
     expect(loaded.problem.details.length).toBeGreaterThan(0);
     expect(readTour(null).ok).toBe(false);
+  });
+
+  it('groups places per stage in route order and reads 1.0 tours without places', () => {
+    const tour = exampleWithPois();
+    expect(tour.stages[0]!.pois.map((poi) => poi.id)).toEqual(['poi-b', 'poi-a']);
+    expect(tour.stages[1]!.pois).toEqual([]);
+    const plain = loadExampleTour('shared', WHILE_VALID);
+    if (!plain.ok) throw new Error(plain.problem.explanation);
+    expect(plain.tour.stages.every((stage) => stage.pois.length === 0)).toBe(true);
   });
 });

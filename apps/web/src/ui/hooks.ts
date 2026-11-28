@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { ThemeName } from '@wander/theme';
+import { BASEMAPS, DEFAULT_BASEMAP, type Basemap } from '../map/basemaps.ts';
 
 export function useMediaQuery(query: string): boolean {
   const subscribe = useCallback(
@@ -19,7 +20,7 @@ export const useReducedMotion = () => useMediaQuery('(prefers-reduced-motion: re
 export const COMPACT_QUERY = '(max-width: 879px), (max-height: 559px)';
 
 export type ThemePreference = 'system' | ThemeName;
-export type Basemap = 'topo' | 'aerial';
+export type { Basemap };
 
 function readStored<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
   try {
@@ -52,13 +53,12 @@ function useStored<T extends string>(key: string, allowed: readonly T[], fallbac
 }
 
 const THEMES = ['system', 'light', 'dark'] as const;
-const BASEMAPS = ['topo', 'aerial'] as const;
 const PANELS = ['glass', 'opaque'] as const;
 
 /** Appearance starts from the system and can be overridden per device. */
 export function usePreferences() {
   const [themePreference, setThemePreference] = useStored<ThemePreference>('wander.theme', THEMES, 'system');
-  const [basemap, setBasemap] = useStored<Basemap>('wander.basemap', BASEMAPS, 'topo');
+  const [basemap, setBasemap] = useStored<Basemap>('wander.basemap', BASEMAPS, DEFAULT_BASEMAP);
   const [panels, setPanels] = useStored<(typeof PANELS)[number]>('wander.panels', PANELS, 'glass');
   const systemDark = useMediaQuery('(prefers-color-scheme: dark)');
   const theme: ThemeName = themePreference === 'system' ? (systemDark ? 'dark' : 'light') : themePreference;

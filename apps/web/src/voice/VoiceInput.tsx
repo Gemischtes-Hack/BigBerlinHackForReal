@@ -17,6 +17,10 @@ export interface VoiceInputProps {
   onTranscript: (text: string) => void;
   /** Injectable for tests and for other lanes. */
   transcribe?: (pcm: Uint8Array) => Promise<string>;
+  /** Text to start with, e.g. an example the hiker picked. */
+  initialText?: string;
+  /** The planner is working: submitting waits. */
+  busy?: boolean;
 }
 
 export async function transcribeViaApi(pcm: Uint8Array): Promise<string> {
@@ -36,9 +40,9 @@ const FALLBACK_TEXT = {
   empty: 'Es wurde nichts erkannt. Sprich noch einmal oder tippe deinen Tourwunsch.',
 } as const;
 
-export function VoiceInput({ onTranscript, transcribe = transcribeViaApi }: VoiceInputProps) {
+export function VoiceInput({ onTranscript, transcribe = transcribeViaApi, initialText = '', busy: planning = false }: VoiceInputProps) {
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText);
   const recording = useRef<Recording | null>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
 
@@ -96,7 +100,7 @@ export function VoiceInput({ onTranscript, transcribe = transcribeViaApi }: Voic
 
   return (
     <form
-      className="voice-input panel"
+      className="voice-input"
       data-phase={phase.kind}
       onSubmit={(event) => {
         event.preventDefault();
@@ -120,10 +124,15 @@ export function VoiceInput({ onTranscript, transcribe = transcribeViaApi }: Voic
       <div className="voice-actions">
         <button
           type="button"
+          className="voice-mic"
           aria-pressed={isRecording}
           disabled={busy}
           onClick={() => void (isRecording ? stop() : start())}
         >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+            <rect x="9" y="3" width="6" height="11" rx="3" />
+            <path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21" />
+          </svg>
           {isRecording ? 'Aufnahme beenden' : 'Sprechen'}
         </button>
         {(isRecording || phase.kind === 'requesting') && (
@@ -131,7 +140,7 @@ export function VoiceInput({ onTranscript, transcribe = transcribeViaApi }: Voic
             Abbrechen
           </button>
         )}
-        <button type="submit" disabled={!text.trim() || isRecording || busy}>
+        <button type="submit" className="voice-submit" disabled={!text.trim() || isRecording || busy || planning}>
           Route planen
         </button>
       </div>

@@ -9,13 +9,14 @@ import type {
   EvidenceStatus,
   Hazard as ContractHazard,
   HazardPassage,
+  Poi,
   Stage as ContractStage,
   Tour as ContractTour,
   Unassessed,
   WeatherValues,
 } from '@wander/contracts';
 
-export type { EvidenceStatus, HazardCategory, HazardSeverity, Instant, Position, ProfileSample, Unassessed, WeatherValues } from '@wander/contracts';
+export type { EvidenceStatus, HazardCategory, HazardSeverity, Instant, Poi, PoiKind, Position, ProfileSample, Unassessed, WeatherValues } from '@wander/contracts';
 
 /** GeoJSON order, read-only: what the map surfaces project. A contract `Position` fits wherever this is asked for. */
 export type LngLat = readonly [lng: number, lat: number];
@@ -31,9 +32,11 @@ export interface Stage extends ContractStage {
   hazards: readonly Hazard[];
   /** Stretches where hazard categories could not be judged because evidence is missing. */
   unassessed: readonly Unassessed[];
+  /** Places along this stage, ordered by distance. Empty for tours without places (schema 1.0). */
+  pois: readonly Poi[];
 }
 
-export interface Tour extends Omit<ContractTour, 'stages' | 'hazards' | 'unassessed' | 'evidence'> {
+export interface Tour extends Omit<ContractTour, 'stages' | 'hazards' | 'unassessed' | 'evidence' | 'pois'> {
   stages: readonly Stage[];
   evidence: Readonly<Record<string, Evidence>>;
   /** "partial" when some source is missing, stale or does not reach the whole tour. */

@@ -1,20 +1,41 @@
 import {
+  addIsoDays,
+  alternativeFromItinerary,
   buildAlternative,
+  buildItinerary,
+  completeIntent,
   distinct,
   haversineM,
+  itineraryFromAlternative,
   rankByLength,
   normalizeIntent,
   offset,
   reverseAlternative,
   ruleIntent,
   summarize,
+  variantLabel,
+  withOverrides,
   type Alternative,
+  type Coord,
+  type HikerProfile,
   type Intent,
+  type Itinerary,
+  type ItineraryDraft,
+  type OvernightType,
   type PlaceRef,
   type Plan,
+  type PlanWarning,
   type RevisionAction,
+  type StageDraft,
+  type TripOverrides,
 } from '@wander/planning';
-import { brouter, geminiIntent, geocode, tavilySources, type Fetch, type PlanningConfig, type SourcePage } from './providers.ts';
+import { randomBytes } from 'node:crypto';
+import type { Tour } from '@wander/contracts';
+import { addDays, localDate, zonedToUtc } from '@wander/forecast';
+import { tourFromItinerary } from '@wander/planning';
+import { RouteCache, runAgent } from './agent.ts';
+import { enrichTour } from './enrich.ts';
+import { brouter, findLodging, geminiIntent, geocode, tavilySources, timeZoneAt, type Fetch, type Lodging, type PlanningConfig, type SourcePage } from './providers.ts';
 
 export interface PlanningDeps {
   config: PlanningConfig;
@@ -24,12 +45,38 @@ export interface PlanningDeps {
 
 export type Progress = (step: string, detail?: string) => void;
 
+export interface PlannerInfo {
+  /** "agent": Gemini planned with tools; "regeln": rule-based probe without AI. */
+  kind: 'agent' | 'regeln';
+  model: string | null;
+  geminiCalls: number;
+  toolCalls: number;
+  routerCalls: number;
+  durationMs: number;
+  /** Agent only: time in Gemini calls and in the agent loop (model plus tools). */
+  geminiMs?: number;
+  agentMs?: number;
+}
+
 export interface PlanResult extends Plan {
+  sentence?: string;
+  profile?: HikerProfile;
   intentSource: 'gemini' | 'regeln';
   notes: string[];
   places: PlaceRef[];
   start: PlaceRef;
   evidence: { status: 'ok' | 'unavailable'; reason?: string; sources: SourcePage[] };
+  /** Whole plans over all days; a one-day plan has one-day itineraries with the alternatives' ids. */
+  itineraries: Itinerary[];
+  warnings: PlanWarning[];
+  assumptions: string[];
+  planner: PlannerInfo;
+}
+
+export interface PlanRequest {
+  sentence: string;
+  trip?: TripOverrides;
+  profile?: HikerProfile;
 }
 
 const today = (now: number) => new Date(now).toISOString().slice(0, 10);
@@ -55,6 +102,20 @@ async function findStart(deps: PlanningDeps, intent: Intent, abort: AbortSignal)
   return region;
 }
 
+async function findDestinations(deps: PlanningDeps, names: readonly string[], start: PlaceRef, abort: AbortSignal, notes: string[]): Promise<PlaceRef[]> {
+  const places: PlaceRef[] = [];
+  for (const name of names) {
+    const near: [number, number] = [start.lon, start.lat];
+    const stem = name.replace(/(hütte|haus|alm)$/i, '');
+    const place =
+      (await geocode(deps.config, deps.fetch, name, abort, near).catch(() => undefined)) ??
+      (stem !== name ? await geocode(deps.config, deps.fetch, stem, abort, near).catch(() => undefined) : undefined);
+    if (place) places.push({ ...place, name });
+    else notes.push(`Ziel „${name}“ nicht gefunden; Route ohne dieses Ziel.`);
+  }
+  return places;
+}
+
 function waypointSets(intent: Intent, start: PlaceRef, places: PlaceRef[]): [number, number][][] {
   const s: [number, number] = [start.lon, start.lat];
   if (places.length > 0) {
@@ -71,37 +132,22 @@ function waypointSets(intent: Intent, start: PlaceRef, places: PlaceRef[]): [num
   });
 }
 
+type Routed = Pick<PlanResult, 'alternatives' | 'places' | 'start' | 'evidence'> & { notes: string[]; routerCalls: number };
+
+/** The rule-based single-day probe: three directions (or the named stops) on the trail network. */
 export async function planRoutes(
   deps: PlanningDeps,
   intent: Intent,
   abort: AbortSignal,
   progress: Progress,
   known?: { start: PlaceRef; places: PlaceRef[] },
-): Promise<Pick<PlanResult, 'alternatives' | 'places' | 'start' | 'evidence'> & { notes: string[] }> {
+): Promise<Routed> {
   const notes: string[] = [];
   progress('geocoding', intent.region.value);
   const start = known?.start ?? (await findStart(deps, intent, abort));
-  const places: PlaceRef[] = known ? [...known.places] : [];
-  for (const name of known ? [] : intent.destinations.value) {
-    const near: [number, number] = [start.lon, start.lat];
-    const stem = name.replace(/(hütte|haus|alm)$/i, '');
-    const place =
-      (await geocode(deps.config, deps.fetch, name, abort, near).catch(() => undefined)) ??
-      (stem !== name ? await geocode(deps.config, deps.fetch, stem, abort, near).catch(() => undefined) : undefined);
-    if (place) places.push({ ...place, name });
-    else notes.push(`Ziel „${name}“ nicht gefunden; Route ohne dieses Ziel.`);
-  }
+  const places: PlaceRef[] = known ? [...known.places] : await findDestinations(deps, intent.destinations.value, start, abort, notes);
 
-  const evidencePromise = (async (): Promise<PlanResult['evidence']> => {
-    const names = intent.destinations.value;
-    if (names.length === 0) return { status: 'ok', sources: [] };
-    try {
-      const lists = await Promise.all(names.map((n) => tavilySources(deps.config, deps.fetch, n, intent.region.value, abort, deps.now)));
-      return { status: 'ok', sources: lists.flat() };
-    } catch (error) {
-      return { status: 'unavailable', reason: (error as Error).message, sources: [] };
-    }
-  })();
+  const evidencePromise = sourcesFor(deps, intent.destinations.value, intent.region.value, abort);
 
   progress('routing', 'BRouter hiking-mountain');
   const sets = waypointSets(intent, start, places);
@@ -119,26 +165,251 @@ export async function planRoutes(
   const alternatives: Alternative[] = rankByLength(
     unique.map((t, i) => buildAlternative(`alt-${i + 1}`, '', t.coordinates, places, targets)),
     targets.lengthKm,
-  ).map((a, i) => ({ ...a, id: `alt-${i + 1}`, label: `Variante ${String.fromCharCode(65 + i)}` }));
+  ).map((a, i) => ({ ...a, id: `alt-${i + 1}`, label: variantLabel(i) }));
   if (alternatives.length < 3) notes.push(`Nur ${alternatives.length} unterscheidbare Variante(n) im Wegenetz.`);
 
   progress('evidence');
   const evidence = await evidencePromise;
-  return { alternatives, places, start, evidence, notes };
+  return { alternatives, places, start, evidence, notes, routerCalls: sets.length };
 }
 
-export async function plan(deps: PlanningDeps, sentence: string, abort: AbortSignal, progress: Progress): Promise<PlanResult> {
+async function sourcesFor(deps: PlanningDeps, names: readonly string[], region: string, abort: AbortSignal): Promise<PlanResult['evidence']> {
+  if (names.length === 0) return { status: 'ok', sources: [] };
+  try {
+    const lists = await Promise.all(names.slice(0, 4).map((n) => tavilySources(deps.config, deps.fetch, n, region, abort, deps.now)));
+    return { status: 'ok', sources: lists.flat() };
+  } catch (error) {
+    return { status: 'unavailable', reason: (error as Error).message, sources: [] };
+  }
+}
+
+/** One-day itineraries for the probe's alternatives (same ids), so the UI always shows itineraries. */
+const asItineraries = (routed: Pick<Routed, 'alternatives' | 'start' | 'places'>, intent: Intent) =>
+  routed.alternatives.map((alt) => itineraryFromAlternative(alt, intent, routed.start, routed.places));
+
+const LODGING_TO_OVERNIGHT: Record<Lodging['kind'], OvernightType> = {
+  alpine_hut: 'hut',
+  wilderness_hut: 'hut',
+  hotel: 'hotel',
+  guest_house: 'hotel',
+  hostel: 'hotel',
+  camp_site: 'campsite',
+};
+
+/**
+ * Multi-day plan without AI: one day after the other along a bearing (or a
+ * polygon back to the start for a round trip), each night at the nearest
+ * hut or inn that OpenStreetMap knows near the day's target.
+ */
+async function ruleMultiDay(deps: PlanningDeps, intent: Intent, routes: RouteCache, abort: AbortSignal, progress: Progress): Promise<Routed & { itineraries: Itinerary[] }> {
+  const notes: string[] = [];
+  progress('geocoding', intent.region.value);
+  const start = await findStart(deps, intent, abort);
+  const places = await findDestinations(deps, intent.destinations.value, start, abort, notes);
+  const evidencePromise = sourcesFor(deps, intent.destinations.value, intent.region.value, abort);
+  const days = intent.days.value;
+  const loop = intent.loop.value;
+  const stepM = (intent.lengthKm.value * 1000) / 1.3;
+  const stages: StageDraft[] = [];
+  const routed: (Coord[] | Error)[] = [];
+  let here: PlaceRef = start;
+  for (let d = 0; d < days; d++) {
+    const last = d === days - 1;
+    let target: PlaceRef;
+    let overnight: StageDraft['overnight'] = { type: 'none', name: '' };
+    const stop = places[d];
+    if (last && loop) target = { ...start };
+    else if (stop) target = stop;
+    else {
+      const [lon, lat] = offset([here.lon, here.lat], stepM, 45 + (loop ? (d * 360) / days : 0));
+      target = { name: `Tagesziel ${d + 1}`, lon, lat };
+    }
+    if (!last) {
+      progress('lodging', `Tag ${d + 1}`);
+      const lodging = await findLodging(deps.config, deps.fetch, { lat: target.lat, lon: target.lon }, stop ? 1.5 : 5, abort).catch(() => [] as Lodging[]);
+      const pick = lodging[0];
+      if (pick) {
+        target = { name: pick.name, lon: pick.lon, lat: pick.lat };
+        overnight = { type: LODGING_TO_OVERNIGHT[pick.kind], name: pick.name, note: 'Aus OpenStreetMap; Öffnung und freie Plätze nicht geprüft.' };
+      } else {
+        overnight = { type: 'none', name: '', note: 'Keine Unterkunft in OpenStreetMap nahe dem Tagesziel gefunden.' };
+        notes.push(`Tag ${d + 1}: keine Unterkunft am Tagesziel gefunden.`);
+      }
+    }
+    progress('routing', `Tag ${d + 1}`);
+    let coords: Coord[] | Error;
+    try {
+      coords = await routes.route([[here.lon, here.lat], [target.lon, target.lat]], abort);
+    } catch (error) {
+      if (abort.aborted) throw error;
+      coords = error as Error;
+    }
+    stages.push({ day: d + 1, startName: here.name, endName: target.name, waypoints: [here, target], overnight });
+    routed.push(coords);
+    // The next day starts where this one really ended on the trail network.
+    const end = Array.isArray(coords) ? coords[coords.length - 1] : undefined;
+    here = end ? { name: target.name, lon: end[0], lat: end[1] } : target;
+  }
+  progress('measuring');
+  const draft: ItineraryDraft = { title: loop ? `${days} Tage rund um ${start.name}` : `${days} Tage ab ${start.name}`, summary: 'Ohne KI geplant: Tagesetappen in eine Richtung, Übernachtung an der nächsten bekannten Unterkunft.', stages };
+  const itinerary = buildItinerary('it-1', variantLabel(0), draft, routed, intent);
+  progress('evidence');
+  return { alternatives: [], places, start, evidence: await evidencePromise, notes, routerCalls: routes.calls, itineraries: [itinerary] };
+}
+
+interface AgentPlan {
+  itineraries: Itinerary[];
+  alternatives: Alternative[];
+  start: PlaceRef;
+  places: PlaceRef[];
+  warnings: PlanWarning[];
+  assumptions: string[];
+  notes: string[];
+  evidence: PlanResult['evidence'];
+  geminiCalls: number;
+  toolCalls: number;
+  routerCalls: number;
+  geminiMs: number;
+  agentMs: number;
+}
+
+async function agentPlan(deps: PlanningDeps, sentence: string, intent: Intent, profile: HikerProfile | undefined, abort: AbortSignal, progress: Progress): Promise<AgentPlan> {
+  const routes = new RouteCache(deps.config, deps.fetch);
+  const result = await runAgent(deps, { sentence, intent, profile }, routes, abort, progress);
+  const notes = result.problems.map((p) => `Plan der KI: ${p}`);
+  // The app's own measurement: every day of every variant on the trail network, one after the other.
+  const itineraries: Itinerary[] = [];
+  for (const [i, draft] of result.draft.itineraries.entries()) {
+    const routed: (Coord[] | Error)[] = [];
+    for (const stage of draft.stages) {
+      progress('measuring', `${variantLabel(i)} · Tag ${stage.day}: ${stage.startName} → ${stage.endName}`);
+      try {
+        routed.push(await routes.route(stage.waypoints.map((w) => [w.lon, w.lat]), abort));
+      } catch (error) {
+        if (abort.aborted) throw error;
+        routed.push(error as Error);
+      }
+    }
+    itineraries.push(buildItinerary(intent.days.value === 1 ? `alt-${i + 1}` : `it-${i + 1}`, variantLabel(i), draft, routed, intent));
+  }
+  const first = itineraries[0]!.days[0]!;
+  const start = first.waypoints[0]!;
+  const places = intent.days.value === 1 ? first.waypoints.slice(1).filter((w) => haversineM([w.lon, w.lat], [start.lon, start.lat]) > 300) : [];
+  progress('evidence');
+  const huts = [...new Set(itineraries.flatMap((it) => it.days.filter((d) => d.overnight.type === 'hut' && d.overnight.name).map((d) => d.overnight.name)))];
+  const evidence = await sourcesFor(deps, huts.length ? huts : intent.destinations.value, intent.region.value, abort);
+  for (const hit of result.webSources) {
+    evidence.sources.push({ place: hit.query, title: hit.title, url: hit.url, retrievedAt: new Date(deps.now()).toISOString(), note: 'Quelle gefunden – kein Beleg für Öffnung oder Zugang' });
+  }
+  return {
+    itineraries,
+    alternatives: itineraries.map(alternativeFromItinerary).filter((a): a is Alternative => a !== null),
+    start,
+    places,
+    warnings: result.draft.warnings,
+    assumptions: result.draft.assumptions,
+    notes,
+    evidence,
+    geminiCalls: result.geminiCalls,
+    toolCalls: result.toolCalls,
+    routerCalls: routes.calls,
+    geminiMs: result.geminiMs,
+    agentMs: result.agentMs,
+  };
+}
+
+/** Plans with the agent when Gemini is configured; otherwise, or when it fails, with rules. */
+async function planWith(
+  deps: PlanningDeps,
+  input: { sentence: string; intent: Intent; profile?: HikerProfile | undefined },
+  abort: AbortSignal,
+  progress: Progress,
+  started: number,
+  intentCalls: number,
+): Promise<Omit<PlanResult, 'revision' | 'intentSource' | 'intent'>> {
+  const notes: string[] = [];
+  const { intent } = input;
+  if (deps.config.geminiKey) {
+    try {
+      const a = await agentPlan(deps, input.sentence, intent, input.profile, abort, progress);
+      return {
+        alternatives: a.alternatives,
+        itineraries: a.itineraries,
+        start: a.start,
+        places: a.places,
+        evidence: a.evidence,
+        warnings: a.warnings,
+        assumptions: a.assumptions,
+        notes: [...notes, ...a.notes],
+        planner: { kind: 'agent', model: deps.config.geminiModel, geminiCalls: intentCalls + a.geminiCalls, toolCalls: a.toolCalls, routerCalls: a.routerCalls, durationMs: deps.now() - started, geminiMs: a.geminiMs, agentMs: a.agentMs },
+      };
+    } catch (error) {
+      if (abort.aborted) throw error;
+      notes.push(`KI-Planung nicht verfügbar (${(error as Error).message.slice(0, 120)}); regelbasiert geplant.`);
+    }
+  }
+  const rules = { kind: 'regeln' as const, model: null, geminiCalls: intentCalls, toolCalls: 0 };
+  if (intent.days.value > 1) {
+    const routes = new RouteCache(deps.config, deps.fetch);
+    const r = await ruleMultiDay(deps, intent, routes, abort, progress);
+    return {
+      alternatives: [],
+      itineraries: r.itineraries,
+      start: r.start,
+      places: r.places,
+      evidence: r.evidence,
+      warnings: [],
+      assumptions: [],
+      notes: [...notes, ...r.notes],
+      planner: { ...rules, routerCalls: r.routerCalls, durationMs: deps.now() - started },
+    };
+  }
+  const r = await planRoutes(deps, intent, abort, progress);
+  return {
+    alternatives: r.alternatives,
+    itineraries: asItineraries(r, intent),
+    start: r.start,
+    places: r.places,
+    evidence: r.evidence,
+    warnings: [],
+    assumptions: [],
+    notes: [...notes, ...r.notes],
+    planner: { ...rules, routerCalls: r.routerCalls, durationMs: deps.now() - started },
+  };
+}
+
+export async function plan(deps: PlanningDeps, request: PlanRequest | string, abort: AbortSignal, progress: Progress): Promise<PlanResult> {
+  const { sentence, trip, profile } = typeof request === 'string' ? { sentence: request, trip: undefined, profile: undefined } : request;
+  const started = deps.now();
   const notes: string[] = [];
   progress('intent');
-  const { intent, source } = await extractIntent(deps, sentence, abort, notes);
-  const routed = await planRoutes(deps, intent, abort, progress);
-  return { revision: 1, intent, intentSource: source, ...routed, notes: [...notes, ...routed.notes] };
+  const extracted = await extractIntent(deps, sentence, abort, notes);
+  const intent = withOverrides(extracted.intent, trip);
+  const planned = await planWith(deps, { sentence, intent, profile }, abort, progress, started, extracted.source === 'gemini' ? 1 : 0);
+  return {
+    revision: 1,
+    sentence,
+    ...(profile ? { profile } : {}),
+    intent,
+    intentSource: extracted.source,
+    ...planned,
+    notes: [...notes, ...planned.notes],
+  };
 }
 
 /** Re-plans from edited fields (the confirmation form). */
-export async function replan(deps: PlanningDeps, intent: Intent, revision: number, abort: AbortSignal, progress: Progress): Promise<PlanResult> {
-  const routed = await planRoutes(deps, intent, abort, progress);
-  return { revision: revision + 1, intent, intentSource: 'gemini', ...routed };
+export async function replan(
+  deps: PlanningDeps,
+  intentIn: Intent,
+  revision: number,
+  abort: AbortSignal,
+  progress: Progress,
+  context: { sentence?: string | undefined; profile?: HikerProfile | undefined } = {},
+): Promise<PlanResult> {
+  const intent = completeIntent(intentIn, today(deps.now()));
+  const sentence = context.sentence ?? `Wanderung ${intent.region.value}`;
+  const planned = await planWith(deps, { sentence, intent, profile: context.profile }, abort, progress, deps.now(), 0);
+  return { revision: revision + 1, sentence, ...(context.profile ? { profile: context.profile } : {}), intent, intentSource: 'gemini', ...planned };
 }
 
 /** Inserts a stop where it adds the least straight-line distance. */
@@ -154,15 +425,30 @@ function insertCheapest(start: PlaceRef, places: PlaceRef[], stop: PlaceRef, loo
   return [...places.slice(0, best), stop, ...places.slice(best)];
 }
 
-export async function revise(deps: PlanningDeps, before: PlanResult, action: RevisionAction, abort: AbortSignal, progress: Progress): Promise<PlanResult> {
+/** Revisions work on one-day plans; a multi-day plan is changed by planning again. */
+export async function revise(deps: PlanningDeps, beforeIn: PlanResult, action: RevisionAction, abort: AbortSignal, progress: Progress): Promise<PlanResult> {
+  const before: PlanResult = { ...beforeIn, intent: completeIntent(beforeIn.intent, today(deps.now())) };
+  if (before.intent.days.value > 1) throw new Error('Änderungen wie „Kürzer“ gibt es nur für Tagestouren; bitte mit geänderten Angaben neu planen.');
+  const started = deps.now();
+  const rules = (routerCalls: number): PlannerInfo => ({ kind: 'regeln', model: null, geminiCalls: 0, toolCalls: 0, routerCalls, durationMs: deps.now() - started });
   let after: PlanResult;
   if (action === 'reverse') {
-    after = { ...before, revision: before.revision + 1, alternatives: before.alternatives.map((a) =>
-        reverseAlternative(a, before.places, { lengthKm: before.intent.lengthKm.value, ascentM: before.intent.ascentM.value, loop: before.intent.loop.value }),
-      ), notes: [] };
+    const alternatives = before.alternatives.map((a) =>
+      reverseAlternative(a, before.places, { lengthKm: before.intent.lengthKm.value, ascentM: before.intent.ascentM.value, loop: before.intent.loop.value }),
+    );
+    const reversedStart = before.places.length > 0 && !before.intent.loop.value ? before.places[before.places.length - 1]! : before.start;
+    const reversedPlaces = before.places.length > 0 && !before.intent.loop.value ? [...before.places.slice(0, -1).reverse(), before.start] : [...before.places].reverse();
+    after = {
+      ...before,
+      revision: before.revision + 1,
+      alternatives,
+      itineraries: alternatives.map((alt) => itineraryFromAlternative(alt, before.intent, reversedStart, reversedPlaces)),
+      notes: [],
+      planner: rules(0),
+    };
   } else if (action === 'shorter') {
     const intent: Intent = { ...before.intent, lengthKm: { value: Math.max(1, Math.round(before.intent.lengthKm.value * 0.7)), source: 'explicit' } };
-    after = await replan(deps, intent, before.revision, abort, progress);
+    after = await replan(deps, intent, before.revision, abort, progress, { sentence: before.sentence, profile: before.profile });
     const was = before.alternatives[0]?.measures.distanceKm ?? Infinity;
     const now = after.alternatives[0]?.measures.distanceKm ?? Infinity;
     if (now >= was * 0.95) throw new Error('Keine kürzere Route ohne ein Ziel zu streichen; bisherige Route bleibt.');
@@ -177,7 +463,55 @@ export async function revise(deps: PlanningDeps, before: PlanResult, action: Rev
       start: before.start,
       places: insertCheapest(before.start, before.places, { ...meal, name: `Einkehr ${meal.name}` }, before.intent.loop.value),
     });
-    after = { ...before, revision: before.revision + 1, ...routed, notes: [...routed.notes, 'Einkehr aus OSM; Öffnungszeiten nicht geprüft.'] };
+    after = {
+      ...before,
+      revision: before.revision + 1,
+      alternatives: routed.alternatives,
+      itineraries: asItineraries(routed, before.intent),
+      places: routed.places,
+      start: routed.start,
+      evidence: routed.evidence,
+      notes: [...routed.notes, 'Einkehr aus OSM; Öffnungszeiten nicht geprüft.'],
+      planner: rules(routed.routerCalls),
+    };
   }
   return { ...after, summary: summarize(before, after, action) };
+}
+
+/** Fallback when the zone lookup fails; the planner's region is in the Alps for the demo. */
+const FALLBACK_ZONE = 'Europe/Zurich';
+const START_HOUR = 8;
+
+/** The plan's itineraries; older clients send only alternatives. */
+function itinerariesOf(result: PlanResult, intent: Intent): Itinerary[] {
+  if (Array.isArray(result.itineraries) && result.itineraries.length > 0) return result.itineraries;
+  return (result.alternatives ?? []).map((alt) => itineraryFromAlternative(alt, intent, result.start, result.places ?? []));
+}
+
+/**
+ * One itinerary as a contract tour with one stage per day: each day starts
+ * 08:00 local time, day 1 on the planned date (tomorrow if that date has
+ * passed), in the route's own time zone.
+ */
+export async function plannedTour(deps: PlanningDeps, result: PlanResult, itineraryId: string, abort: AbortSignal): Promise<Tour> {
+  const intent = completeIntent(result.intent, today(deps.now()));
+  const itinerary = itinerariesOf(result, intent).find((it) => it.id === itineraryId);
+  if (!itinerary) throw new Error(`Variante ${itineraryId} nicht im Plan`);
+  const first = itinerary.days[0]?.coordinates[0];
+  if (!first) throw new Error('Variante ohne Geometrie');
+  const timeZone = (await timeZoneAt(deps.config, deps.fetch, first[0], first[1], abort)) ?? FALLBACK_ZONE;
+  const now = deps.now();
+  const tomorrow = addDays(localDate(now, timeZone), 1);
+  const planned = intent.date.value;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(planned) && planned >= tomorrow ? planned : tomorrow;
+  const departuresMs = itinerary.days.map((_, i) => zonedToUtc(addIsoDays(date, i), START_HOUR, 0, timeZone));
+  // route-hazards-pois: every planned tour carries terrain hazards and places along the route.
+  return enrichTour(tourFromItinerary(itinerary, {
+    id: `plan-${date}-${randomBytes(4).toString('hex')}`,
+    title: `${itinerary.title} (${itinerary.label})`,
+    timeZone,
+    departuresMs,
+    generatedAtMs: now,
+    router: { id: 'brouter-hiking-mountain', name: 'BRouter (hiking-mountain)' },
+  }), { fetch: deps.fetch, now: deps.now, timeoutMs: deps.config.timeoutMs });
 }

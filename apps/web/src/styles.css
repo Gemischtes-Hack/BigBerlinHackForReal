@@ -1333,3 +1333,170 @@ button {
 .forecast-models [data-outcome='not_checked'] {
   color: var(--color-caution);
 }
+
+/* ───────────── Planned tour: save for offline use ───────────── */
+
+.tour-header[data-has-action] {
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-md);
+  width: 460px;
+}
+
+.tour-header[data-has-action] h1,
+.tour-header[data-has-action] .tour-when {
+  grid-column: 1;
+}
+
+.tour-header-action {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+
+.save-offline-wrap {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+
+.save-offline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-route);
+  color: var(--color-inspector);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.save-offline:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.save-offline--done {
+  background: color-mix(in srgb, var(--color-route) 14%, transparent);
+  color: var(--color-route);
+}
+
+.save-offline-error {
+  max-width: 200px;
+  color: var(--color-hazard);
+  font-size: var(--font-size-caption);
+  white-space: normal;
+  text-align: right;
+}
+
+.save-offline-short {
+  display: none;
+}
+
+.app[data-layout='compact'] .save-offline-label {
+  display: none;
+}
+
+.app[data-layout='compact'] .save-offline-short {
+  display: inline;
+}
+
+/* ------------------------------------------------------------------
+ * map-basemaps: basemap switcher, free 3D camera and their hints
+ * (openspec/changes/map-basemaps). Appended so the sections above stay as they were.
+ * ------------------------------------------------------------------ */
+
+/* Four basemaps fit the top-right bar; segments keep the touch-target height. */
+.display-controls .segmented .segment {
+  min-width: 56px;
+  padding: 0 var(--space-sm);
+}
+
+/* In the narrow popover the four basemaps sit in two rows instead of widening it. */
+.popover .basemap-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+/* The compass only means something when the camera can turn and tilt. */
+.map-canvas[data-camera='2d'] .maplibregl-ctrl-compass {
+  display: none;
+}
+
+/* In 3D the compass joins the zoom buttons, so the terrain buttons move down by one button. */
+.map:has(.map-canvas[data-camera='3d']) .terrain-controls {
+  top: calc(var(--inset-top) + 108px + var(--touch-target));
+}
+
+.map-canvas.camera-turning,
+.map-canvas.camera-turning .maplibregl-canvas {
+  cursor: move;
+}
+
+/* Hints sit centred in the free part of the map and never take a tap. */
+.camera-hint,
+.basemap-notice {
+  position: absolute;
+  left: 50%;
+  max-width: min(420px, calc(100% - var(--inset-left) - var(--inset-right) - 2 * var(--space-md)));
+  margin: 0;
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-caption);
+  text-align: center;
+  pointer-events: none;
+  translate: calc(-50% + (var(--inset-left) - var(--inset-right)) / 2) 0;
+}
+
+.camera-hint {
+  bottom: calc(var(--inset-bottom) + var(--space-md) + 44px);
+  background: var(--color-inspector);
+  color: var(--color-text-primary);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+}
+
+.basemap-notice {
+  top: calc(var(--inset-top) + var(--space-xs));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .camera-hint {
+    animation: camera-hint-in 200ms ease-out;
+  }
+}
+
+@keyframes camera-hint-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* trip-supplies: gear & meals next to "Offline speichern" in the tour header. */
+.tour-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tour-header[data-has-action] {
+  width: 600px;
+  max-width: calc(100vw - 2 * var(--edge) - 220px);
+}
+
+.app[data-layout='compact'] .tour-actions .supplies-open {
+  width: 36px;
+  padding: 0;
+}
+
+.app[data-layout='compact'] .tour-actions .supplies-open span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

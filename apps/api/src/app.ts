@@ -17,6 +17,9 @@ import { registerRegionalRoutes } from './regional/routes.ts';
 import { registerCommunityRoutes } from './community/routes.ts';
 import type { CommunityDeps } from './community/routes.ts';
 import { JsonFileStore } from './community/store.ts';
+// trip-supplies: profile, "Mein Gear", gear tiers and meal plans per account.
+import { registerSuppliesRoutes, type SuppliesDeps } from './supplies/routes.ts';
+import { JsonProfileStore } from './supplies/store.ts';
 
 /** The shared synthetic example from tour-contract. */
 export function loadExampleTour(): Tour {
@@ -27,12 +30,22 @@ export const RECORDED_DIR = new URL('../recorded/zermatt-schwarzsee/', import.me
 
 export const COMMUNITY_STORE_PATH = process.env['COMMUNITY_STORE_PATH'] ?? new URL('../data/community-routes.json', import.meta.url).pathname;
 
+export const PROFILE_STORE_PATH = process.env['PROFILE_STORE_PATH'] ?? new URL('../data/profiles.json', import.meta.url).pathname;
+
 export function buildApp(
   deps: Partial<ForecastDeps> & { voice?: Partial<VoiceDeps> } = {},
   access: { auth?: AuthOptions; webDist?: string } = {},
   community: Partial<CommunityDeps> = {},
+  supplies: Partial<SuppliesDeps> = {},
 ): FastifyInstance {
-  const app = Fastify({ logger: false });
+  // The web app calls every API route as `/api/<route>` (dev proxy and hosted alike); the account flow keeps its prefix.
+  const app = Fastify({
+    logger: false,
+    rewriteUrl: (request) => {
+      const url = request.url ?? '/';
+      return url.startsWith('/api/') && !url.startsWith('/api/auth/') ? url.slice(4) : url;
+    },
+  });
   if (access.auth) registerAuth(app, access.auth); // private-access: guards every later route
   if (access.webDist) serveWeb(app, access.webDist);
   app.get('/health', async () => ({ ok: true }));
@@ -55,6 +68,14 @@ export function buildApp(
     store: community.store ?? new JsonFileStore(COMMUNITY_STORE_PATH),
     defaultTour: community.defaultTour ?? loadExampleTour(),
     now: community.now ?? Date.now,
+  });
+  // trip-supplies: needs `request.account` from registerAuth; answers 401 without it.
+  registerSuppliesRoutes(app, {
+    config: supplies.config ?? configFromEnv(),
+    fetch: supplies.fetch ?? ((url, init) => fetch(url, init)),
+    store: supplies.store ?? new JsonProfileStore(PROFILE_STORE_PATH),
+    now: supplies.now ?? deps.now ?? Date.now,
+    ...(supplies.maxResearch ? { maxResearch: supplies.maxResearch } : {}),
   });
   return app;
 }

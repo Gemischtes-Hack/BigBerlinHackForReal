@@ -3,8 +3,11 @@ import { cumulativeLengthsM, pointAtLength } from '../geo.ts';
 import { toInstant } from '../primitives.ts';
 import type { Position, StageInterval } from '../primitives.ts';
 import type { ProfileSample, Stage, Tour, WeatherValues } from '../tour.ts';
-import { TOUR_SCHEMA, TOUR_SCHEMA_VERSION } from '../version.ts';
+import { TOUR_SCHEMA } from '../version.ts';
 import { solarDay } from './solar.ts';
+
+/** The published example is a 1.0 document; see `buildExampleTour`. */
+const EXAMPLE_SCHEMA_VERSION = '1.0.0';
 
 /**
  * Synthetic day tour Zermatt → Schwarzsee in three stages. Place names are
@@ -316,7 +319,9 @@ export function buildExampleTour(options: ExampleOptions = {}): Tour {
 
   return {
     schema: TOUR_SCHEMA,
-    schemaVersion: TOUR_SCHEMA_VERSION,
+    // The published example stays a 1.0 document (no places), so its bytes and
+    // hashes are unchanged and it proves that 1.0 tours still read.
+    schemaVersion: EXAMPLE_SCHEMA_VERSION,
     id: complete ? 'example-zermatt-schwarzsee-complete' : 'example-zermatt-schwarzsee',
     title: 'Zermatt → Schwarzsee',
     synthetic: true,

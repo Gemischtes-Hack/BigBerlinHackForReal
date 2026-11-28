@@ -1,0 +1,76 @@
+/* route-hazards-pois: note beside the planner map for the selected variant. */
+
+.plan-annotation {
+  position: absolute;
+  top: 16px;
+  right: 60px;
+  z-index: 2;
+  display: grid;
+  gap: 6px;
+  width: min(300px, calc(100vw - 92px));
+  padding: 10px 12px;
+  border: 1px solid var(--plan-line, rgb(0 0 0 / 0.1));
+  border-radius: 14px;
+  background: var(--color-inspector);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-caption);
+  line-height: 1.4;
+}
+
+.plan-annotation[data-status='loading'] {
+  color: var(--color-text-secondary);
+}
+
+.plan-annotation[data-status='unavailable'] strong,
+.plan-annotation-gap {
+  color: var(--color-caution);
+}
+
+.plan-annotation-head {
+  font-size: var(--font-size-label);
+}
+
+.plan-annotation-list {
+  display: grid;
+  gap: 3px;
+}
+
+.plan-annotation-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.plan-annotation-list li svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.plan-annotation-list li[data-severity='hazard'] svg {
+  color: var(--color-hazard);
+}
+
+.plan-annotation-list li[data-severity='caution'] svg {
+  color: var(--color-caution);
+}
+
+.plan-annotation-km,
+.plan-annotation-meta,
+.plan-annotation-more {
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 760px) {
+  .plan-annotation {
+    top: 12px;
+    right: 56px;
+    left: 12px;
+    width: auto;
+  }
+
+  .plan-annotation-list,
+  .plan-annotation-meta {
+    display: none;
+  }
+}

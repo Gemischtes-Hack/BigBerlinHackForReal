@@ -150,6 +150,66 @@ export const FoodStopSchema = z.object({
 export const FoodEntrySchema = z.discriminatedUnion('type', [FoodCarrySchema, FoodStopSchema]);
 export type FoodEntry = z.infer<typeof FoodEntrySchema>;
 
+/** What a point of interest along the route is. */
+export const PoiKindSchema = z.enum([
+  'hut',
+  'shelter',
+  'water',
+  'spring',
+  'peak',
+  'viewpoint',
+  'saddle',
+  'toilet',
+  'transport',
+  'restaurant',
+  'campsite',
+  'parking',
+  'shop',
+  'emergency_phone',
+]);
+export type PoiKind = z.infer<typeof PoiKindSchema>;
+
+/**
+ * Facts the map source states about a place. Every field is optional and null
+ * means the source said nothing; opening hours are never inferred.
+ */
+export const PoiDetailsSchema = z.object({
+  /** OSM opening_hours as written, e.g. "Jun-Sep: 07:00-22:00". */
+  openingHours: z.string().min(1).nullable().optional(),
+  website: z.string().min(1).nullable().optional(),
+  phone: z.string().min(1).nullable().optional(),
+  /** True when the source marks the place as open only part of the year. */
+  seasonal: z.boolean().nullable().optional(),
+  /** For water and springs: whether the source calls it drinkable. Null when it does not say. */
+  drinkable: z.boolean().nullable().optional(),
+});
+export type PoiDetails = z.infer<typeof PoiDetailsSchema>;
+
+/**
+ * A place near the route, stored with the tour so it shows without network.
+ * Added in schema version 1.1.0; documents without `pois` stay valid.
+ */
+export const PoiSchema = z.object({
+  id: IdSchema,
+  kind: PoiKindSchema,
+  /** Name as the source gives it, or null for unnamed places. */
+  name: z.string().min(1).nullable(),
+  position: PositionSchema,
+  elevationM: z.number().nullable(),
+  /** The stage the place lies along. */
+  stageId: IdSchema,
+  /** Metres along that stage to the route point nearest the place. */
+  distanceM: DistanceSchema,
+  /** Straight-line metres from that route point to the place. */
+  offRouteM: z.number().min(0),
+  /** Source of the place; must be evidence of kind "place". */
+  evidenceId: IdSchema,
+  /** Source object, e.g. "node/123" for OpenStreetMap. Null when the source has no id. */
+  sourceRef: z.string().min(1).nullable().optional(),
+  details: PoiDetailsSchema.optional(),
+});
+export type Poi = z.infer<typeof PoiSchema>;
+
 export const DaylightDaySchema = z.object({
   /** Calendar date in the tour's time zone. */
   date: LocalDateSchema,
@@ -179,6 +239,8 @@ const tourShape = z.object({
   unassessed: z.array(UnassessedSchema),
   kit: z.array(KitItemSchema),
   food: z.array(FoodEntrySchema),
+  /** Places along the route, ordered by stage and distance. Since 1.1.0; absent in 1.0 documents. */
+  pois: z.array(PoiSchema).optional(),
   evidence: z.array(EvidenceSchema).min(1),
 });
 
@@ -236,6 +298,7 @@ function checkIntegrity(tour: TourShape, report: Report): void {
   checkUnique(tour.kit, 'kit', report);
   checkUnique(tour.food, 'food', report);
   checkUnique(tour.evidence, 'evidence', report);
+  checkUnique(tour.pois ?? [], 'pois', report);
 
   const stages = new Map(tour.stages.map((stage) => [stage.id, stage]));
   const evidence = new Map(tour.evidence.map((entry) => [entry.id, entry]));
@@ -338,6 +401,15 @@ function checkIntegrity(tour: TourShape, report: Report): void {
     if (stage === undefined) report(['food', index, 'stageId'], `Unknown stage "${entry.stageId}"`);
     else if (entry.distanceM > stage.distanceM) {
       report(['food', index, 'distanceM'], `distanceM exceeds the length of stage "${stage.id}"`);
+    }
+  });
+
+  (tour.pois ?? []).forEach((poi, index) => {
+    checkEvidenceId(poi.evidenceId, ['pois', index, 'evidenceId'], 'place');
+    const stage = stages.get(poi.stageId);
+    if (stage === undefined) report(['pois', index, 'stageId'], `Unknown stage "${poi.stageId}"`);
+    else if (poi.distanceM > stage.distanceM) {
+      report(['pois', index, 'distanceM'], `distanceM exceeds the length of stage "${stage.id}"`);
     }
   });
 

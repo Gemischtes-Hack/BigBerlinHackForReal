@@ -19,6 +19,8 @@ export interface DaylightCheck {
   reserveMin: number;
   /** Not before sunrise and at least 60 minutes reserve. */
   ok: boolean;
+  /** One entry per hiking day (local departure date). A one-day tour has one. */
+  days: DaylightDay[];
 }
 
 export function fullCoverage(tour: Tour): Coverage {
@@ -46,28 +48,65 @@ export function daylightEvidence(tour: Tour, checkedAtMs: number): AvailableEvid
   };
 }
 
-/** Sunrise at the start point on the departure date, sunset at the end point on the arrival date. */
-export function checkDaylight(tour: Tour, timeline: Timeline): DaylightCheck {
-  const first = timeline.points[0];
-  const last = timeline.points[timeline.points.length - 1];
-  if (first === undefined || last === undefined) throw new Error(`Tour "${tour.id}" has no profile`);
+/** Daylight of one hiking day: the stages that depart on the same local date. */
+export interface DaylightDay {
+  date: string;
+  stageIds: string[];
+  departureMs: number;
+  arrivalMs: number;
+  sunriseMs: number;
+  sunsetMs: number;
+  reserveMin: number;
+}
 
-  const date = localDate(timeline.departureMs, tour.timeZone);
-  const arrivalDate = localDate(timeline.arrivalMs, tour.timeZone);
-  const sunriseMs = solarDay(utcMidnight(date), first.position[0], first.position[1]).sunrise;
-  const sunsetMs = solarDay(utcMidnight(arrivalDate), last.position[0], last.position[1]).sunset;
-  const reserveMin = Math.floor((sunsetMs - timeline.arrivalMs) / MS_PER_MINUTE);
-  const startsBeforeSunrise = timeline.departureMs < sunriseMs;
+/**
+ * Sunrise at the start point on the departure date, sunset at the end point on
+ * the arrival date, for every hiking day. Stages departing on the same local
+ * date form one day; a multi-day tour is checked day by day. The top-level
+ * fields describe the first sunrise and the day with the least reserve.
+ */
+export function checkDaylight(tour: Tour, timeline: Timeline): DaylightCheck {
+  if (timeline.points.length === 0) throw new Error(`Tour "${tour.id}" has no profile`);
+
+  const days: DaylightDay[] = [];
+  for (const stage of timeline.stages) {
+    if (stage.to <= stage.from) continue;
+    const date = localDate(stage.departureMs, tour.timeZone);
+    const current = days[days.length - 1];
+    if (current !== undefined && current.date === date) {
+      current.stageIds.push(stage.stageId);
+      current.arrivalMs = stage.arrivalMs;
+      continue;
+    }
+    days.push({ date, stageIds: [stage.stageId], departureMs: stage.departureMs, arrivalMs: stage.arrivalMs, sunriseMs: 0, sunsetMs: 0, reserveMin: 0 });
+  }
+  for (const day of days) {
+    const stages = timeline.stages.filter((stage) => day.stageIds.includes(stage.stageId));
+    const first = timeline.points[stages[0]!.from]!;
+    const last = timeline.points[stages[stages.length - 1]!.to - 1]!;
+    day.sunriseMs = solarDay(utcMidnight(day.date), first.position[0], first.position[1]).sunrise;
+    day.sunsetMs = solarDay(utcMidnight(localDate(day.arrivalMs, tour.timeZone)), last.position[0], last.position[1]).sunset;
+    day.reserveMin = Math.floor((day.sunsetMs - day.arrivalMs) / MS_PER_MINUTE);
+  }
+  const firstDay = days[0]!;
+  const tightest = days.reduce((worst, day) => (day.sunsetMs - day.arrivalMs < worst.sunsetMs - worst.arrivalMs ? day : worst), firstDay);
+  const startsBeforeSunrise = days.some((day) => day.departureMs < day.sunriseMs);
 
   return {
     evidenceId: DAYLIGHT_EVIDENCE_ID,
-    date,
-    sunriseAt: toInstant(sunriseMs),
-    sunsetAt: toInstant(sunsetMs),
-    sunriseMs,
-    sunsetMs,
+    date: firstDay.date,
+    sunriseAt: toInstant(firstDay.sunriseMs),
+    sunsetAt: toInstant(tightest.sunsetMs),
+    sunriseMs: firstDay.sunriseMs,
+    sunsetMs: tightest.sunsetMs,
     startsBeforeSunrise,
-    reserveMin,
-    ok: !startsBeforeSunrise && sunsetMs - timeline.arrivalMs >= LIMITS.daylightReserveMin * MS_PER_MINUTE,
+    reserveMin: tightest.reserveMin,
+    ok: !startsBeforeSunrise && tightest.sunsetMs - tightest.arrivalMs >= LIMITS.daylightReserveMin * MS_PER_MINUTE,
+    days,
   };
+}
+
+/** The daylight window that applies to a stage. */
+export function daylightFor(daylight: DaylightCheck, stageId: string): { sunriseMs: number; sunsetMs: number } {
+  return daylight.days.find((day) => day.stageIds.includes(stageId)) ?? daylight;
 }

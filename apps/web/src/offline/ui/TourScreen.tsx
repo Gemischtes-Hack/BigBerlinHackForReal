@@ -11,6 +11,7 @@ import { locate } from '../tour-distance.ts';
 import { REASON_TEXT } from './Library.tsx';
 import { MapPanel } from './MapPanel.tsx';
 import { Profile } from './Profile.tsx';
+import { PoiSection } from './PoiSection.tsx';
 import { formatAge, formatBytes, formatClock, formatInstant, formatKm, formatMetres, formatNumber, zoneAbbreviation } from './format.ts';
 import { EVIDENCE_KIND_DE, EVIDENCE_PRODUCT_DE, HAZARD_CATEGORY_DE, evidenceStanding } from './labels.ts';
 import { useNow, useOfflineValue, useOnline } from './useOffline.ts';
@@ -115,7 +116,7 @@ function StageCard({ stage, index, tour, now }: { stage: Stage; index: number; t
       {tour.unassessed
         .filter((entry) => entry.stageId === stage.id)
         .map((entry) => (
-          <p key={`${entry.evidenceId}-${entry.fromM}`} className="notice notice--caution" data-testid={`unassessed-${stage.id}`}>
+          <p key={`${entry.evidenceId}-${entry.fromM}-${entry.categories.join(",")}`} className="notice notice--caution" data-testid={`unassessed-${stage.id}`}>
             <strong>Nicht geprüft:</strong> {entry.categories.map((category) => HAZARD_CATEGORY_DE[category]).join(', ')}. {entry.reason}
           </p>
         ))}
@@ -316,6 +317,8 @@ export function TourScreen({ tourId }: { tourId: string }) {
             <h3 id="profile-heading">Höhenprofil</h3>
             <Profile tour={tour} distanceM={distanceM} onDistance={setDistanceM} />
           </section>
+
+          <PoiSection tour={tour} onDistance={setDistanceM} />
 
           <section aria-labelledby="stages-heading">
             <h3 id="stages-heading">Etappen und Wetter</h3>

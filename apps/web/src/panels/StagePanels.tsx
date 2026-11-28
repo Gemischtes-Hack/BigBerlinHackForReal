@@ -1,17 +1,19 @@
+import type { ReactNode } from 'react';
 import { useSelection } from '../state/SelectionProvider.tsx';
 import * as format from '../tour/format.ts';
 import { evidenceFor, stageDurationS } from '../tour/model.ts';
 import { ChevronIcon, SeverityIcon } from '../ui/icons.tsx';
 
 /** Tour title with the departure in route-local time. */
-export function TourHeader() {
+export function TourHeader({ action }: { action?: ReactNode }) {
   const { tour, stage } = useSelection();
   const date = format.shortDate(stage.departureAt, tour.timeZone);
   const time = format.clock(stage.departureAt, tour.timeZone);
   const zone = format.zoneName(stage.departureAt, tour.timeZone);
   return (
-    <header className="tour-header panel">
+    <header className="tour-header panel" data-has-action={action ? 'true' : undefined}>
       <h1>{tour.title}</h1>
+      {action ? <div className="tour-header-action">{action}</div> : null}
       <p className="tour-when">
         <span>
           {date} · {time} <span className="visually-hidden">Ortszeit der Route, </span>
@@ -139,7 +141,7 @@ export function HazardList() {
       {stage.unassessed.length > 0 && (
         <ul className="unassessed-list" aria-label="Nicht geprüfte Abschnitte" data-testid="unassessed">
           {stage.unassessed.map((entry) => (
-            <li key={`${entry.evidenceId}-${entry.fromM}`}>
+            <li key={`${entry.evidenceId}-${entry.fromM}-${entry.categories.join(",")}`}>
               <strong>Nicht geprüft · {format.kmRange(entry.fromM, entry.toM)}</strong>
               <span>{format.unassessedCategories(entry)}</span>
               <span>{entry.reason}</span>

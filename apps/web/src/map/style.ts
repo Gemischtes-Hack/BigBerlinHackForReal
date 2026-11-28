@@ -1,13 +1,32 @@
 import { colors, mix, type ThemeName } from '@wander/theme';
 import type { LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
-import type { Basemap } from '../ui/hooks.ts';
+import { SWISS_BOUNDS, type Basemap } from './basemaps.ts';
 import type { RouteParts } from './routeData.ts';
 
 /**
- * Keyless sources. Attribution strings follow each provider's wording;
- * terms and offline rights are recorded in the map-workspace pull request.
+ * swisstopo tiles go through this protocol, which turns the blank tiles
+ * outside Switzerland into transparent ones (see swissTiles.ts), so the
+ * topographic map underneath shows through instead of a white field.
+ */
+export const SWISS_PROTOCOL = 'wander-ch';
+
+/**
+ * Keyless sources. Attribution strings follow each provider's wording; terms
+ * are summarised in basemaps.ts and in openspec/changes/map-basemaps/design.md.
  */
 export const SOURCES = {
+  topo: {
+    // a, b and c are interchangeable hosts of the same tiles.
+    tiles: ['a', 'b', 'c'].map((host) => `https://${host}.tile.opentopomap.org/{z}/{x}/{y}.png`),
+    maxzoom: 17,
+    attribution:
+      'Kartendaten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap-Mitwirkende</a>, SRTM | Kartendarstellung: © <a href="https://opentopomap.org" target="_blank" rel="noreferrer">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">CC-BY-SA</a>)',
+  },
+  swisstopo: {
+    tiles: `${SWISS_PROTOCOL}://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg`,
+    maxzoom: 18,
+    attribution: 'Landeskarte: <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noreferrer">© swisstopo</a>',
+  },
   vector: {
     tileJson: 'https://tiles.openfreemap.org/planet',
     glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
@@ -21,7 +40,7 @@ export const SOURCES = {
   aerial: {
     tiles: 'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg',
     maxzoom: 19,
-    attribution: '<a href="https://www.swisstopo.admin.ch" target="_blank" rel="noreferrer">© swisstopo</a>',
+    attribution: 'Luftbild: <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noreferrer">© swisstopo</a>',
   },
 } as const;
 
@@ -48,6 +67,9 @@ export interface StyleInput {
 export function buildStyle({ theme, basemap, route, contours }: StyleInput): StyleSpecification {
   const c = colors[theme];
   const aerial = basemap === 'aerial';
+  const simple = basemap === 'simple';
+  /** Topo and swisstopo bring their own paths, names and relief. */
+  const printed = basemap === 'topo' || basemap === 'swisstopo';
   const dark = theme === 'dark';
 
   // Map-only tones are blends of the semantic roles, so both themes stay in
@@ -62,7 +84,6 @@ export function buildStyle({ theme, basemap, route, contours }: StyleInput): Sty
   const halo = aerial ? 'rgba(0, 0, 0, 0.72)' : c.land;
 
   const sources: Record<string, SourceSpecification> = {
-    basemap: { type: 'vector', url: SOURCES.vector.tileJson },
     'route-others': { type: 'geojson', data: collection(route.others.map((coords) => lineString(coords))) },
     route: { type: 'geojson', data: collection([lineString(route.line.coordinates)]) },
     'route-intervals': {
@@ -74,6 +95,20 @@ export function buildStyle({ theme, basemap, route, contours }: StyleInput): Sty
       data: collection(route.selected ? [lineString(route.selected.coordinates, { severity: route.selected.hazard.severity })] : []),
     },
   };
+  if (!printed) sources.basemap = { type: 'vector', url: SOURCES.vector.tileJson };
+  if (printed) {
+    sources.topo = { type: 'raster', tiles: [...SOURCES.topo.tiles], tileSize: 256, maxzoom: SOURCES.topo.maxzoom, attribution: SOURCES.topo.attribution };
+  }
+  if (basemap === 'swisstopo') {
+    sources.swisstopo = {
+      type: 'raster',
+      tiles: [SOURCES.swisstopo.tiles],
+      tileSize: 256,
+      maxzoom: SOURCES.swisstopo.maxzoom,
+      bounds: [...SWISS_BOUNDS],
+      attribution: SOURCES.swisstopo.attribution,
+    };
+  }
   if (aerial) {
     sources.aerial = {
       type: 'raster',
@@ -100,7 +135,20 @@ export function buildStyle({ theme, basemap, route, contours }: StyleInput): Sty
   const casingWidth = ['interpolate', ['linear'], ['zoom'], 10, 6, 14, 9.5, 17, 12.5] as unknown as number;
   const round = { 'line-cap': 'round', 'line-join': 'round' } as const;
 
-  const terrain: LayerSpecification[] = aerial
+  // Printed maps are light. In dark mode they are dimmed a little so they do
+  // not glare next to the dark panels; their colours keep their meaning.
+  const rasterPaint = dark
+    ? { 'raster-fade-duration': 0, 'raster-brightness-max': 0.8, 'raster-saturation': -0.12 }
+    : { 'raster-fade-duration': 0 };
+
+  const terrain: LayerSpecification[] = printed
+    ? [
+        { id: 'topo', type: 'raster', source: 'topo', paint: rasterPaint },
+        ...(basemap === 'swisstopo'
+          ? ([{ id: 'swisstopo', type: 'raster', source: 'swisstopo', paint: rasterPaint }] satisfies LayerSpecification[])
+          : []),
+      ]
+    : aerial
     ? [{ id: 'aerial', type: 'raster', source: 'aerial', paint: { 'raster-fade-duration': 0 } }]
     : [
         {
@@ -175,7 +223,7 @@ export function buildStyle({ theme, basemap, route, contours }: StyleInput): Sty
         },
       ];
 
-  const network: LayerSpecification[] = [
+  const network: LayerSpecification[] = printed ? [] : [
     {
       id: 'roads',
       type: 'line',
@@ -238,8 +286,8 @@ export function buildStyle({ theme, basemap, route, contours }: StyleInput): Sty
   const text = (size: number) => ({ 'text-color': label, 'text-halo-color': halo, 'text-halo-width': size > 12 ? 1.6 : 1.3 });
   const name = ['coalesce', ['get', 'name:de'], ['get', 'name']] as unknown as string;
 
-  const labels: LayerSpecification[] = [
-    ...(contours && !aerial
+  const labels: LayerSpecification[] = printed ? [] : [
+    ...(contours && simple
       ? ([
           {
             id: 'contour-labels',

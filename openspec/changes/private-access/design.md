@@ -1,5 +1,7 @@
 # Design
 
+> Superseded in part by [user-accounts](../user-accounts/design.md): accounts with e-mail and password replace the shared `DEMO_PASSWORD_HASH`; the phone comes from the account.
+
 Enforce password verification and Vonage Verify challenges at the API boundary; issue a short-lived secure HttpOnly session. Bundle no provider secrets. Test the distinction between initial sign-in and access to explicitly saved offline tours.
 
 ## Decisions

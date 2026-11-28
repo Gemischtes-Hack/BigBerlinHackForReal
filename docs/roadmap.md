@@ -13,8 +13,14 @@ A owns map and interaction, B owns planning and evidence, C owns offline and acc
 | [offline-tours](../openspec/changes/offline-tours/tasks.md) | C | – | #3 | #11, #17 | Merged; library under `#/`. iPhone airplane-mode check pending | 1/3 | tour-contract |
 | [companion-model](../openspec/changes/companion-model/tasks.md) | C | Distil Labs (track) | #5 | #10 | Tooling merged. Training runs and measurements pending | 3/7 | None |
 | [field-companion](../openspec/changes/field-companion/tasks.md) | C | Distil Labs (model on device) | #8 | #9, #14 | Merged; companion under `#/unterwegs`. Phone acceptance pending | 6/8 | offline-tours |
-| [private-access](../openspec/changes/private-access/tasks.md) | C | Vonage | #19 | #27 | Merged; password plus Vonage Verify, real SMS verified | 3/3 | tour-contract |
-| [voice-input](../openspec/changes/voice-input/tasks.md) | A | Gradium | #20 | #26 | Merged; under `#voice`. Not yet wired into `#plan` | 2/3 | route-planning |
+| [private-access](../openspec/changes/private-access/tasks.md) | C | Vonage | #19 | #27 | Merged; real SMS verified for the original demo gate. Account sign-in supersedes that gate | 3/3 | tour-contract |
+| [user-accounts](../openspec/changes/user-accounts/tasks.md) | C | Vonage | – | #45 | Merged; hosted Vonage run pending | 4/6 | private-access |
+| [planned-tour-flow](../openspec/changes/planned-tour-flow/tasks.md) | A, B, C | – | – | #45 | Merged; iPhone airplane-mode check and offline base map pending | 4/6 | route-planning, forecast-assessment, offline-tours, user-accounts |
+| [map-basemaps](../openspec/changes/map-basemaps/tasks.md) | A | – | – | #45 | Merged; gestures on real devices pending | see tasks | map-workspace |
+| [multi-day-planning](../openspec/changes/multi-day-planning/tasks.md) | B | Gemini, Tavily | – | #45 | Merged; group size into pace pending | see tasks | route-planning, planned-tour-flow |
+| [route-hazards-pois](../openspec/changes/route-hazards-pois/tasks.md) | B, C | – | – | #45 | Merged; contract 1.1.0 adds optional `pois` | see tasks | tour-contract, planned-tour-flow |
+| [trip-supplies](../openspec/changes/trip-supplies/tasks.md) | B | Gemini, Tavily | – | #45 | Merged; results currently require a connection | see tasks | user-accounts, multi-day-planning |
+| [voice-input](../openspec/changes/voice-input/tasks.md) | A | Gradium | #20 | #26, #45 | Merged; voice input is available in `#plan` | see tasks | route-planning |
 | [regional-evidence](../openspec/changes/regional-evidence/tasks.md) | B | – | #22 | #31 | Merged; under `#regional`. Full region matrix open | 5/8 | forecast-assessment |
 | [terrain-world](../openspec/changes/terrain-world/tasks.md) | A | – | #23 | #29 | Merged; 3D, slope legend, 2D fallback. Walk mode and simulations open | 4/9 incl. subtasks | map-workspace, forecast-assessment |
 | [native-field](../openspec/changes/native-field/tasks.md) | C | – | #24 | #28 | Spike merged; Swift pack check. App never built (no Xcode) | 2/8 incl. subtasks | field-companion |
@@ -25,19 +31,19 @@ Features from the November prototype that no change covers yet are listed in the
 
 ## Screens
 
-The map workspace is the start page. Its settings popover (sliders icon) links to every other screen, and every other screen has a link bar at the top.
+The map workspace is the start page. The app header links to the other sections and the account menu opens **Profil & Gear**. The map settings popover links to the start check.
 
 | Address | Screen | Needs apps/api |
 |---|---|---|
 | `/` | Map workspace with profile, hazards and playback | No |
 | `/?forecast=1` | Start check with departure shift | Yes (answers from a recording without keys) |
 | `#plan` | Sentence to editable fields and measured alternatives | Yes (Gemini, BRouter, Tavily) |
-| `#voice` | Spoken trip request | Yes (Gradium) |
+| `#voice` | Planner with spoken trip input | Yes (Gradium) |
 | `#/` | Offline library, tour view, `#/diagnose` | No, once saved |
 | `#/unterwegs` | Field companion and 112 view | No |
 | `#regional` | Regional bulletins, glaciers, huts | Yes |
 
-Start the API with `npm run start -w @wander/api` (it reads apps/api/.env.local). The login (private-access) protects only the build that the API serves.
+Run `npm run dev` for local account sign-in with a simulated SMS code. See the [README](../README.md#api-and-signed-in-web-demo) for hosted sign-in.
 
 ## Merging
 
@@ -57,4 +63,4 @@ Gemini comes from co-host Google DeepMind and is not on the event's list of tech
 
 ## Demo order
 
-Open the example without keys. Highlight a timed hazard and shift departure. Generate and compare measured alternatives. Save a tour, kill the app, disable networking and reopen it on an iPhone. Ask for remaining distance. Show the source and timestamp of the answer. Use Vonage for hosted access; bring in Gradium voice once typed planning works. If time runs short, prioritize the offline sequence and demonstrate fixture-backed capabilities with explicit labels.
+Start the local test environment and open the example. Highlight a timed hazard and shift departure. Generate and compare measured alternatives. Save a tour, kill the app, disable networking and reopen it on an iPhone. Ask for remaining distance. Show the source and timestamp of the answer. Use Vonage for hosted access and Gradium for spoken trip input. If time runs short, prioritize the offline sequence and demonstrate fixture-backed capabilities with explicit labels.

@@ -1,0 +1,204 @@
+/* App frame: header with sections and account. Pages render inside .shell-main, which is the
+   containing block for their position: fixed layers, so existing full-screen pages fit below the header. */
+
+:root {
+  --shell-height: 60px;
+}
+
+.shell-header {
+  position: fixed;
+  z-index: 50;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(var(--shell-height) + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) max(20px, env(safe-area-inset-right, 0px)) 0 max(20px, env(safe-area-inset-left, 0px));
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  background: var(--color-inspector);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-text-primary) 9%, transparent);
+  color: var(--color-text-primary);
+  font-family: var(--font-family);
+}
+
+.shell-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+  font-size: 17px;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.01em;
+}
+
+.shell-nav {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.shell-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  transition: background-color 120ms, color 120ms;
+}
+
+.shell-nav a:hover {
+  background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+  color: var(--color-text-primary);
+}
+
+.shell-nav a[aria-current='page'] {
+  background: color-mix(in srgb, var(--color-route) 14%, transparent);
+  color: var(--color-route);
+}
+
+.shell-account {
+  position: relative;
+}
+
+.shell-account summary {
+  list-style: none;
+  cursor: pointer;
+  border-radius: 50%;
+}
+
+.shell-account summary::-webkit-details-marker {
+  display: none;
+}
+
+.shell-avatar,
+.shell-account-placeholder {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-route);
+  color: var(--color-inspector);
+  font-weight: var(--font-weight-bold);
+}
+
+.shell-account-placeholder {
+  background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+}
+
+.shell-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  min-width: 240px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--color-inspector);
+  border: 1px solid color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.16);
+}
+
+.shell-menu-label {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+}
+
+.shell-menu-email {
+  margin: 2px 0 12px;
+  font-weight: var(--font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.shell-menu-link {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  margin-bottom: 8px;
+  padding: 0 12px;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--color-route) 10%, transparent);
+  color: var(--color-route);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+
+.shell-menu-link:hover {
+  background: color-mix(in srgb, var(--color-route) 16%, transparent);
+}
+
+.shell-account[data-current] .shell-avatar {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-route) 30%, transparent);
+}
+
+.shell-menu button {
+  width: 100%;
+  height: 40px;
+  border: 1px solid color-mix(in srgb, var(--color-text-primary) 14%, transparent);
+  border-radius: var(--radius-control);
+  background: transparent;
+  cursor: pointer;
+}
+
+.shell-menu button:hover {
+  background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+}
+
+.shell-main {
+  position: fixed;
+  top: calc(var(--shell-height) + env(safe-area-inset-top, 0px));
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: auto;
+  /* Makes this the containing block for position: fixed descendants. */
+  transform: translateZ(0);
+  /* The header already clears the notch. */
+  --safe-top: 0px;
+}
+
+@media (max-width: 760px) {
+  :root {
+    --shell-height: 58px;
+  }
+
+  .shell-header {
+    gap: 8px;
+    padding-left: max(10px, env(safe-area-inset-left, 0px));
+    padding-right: max(10px, env(safe-area-inset-right, 0px));
+  }
+
+  .shell-brand span {
+    display: none;
+  }
+
+  .shell-nav {
+    justify-content: space-between;
+    gap: 0;
+  }
+
+  .shell-nav a {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    height: 50px;
+    padding: 0 2px;
+    border-radius: 12px;
+    font-size: 10.5px;
+  }
+
+  .shell-avatar,
+  .shell-account-placeholder {
+    width: 32px;
+    height: 32px;
+  }
+}

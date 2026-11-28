@@ -16,20 +16,23 @@ npm ci --ignore-scripts
 
 ## Web app
 
-Start Vite to develop the UI. The example tour and rules-based companion work without the API or provider credentials.
+Start the web app and API together in local test mode. This mode runs on loopback and simulates Vonage verification.
 
 ```sh
-npm run dev -w @wander/web
+npm run dev
 ```
 
-Open [http://localhost:5173/](http://localhost:5173/), or use the URL Vite prints if that port is busy. Choose an **Etappe** and select a hazard on the map or in the panel to see it highlighted along the elevation profile.
+Open [http://localhost:5173/](http://localhost:5173/), or use the URL Vite prints if that port is busy. Sign in with `test@wander.local` and password `wander-test`, then enter code `000000`. You can also select **Konto erstellen** and use the same code for a test account. Test accounts are stored in the ignored file `apps/api/data/users.dev.json` by default.
+
+In **Karte**, choose an **Etappe** and select a hazard on the map or in the panel to see it highlighted along the elevation profile.
 
 | Path | What to try |
 |---|---|
 | `/#/` | Open the offline library and browse the prepared tours. Use the production preview below to test reopening them offline. |
 | `/#/unterwegs` | Ask **Wie weit ist es noch?** about a saved tour or the bundled example. The answer shows its sources and any gaps. |
+| `/#profil` | Open **Profil & Gear** from the account menu. Enter the details used by the food planner and manage your gear. |
 
-Forecasts, planning, regional evidence, voice, and community routes use the [signed-in web demo](#api-and-signed-in-web-demo).
+To try a multi-day tour, open **Planen** and enter `2 Tage Hüttenwanderung ab Zermatt zu zweit`. Try **Ausrüstung & Essen**, open an itinerary with **Auf der Karte prüfen**, then select **Offline speichern** and find it under **Meine Touren**. To develop the UI with just the example and bundled tours, stop the API and run `npm run dev -w @wander/web`.
 
 ### Save and reopen a tour offline
 
@@ -46,34 +49,33 @@ For an iPhone, use an HTTPS origin and install Wander from Safari with **Zum Hom
 
 ## API and signed-in web demo
 
-Create or update the ignored file `apps/api/.env.local`. The API requires these four values at startup.
+For hosted sign-in, use the root [environment example](.env.example) to fill in the ignored file `apps/api/.env.local`. The API requires these three values outside local test mode.
 
 | Variable | Value |
 |---|---|
-| `DEMO_PASSWORD_HASH` | Run `node apps/api/scripts/hash-password.ts`, type the demo password, press Enter and then Ctrl+D. Paste the printed `scrypt:…` hash into the file. |
 | `SESSION_SECRET` | Generate a random value with `node --input-type=module -e "import { randomBytes } from 'node:crypto'; console.log(randomBytes(32).toString('hex'))"`. |
 | `VONAGE_API_KEY` | API key for the account used by Vonage Verify. |
 | `VONAGE_API_SECRET` | API secret for that account. |
 
 Optional server-side values are `GEMINI_API_KEY` for interpreting free-text requests, `TAVILY_API_KEY` for finding source pages, and `GRADIUM_API_KEY` for speech transcription. Planning uses a rules-based parser without Gemini and still needs network access to geocoding and routing services. Keep credentials in the API environment.
 
-Build the browser app with same-origin API URLs, then start Fastify. The empty `VITE_*` values below make the browser use relative paths so its requests carry the sign-in cookie. Run `npm run start -w @wander/api` on its own if you only need the API.
+Build the browser app, then start Fastify. The web app calls the API on the same origin so requests carry the sign-in cookie. Run `npm run start -w @wander/api` on its own if you only need the API.
 
 ```sh
-VITE_PLANNING_API='' VITE_API_URL='' VITE_API_BASE='' npm run build -w @wander/web
+npm run build -w @wander/web
 npm run start -w @wander/api
 ```
 
 Fastify listens on `127.0.0.1:8787` by default and serves `apps/web/dist` when present. You can override `HOST`, `PORT`, and `WEB_DIST` in the API environment. `curl -fsS http://127.0.0.1:8787/health` returns `{"ok":true}` before sign-in.
 
-Open [http://127.0.0.1:8787/](http://127.0.0.1:8787/). Enter the demo password and a phone number in international format, then enter the Vonage verification code. After signing in, use these paths on the same origin.
+Open [http://127.0.0.1:8787/](http://127.0.0.1:8787/). Create an account with an email address, password, and phone number in international format, or sign in to an existing account. Enter the Vonage verification code to continue. After signing in, use these paths on the same origin. The browser features also work through the local test setup with the corresponding providers configured.
 
 | Path | What to try |
 |---|---|
 | `/?forecast=1` | Move the start-time slider and inspect the start assessment, model results, and evidence. |
 | `/#plan` | Enter `Rundweg am Spitzingsee, 12 km, zum Soinsee und zur Rotwandhütte` and select **Planen**. Review the editable assumptions, compare measured alternatives, or try **Kürzer** and **Rückgängig**. |
 | `/#regional` | Select a preset route to inspect avalanche, glacier, and hut evidence. Choose **Aufzeichnung** to load the recorded responses. |
-| `/#voice` | Choose **Sprechen**, allow microphone access, stop the recording, and edit the transcript. **Route planen** displays the confirmed request. You can type the request directly if transcription is unavailable. |
+| `/#plan` or `/#voice` | Choose **Sprechen**, allow microphone access, stop the recording, and edit the transcript before submitting the plan. You can type the request directly if transcription is unavailable. |
 | `/community` | Browse shared routes. The JSON listing is at `/community/routes`. |
 
 For API development without provider credentials, run `npm test -w @wander/api`. The suite uses fixtures and injected provider responses.
