@@ -118,6 +118,27 @@
   overflow-wrap: anywhere;
 }
 
+.shell-menu-link {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  margin-bottom: 8px;
+  padding: 0 12px;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--color-route) 10%, transparent);
+  color: var(--color-route);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+
+.shell-menu-link:hover {
+  background: color-mix(in srgb, var(--color-route) 16%, transparent);
+}
+
+.shell-account[data-current] .shell-avatar {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-route) 30%, transparent);
+}
+
 .shell-menu button {
   width: 100%;
   height: 40px;

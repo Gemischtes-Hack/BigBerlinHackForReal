@@ -9,7 +9,9 @@ import { OfflineApp, startOffline } from './offline/index.ts';
 // route-planning: the planner lives under #plan (voice input included).
 import { PlanningPanel } from './planning/PlanningPanel.tsx';
 import { RegionalPage } from './regional/RegionalPage.tsx';
-import { Shell, type Section } from './shell/Shell.tsx';
+import { Shell, type AccountPage, type Section } from './shell/Shell.tsx';
+// trip-supplies: profile, "Mein Gear" and the TripSupplies Probelauf under #profil.
+import { ProfilePage } from './supplies/ProfilePage.tsx';
 import './styles.css';
 
 const root = document.getElementById('root');
@@ -22,9 +24,10 @@ void requireAccount();
 /**
  * Hash routes: `#plan` planner, `#karte[/<id>]` map with a planned tour (else
  * the last one, else the example), `#/…` offline library and saved tours,
- * `#/unterwegs` companion, `#regional` coverage.
+ * `#/unterwegs` companion, `#regional` coverage, `#profil` profile and gear.
  */
-function route(hash: string): { section: Section; page: React.ReactNode } {
+function route(hash: string): { section: Section | AccountPage; page: React.ReactNode } {
+  if (hash.startsWith('#profil')) return { section: 'profile', page: <ProfilePage /> };
   if (hash.startsWith('#plan') || hash === '#voice') return { section: 'plan', page: <PlanningPanel /> };
   if (hash.startsWith('#regional')) return { section: 'regional', page: <RegionalPage /> };
   if (hash === '#/unterwegs') return { section: 'companion', page: <Companion /> };
