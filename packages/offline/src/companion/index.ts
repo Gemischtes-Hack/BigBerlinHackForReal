@@ -5,3 +5,5 @@ export * from './lang.ts';
 export * from './rules.ts';
 export * from './runtime.ts';
 export * from './understand.ts';
+export * from './sun.ts';
+export * from './trail.ts';
