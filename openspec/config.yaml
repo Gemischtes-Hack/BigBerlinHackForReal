@@ -1,0 +1,8 @@
+schema: spec-driven
+context: |
+  Wander is a German-first hiking planner. Describe requirements in English and preserve German UI examples.
+  Keep forecast models distinct. Surface stale, missing and geographically unsupported evidence.
+  Offline acceptance requires cold launch with network and server unavailable on an actual phone.
+rules:
+  tasks:
+    - Include a reproducible acceptance check and the handoff to the next contributor.

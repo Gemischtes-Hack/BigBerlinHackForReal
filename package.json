@@ -1,0 +1,19 @@
+{
+  "name": "wander-workspace",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "spec:list": "openspec list",
+    "spec:check": "openspec validate --all --strict",
+    "spec:status": "openspec status"
+  },
+  "devDependencies": {
+    "@fission-ai/openspec": "2.2.0"
+  }
+}
