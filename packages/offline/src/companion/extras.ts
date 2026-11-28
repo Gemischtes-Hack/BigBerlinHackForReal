@@ -7,6 +7,25 @@ import type { Tour } from '@wander/contracts';
 // Read from the stored document when present; absent or malformed means "nicht gespeichert".
 // Remove once the contract carries them.
 
+const ClockSchema = z.string().regex(/^\d{2}:\d{2}$/);
+
+/** Departures of one day at a stop, as checked when planning. */
+export const DeparturesDaySchema = z.object({
+  count: z.number().int().min(0),
+  first: ClockSchema.nullable(),
+  last: ClockSchema.nullable(),
+  directions: z.array(
+    z.object({
+      to: z.string().min(1),
+      count: z.number().int().min(0),
+      first: ClockSchema.nullable(),
+      last: ClockSchema.nullable(),
+      typicalIntervalMin: z.number().positive().nullable(),
+    }),
+  ),
+});
+export type DeparturesDay = z.infer<typeof DeparturesDaySchema>;
+
 export const PlaceSchema = z.object({
   id: IdSchema,
   kind: z.enum(['hut', 'shelter', 'transit_stop', 'toilet']),
@@ -22,6 +41,8 @@ export const PlaceSchema = z.object({
   availability: z.enum(['available', 'unavailable', 'unknown']),
   detail: z.string().min(1).nullable(),
   evidenceId: IdSchema,
+  /** Stops only: departures per local date, from the timetable checked when planning. */
+  timetable: z.object({ days: z.record(z.iso.date(), DeparturesDaySchema) }).optional(),
 });
 export type Place = z.infer<typeof PlaceSchema>;
 

@@ -113,3 +113,44 @@ test('a measured way down joins the ways off the route', () => {
   assert.match(text(down), /Abstiege wurden beim Planen gemessen/);
   assert.doesNotMatch(text(down), /Abstiege abseits der Route sind nicht gespeichert/);
 });
+
+test("a stop's stored timetable is named in finds and in ways down that end there", () => {
+  const day = {
+    count: 32,
+    first: '06:39',
+    last: '22:16',
+    directions: [
+      { to: 'Chur', count: 16, first: '06:39', last: '20:47', typicalIntervalMin: 60 },
+      { to: 'St. Moritz', count: 16, first: '07:16', last: '22:16', typicalIntervalMin: 60 },
+    ],
+  };
+  const withTrains = {
+    ...document,
+    places: [
+      ...document.places,
+      {
+        id: 'place-station-zmutt',
+        kind: 'transit_stop',
+        label: 'Zmutt',
+        stageId: 'stage-2',
+        distanceM: 1320,
+        offRouteM: 900,
+        position: [7.717, 46.008],
+        availability: 'available',
+        detail: null,
+        evidenceId: 'ev-places',
+        timetable: { days: { '2026-10-09': day } },
+      },
+    ],
+  };
+  const read = readStored({ document: withTrains, savedAt: '2026-10-09T20:00:00Z' });
+  const more = read.state === 'ready' ? read.extras : extras;
+  const en = { ...situation, lang: 'en' as const };
+  const down = answer({ befehl: 'abstieg', grund: null, art: 'sanft' }, exampleTour, en, more);
+  assert.ok(
+    down.lines.some((line) => /From Zmutt: about hourly, last at 22:16 towards St\. Moritz \(timetable of 09\.10\.\)/.test(line)),
+    down.lines.join('\n'),
+  );
+  const stop = answer({ befehl: 'finde', was: 'haltestelle', richtung: 'egal' }, exampleTour, situation, more);
+  assert.ok(stop.lines.some((line) => /^Ab Zmutt: etwa stündlich, letzte um 22:16 Richtung St\. Moritz/.test(line)), stop.lines.join('\n'));
+});

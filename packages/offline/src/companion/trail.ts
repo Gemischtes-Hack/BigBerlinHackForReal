@@ -1,6 +1,6 @@
 import { localTime } from '@wander/contracts';
 import type { FoodEntry, Hazard, Instant, Position, Tour, WeatherValues } from '@wander/contracts';
-import { NO_EXTRAS, type Place, type TourExtras } from './extras.ts';
+import { NO_EXTRAS, type DeparturesDay, type Place, type TourExtras } from './extras.ts';
 import type { PlaceKind } from './messages.ts';
 
 // The contract tour laid out as one walk: stages joined end to end, distances
@@ -33,6 +33,8 @@ export interface TrailPlace {
   availability: 'available' | 'unavailable' | 'unknown';
   offRouteM: number;
   evidenceId: string;
+  /** Stops only: departures per local date. */
+  departures?: Record<string, DeparturesDay>;
 }
 
 export interface TrailExit {
@@ -46,6 +48,9 @@ export interface TrailExit {
   evidenceId: string;
   /** From the junction to the end of the way down. */
   geometry: Position[];
+  /** Where the way down ends, for example a station. */
+  to: string;
+  toPosition: Position;
 }
 
 const PLACE_KIND: Record<Place['kind'], PlaceKind> = {
@@ -146,6 +151,7 @@ export function trailOf(tour: Tour, extras: TourExtras = NO_EXTRAS): Trail {
       availability: place.availability,
       offRouteM: place.offRouteM,
       evidenceId: place.evidenceId,
+      ...(place.timetable ? { departures: place.timetable.days } : {}),
     });
   }
   const savedKinds = new Set<PlaceKind>(['wasser', 'einkehr', ...places.map((place) => place.kind)]);
@@ -158,6 +164,8 @@ export function trailOf(tour: Tour, extras: TourExtras = NO_EXTRAS): Trail {
     durationMin: exit.durationMin,
     evidenceId: exit.evidenceId,
     geometry: exit.geometry.coordinates,
+    to: exit.to.name,
+    toPosition: exit.to.position,
   }));
 
   return {

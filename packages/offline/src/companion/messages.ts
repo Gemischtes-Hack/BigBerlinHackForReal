@@ -305,6 +305,16 @@ function make(lang: Lang) {
       de
         ? `${name}: auf der Route ${along} ${ahead ? 'voraus' : 'zurück'} (etwa ${t})${side ? `, dann ${side} abseits` : ''}, ${state}.${crow ? ` Luftlinie ${crow} Richtung ${dir}.` : ' Ihr seid praktisch dort.'}`
         : `${name}: ${along} ${ahead ? 'ahead' : 'back'} along the route (about ${t})${side ? `, then ${side} off the route` : ''}, ${state}.${crow ? ` ${crow} as the crow flies to the ${dir}.` : ' You are practically there.'}`,
+    departures: (stop: string, every: string | null, last: string, to: string, asOf: string | null) =>
+      de
+        ? `Ab ${stop}: ${every ? `etwa ${every}` : 'wenige Abfahrten'}, letzte um ${last} Richtung ${to}${asOf ? ` (Fahrplan vom ${asOf})` : ''}.`
+        : `From ${stop}: ${every ? `about ${every}` : 'few departures'}, last at ${last} towards ${to}${asOf ? ` (timetable of ${asOf})` : ''}.`,
+    noDepartures: (stop: string, asOf: string | null) =>
+      de
+        ? `Ab ${stop} laut Fahrplan keine Abfahrt${asOf ? ` (Stand ${asOf})` : ''}.`
+        : `No departures from ${stop} in the timetable${asOf ? ` (as of ${asOf})` : ''}.`,
+    every: (min: number) =>
+      min <= 35 ? (de ? 'halbstündlich' : 'every half hour') : min <= 65 ? (de ? 'stündlich' : 'hourly') : de ? `alle ${min} min` : `every ${min} min`,
     carried: (items: string) => (de ? `Laut Plan dabei: ${items}.` : `Carried according to the plan: ${items}.`),
 
     // rest and position

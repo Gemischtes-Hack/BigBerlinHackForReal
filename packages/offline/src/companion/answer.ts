@@ -6,7 +6,7 @@ import { emergencyInfo, type EmergencyInfo, type Situation } from './emergency.t
 import type { Lang } from './lang.ts';
 import { MESSAGES, type Messages, type PlaceKind } from './messages.ts';
 import { sunTimes } from './sun.ts';
-import { minutesOfDay, trailOf, type Trail, type TrailPoint } from './trail.ts';
+import { minutesOfDay, trailOf, type Trail, type TrailPlace, type TrailPoint } from './trail.ts';
 
 // Answers from the stored tour. No network, no model. Never judges a danger.
 
@@ -268,7 +268,31 @@ function climb(t: Trail, a: number, b: number): { up: number; down: number } {
   return { up: Math.round(up), down: Math.round(down) };
 }
 
+/** The day's departures at a stop, from the timetable stored with the tour; the nearest checked day otherwise. */
+function departuresLine(c: Context, place: TrailPlace | undefined): string | null {
+  const days = place?.departures;
+  if (!place || !days) return null;
+  const dates = Object.keys(days).sort();
+  const date = days[c.h.date] ? c.h.date : (dates.filter((d) => d <= c.h.date).pop() ?? dates[dates.length - 1]);
+  const day = date === undefined ? undefined : days[date];
+  if (!day || date === undefined) return null;
+  cite(c, place.evidenceId);
+  const asOf = date === c.h.date ? null : `${date.slice(8, 10)}.${date.slice(5, 7)}.`;
+  const latest = [...day.directions].filter((d) => d.last !== null).sort((a, b) => (b.last ?? '').localeCompare(a.last ?? ''))[0];
+  if (day.count === 0 || !latest?.last) return c.m.noDepartures(place.label, asOf);
+  const every = latest.typicalIntervalMin === null ? null : c.m.every(latest.typicalIntervalMin);
+  return c.m.departures(place.label, every, latest.last, latest.to, asOf);
+}
+
+/** A stored stop where a way down ends. */
+const stopAt = (t: Trail, position: Position): TrailPlace | undefined =>
+  t.places.find((place) => place.kind === 'haltestelle' && haversineM(place.position, position) < 100);
+
 interface Way {
+  /** The stop a way down ends at, when the tour has its timetable. */
+  stop?: TrailPlace;
+  /** Ways down only: from the junction to where it ends. */
+  geometry?: Position[];
   name: string;
   km: number;
   up: number;
@@ -308,7 +332,10 @@ function ways(c: Context): Way[] {
       const ahead = j >= h.i;
       const leg = ahead ? climb(t, h.i, j) : climb(t, j, h.i);
       const junction = pointAt(t, j);
+      const stop = stopAt(t, exit.toPosition);
       return {
+        ...(stop ? { stop } : {}),
+        geometry: exit.geometry,
         name: m.wayDown(exit.label, !ahead),
         km: Math.abs(junction.km - h.p.km) + exit.lengthKm,
         up: (ahead ? leg.up : leg.down) + exit.ascentM,
@@ -321,10 +348,18 @@ function ways(c: Context): Way[] {
   ].filter((way) => way.km >= 0.05);
 }
 
+/** The three best ways, plus the quickest one to a stop with service when none of them ends at one. */
+function chosenWays(c: Context, kind: 'kurz' | 'sanft'): Way[] {
+  const list = ways(c).sort((a, b) => (kind === 'kurz' ? a.minutes - b.minutes : a.down - b.down));
+  const shown = list.slice(0, 3);
+  const served = (way: Way) => way.stop?.availability === 'available' && way.stop.departures !== undefined;
+  const train = shown.some(served) ? undefined : list.find(served);
+  return train ? [...shown, train] : shown;
+}
+
 function wayLines(c: Context, kind: 'kurz' | 'sanft'): { lines: string[]; gaps: string[] } {
   const { m, h } = c;
-  const list = ways(c).sort((a, b) => (kind === 'kurz' ? a.minutes - b.minutes : a.down - b.down));
-  const lines = list.slice(0, 3).map((way, k) => {
+  const lines = chosenWays(c, kind).map((way, k) => {
     const spots = hazardsBetween(c, way.fromKm, way.toKm).length;
     return (
       m.wayLine(
@@ -335,7 +370,9 @@ function wayLines(c: Context, kind: 'kurz' | 'sanft'): { lines: string[]; gaps: 
         way.up,
         way.down,
         m.clock(h.nowMin + way.minutes),
-      ) + (spots ? m.waySpots(spots) : '')
+      ) +
+      (spots ? m.waySpots(spots) : '') +
+      (way.stop ? ` ${departuresLine(c, way.stop) ?? ''}`.trimEnd() : '')
     );
   });
   citeKind(c, 'route', 'terrain');
@@ -486,12 +523,13 @@ function find(c: Context, command: CommandOf<'finde'>): Partial<Answer> {
       gaps: [...h.gaps, m.absenceIsNotProof],
     };
   }
-  const lines = hits.map((place) => {
+  const lines = hits.flatMap((place) => {
     cite(c, place.evidenceId);
+    const departures = departuresLine(c, place);
     const ahead = place.km >= h.p.km;
     const minutes = Math.abs(pointAt(t, nearestByKm(t, place.km)).min - h.p.min);
     const crow = haversineM(from, place.position);
-    return m.placeLine(
+    const line = m.placeLine(
       place.label,
       m.dist(Math.abs(place.km - h.p.km)),
       ahead,
@@ -501,6 +539,7 @@ function find(c: Context, command: CommandOf<'finde'>): Partial<Answer> {
       m.availability(place.availability),
       place.offRouteM >= 30 ? m.dist(place.offRouteM / 1000) : null,
     );
+    return departures ? [line, departures] : [line];
   });
   const placeDetails = hits
     .map((place) => t.tour.evidence.find((entry) => entry.id === place.evidenceId)?.detail ?? null)
@@ -844,11 +883,10 @@ function focusOf(c: Context, command: Command): AnswerFocus {
       focus.stretches.push({ kind: 'back', coordinates: slice(t, 0, here.km) });
       if (command.befehl === 'abstieg') {
         ahead();
-        // the ways down nearest to here, as in the answer's list
-        focus.exits = [...t.exits]
-          .sort((a, b) => Math.abs(a.km - here.km) - Math.abs(b.km - here.km))
-          .slice(0, 3)
-          .map((exit) => ({ label: exit.label, coordinates: exit.geometry }));
+        // the ways down the answer lists
+        focus.exits = chosenWays(c, command.art).flatMap((way) =>
+          way.geometry ? [{ label: way.name, coordinates: way.geometry }] : [],
+        );
       }
       break;
     case 'wetter':
