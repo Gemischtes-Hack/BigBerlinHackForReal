@@ -44,6 +44,8 @@ export interface TrailExit {
   descentM: number;
   durationMin: number;
   evidenceId: string;
+  /** From the junction to the end of the way down. */
+  geometry: Position[];
 }
 
 const PLACE_KIND: Record<Place['kind'], PlaceKind> = {
@@ -155,6 +157,7 @@ export function trailOf(tour: Tour, extras: TourExtras = NO_EXTRAS): Trail {
     descentM: exit.descentM,
     durationMin: exit.durationMin,
     evidenceId: exit.evidenceId,
+    geometry: exit.geometry.coordinates,
   }));
 
   return {

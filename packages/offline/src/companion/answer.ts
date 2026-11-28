@@ -25,6 +25,23 @@ export interface AnswerSource {
   validUntil: Instant | null;
 }
 
+/** What the answer is about, laid out for a map next to it. Never a judgement of danger. */
+export interface AnswerFocus {
+  /** Where the answer counts from; `measured` is false for the planned spot. */
+  here: { km: number; position: Position; measured: boolean };
+  /** Route parts the answer talks about: what is left, the way back. */
+  stretches: { kind: 'ahead' | 'back'; coordinates: Position[] }[];
+  /** Saved hazard stretches on that part, as stored. */
+  hazards: { severity: 'caution' | 'hazard'; title: string; coordinates: Position[] }[];
+  /** Ways down off the route; measured on the map, not walked. */
+  exits: { label: string; coordinates: Position[] }[];
+  pins: { label: string; position: Position; kind: PlaceKind | 'target' }[];
+  /** Elevation along the route in km/m, for a small profile. */
+  profile: { km: number; elevationM: number }[] | null;
+  /** Minutes after midnight of the walking day. */
+  daylight: { nowMin: number; sunriseMin: number | null; sunsetMin: number | null; arriveMin: number | null } | null;
+}
+
 export interface Answer {
   command: CommandName;
   lang: Lang;
@@ -37,6 +54,7 @@ export interface Answer {
   /** When the tour was stored on the device; null without a tour. */
   savedAt: Instant | null;
   emergency?: EmergencyInfo;
+  focus?: AnswerFocus;
 }
 
 const RESERVE_MIN = 60;
@@ -742,6 +760,110 @@ function sourcesOf(tour: Tour, cited: Set<string>, now: Instant, m: Messages): A
     });
 }
 
+
+const slice = (t: Trail, fromKm: number, toKm: number): Position[] =>
+  t.points.filter((point) => point.km >= fromKm - 1e-9 && point.km <= toKm + 1e-9).map((point) => point.position);
+
+/** About 200 points are enough for a profile a few hundred pixels wide. */
+function profileOf(t: Trail): { km: number; elevationM: number }[] {
+  const step = Math.max(1, Math.floor(t.points.length / 200));
+  return t.points
+    .filter((_, index) => index % step === 0 || index === t.points.length - 1)
+    .map((point) => ({ km: point.km, elevationM: Math.round(point.elevationM) }));
+}
+
+function focusOf(c: Context, command: Command): AnswerFocus {
+  const { t, h } = c;
+  const here = h.p;
+  const focus: AnswerFocus = {
+    here: { km: here.km, position: here.position, measured: h.measured },
+    stretches: [],
+    hazards: [],
+    exits: [],
+    pins: [],
+    profile: null,
+    daylight: null,
+  };
+  const ahead = () => focus.stretches.push({ kind: 'ahead', coordinates: slice(t, here.km, t.totalKm) });
+  const hazardsFrom = (fromKm: number, toKm: number) => {
+    focus.hazards = t.hazards
+      .filter((entry) => entry.toKm >= fromKm && entry.fromKm <= toKm)
+      .map((entry) => ({
+        severity: entry.hazard.severity,
+        title: entry.hazard.title,
+        coordinates: slice(t, entry.fromKm, entry.toKm),
+      }));
+  };
+  switch (command.befehl) {
+    case 'rest':
+    case 'verspaetung':
+    case 'pause':
+      ahead();
+      focus.profile = profileOf(t);
+      break;
+    case 'ankunft': {
+      ahead();
+      focus.profile = profileOf(t);
+      const target =
+        command.ziel === 'huette'
+          ? t.places.filter((place) => place.kind === 'huette' && place.km >= here.km).sort((a, b) => a.km - b.km)[0]
+          : command.ziel === 'hoechster_punkt'
+            ? t.points.reduce((best, point) => (point.elevationM > best.elevationM ? point : best), firstPoint(t))
+            : lastPoint(t);
+      const label = target && 'label' in target ? target.label : command.ziel === 'ende' ? t.endName : '';
+      if (target) focus.pins.push({ label, position: target.position, kind: 'target' });
+      break;
+    }
+    case 'tageslicht': {
+      const sunNow = sun(c);
+      focus.daylight = {
+        nowMin: h.nowMin - h.dayIndex * 1440,
+        sunriseMin: sunNow.rise === null ? null : sunNow.rise - h.dayIndex * 1440,
+        sunsetMin: sunNow.set === null ? null : sunNow.set - h.dayIndex * 1440,
+        arriveMin: null,
+      };
+      // the arrival goes on the bar only when it falls on the same day
+      const arrive = arrivalAtEnd(t, h) - h.dayIndex * 1440;
+      if (command.frage === 'ankunft' && arrive < 1440) focus.daylight.arriveMin = arrive;
+      ahead();
+      break;
+    }
+    case 'finde': {
+      focus.pins = t.places
+        .filter((place) => place.kind === command.was)
+        .filter((place) =>
+          command.richtung === 'voraus' ? place.km >= here.km : command.richtung === 'zurueck' ? place.km <= here.km : true,
+        )
+        .sort((a, b) => Math.abs(a.km - here.km) - Math.abs(b.km - here.km))
+        .slice(0, 3)
+        .map((place) => ({ label: place.label, position: place.position, kind: place.kind }));
+      break;
+    }
+    case 'abstieg':
+    case 'umkehr':
+      focus.stretches.push({ kind: 'back', coordinates: slice(t, 0, here.km) });
+      if (command.befehl === 'abstieg') {
+        ahead();
+        // the ways down nearest to here, as in the answer's list
+        focus.exits = [...t.exits]
+          .sort((a, b) => Math.abs(a.km - here.km) - Math.abs(b.km - here.km))
+          .slice(0, 3)
+          .map((exit) => ({ label: exit.label, coordinates: exit.geometry }));
+      }
+      break;
+    case 'wetter':
+    case 'stellen':
+    case 'unklar':
+      ahead();
+      hazardsFrom(here.km, t.totalKm);
+      break;
+    case 'position':
+    case 'notfall':
+      break;
+  }
+  return focus;
+}
+
 /** The answer to one command from the stored tour, or the emergency path, which needs no tour. */
 export function answer(
   command: Command,
@@ -816,5 +938,5 @@ export function answer(
   })();
   const sources = sourcesOf(tour, c.cited, situation.now, m);
   const synthetic = tour.synthetic || sources.some((source) => source.synthetic);
-  return done(part, sources, synthetic ? [m.synthetic] : []);
+  return { ...done(part, sources, synthetic ? [m.synthetic] : []), focus: focusOf(c, command) };
 }

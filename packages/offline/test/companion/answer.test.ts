@@ -202,3 +202,25 @@ test('without a tour only the emergency, help and judgement paths answer', () =>
   assert.equal(answer({ befehl: 'rest', was: 'strecke' }, null, noGps).title, 'Keine Tour gespeichert');
   assert.ok(answer({ befehl: 'unklar', grund: 'unverstaendlich' }, null, noGps).emergency);
 });
+
+test('the focus lays out what each answer talks about for the map, never a verdict', () => {
+  const left = ask('Wie weit noch?');
+  assert.equal(left.focus?.stretches[0]?.kind, 'ahead');
+  assert.ok((left.focus?.stretches[0]?.coordinates.length ?? 0) > 1);
+  assert.ok((left.focus?.profile?.length ?? 0) > 1);
+  assert.equal(left.focus?.here.measured, false);
+
+  const dark = ask('Wann wird es dunkel?');
+  assert.ok(dark.focus?.daylight?.sunsetMin);
+
+  const water = ask('Wo ist Wasser?');
+  assert.ok(water.focus?.pins.every((pin) => pin.kind === 'wasser'));
+
+  const back = ask('Ich will umkehren', atFuri);
+  assert.deepEqual(back.focus?.stretches.map((stretch) => stretch.kind), ['back']);
+  assert.equal(back.focus?.here.measured, true);
+
+  const spots = ask('Welche gefährlichen Stellen kommen noch?');
+  assert.ok(spots.focus?.hazards.every((hazard) => hazard.coordinates.length > 0));
+  assert.equal(ask('Notfall, jemand ist abgestürzt').focus, undefined);
+});
