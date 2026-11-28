@@ -45,7 +45,7 @@ export async function fetchOverpass(fetch: Fetch, line: RouteLine): Promise<unkn
 
 type Way = Position[];
 
-function wayGeometry(geometry: unknown): Way {
+export function wayGeometry(geometry: unknown): Way {
   if (!Array.isArray(geometry)) return [];
   return geometry.filter(isRecord).map((node) => [Number(node['lon']), Number(node['lat'])] as Position);
 }
@@ -54,7 +54,7 @@ const same = (a: Position | undefined, b: Position | undefined): boolean =>
   a !== undefined && b !== undefined && a[0] === b[0] && a[1] === b[1];
 
 /** Joins open outer member ways end to end into closed rings. Fragments that never close are dropped. */
-function stitch(ways: Way[]): Way[] {
+export function stitch(ways: Way[]): Way[] {
   const rings: Way[] = [];
   const open = ways.filter((way) => way.length > 1);
   while (open.length > 0) {

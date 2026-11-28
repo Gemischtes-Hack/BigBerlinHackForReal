@@ -18,6 +18,7 @@ import { randomBytes } from 'node:crypto';
 import type { Tour } from '@wander/contracts';
 import { addDays, localDate, zonedToUtc } from '@wander/forecast';
 import { tourFromAlternative } from '@wander/planning';
+import { enrichTour } from './enrich.ts';
 import { brouter, geminiIntent, geocode, tavilySources, timeZoneAt, type Fetch, type PlanningConfig, type SourcePage } from './providers.ts';
 
 export interface PlanningDeps {
@@ -208,7 +209,8 @@ export async function plannedTour(deps: PlanningDeps, result: PlanResult, altern
   const loop = result.intent.loop.value;
   const via = names.join(', ');
   const title = loop ? `Rundweg ab ${result.start.name}${via ? ` über ${via}` : ''}` : via ? `${result.start.name} → ${via}` : `Tour ab ${result.start.name}`;
-  return tourFromAlternative(alternative, {
+  // route-hazards-pois: every planned tour carries terrain hazards and places along the route.
+  return enrichTour(tourFromAlternative(alternative, {
     id: `plan-${date}-${randomBytes(4).toString('hex')}`,
     title: `${title} (${alternative.label})`,
     timeZone,
@@ -217,5 +219,5 @@ export async function plannedTour(deps: PlanningDeps, result: PlanResult, altern
     start: result.start,
     places: result.places,
     router: { id: 'brouter-hiking-mountain', name: 'BRouter (hiking-mountain)' },
-  });
+  }), { fetch: deps.fetch, now: deps.now, timeoutMs: deps.config.timeoutMs });
 }
