@@ -4,6 +4,8 @@ import { App } from './App.tsx';
 // offline-tours: registers the service worker and names downloads the last session left unfinished.
 import { OfflineApp, startOffline } from './offline/index.ts';
 import './styles.css';
+// voice-input: standalone voice planning page under `#voice`.
+import { VoicePlanner } from './voice/VoicePlanner.tsx';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root');
@@ -21,6 +23,7 @@ function Root() {
     window.addEventListener('hashchange', update);
     return () => window.removeEventListener('hashchange', update);
   }, []);
+  if (hash === '#voice') return <VoicePlanner />;
   return hash.startsWith('#/') ? <OfflineApp /> : <App />;
 }
 

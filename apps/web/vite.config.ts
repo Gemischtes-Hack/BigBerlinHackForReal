@@ -19,7 +19,8 @@ function wanderTheme(): Plugin {
 export default mergeConfig(
   defineConfig({
     plugins: [react(), wanderTheme()],
-    server: { port: 5173, strictPort: false },
+    // voice-input: /api goes to apps/api so provider keys stay server-side.
+    server: { port: 5173, strictPort: false, proxy: { '/api': { target: 'http://127.0.0.1:8787', rewrite: (path) => path.replace(/^\/api/, '') } } },
     preview: { port: 4173, strictPort: true },
     build: { target: 'es2023', chunkSizeWarningLimit: 1300 },
   }),
