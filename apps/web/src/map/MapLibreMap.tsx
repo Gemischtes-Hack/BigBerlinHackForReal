@@ -9,6 +9,8 @@ import type { Basemap } from '../ui/hooks.ts';
 import type { RouteParts } from './routeData.ts';
 import { buildStyle, SOURCES } from './style.ts';
 import { createEmitter, type Insets, type Surface } from './surface.ts';
+import { watchFrames } from './terrain/performance.ts';
+import { loadSlopeTile, SLOPE_PROTOCOL, withTerrain, type Camera } from './terrain/terrainStyle.ts';
 
 // The bundler moves the worker next to the app chunks, so tell MapLibre where it is.
 maplibregl.setWorkerUrl(workerUrl);
@@ -24,6 +26,9 @@ const elevation = new mlcontour.DemSource({
   timeoutMs: 10_000,
 });
 elevation.setupMaplibre(maplibregl);
+
+// Slope classes are coloured in the browser from the same keyless elevation tiles.
+maplibregl.addProtocol(SLOPE_PROTOCOL, async (params, abort) => ({ data: await loadSlopeTile(params.url, abort.signal) }));
 
 const CONTOURS = {
   demTiles: elevation.sharedDemProtocolUrl,
@@ -47,6 +52,8 @@ const LOCALE = {
 };
 
 const ROUTE_MARGIN = 36;
+const PITCH_3D = 60;
+const MAX_PITCH_3D = 75;
 /** Narrower maps start with the credits behind the info button. */
 const CREDITS_INLINE_FROM_PX = 640;
 const CREDITS_ROOM_PX = 52;
@@ -64,6 +71,10 @@ export interface MapLibreMapProps {
   basemap: Basemap;
   insets: Insets;
   reducedMotion: boolean;
+  camera: Camera;
+  slope: boolean;
+  /** The 3D view could not keep up; the parent switches back to 2D. */
+  onCameraFallback(): void;
   register(surface: Surface): () => void;
   onTap(point: Point): void;
   onUserMoved(moved: boolean): void;
@@ -93,16 +104,20 @@ function padding(map: maplibregl.Map, insets: Insets) {
 }
 
 export default function MapLibreMap(props: MapLibreMapProps) {
-  const { ref, route, stageId, theme, basemap, insets, reducedMotion, register, onTap, onUserMoved, onFail } = props;
+  const { ref, route, stageId, theme, basemap, insets, reducedMotion, camera, slope, register, onTap, onUserMoved, onFail } = props;
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const userMovedRef = useRef(false);
   /** What the map's current style was built from, so unchanged inputs do not rebuild it. */
-  const drawnRef = useRef<{ theme: ThemeName; basemap: Basemap; route: RouteParts } | null>(null);
+  const drawnRef = useRef<{ theme: ThemeName; basemap: Basemap; route: RouteParts; camera: Camera; slope: boolean } | null>(null);
+  /** The 2D view to return to when 3D ends; cleared when a new stage comes into view. */
+  const saved2dRef = useRef<{ center: maplibregl.LngLat; zoom: number } | null>(null);
+  const style = (input: { theme: ThemeName; basemap: Basemap; route: RouteParts; camera: Camera; slope: boolean }) =>
+    withTerrain(buildStyle({ ...input, contours: CONTOURS }), { ...input, demTiles: CONTOURS.demTiles });
 
   // Values the long-lived map callbacks read at call time.
-  const latest = useRef({ route, insets, reducedMotion, onTap, onUserMoved, onFail });
-  latest.current = { route, insets, reducedMotion, onTap, onUserMoved, onFail };
+  const latest = useRef({ route, insets, reducedMotion, onTap, onUserMoved, onFail, onCameraFallback: props.onCameraFallback });
+  latest.current = { route, insets, reducedMotion, onTap, onUserMoved, onFail, onCameraFallback: props.onCameraFallback };
 
   const fit = (animate: boolean) => {
     const map = mapRef.current;
@@ -130,7 +145,7 @@ export default function MapLibreMap(props: MapLibreMapProps) {
       const [west, south, east, north] = bounds(latest.current.route.line.coordinates);
       map = new maplibregl.Map({
         container,
-        style: buildStyle({ theme, basemap, route: latest.current.route, contours: CONTOURS }),
+        style: style({ theme, basemap, route: latest.current.route, camera, slope }),
         bounds: [
           [west, south],
           [east, north],
@@ -150,7 +165,7 @@ export default function MapLibreMap(props: MapLibreMapProps) {
       return;
     }
     mapRef.current = map;
-    drawnRef.current = { theme, basemap, route: latest.current.route };
+    drawnRef.current = { theme, basemap, route: latest.current.route, camera, slope };
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
@@ -213,10 +228,53 @@ export default function MapLibreMap(props: MapLibreMapProps) {
   useEffect(() => {
     const map = mapRef.current;
     const drawn = drawnRef.current;
-    if (!map || (drawn && drawn.theme === theme && drawn.basemap === basemap && drawn.route === route)) return;
-    drawnRef.current = { theme, basemap, route };
-    map.setStyle(buildStyle({ theme, basemap, route, contours: CONTOURS }), { diff: true });
-  }, [theme, basemap, route]);
+    if (
+      !map ||
+      (drawn && drawn.theme === theme && drawn.basemap === basemap && drawn.route === route && drawn.camera === camera && drawn.slope === slope)
+    )
+      return;
+    drawnRef.current = { theme, basemap, route, camera, slope };
+    map.setStyle(style({ theme, basemap, route, camera, slope }), { diff: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [theme, basemap, route, camera, slope]);
+
+  // 3D tilts the camera over the terrain and watches the frame rate; ending
+  // 3D, by hand or because the device cannot keep up, returns to the 2D view
+  // the user left. The selection lives outside the map and stays as it was.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const container = map.getContainer();
+    container.setAttribute('data-camera', camera);
+    const duration = reducedMotion ? 0 : 700;
+    if (camera === '3d') {
+      saved2dRef.current = { center: map.getCenter(), zoom: map.getZoom() };
+      map.setMaxPitch(MAX_PITCH_3D);
+      map.dragRotate.enable();
+      map.touchPitch.enable();
+      map.touchZoomRotate.enableRotation();
+      map.keyboard.enableRotation();
+      map.easeTo({ pitch: PITCH_3D, duration });
+      const stop = watchFrames(
+        () => map.isMoving() || !map.areTilesLoaded(),
+        () => latest.current.onCameraFallback(),
+      );
+      return stop;
+    }
+    map.dragRotate.disable();
+    map.touchPitch.disable();
+    map.touchZoomRotate.disableRotation();
+    map.keyboard.disableRotation();
+    if (map.getPitch() === 0 && map.getBearing() === 0) {
+      map.setMaxPitch(0);
+      return;
+    }
+    const saved = saved2dRef.current;
+    saved2dRef.current = null;
+    map.once('moveend', () => map.setMaxPitch(0));
+    map.easeTo({ ...(saved ?? {}), pitch: 0, bearing: 0, duration });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [camera]);
 
   // A new stage always comes into view. Panel changes re-fit the route unless
   // the user has chosen their own view, which is then only shifted clear.
@@ -226,10 +284,11 @@ export default function MapLibreMap(props: MapLibreMapProps) {
     if (!map) return;
     const stageChanged = previousStage.current !== stageId;
     previousStage.current = stageId;
+    if (stageChanged) saved2dRef.current = null;
     if (stageChanged || !userMovedRef.current) fit(true);
     else map.easeTo({ padding: padding(map, insets), duration: reducedMotion ? 0 : 300 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stageId, insets.top, insets.right, insets.bottom, insets.left]);
 
-  return <div ref={containerRef} className="map-canvas" data-map-state="loading" />;
+  return <div ref={containerRef} className="map-canvas" data-map-state="loading" data-camera="2d" />;
 }

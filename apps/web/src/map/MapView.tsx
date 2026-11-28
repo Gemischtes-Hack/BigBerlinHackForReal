@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ThemeName } from '@wander/theme';
 import { useSelection } from '../state/SelectionProvider.tsx';
 import { nearestOnLine, type Point } from '../tour/geometry.ts';
@@ -10,6 +10,8 @@ import type { MapHandle } from './MapLibreMap.tsx';
 import { routeParts } from './routeData.ts';
 import { SurfaceContext, type Insets, type Surface } from './surface.ts';
 import { canUseWebGL, fallbackRequested } from './webgl.ts';
+import { TerrainControls } from './terrain/TerrainControls.tsx';
+import type { Camera } from './terrain/terrainStyle.ts';
 
 // MapLibre is the bulk of the bundle; the plain map carries the route until it arrives.
 const MapLibreMap = lazy(() => import('./MapLibreMap.tsx'));
@@ -42,6 +44,23 @@ export function MapView({ insets, theme, basemap }: { insets: Insets; theme: The
   const [surface, setSurface] = useState<Surface | null>(null);
   const [userMoved, setUserMoved] = useState(false);
   const mapHandle = useRef<MapHandle>(null);
+  const [camera, setCamera] = useState<Camera>('2d');
+  const [slope, setSlope] = useState(false);
+  const [terrainNotice, setTerrainNotice] = useState<string | null>(null);
+  const chooseCamera = useCallback((next: Camera) => {
+    setTerrainNotice(null);
+    setCamera(next);
+  }, []);
+  // The notice covers part of a small map, so it steps aside after a while.
+  useEffect(() => {
+    if (!terrainNotice) return;
+    const timer = window.setTimeout(() => setTerrainNotice(null), 8000);
+    return () => window.clearTimeout(timer);
+  }, [terrainNotice]);
+  const onCameraFallback = useCallback(() => {
+    setCamera('2d');
+    setTerrainNotice('3D wurde beendet, weil das Gerät nicht flüssig darstellt. 2D-Ansicht und Auswahl sind wiederhergestellt.');
+  }, []);
 
   const route = useMemo(() => routeParts(tour.stages, stage, selection.hazardId), [tour.stages, stage, selection.hazardId]);
 
@@ -112,6 +131,9 @@ export function MapView({ insets, theme, basemap }: { insets: Insets; theme: The
             basemap={basemap}
             insets={insets}
             reducedMotion={reducedMotion}
+            camera={camera}
+            slope={slope}
+            onCameraFallback={onCameraFallback}
             register={register}
             onTap={onTap}
             onUserMoved={setUserMoved}
@@ -127,6 +149,10 @@ export function MapView({ insets, theme, basemap }: { insets: Insets; theme: The
         <SurfaceContext value={surface}>
           <MapOverlay line={route.line} insets={free} />
         </SurfaceContext>
+      )}
+
+      {renderer.kind === 'webgl' && (
+        <TerrainControls camera={camera} slope={slope} fallbackNotice={terrainNotice} onCamera={chooseCamera} onSlope={setSlope} />
       )}
 
       {renderer.kind === 'webgl' && userMoved && (
