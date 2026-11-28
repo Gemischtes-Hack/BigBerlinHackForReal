@@ -39,13 +39,13 @@ export function Profile({ tour, distanceM, onDistance }: Props) {
     : 'Wetter an dieser Stelle nicht geprüft';
 
   return (
-    <div className="profile" data-testid="profile">
+    <div className="offline-profile" data-testid="profile">
       <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`Höhenprofil, ${formatMetres(low)} bis ${formatMetres(high)} über ${formatKm(total)}`}>
-        <path d={area} className="profile__area" />
+        <path d={area} className="offline-profile__area" />
         {tour.hazards.map((hazard) => {
           const offsetM = offsetOf.get(hazard.stageId) ?? 0;
           return (
-            <g key={hazard.id} className={`profile__hazard profile__hazard--${hazard.severity}`}>
+            <g key={hazard.id} className={`offline-profile__hazard offline-profile__hazard--${hazard.severity}`}>
               <rect x={x(offsetM + hazard.fromM)} y={PAD.top} width={x(offsetM + hazard.toM) - x(offsetM + hazard.fromM)} height={HEIGHT - PAD.top - PAD.bottom} />
               <text x={x(offsetM + (hazard.fromM + hazard.toM) / 2)} y={PAD.top + 12} textAnchor="middle">
                 ⚠
@@ -53,15 +53,15 @@ export function Profile({ tour, distanceM, onDistance }: Props) {
             </g>
           );
         })}
-        <path d={line} className="profile__line" />
+        <path d={line} className="offline-profile__line" />
         {offsets.slice(1).map(({ stage, offsetM }) => (
-          <line key={stage.id} x1={x(offsetM)} x2={x(offsetM)} y1={PAD.top} y2={HEIGHT - PAD.bottom} className="profile__break" />
+          <line key={stage.id} x1={x(offsetM)} x2={x(offsetM)} y1={PAD.top} y2={HEIGHT - PAD.bottom} className="offline-profile__break" />
         ))}
-        <line x1={x(distanceM)} x2={x(distanceM)} y1={PAD.top - 6} y2={HEIGHT - PAD.bottom} className="profile__cursor" />
-        <text x={PAD.left} y={HEIGHT - 6} className="profile__axis">
+        <line x1={x(distanceM)} x2={x(distanceM)} y1={PAD.top - 6} y2={HEIGHT - PAD.bottom} className="offline-profile__cursor" />
+        <text x={PAD.left} y={HEIGHT - 6} className="offline-profile__axis">
           0 km · {formatMetres(samples[0]!.h)}
         </text>
-        <text x={WIDTH - PAD.right} y={HEIGHT - 6} textAnchor="end" className="profile__axis">
+        <text x={WIDTH - PAD.right} y={HEIGHT - 6} textAnchor="end" className="offline-profile__axis">
           {formatKm(total)} · {formatMetres(samples.at(-1)!.h)}
         </text>
       </svg>
@@ -76,7 +76,7 @@ export function Profile({ tour, distanceM, onDistance }: Props) {
         aria-valuetext={`${place}. ${conditions}`}
         data-testid="profile-scrubber"
       />
-      <p className="profile__readout" aria-live="polite" data-testid="profile-readout">
+      <p className="offline-profile__readout" aria-live="polite" data-testid="profile-readout">
         {place}
         <br />
         {conditions}

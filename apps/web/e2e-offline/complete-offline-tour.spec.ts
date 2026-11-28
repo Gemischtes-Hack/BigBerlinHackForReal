@@ -32,10 +32,21 @@ test('a saved tour reopens after the app is closed, with the host gone and the n
   await openSaved(page);
   await expect(page.getByTestId('tour-copy')).toContainText('Gerät offline');
   await expect(page.getByTestId('tour-copy')).toContainText(DATE_TIME);
-  await expect(page.locator('.map canvas')).toBeVisible();
+  await expect(page.getByTestId('map').locator('canvas')).toBeVisible();
   await page.getByTestId('relief').click();
   await expect(page.getByTestId('relief')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('map')).toHaveAttribute('data-failed-tiles', '0');
+
+  // The stored conditions sit below the map: the screen has to scroll for the user, not only for a script.
+  const screen = page.locator('.offline-app');
+  expect(await screen.evaluate((element) => getComputedStyle(element).overflowY === 'auto' && element.scrollHeight > element.clientHeight)).toBe(true);
+  if (browserName === 'chromium') {
+    // Away from the map, which takes the wheel for zooming.
+    await page.getByTestId('tour-copy').hover();
+    const before = await screen.evaluate((element) => element.scrollTop);
+    await page.mouse.wheel(0, 400);
+    await expect.poll(() => screen.evaluate((element) => element.scrollTop)).toBeGreaterThan(before);
+  }
 
   // Route and profile: the scrubber moves along the stages and shows what is stored for that place.
   const readout = page.getByTestId('profile-readout');
