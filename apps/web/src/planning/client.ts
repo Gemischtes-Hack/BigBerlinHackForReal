@@ -50,8 +50,8 @@ export type StreamEvent =
 
 export type OnProgress = (step: string, detail?: string) => void;
 
-export const OFFLINE_MESSAGE = 'Keine Verbindung. Zum Planen braucht Wander Internet; heruntergeladene Touren öffnest du unter „Meine Touren“.';
-export const UNREACHABLE_MESSAGE = 'Der Planungsdienst ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.';
+export const OFFLINE_MESSAGE = 'No connection. Planning needs internet; open downloaded tours under “My tours”.';
+export const UNREACHABLE_MESSAGE = 'The planning service is unreachable right now. Please try again shortly.';
 
 /** Sends a planning request; a request that cannot reach the server fails with a message for the hiker, not the browser's. */
 async function send(url: string, init: RequestInit): Promise<Response> {
@@ -86,7 +86,7 @@ async function post(path: string, body: unknown, signal: AbortSignal, onProgress
       else throw new Error(event.message);
     }
   }
-  throw new Error('Antwort unvollständig');
+  throw new Error('Incomplete response');
 }
 
 export const requestPlan = (sentence: string, trip: TripOverrides, profile: HikerProfile | undefined, signal: AbortSignal, p: OnProgress) =>
@@ -114,7 +114,7 @@ export const isAccountRoute = (id: string) => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[
 
 async function tourApi<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${PLANNING_API}/tours${path}`, { cache: 'no-store', signal: AbortSignal.timeout(8000), ...init });
-  if (!response.ok) throw new Error(response.status === 404 ? 'Tour im Konto nicht gefunden.' : 'Keine Verbindung zur Tourenbibliothek.');
+  if (!response.ok) throw new Error(response.status === 404 ? 'Tour not found in your account.' : 'No connection to the tour library.');
   return response.status === 204 ? undefined as T : await response.json() as T;
 }
 
