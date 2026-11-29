@@ -108,3 +108,32 @@ test('a model that files a schema v2 question as out of scope is bridged by the 
   const other = await understand('What is the capital of France?', outOfScope, { timeoutMs: 500 });
   assert.deepEqual(other.command, { befehl: 'unklar', grund: 'ausserhalb' });
 });
+
+test('reception, the bulletin, peaks, a storm or fog setting in: the same answer with or without the model', async () => {
+  const cases: [string, object][] = [
+    ['Lawinengefahr heute?', { befehl: 'wetter', wann: 'lawinen' }],
+    ['Gibt es Netz am Sertigpass?', { befehl: 'position', was: 'empfang' }],
+    ['Wo ist Piz Kesch?', { befehl: 'position', was: 'gipfel' }],
+    ['Es fängt an zu gewittern', { befehl: 'abstieg', grund: 'wetter', art: 'kurz' }],
+    ['Nebel kommt auf, was tun?', { befehl: 'position', was: 'ort' }],
+  ];
+  for (const [sentence, expected] of cases) {
+    const withModel = await understand(sentence, fake('{"befehl":"unklar","grund":"beurteilung"}'), { timeoutMs: 500 });
+    const without = await understand(sentence, null);
+    assert.deepEqual(withModel.command, expected, sentence);
+    assert.deepEqual(without.command, expected, sentence);
+  }
+});
+
+test('weather and lost-person emergencies open the emergency view; a short detour does not', async () => {
+  for (const sentence of [
+    'My friend was struck by lightning',
+    'Blitz eingeschlagen, einer ist verletzt',
+    'Caught in a storm and my partner is hypothermic',
+    "Whiteout, we don't know where we are",
+    'Ive been wandering for hours and recognize nothing',
+    'Wir wissen nicht mehr wo wir sind',
+  ]) assert.deepEqual((await understand(sentence, null)).command, { befehl: 'notfall' }, sentence);
+  for (const sentence of ['We lost the trail for a moment, found it again', "we're not lost", 'Is lightning a risk on the pass?', 'Wo ist die Gletscherspalte eingezeichnet?'])
+    assert.notDeepEqual((await understand(sentence, null)).command, { befehl: 'notfall' }, sentence);
+});

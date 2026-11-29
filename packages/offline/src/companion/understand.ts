@@ -32,6 +32,20 @@ function isV2(command: Command): boolean {
   );
 }
 
+/**
+ * Questions the keyword rules read reliably and the browser model (trained on
+ * schema v1) does not: reception, peaks, tomorrow, the avalanche bulletin, a
+ * storm or fog setting in. They are answered by the rules whether or not the
+ * model is loaded, so the same question gets the same answer.
+ */
+function rulesFirst(command: Command, sentence: string): boolean {
+  return (
+    isV2(command) ||
+    (command.befehl === 'abstieg' && command.grund === 'wetter') ||
+    (command.befehl === 'position' && command.was === 'ort' && /\b(fog|whiteout|nebel)/i.test(sentence))
+  );
+}
+
 /** Same command and the same main field (what, where to, which question). */
 function sameIntent(a: Command, b: Command): boolean {
   if (a.befehl !== b.befehl) return false;
@@ -71,6 +85,7 @@ export async function understand(
     };
   };
 
+  if (!emergency.emergency && rulesFirst(ruleParser(sentence), sentence)) return fromRules('Feste Regel für diese Frage.');
   if (engine === null) return fromRules('Kein Sprachmodell, feste Regeln.');
   if (!engine.ready()) return fromRules('Sprachmodell noch nicht geladen, feste Regeln.');
 

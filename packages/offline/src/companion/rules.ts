@@ -59,6 +59,18 @@ const EMERGENCY = [
   /\bavalanche(?! (danger|risk|bulletin|forecast|report|level|warnings?|situation|terrain|conditions|rating|beacon|transceiver|gear))\b/,
   /\b(man|person|someone|somebody|hiker) down\b/,
   /\b(we are|were|i am|im) (lost|stuck)\b|\bgot lost\b|\bmissing\b/,
+  // a lost person: someone is lost, no idea where, nothing familiar for hours ("lost the trail for a moment" is not)
+  /\b(friend|partner|wife|husband|son|daughter|child|kid|he|she|they|someone|somebody) (is|are|got|has got) lost\b/,
+  /\blost in (the )?(fog|whiteout|snow|storm|dark|darkness)\b/,
+  /\b(dont|do not|no longer) know where (we|i) (are|am)\b|\brecogni[sz]e nothing\b|\bnothing looks familiar\b/,
+  /\b(cant|cannot|can not) find (him|her|them|my \w+|our \w+)\b|\b(hasnt|has not|havent|have not) (returned|come back)\b/,
+  /\b(wissen|weiss|weiß) (nicht|nicht mehr) wo (wir|ich) (sind|bin)\b|\berkennen? nichts\b|\b(irren|irre|laufen) seit \w+ stunden\b/,
+  /\bfinden (ihn|sie|unseren \w+|unsere \w+|meinen \w+|meine \w+) nicht\b|\bnicht zurueckgekommen\b/,
+  // weather: lightning, crevasse, swept away
+  /\b(struck|hit) by lightning\b|\blightning (struck|hit)\b|\bblitz\w* (eingeschlagen|getroffen)\b|\bvom blitz\b/,
+  /\b(in|into) a crevasse\b|\b(in|in eine|in die|in der) gletscherspalte\b|\bswept away\b|\bmitgerissen\b/,
+  /\bhypothermic\b|\bchest pains\b|\b(wont|will not|doesnt|does not) wake up\b|\ballergic reaction\b/,
+  /\b(send|need|needs) (medical )?(assistance|aid)\b|\b(badly|seriously) ill\b|\bill badly\b/,
 ];
 
 const NEGATOR =
@@ -217,10 +229,15 @@ function englishParser(s: string): Command {
     return { befehl: 'unklar', grund: 'beurteilung' };
   // schema v2: reception, peaks, the avalanche bulletin, tomorrow's stage
   if (has(/\b(signal|reception|coverage|network|bars|mobile data|dead zone|cell service)\b/)) return { befehl: 'position', was: 'empfang' };
-  if (has(/\b(which|what)\b.*\b(peak|mountain|summit|glacier|lake)\b|\bis that (piz|the)\b|\bwhat mountains?\b/))
+  if (has(/\b(which|what)\b.*\b(peak|mountain|summit|glacier|lake)\b|\bis that (piz|the)\b|\bwhat mountains?\b|\bwhere is (the )?(piz|mount|mt)\b/))
     return { befehl: 'position', was: 'gipfel' };
   if (has(/\b(avalanche|slf|wind slab|snow situation|snowpack)\b/)) return { befehl: 'wetter', wann: 'lawinen' };
   if (has(/\b(tomorrow|next stage|tomorrows)\b/) && !has(/\b(sunrise|get light|weather|forecast)\b/)) return { befehl: 'rest', was: 'morgen' };
+  // a storm or fog setting in now: the quickest way down, or where the trail goes (with the fog line)
+  const forecastWords = /\b(forecast|tomorrow|will there be|is there a|risk|chance|likely|tonight)\b/;
+  if (has(/\b(thunder\w*|lightning|storm (is )?(coming|approaching|building)|starts? to storm)\b/) && !has(forecastWords))
+    return { befehl: 'abstieg', grund: 'wetter', art: 'kurz' };
+  if (has(/\b(fog|whiteout|cant see|cannot see)\b/) && !has(forecastWords)) return { befehl: 'position', was: 'ort' };
   if (has(/\b(way down|get down|descend|bail out|abort|quickest way)\b/))
     return {
       befehl: 'abstieg',
@@ -291,10 +308,17 @@ export function ruleParser(sentence: string): Command {
   )
     return { befehl: 'unklar', grund: 'beurteilung' };
 
+  // a storm or fog setting in now: the quickest way down, or where the trail goes (with the fog line)
+  const forecastWords = /\b(vorhersage|prognose|morgen|gibt es|wird es|risiko|wahrscheinlich|heute abend)\b/;
+  if (has(s, /\b(gewitter\w*|donner\w*|blitz\w*|es blitzt|sturm kommt|unwetter)\b/) && !has(s, forecastWords))
+    return { befehl: 'abstieg', grund: 'wetter', art: 'kurz' };
+  if (has(s, /\b(nebel\w*|whiteout|sehen nichts|sehe nichts|keine sicht|markierung\w* (weg|nicht))\b/) && !has(s, forecastWords))
+    return { befehl: 'position', was: 'ort' };
+
   // schema v2: Empfang, welcher Gipfel, Lawinenbulletin, morgige Etappe
   if (has(s, /\b(empfang|handyempfang|netz|handynetz|funkloch|mobilfunk|balken|mobile daten)\b/))
     return { befehl: 'position', was: 'empfang' };
-  if (has(s, /\b(welche\w*|was fuer ein\w*)\b.*\b(berg|gipfel|gletscher|see)\b|\bist das (der|die|das) (piz|berg|gipfel)\b/))
+  if (has(s, /\b(welche\w*|was fuer ein\w*)\b.*\b(berg|gipfel|gletscher|see)\b|\bist das (der|die|das) (piz|berg|gipfel)\b|\bwo (ist|liegt) (der )?piz\b/))
     return { befehl: 'position', was: 'gipfel' };
   if (has(s, /\b(lawine\w*|lawinenbulletin|slf|triebschnee|schneelage|schneedecke)\b/)) return { befehl: 'wetter', wann: 'lawinen' };
   if (has(s, /\b(morgen|naechste etappe|morgige\w*|morgigen)\b/) && !has(s, /\b(heute morgen|morgens|hell|sonnenaufgang|wetter|vorhersage)\b/))
