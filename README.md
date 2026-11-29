@@ -2,9 +2,18 @@
 
 **Big Berlin Hack 2026 · Team Gemischtes Hack · Going Offline by Distil Labs**
 
-A hiker describes a trip, compares routes measured on a trail network, inspects the conditions expected along each stage and saves a tour for use without reception. The German-first interface opens in **Planen**. The demonstration centres on a phone reopening a complete tour in airplane mode.
+A hiker describes a trip, compares routes measured on a trail network, inspects the conditions expected along each stage and saves a tour for use without reception. The interface is in English and opens in **Plan**. The demonstration centres on a phone answering questions about a saved tour offline, in the browser.
 
-This private monorepo contains the web app, Fastify API, native iOS spike, and shared packages. The [November proof of concept](https://github.com/Gemischtes-Hack/wander-tourenplaner) is a separate project.
+This monorepo contains the web app, Fastify API, native iOS spike, and shared packages. The [November proof of concept](https://github.com/Gemischtes-Hack/wander-tourenplaner) is a separate project.
+
+## Try it live
+
+| Web app (sign in / create account, Vonage 2FA) | Try it now (no login, Kesch-Trek demo) | Benchmark: base vs trained model |
+|:---:|:---:|:---:|
+| <img src="docs/submission/qr/webapp.png" width="160" alt="QR code for the web app"> | <img src="docs/submission/qr/try.png" width="160" alt="QR code for the demo without login"> | <img src="docs/submission/qr/benchmark.png" width="160" alt="QR code for the benchmark page"> |
+| [wander-yvaanbewva-ey.a.run.app/app](https://wander-yvaanbewva-ey.a.run.app/app) | [wander-yvaanbewva-ey.a.run.app/try](https://wander-yvaanbewva-ey.a.run.app/try) | [wander-yvaanbewva-ey.a.run.app/benchmark](https://wander-yvaanbewva-ey.a.run.app/benchmark) |
+
+Where each partner technology is used: [/partners](https://wander-yvaanbewva-ey.a.run.app/partners) · Demo video: [Google Drive](https://drive.google.com/file/d/1LaWnvxnoTPj3gAv5AVqJZ0YXr68f91wk/view?usp=sharing)
 
 ## Start here
 
