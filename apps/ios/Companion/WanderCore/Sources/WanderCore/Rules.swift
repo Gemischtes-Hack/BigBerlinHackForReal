@@ -97,6 +97,9 @@ private let EMERGENCY: [Re] = [
     #"\b(cant|cannot|can not) find (him|her|them|(my|our) (friend|partner|wife|husband|son|daughter|kid|kids|child|children|dad|mum|mom|father|mother|brother|sister|group|buddy))\b|\b(hasnt|has not|havent|have not) (returned|come back)\b"#,
     #"\berkennen? nichts\b|\b(irren|irre|laufen) seit \w+ stunden\b"#,
     #"\bfinden (ihn|sie|(unseren|unsere|meinen|meine) (freund\w*|partner\w*|frau|mann|sohn|tochter|kind\w*|vater|mutter|bruder|schwester|gruppe)) nicht\b|\bnicht zurueckgekommen\b"#,
+    // a person (not a thing) gone: "ich finde meinen Freund nicht mehr", "mein Kind ist weg"
+    #"\bfinde[nt]? (meinen|meine|unseren|unsere|den|die) (freund|freundin|partner|partnerin|frau|mann|kind|kinder|sohn|tochter|bruder|schwester|vater|mutter|papa|mama|opa|oma|begleiter|begleiterin|kollege|kollegin|gruppe) nicht\b"#,
+    #"\b(mein|meine|unser|unsere|der|die) (freund|freundin|partner|partnerin|frau|mann|kind|kinder|sohn|tochter|bruder|schwester|vater|mutter|papa|mama|opa|oma|begleiter|begleiterin|kollege|kollegin|gruppe) (ist|sind) (weg|verschwunden|nicht mehr da|nicht zurueck\w*)\b"#,
     // weather: lightning, crevasse, swept away
     #"\b(struck|hit) by lightning\b|\blightning (struck|hit)\b|\bblitz\w* (eingeschlagen|getroffen)\b|\bvom blitz\b"#,
     #"\b(in|into) a crevasse\b|\b(in|in eine|in die|in der) gletscherspalte\b|\bswept away\b|\bmitgerissen\b"#,

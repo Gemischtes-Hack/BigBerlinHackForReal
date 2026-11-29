@@ -34,11 +34,12 @@ final class RulesTests: XCTestCase {
     func testWeatherAndLostPersonEmergencies() {
         for s in ["My friend was struck by lightning", "Blitz eingeschlagen, einer ist verletzt",
                   "Caught in a storm and my partner is hypothermic", "Whiteout, we don't know where we are",
-                  "Ive been wandering for hours and recognize nothing", "Wir wissen nicht mehr wo wir sind"] {
+                  "Ive been wandering for hours and recognize nothing", "Wir wissen nicht mehr wo wir sind",
+                  "Ich finde meinen Freund nicht mehr", "Mein Kind ist weg", "Meine Frau ist verschwunden"] {
             XCTAssertTrue(isEmergency(s), s)
         }
         for s in ["We lost the trail for a moment, found it again", "we're not lost", "Is lightning a risk on the pass?",
-                  "Wo ist die Gletscherspalte eingezeichnet?"] {
+                  "Wo ist die Gletscherspalte eingezeichnet?", "Ich finde meine Brille nicht", "Mein Handy ist weg", "Unser Hund ist weg"] {
             XCTAssertFalse(isEmergency(s), s)
         }
     }
