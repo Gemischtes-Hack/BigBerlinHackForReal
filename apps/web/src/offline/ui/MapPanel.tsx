@@ -4,8 +4,11 @@ import { Anchored, Callout } from '../../map/MapAnchors.tsx';
 import { MapLocation } from '../../map/MapLocation.tsx';
 import { startCreditsClosed } from '../../map/credits.ts';
 import { deviceMarker } from '../../map/deviceMarker.ts';
+import { useMapContextLost } from '../../map/MapGuard.tsx';
+import { disposeMap, trackMap } from '../../map/registry.ts';
 import { NO_FOCUS, placeFocus, showFrame, type MapFocus } from '../../map/focus.ts';
 import { buildStyle as buildSharedStyle } from '../../map/style.ts';
+import { outdoorLayers } from '../../map/offlineStyle.ts';
 import { createEmitter, SurfaceContext, type Surface } from '../../map/surface.ts';
 import { isPoiOverview, visiblePois } from '../../map/visiblePois.ts';
 import type { LngLat } from '../../tour/model.ts';
@@ -54,6 +57,8 @@ interface Props {
   location?: [number, number] | undefined;
   /** The part of the tour an answer is about (field companion); drawn over the route and framed. */
   focus?: MapFocus | null | undefined;
+  /** One finger moves the map; for a map that fills the screen and does not scroll with the page. */
+  directGestures?: boolean;
   /** The whole trek when `tour` is one stage of it (field companion): all stages and their hazards are drawn. */
   whole?: Tour | null | undefined;
   /** The stage being walked; the others are drawn thinner. Unset: every stage is highlighted. */
@@ -82,6 +87,10 @@ function buildStyle(props: Props, theme: ThemeName, relief = false): StyleSpecif
   const baseId = vector ? 'basemap' : 'topo';
   // Without a glyph URL, MapLibre draws labels using local fonts.
   const baseLayers = shared.layers.filter((layer) => 'source' in layer && layer.source === baseId);
+  // saved vector tiles get colours close to the online topo map (same tiles, same download size)
+  const outdoor = vector ? outdoorLayers(theme) : null;
+  const baseFills = outdoor?.fills ?? baseLayers.filter((entry) => entry.type !== 'symbol');
+  const baseSymbols = outdoor?.symbols ?? baseLayers.filter((entry) => entry.type === 'symbol');
   const layer = (id: string) => shared.layers.find((entry) => entry.id === id) as Extract<LayerSpecification, { type: 'line' }>;
   const dem = descriptor?.terrain && {
     type: 'raster-dem' as const,
@@ -105,10 +114,10 @@ function buildStyle(props: Props, theme: ThemeName, relief = false): StyleSpecif
       ...(focus !== undefined ? { focus: { type: 'geojson' as const, data: (focus?.data ?? NO_FOCUS) as unknown as GeoJSONSourceSpecification['data'] } } : {}),
     },
     layers: ((layers: LayerSpecification[]) => insertTrekHazards(focus !== undefined ? placeFocus(layers, theme) : layers, trekHazards(theme)))([
-      { id: 'land', type: 'background', paint: { 'background-color': c.land } },
-      ...(basemap ? baseLayers.filter((entry) => entry.type !== 'symbol') : []),
+      { id: 'land', type: 'background', paint: { 'background-color': outdoor && basemap ? outdoor.land : c.land } },
+      ...(basemap ? baseFills : []),
       ...(dem ? [{ id: 'hillshade', type: 'hillshade' as const, source: 'hillshade', paint: { 'hillshade-exaggeration': 0.3, 'hillshade-shadow-color': c.contour } }] : []),
-      ...(basemap ? baseLayers.filter((entry) => entry.type === 'symbol') : []),
+      ...(basemap ? baseSymbols : []),
       trekOtherStages(theme),
       {
         id: 'route-casing',
@@ -146,6 +155,19 @@ function pin(className: string, label: string): HTMLElement {
 }
 
 const POI_INSETS = { top: 0, left: 0, right: 0, bottom: 0 };
+
+/** Room for the controls on top and at the right, and for the panels that lie over the map (field companion). */
+function framePadding(map: MapLibreMap, cover: Partial<Record<'top' | 'right' | 'bottom' | 'left', number>> = {}) {
+  const { clientWidth: width, clientHeight: height } = map.getContainer();
+  const top = Math.max(64, Math.min(cover.top ?? 0, height - 48 - 40));
+  const left = Math.max(64, Math.min(cover.left ?? 0, width - 48 - 72));
+  return {
+    top,
+    right: Math.max(72, Math.min(cover.right ?? 0, width - left - 48)),
+    bottom: Math.max(40, Math.min(cover.bottom ?? 0, height - top - 48)),
+    left,
+  };
+}
 
 function OfflineMapPlaces({ map, surface, tour }: { map: MapLibreMap; surface: Surface; tour: Tour }) {
   const [view, setView] = useState<{ pois: Poi[]; overview: boolean }>({ pois: [], overview: false });
@@ -186,7 +208,7 @@ function OfflineMapPlaces({ map, surface, tour }: { map: MapLibreMap; surface: S
         {selectedPoi && (
           <Callout lngLat={selectedPoi.position} insets={POI_INSETS}>
             <PoiReadout poi={selectedPoi} />
-            <button type="button" className="icon-button callout-close" aria-label="Ort schließen" onClick={() => setSelected(undefined)}>
+            <button type="button" className="icon-button callout-close" aria-label="Close place" onClick={() => setSelected(undefined)}>
               <CloseIcon size={16} />
             </button>
           </Callout>
@@ -218,6 +240,7 @@ export function MapPanel(props: Props) {
     ? trekTour.stages.findIndex((stage) => stage.id === (props.activeStageId ?? tour.stages[0]?.id)) + 1 || null
     : null;
   const devicePosition = location ?? requestedPosition;
+  const contextLost = useMapContextLost();
 
   useEffect(() => {
     if (!container.current) return undefined;
@@ -231,11 +254,11 @@ export function MapPanel(props: Props) {
         ...(descriptor ? { maxBounds: [[descriptor.bounds[0], descriptor.bounds[1]], [descriptor.bounds[2], descriptor.bounds[3]]],
           minZoom: descriptor.basemap.minzoom, maxZoom: descriptor.basemap.maxzoom + 1.5 } : {}),
         attributionControl: false,
-        cooperativeGestures: true,
+        cooperativeGestures: !props.directGestures,
         locale: {
-          'CooperativeGesturesHandler.WindowsHelpText': 'Strg + Scrollen zum Zoomen',
-          'CooperativeGesturesHandler.MacHelpText': '⌘ + Scrollen zum Zoomen',
-          'CooperativeGesturesHandler.MobileHelpText': 'Karte mit zwei Fingern verschieben',
+          'CooperativeGesturesHandler.WindowsHelpText': 'Ctrl + scroll to zoom',
+          'CooperativeGesturesHandler.MacHelpText': '⌘ + scroll to zoom',
+          'CooperativeGesturesHandler.MobileHelpText': 'Use two fingers to move the map',
         },
         dragRotate: false,
       });
@@ -245,6 +268,11 @@ export function MapPanel(props: Props) {
       return undefined;
     }
     mapRef.current = map;
+    trackMap(map);
+    // Safari drops the context under memory pressure (model + map); the guard then offers a reload
+    map.on('webglcontextlost', () => {
+      if (mapRef.current === map) contextLost?.();
+    });
     const emitter = createEmitter();
     setSurface({
       project: ([lng, lat]) => map.project([lng, lat]),
@@ -267,7 +295,7 @@ export function MapPanel(props: Props) {
       tour.stages.forEach((stage, index) => {
         new Marker({ element: pin('offline-map-pin', String(index + 1)), anchor: 'center' }).setLngLat(stage.from.position).addTo(map);
       });
-      new Marker({ element: pin('offline-map-pin offline-map-pin--end', 'Ziel'), anchor: 'center' }).setLngLat(tour.stages.at(-1)!.to.position).addTo(map);
+      new Marker({ element: pin('offline-map-pin offline-map-pin--end', 'End'), anchor: 'center' }).setLngLat(tour.stages.at(-1)!.to.position).addTo(map);
     }
     // a tap on a hazard stretch (any stage) opens its explanation; elsewhere closes it
     map.on('click', (event) => {
@@ -280,7 +308,7 @@ export function MapPanel(props: Props) {
       mapRef.current = undefined;
       markerRef.current = undefined;
       liveMarker.current = undefined;
-      map.remove();
+      disposeMap(map);
     };
     // The panel is remounted (keyed by pack version) when the tour changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -314,9 +342,7 @@ export function MapPanel(props: Props) {
     map.getSource<GeoJSONSource>('focus')?.setData((focus?.data ?? NO_FOCUS) as unknown as GeoJSONSourceSpecification['data']);
     const frame = focus?.frame ?? [];
     const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500;
-    // room for the controls on top and at the right, so no pin sits under them, and for what lies over the map below
-    const height = map.getContainer().clientHeight;
-    const padding = { top: 64, right: 72, bottom: Math.max(40, Math.min(focus?.cover?.bottom ?? 0, height - 64 - 48)), left: 64 };
+    const padding = framePadding(map, focus?.cover);
     showFrame(map, frame, padding, duration);
   }, [props.focus, state]);
 
@@ -357,14 +383,14 @@ export function MapPanel(props: Props) {
   if (state === 'unsupported') {
     return (
       <p className="notice" role="status" data-testid="map-unsupported">
-        Die Karte lässt sich auf diesem Gerät nicht zeichnen (WebGL fehlt). Route, Profil und Bedingungen stehen unten.
+        The map cannot be drawn on this device (no WebGL). Route, profile and conditions are below.
       </p>
     );
   }
 
   return (
     <div className="offline-map" data-testid="map" data-map-state={state} data-failed-tiles={failedTiles}>
-      <div ref={container} className="offline-map__canvas" role="region" aria-label={`Karte der Tour ${tour.title}`} />
+      <div ref={container} className="offline-map__canvas" role="region" aria-label={`Map of tour ${tour.title}`} />
       {state === 'ready' && surface && mapRef.current && <OfflineMapPlaces tour={tour} map={mapRef.current} surface={surface} />}
       {state === 'ready' && surface && (
         <SurfaceContext value={surface}>
@@ -385,9 +411,9 @@ export function MapPanel(props: Props) {
       {state === 'ready' && (
         <div className="offline-map__actions">
           {descriptor?.terrain && <button type="button" className="button offline-map__relief" aria-pressed={relief} onClick={toggleRelief} data-testid="relief">
-            Gelände 3D
+            Terrain 3D
           </button>}
-          <button type="button" className="icon-button panel offline-map__relief" aria-label="Route zentrieren" title="Route zentrieren" onClick={() => {
+          <button type="button" className="icon-button panel offline-map__relief" aria-label="Centre route" title="Centre route" onClick={() => {
             const map = mapRef.current;
             if (!map) return;
             if (isBeyondDownload && descriptor) {
@@ -395,7 +421,7 @@ export function MapPanel(props: Props) {
               map.setMaxBounds([[west, south], [east, north]]);
               setIsBeyondDownload(false);
             }
-            map.fitBounds(routeBounds(tour), { padding: 48, duration: 0 });
+            map.fitBounds(routeBounds(tour), { padding: props.focus?.cover ? framePadding(map, props.focus.cover) : 48, duration: 0 });
           }}><CenterRouteIcon /></button>
         </div>
       )}
@@ -413,11 +439,11 @@ export function MapPanel(props: Props) {
           center: [longitude, latitude],
           duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450,
         });
-        return isOutside ? 'Dein Standort liegt außerhalb der heruntergeladenen Karte.' : undefined;
+        return isOutside ? 'Your location is outside the downloaded map.' : undefined;
       }} />
       {failedTiles > 0 ? (
         <p className="notice notice--caution offline-map__warning" role="status">
-          {descriptor ? 'Einige Kartenkacheln fehlen auf dem Gerät.' : 'Einige Kartenkacheln konnten nicht geladen werden.'}
+          {descriptor ? 'Some map tiles are missing on the device.' : 'Some map tiles could not be loaded.'}
         </p>
       ) : null}
     </div>

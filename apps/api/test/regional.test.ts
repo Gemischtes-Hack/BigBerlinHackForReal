@@ -22,12 +22,12 @@ test('Zermatt example is covered by SLF in Zurich time', async () => {
   assert.ok(body.avalanche.coverage.every((c: { providerId: string; timeZone: string }) => c.providerId === 'slf' && c.timeZone === 'Europe/Zurich'));
 });
 
-test('Mont Blanc and Berlin show nicht geprüft with source and Stand', async () => {
+test('Mont Blanc and Berlin show not checked with source and as-of time', async () => {
   for (const preset of ['montblanc', 'berlin']) {
     const body = await get(preset);
     assert.ok(body.avalanche.coverage.every((c: { status: string }) => c.status === 'nicht geprüft'), preset);
     assert.match(body.avalanche.coverage[0].sourceUrl, /slf\.ch.*avalanche\.report/);
-    assert.match(body.avalanche.coverage[0].validLocal, /^Stand /);
+    assert.match(body.avalanche.coverage[0].validLocal, /^as of /);
   }
   assert.ok((await get('montblanc')).glaciers.intervals.some((g: { name: string }) => g.name === 'Mer de Glace'));
 });
@@ -35,7 +35,7 @@ test('Mont Blanc and Berlin show nicht geprüft with source and Stand', async ()
 test('auto falls back to the recording when every source is offline', async () => {
   const body = await get('stubai', 'auto');
   assert.equal(body.source, 'recorded');
-  assert.match(body.fallbackReason, /Aufzeichnung/);
+  assert.match(body.fallbackReason, /recording/);
 });
 
 test('live with every source offline keeps the layers as nicht geprüft', async () => {

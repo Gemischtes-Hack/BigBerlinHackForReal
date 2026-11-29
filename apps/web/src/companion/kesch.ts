@@ -59,7 +59,7 @@ function viewPeaks(): { id: string; kind: 'peak'; label: string; position: [numb
 const HUT_FACTS: Record<string, { facts: Record<string, Text | string | null>; winterRoom?: { places: number; confirmed: boolean } }> = {
   Grialetschhütte: {
     facts: {
-      season: { de: 'wieder bewartet 27.12.–02.01. und 13.02.–18.04.2027', en: 'staffed again 27.12.–02.01. and 13.02.–18.04.2027' },
+      season: { de: 'wieder bewartet 27.12.–02.01. und 13.02.–18.04.2027', en: 'staffed again 27/12–02/01 and 13/02–18/04/2027' },
       dinner: '18:30',
       breakfast: '07:00–08:00',
       payment: { de: 'nur bar', en: 'cash only' },
@@ -71,7 +71,7 @@ const HUT_FACTS: Record<string, { facts: Record<string, Text | string | null>; w
   },
   'Chamanna digl Kesch': {
     facts: {
-      season: { de: 'ab 27.12.2026 wieder täglich offen', en: 'open daily again from 27.12.2026' },
+      season: { de: 'ab 27.12.2026 wieder täglich offen', en: 'open daily again from 27/12/2026' },
       dinner: '18:30',
       breakfast: '06:30–08:00',
       payment: { de: 'bar, Maestro, EC, PostCard', en: 'cash, Maestro, EC, PostCard' },
@@ -82,7 +82,7 @@ const HUT_FACTS: Record<string, { facts: Record<string, Text | string | null>; w
   },
   "Chamanna d'Es-cha CAS": {
     facts: {
-      season: { de: 'Sommersaison 11.06.–18.10.2026', en: 'summer season 11.06.–18.10.2026' },
+      season: { de: 'Sommersaison 11.06.–18.10.2026', en: 'summer season 11/06–18/10/2026' },
       dinner: null,
       breakfast: null,
       payment: { de: 'Karte mit 1 % Gebühr, bar in CHF oder EUR; TWINT geht nicht', en: 'card with a 1 % fee, cash in CHF or EUR; TWINT does not work' },

@@ -97,7 +97,7 @@ export function FallbackMap({ route, insets, register, onTap, devicePosition }: 
       ref={svgRef}
       className="map-fallback"
       role="img"
-      aria-label="Vereinfachte Karte der Etappe ohne Geländehintergrund"
+      aria-label="Simplified map of the stage without terrain background"
       onClick={(event) => {
         const rect = event.currentTarget.getBoundingClientRect();
         onTap({ x: event.clientX - rect.left, y: event.clientY - rect.top });

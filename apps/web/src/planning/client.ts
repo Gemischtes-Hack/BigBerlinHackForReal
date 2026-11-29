@@ -1,6 +1,9 @@
-import type { Tour as ContractTour } from '@wander/contracts';
+import type { Tour as ContractTour, TourSettings, TourSettingsPatch } from '@wander/contracts';
+import { DEFAULT_TOUR_SETTINGS } from '@wander/contracts';
+import { rememberTourSettings, storedTourSettings } from '../tour/settings.ts';
 import type { HikerProfile, Intent, Itinerary, Plan, PlanWarning, RevisionAction, TripMeta, TripOverrides } from '@wander/planning';
 import { apiStatusText } from '../ui/session.ts';
+import { errorText } from '../ui/limit.ts';
 
 /** Server-side API base. Contains no secrets; provider keys live only in apps/api. */
 export const PLANNING_API = '/api';
@@ -50,8 +53,8 @@ export type StreamEvent =
 
 export type OnProgress = (step: string, detail?: string) => void;
 
-export const OFFLINE_MESSAGE = 'Keine Verbindung. Zum Planen braucht Wander Internet; heruntergeladene Touren öffnest du unter „Meine Touren“.';
-export const UNREACHABLE_MESSAGE = 'Der Planungsdienst ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.';
+export const OFFLINE_MESSAGE = 'No connection. Planning needs internet; open downloaded tours under “My tours”.';
+export const UNREACHABLE_MESSAGE = 'The planning service is unreachable right now. Please try again shortly.';
 
 /** Sends a planning request; a request that cannot reach the server fails with a message for the hiker, not the browser's. */
 async function send(url: string, init: RequestInit): Promise<Response> {
@@ -70,7 +73,7 @@ async function post(path: string, body: unknown, signal: AbortSignal, onProgress
     body: JSON.stringify(body),
     signal,
   });
-  if (!res.ok || !res.body) throw new Error(apiStatusText(res.status));
+  if (!res.ok || !res.body) throw new Error(await errorText(res));
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = '';
   for (;;) {
@@ -86,7 +89,7 @@ async function post(path: string, body: unknown, signal: AbortSignal, onProgress
       else throw new Error(event.message);
     }
   }
-  throw new Error('Antwort unvollständig');
+  throw new Error('Incomplete response');
 }
 
 export const requestPlan = (sentence: string, trip: TripOverrides, profile: HikerProfile | undefined, signal: AbortSignal, p: OnProgress) =>
@@ -114,12 +117,44 @@ export const isAccountRoute = (id: string) => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[
 
 async function tourApi<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${PLANNING_API}/tours${path}`, { cache: 'no-store', signal: AbortSignal.timeout(8000), ...init });
-  if (!response.ok) throw new Error(response.status === 404 ? 'Tour im Konto nicht gefunden.' : 'Keine Verbindung zur Tourenbibliothek.');
+  if (!response.ok) throw new Error(response.status === 404 ? 'Tour not found in your account.' : 'No connection to the tour library.');
   return response.status === 204 ? undefined as T : await response.json() as T;
 }
 
 export const listAccountTours = (offset = 0, savedOnly = false) => tourApi<{ tours: import('@wander/planning').AccountTourSummary[]; next: number | null }>(`?offset=${offset}&saved=${savedOnly}`);
-export const openAccountTour = (id: string, signal?: AbortSignal) => tourApi<{ tour: ContractTour; trip: TripMeta; savedAt: string | null }>(`/${encodeURIComponent(id)}`, signal ? { signal } : undefined);
+export interface AccountTourDocument {
+  /** With the account's start shift applied. */
+  tour: ContractTour;
+  trip: TripMeta;
+  savedAt: string | null;
+  settings: TourSettings;
+}
+
+export async function openAccountTour(id: string, signal?: AbortSignal): Promise<AccountTourDocument> {
+  const body = await tourApi<Omit<AccountTourDocument, 'settings'> & { settings?: TourSettings }>(`/${encodeURIComponent(id)}`, signal ? { signal } : undefined);
+  const settings = body.settings ?? DEFAULT_TOUR_SETTINGS;
+  rememberTourSettings(id, settings);
+  return { ...body, settings };
+}
+
+/**
+ * Changes the start shift or stage of an account tour. The device copy changes
+ * at once; when the server refuses, it is put back and the error is thrown.
+ */
+export async function updateTourSettings(id: string, patch: TourSettingsPatch): Promise<TourSettings> {
+  const previous = storedTourSettings(id) ?? DEFAULT_TOUR_SETTINGS;
+  rememberTourSettings(id, { ...previous, ...patch });
+  try {
+    const { settings } = await tourApi<{ settings: TourSettings }>(`/${encodeURIComponent(id)}/settings`, {
+      method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(patch),
+    });
+    rememberTourSettings(id, settings);
+    return settings;
+  } catch (error) {
+    rememberTourSettings(id, previous);
+    throw error;
+  }
+}
 export const SAVED_TOURS_CHANGED = 'wander:saved-tours-changed';
 
 export async function saveAccountTour(id: string) {

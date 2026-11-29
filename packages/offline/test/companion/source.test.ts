@@ -27,12 +27,12 @@ test('nothing stored, a newer major version and a broken document are told apart
     savedAt,
   }).active();
   assert.equal(newer.state, 'unreadable');
-  assert.match(newer.state === 'unreadable' ? newer.explanation : '', /Schema-Version 2\.0\.0/);
+  assert.match(newer.state === 'unreadable' ? newer.explanation : '', /schema version 2\.0\.0/);
   const broken = await staticTourSource({
     document: { schema: 'wander.tour', schemaVersion: '1.0.0' },
     savedAt,
   }).active();
-  assert.match(broken.state === 'unreadable' ? broken.explanation : '', /beschädigt/);
+  assert.match(broken.state === 'unreadable' ? broken.explanation : '', /damaged/);
 });
 
 test('a failing store is reported instead of thrown', async () => {
@@ -41,7 +41,7 @@ test('a failing store is reported instead of thrown', async () => {
   }).active();
   assert.deepEqual(failing, {
     state: 'unreadable',
-    explanation: 'Die gespeicherte Tour konnte nicht gelesen werden (QuotaExceededError).',
+    explanation: 'The saved tour could not be read (QuotaExceededError).',
   });
 });
 

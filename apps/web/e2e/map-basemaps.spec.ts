@@ -12,17 +12,17 @@ test.describe('Requirement: Basemaps for planning', () => {
     test.skip(testInfo.project.name === 'phone-no-webgl', 'The plain map has no layers');
   });
 
-  test('opens on Einfach and offers Satellit with the route on top', async ({ page }, testInfo) => {
+  test('opens on Topo and offers Satellite with the route on top', async ({ page }) => {
     await openExample(page);
-    const theme = testInfo.project.use.colorScheme === 'dark' ? 'dark' : 'light';
+    const theme = 'dark';
     const map = page.locator('.map');
     await expect(map).toHaveAttribute('data-basemap', 'topo');
 
     for (const [label, value] of [
-      ['Satellit', 'aerial'],
-      ['Einfach', 'topo'],
+      ['Satellite', 'aerial'],
+      ['Topo', 'topo'],
     ] as const) {
-      if (isCompact(page)) await page.getByRole('button', { name: 'Kartenebene' }).click();
+      if (isCompact(page)) await page.getByRole('button', { name: 'Map layer' }).click();
       const option = page.getByRole('radio', { name: label, exact: true });
       await expect(option).toHaveAttribute('title', /.+/);
       await option.click();
@@ -37,8 +37,8 @@ test.describe('Requirement: Basemaps for planning', () => {
     await expect(page.getByTestId('basemap-notice')).toHaveCount(0);
 
     // The choice is kept for the next visit.
-    if (isCompact(page)) await page.getByRole('button', { name: 'Kartenebene' }).click();
-    await page.getByRole('radio', { name: 'Satellit', exact: true }).click();
+    if (isCompact(page)) await page.getByRole('button', { name: 'Map layer' }).click();
+    await page.getByRole('radio', { name: 'Satellite', exact: true }).click();
     await page.reload();
     await expect(map).toHaveAttribute('data-basemap', 'aerial');
   });
@@ -53,7 +53,7 @@ test.describe('Requirement: Basemaps for planning', () => {
     await expect(page.locator('.map-canvas')).toHaveAttribute('data-camera', '3d');
     await expect(compass).toBeVisible();
     const hint = page.getByTestId('camera-hint');
-    await expect(hint).toContainText(/(⌘|Strg) \+ Ziehen/);
+    await expect(hint).toContainText(/(⌘|Ctrl) \+ drag/);
 
     const icon = compass.locator('.maplibregl-ctrl-icon');
     const before = await icon.evaluate((el) => (el as HTMLElement).style.transform);

@@ -24,7 +24,7 @@ export class PcmStreamPlayer {
    */
   async queue(response: Response, signal: AbortSignal, onFirstChunk?: () => void): Promise<void> {
     const context = this.context;
-    if (!context || !response.body) throw new Error('Audio ist nicht bereit.');
+    if (!context || !response.body) throw new Error('Audio is not ready.');
     const rate = Number(response.headers.get('x-speech-sample-rate')) || 48_000;
     const reader = response.body.getReader();
     let carry: Uint8Array | null = null;

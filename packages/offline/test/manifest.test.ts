@@ -66,7 +66,7 @@ test('another schema version is reported as incompatible with the contract expla
   const { manifest } = await validPack();
   assert.throws(
     () => readPackManifest({ ...manifest, schemaVersion: '2.1.0' }),
-    (error: unknown) => error instanceof ManifestError && error.incompatible && /Bitte die App aktualisieren/.test(error.explanation ?? ''),
+    (error: unknown) => error instanceof ManifestError && error.incompatible && /Please update the app/.test(error.explanation ?? ''),
   );
   assert.throws(
     () => readPackManifest({ ...manifest, schema: 'something-else' }),

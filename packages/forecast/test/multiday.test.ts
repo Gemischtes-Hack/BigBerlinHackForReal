@@ -52,6 +52,6 @@ test('a late arrival on day 1 is reported even though the last day ends early', 
   const models = [model({ id: 'ens', runs: 20, fromMs: DAY_START, untilMs: DAY_END + DAY })];
   const verdict = assessStart({ tour: multi, models }, { departureAt });
   assert.equal(verdict.suggested, false);
-  assert.ok(verdict.reasons.some((reason) => reason.code === 'daylight_reserve' && reason.text.includes('Tag 1')), JSON.stringify(verdict.reasons));
+  assert.ok(verdict.reasons.some((reason) => reason.code === 'daylight_reserve' && reason.text.includes('day 1')), JSON.stringify(verdict.reasons));
   assert.ok(verdict.hazards.some((hazard) => hazard.category === 'darkness' && hazard.stageId === 'stage-1'));
 });

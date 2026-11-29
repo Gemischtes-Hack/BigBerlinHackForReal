@@ -42,14 +42,14 @@ function signal(parent: AbortSignal, ms: number): AbortSignal {
 
 const UA = { 'User-Agent': 'wander-hackathon-planner/0.1' };
 
-const INTENT_PROMPT = (sentence: string, today: string) => `Heute ist ${today}. Extrahiere aus dem deutschen Wanderwunsch ein JSON-Objekt.
-Felder (nur angeben, wenn der Satz es ausdrücklich oder eindeutig sagt, sonst null):
-region (string, Ort/Gebiet), date (YYYY-MM-DD), lengthKm (number), ascentM (number), loop (boolean, Rundweg),
-transport ("oepnv"|"auto"|"egal"), dog (boolean), destinations (Array von Eigennamen konkreter Ziele wie Hütten, Seen, Gipfel in Reihenfolge),
-days (Zahl der Wandertage, z. B. "3 Tage" = 3, "Wochenende" = 2, "Tageswanderung" = 1, "2 Nächte" = 3),
-groupSize (Personen insgesamt, z. B. "zu viert" = 4, "mit meiner Frau" = 2, "mit 2 Kindern" ohne weitere Angabe = 3),
-children (boolean, Kinder dabei). lengthKm und ascentM gelten pro Tag.
-Gib nur JSON zurück. Satz: """${sentence.slice(0, 500)}"""`;
+const INTENT_PROMPT = (sentence: string, today: string) => `Today is ${today}. Extract a JSON object from the hiking request (English or German).
+Fields (only fill in if the sentence says so explicitly or unambiguously, otherwise null):
+region (string, place/area as named), date (YYYY-MM-DD), lengthKm (number), ascentM (number), loop (boolean, round trip),
+transport ("oepnv" = public transport | "auto" = car | "egal" = any), dog (boolean), destinations (array of proper names of concrete destinations such as huts, lakes, peaks, in order),
+days (number of hiking days, e.g. "3 days" = 3, "weekend" = 2, "day hike" = 1, "2 nights" = 3),
+groupSize (people in total, e.g. "four of us" = 4, "with my wife" = 2, "with 2 kids" without further detail = 3),
+children (boolean, children along). lengthKm and ascentM are per day.
+Return JSON only. Sentence: """${sentence.slice(0, 500)}"""`;
 
 /**
  * Reading the fields of one sentence needs little reasoning. With the
@@ -60,7 +60,7 @@ Gib nur JSON zurück. Satz: """${sentence.slice(0, 500)}"""`;
 const lowThinking = (model: string) => /^gemini-3/.test(model) ? { thinkingConfig: { thinkingLevel: 'low' } } : {};
 
 export async function geminiIntent(cfg: PlanningConfig, f: Fetch, sentence: string, today: string, abort: AbortSignal): Promise<RawIntent> {
-  if (!cfg.geminiKey) throw new Error('Gemini nicht konfiguriert');
+  if (!cfg.geminiKey) throw new Error('Gemini not configured');
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${cfg.geminiModel}:generateContent`;
   const res = await f(url, {
     method: 'POST',
@@ -77,9 +77,9 @@ export async function geminiIntent(cfg: PlanningConfig, f: Fetch, sentence: stri
   }
   const body = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
   const text = body.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error('Gemini ohne Antwort');
+  if (!text) throw new Error('Gemini gave no answer');
   const parsed = JSON.parse(text) as unknown;
-  if (typeof parsed !== 'object' || parsed === null) throw new Error('Gemini-Antwort kein Objekt');
+  if (typeof parsed !== 'object' || parsed === null) throw new Error('Gemini answer is not an object');
   return parsed as RawIntent;
 }
 
@@ -176,7 +176,7 @@ export interface SourcePage {
   url: string;
   retrievedAt: string;
   /** Always the same: a found page is context, never proof of opening or access. */
-  note: 'Quelle gefunden – kein Beleg für Öffnung oder Zugang';
+  note: 'Source found – not proof of opening or access';
 }
 
 export async function tavilySources(
@@ -187,7 +187,7 @@ export async function tavilySources(
   abort: AbortSignal,
   now: () => number,
 ): Promise<SourcePage[]> {
-  if (!cfg.tavilyKey) throw new Error('Tavily nicht konfiguriert');
+  if (!cfg.tavilyKey) throw new Error('Tavily not configured');
   const res = await f('https://api.tavily.com/search', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.tavilyKey}` },
@@ -199,7 +199,7 @@ export async function tavilySources(
   const retrievedAt = new Date(now()).toISOString();
   return (body.results ?? [])
     .filter((r): r is { title?: string; url: string } => typeof r.url === 'string')
-    .map((r) => ({ place, title: r.title ?? r.url, url: r.url, retrievedAt, note: 'Quelle gefunden – kein Beleg für Öffnung oder Zugang' as const }));
+    .map((r) => ({ place, title: r.title ?? r.url, url: r.url, retrievedAt, note: 'Source found – not proof of opening or access' as const }));
 }
 
 /** IANA zone at a point, from Open-Meteo (`timezone=auto`). Null when the service does not answer. */
@@ -243,7 +243,7 @@ export async function geminiTurn(
   request: { system: string; contents: GeminiContent[]; tools: FunctionDeclaration[] },
   abort: AbortSignal,
 ): Promise<{ content: GeminiContent; finishReason: string }> {
-  if (!cfg.geminiKey) throw new Error('Gemini nicht konfiguriert');
+  if (!cfg.geminiKey) throw new Error('Gemini not configured');
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${cfg.geminiModel}:generateContent`;
   const res = await f(url, {
     method: 'POST',
@@ -264,7 +264,7 @@ export async function geminiTurn(
   const candidate = body.candidates?.[0];
   if (!candidate?.content?.parts?.length) {
     const why = body.promptFeedback?.blockReason ?? candidate?.finishReason;
-    throw new Error(`Gemini ohne Antwort${why ? ` (${why})` : ''}`);
+    throw new Error(`Gemini gave no answer${why ? ` (${why})` : ''}`);
   }
   return { content: { role: 'model', parts: candidate.content.parts }, finishReason: candidate.finishReason ?? '' };
 }
@@ -486,7 +486,7 @@ export interface WebHit {
 
 /** Tavily web search for the agent (hut season, closures). A page is context, never proof. */
 export async function tavilySearch(cfg: PlanningConfig, f: Fetch, query: string, abort: AbortSignal): Promise<WebHit[]> {
-  if (!cfg.tavilyKey) throw new Error('Tavily nicht konfiguriert');
+  if (!cfg.tavilyKey) throw new Error('Tavily not configured');
   const res = await f('https://api.tavily.com/search', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.tavilyKey}` },

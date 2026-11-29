@@ -3,7 +3,7 @@ import { POI_LABEL, POI_PRIORITY } from '../ui/poi.tsx';
 import type { AnnotationState } from './annotations.ts';
 import './annotations.css';
 
-const km = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const km = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const kmRange = (fromM: number, toM: number) => `km ${km.format(fromM / 1000)}–${km.format(toM / 1000)}`;
 
 /**
@@ -16,25 +16,25 @@ export function PlanAnnotationNote({ state }: { state: AnnotationState }) {
   if (state.status === 'loading') {
     return (
       <aside className="plan-annotation" role="status" data-testid="plan-annotation" data-status="loading">
-        Prüfe Gelände und Orte entlang der Variante …
+        Checking terrain and places along this option …
       </aside>
     );
   }
   if (state.status === 'unavailable') {
     return (
       <aside className="plan-annotation" role="status" data-testid="plan-annotation" data-status="unavailable">
-        <strong>Gelände nicht geprüft.</strong> Die Prüfung war nicht erreichbar ({state.reason}). Gefahrenstellen fehlen auf dieser Karte.
+        <strong>Terrain not checked.</strong> The check was unreachable ({state.reason}). Hazards are missing from this map.
       </aside>
     );
   }
   const { hazards, pois, unchecked } = state.annotation;
   const kinds = [...new Set(pois.map((poi) => poi.kind))].sort((a, b) => POI_PRIORITY[a] - POI_PRIORITY[b]).slice(0, 4);
   return (
-    <aside className="plan-annotation" aria-label="Gefahrenstellen und Orte der gewählten Variante" data-testid="plan-annotation" data-status="ready">
+    <aside className="plan-annotation" aria-label="Hazards and places of the selected option" data-testid="plan-annotation" data-status="ready">
       <p className="plan-annotation-head">
-        <strong>{hazards.length === 0 ? 'Keine Gefahrenstelle erkannt' : `${hazards.length} ${hazards.length === 1 ? 'Gefahrenstelle' : 'Gefahrenstellen'}`}</strong>
+        <strong>{hazards.length === 0 ? 'No hazards found' : `${hazards.length} ${hazards.length === 1 ? 'hazard' : 'hazards'}`}</strong>
         {' · '}
-        {pois.length} {pois.length === 1 ? 'Ort' : 'Orte'} entlang der Route
+        {pois.length} {pois.length === 1 ? 'place' : 'places'} along the route
       </p>
       {hazards.length > 0 && (
         <ol className="plan-annotation-list">
@@ -46,17 +46,17 @@ export function PlanAnnotationNote({ state }: { state: AnnotationState }) {
               </span>
             </li>
           ))}
-          {hazards.length > 5 && <li className="plan-annotation-more">und {hazards.length - 5} weitere</li>}
+          {hazards.length > 5 && <li className="plan-annotation-more">and {hazards.length - 5} more</li>}
         </ol>
       )}
-      {kinds.length > 0 && <p className="plan-annotation-meta">Darunter: {kinds.map((kind) => POI_LABEL[kind]).join(', ')}</p>}
+      {kinds.length > 0 && <p className="plan-annotation-meta">Including: {kinds.map((kind) => POI_LABEL[kind]).join(', ')}</p>}
       {unchecked.map((note) => (
         <p key={note} className="plan-annotation-gap">
           {note}
         </p>
       ))}
       {hazards.length === 0 && unchecked.length === 0 && (
-        <p className="plan-annotation-meta">Laut Karte und Höhenmodell; das ist keine Aussage über die Verhältnisse vor Ort.</p>
+        <p className="plan-annotation-meta">Based on the map and elevation model; this says nothing about conditions on the ground.</p>
       )}
     </aside>
   );

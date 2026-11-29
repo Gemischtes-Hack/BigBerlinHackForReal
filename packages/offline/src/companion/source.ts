@@ -14,7 +14,7 @@ export interface StoredDocument {
 export type ActiveTour =
   | { state: 'none' }
   | { state: 'ready'; tour: Tour; savedAt: Instant; gaps: EvidenceGap[]; extras: TourExtras }
-  /** Stored but not readable by this app: `explanation` is German and shown as is. */
+  /** Stored but not readable by this app: `explanation` is shown as is. */
   | { state: 'unreadable'; explanation: string };
 
 export interface TourSource {
@@ -39,7 +39,7 @@ export function readStored(stored: StoredDocument | null): ActiveTour {
     return { state: 'unreadable', explanation: result.incompatibility.explanation };
   return {
     state: 'unreadable',
-    explanation: `Die gespeicherte Tour ist beschädigt (${result.issues.length} Fehler). Bitte neu speichern.`,
+    explanation: `The saved tour is damaged (${result.issues.length} errors). Please save it again.`,
   };
 }
 
@@ -51,7 +51,7 @@ export function tourSource(load: () => Promise<StoredDocument | null>): TourSour
         return readStored(await load());
       } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
-        return { state: 'unreadable', explanation: `Die gespeicherte Tour konnte nicht gelesen werden (${reason}).` };
+        return { state: 'unreadable', explanation: `The saved tour could not be read (${reason}).` };
       }
     },
   };

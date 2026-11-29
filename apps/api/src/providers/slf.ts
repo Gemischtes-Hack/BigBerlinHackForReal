@@ -112,7 +112,7 @@ export function parseSlf(body: unknown, tour: Tour, checkedAtMs: number, identit
   const base = {
     id: `ev-slf-bulletin${identity.idSuffix === undefined ? '' : `-${identity.idSuffix}`}`,
     kind: 'avalanche_bulletin' as const,
-    provider: { id: 'slf', name: identity.providerName ?? 'WSL-Institut für Schnee- und Lawinenforschung SLF' },
+    provider: { id: 'slf', name: identity.providerName ?? 'WSL Institute for Snow and Avalanche Research SLF' },
     model: null,
     product: 'bulletin' as const,
     synthetic: false,
@@ -126,7 +126,7 @@ export function parseSlf(body: unknown, tour: Tour, checkedAtMs: number, identit
         status: 'unsupported_region',
         issuedAt: null,
         valid: null,
-        detail: 'Das SLF-Bulletin enthält für diese Route keine räumlich passende Meldung. Das sagt nichts über die Schneelage aus.',
+        detail: 'The SLF bulletin has no spatially matching report for this route. This says nothing about the snow conditions.',
       },
       entries,
     };
@@ -138,7 +138,7 @@ export function parseSlf(body: unknown, tour: Tour, checkedAtMs: number, identit
       status: 'ok',
       issuedAt: toInstant(from),
       valid: { from: toInstant(from), until: toInstant(until) },
-      detail: identity.detail ?? 'Gefahrenstufe gilt für alle Expositionen; Hangrichtung wird nicht ausgewertet.',
+      detail: identity.detail ?? 'Danger level applies to all aspects; slope aspect is not evaluated.',
     },
     entries,
   };
@@ -149,7 +149,7 @@ export function unavailableBulletin(checkedAtMs: number, reason: string): Bullet
     evidence: {
       id: 'ev-slf-bulletin',
       kind: 'avalanche_bulletin',
-      provider: { id: 'slf', name: 'WSL-Institut für Schnee- und Lawinenforschung SLF' },
+      provider: { id: 'slf', name: 'WSL Institute for Snow and Avalanche Research SLF' },
       model: null,
       product: 'bulletin',
       synthetic: false,
@@ -176,8 +176,8 @@ export async function fetchSlf(
   } catch (error) {
     const reason =
       error instanceof ProviderError
-        ? `Antwort des SLF nicht verwendbar (${error.message}).`
-        : 'Das SLF-Lawinenbulletin war beim Abruf nicht erreichbar.';
+        ? `SLF response not usable (${error.message}).`
+        : 'The SLF avalanche bulletin was unreachable when queried.';
     return { input: unavailableBulletin(options.nowMs, reason), body: null, failed: true };
   }
 }

@@ -10,7 +10,7 @@ const cooldown = new WeakMap<Fetch, number>();
 function series(raw: unknown): HistoricalDay[] {
   const { daily, daily_units } = (raw ?? {}) as { daily?: Record<string, unknown>; daily_units?: Record<string, string> };
   if (!daily || !daily_units || !Array.isArray(daily.time) || Object.entries(variables).some(([key, unit]) => daily_units[key] !== unit || !Array.isArray(daily[key]))) {
-    throw new Error('ERA5-Datensatz oder Einheiten fehlen');
+    throw new Error('ERA5 dataset or units missing');
   }
   const measure = (key: string, index: number) => {
     const value: unknown = (daily[key] as unknown[])[index];
@@ -39,10 +39,10 @@ function history(fetch: Fetch, nowMs: number, longitude: number, latitude: numbe
   const cached = cache.get(url);
   if (cached) return cached;
   const result = (async () => {
-    if ((cooldown.get(fetch) ?? 0) > nowMs) throw new Error('Archivabruf vorübergehend begrenzt');
+    if ((cooldown.get(fetch) ?? 0) > nowMs) throw new Error('Archive retrieval limited for now');
     const response = await fetch(url, { signal: AbortSignal.timeout(9000) });
     if (response.status === 429) cooldown.set(fetch, nowMs + 300_000);
-    if (!response.ok) throw new Error('Archivabruf fehlgeschlagen');
+    if (!response.ok) throw new Error('Archive retrieval failed');
     return series(await response.json());
   })();
   cache.set(url, result);

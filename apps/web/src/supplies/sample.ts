@@ -2,7 +2,7 @@ import type { TripSummary } from '@wander/supplies';
 
 /** Probelauf on the profile page: two days with a hut night, until the planner and map mount TripSupplies. */
 export const SAMPLE_TRIP: TripSummary = {
-  title: 'Watzmannhaus mit Übernachtung',
+  title: 'Watzmannhaus overnight',
   region: 'Berchtesgadener Alpen',
   startDate: '2027-07-10',
   groupSize: 2,

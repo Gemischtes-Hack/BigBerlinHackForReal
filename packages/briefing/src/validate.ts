@@ -34,34 +34,34 @@ export type Validation = { ok: true; sentences: BriefingSentence[] } | { ok: fal
  */
 export function validateSentences(raw: unknown, facts: readonly BriefingFact[], lang: BriefingLang): Validation {
   const list = (raw as { sentences?: unknown } | null)?.sentences;
-  if (!Array.isArray(list) || list.length === 0) return { ok: false, reason: 'keine Sätze' };
-  if (list.length > MAX_SENTENCES) return { ok: false, reason: `${list.length} Sätze` };
+  if (!Array.isArray(list) || list.length === 0) return { ok: false, reason: 'no sentences' };
+  if (list.length > MAX_SENTENCES) return { ok: false, reason: `${list.length} sentences` };
   const byId = new Map(facts.map((fact) => [fact.id, fact]));
   const cited = new Set<string>();
   const sentences: BriefingSentence[] = [];
   for (const [index, entry] of list.entries()) {
     const text = typeof entry?.text === 'string' ? entry.text.replace(/\s+/g, ' ').trim() : '';
     const ids: unknown = entry?.factIds;
-    if (!text) return { ok: false, reason: `Satz ${index + 1} ist leer` };
+    if (!text) return { ok: false, reason: `sentence ${index + 1} is empty` };
     if (!Array.isArray(ids) || ids.length === 0 || !ids.every((id) => typeof id === 'string' && byId.has(id))) {
-      return { ok: false, reason: `Satz ${index + 1} nennt keine bekannten Fakten` };
+      return { ok: false, reason: `sentence ${index + 1} cites no known facts` };
     }
     const sourceText = (ids as string[]).map((id) => byId.get(id)!.text).join(' ');
     const allowed = new Set(numbersIn(sourceText));
     const invented = numbersIn(text).filter((token) => !allowed.has(token));
-    if (invented.length) return { ok: false, reason: `Satz ${index + 1} enthält Zahlen ohne Beleg: ${invented.join(', ')}` };
+    if (invented.length) return { ok: false, reason: `sentence ${index + 1} has unsupported numbers: ${invented.join(', ')}` };
     const allowedWords = new Set(wordsIn(sourceText, lang));
     const spelled = wordsIn(text, lang).filter((word) => !allowedWords.has(word));
-    if (spelled.length) return { ok: false, reason: `Satz ${index + 1} schreibt Zahlen aus: ${spelled.join(', ')}` };
+    if (spelled.length) return { ok: false, reason: `sentence ${index + 1} spells out numbers: ${spelled.join(', ')}` };
     const reassuring = REASSURING.exec(text);
-    if (reassuring && !REASSURING.test(sourceText)) return { ok: false, reason: `Satz ${index + 1} beruhigt („${reassuring[0]}“)` };
+    if (reassuring && !REASSURING.test(sourceText)) return { ok: false, reason: `sentence ${index + 1} reassures ("${reassuring[0]}")` };
     for (const id of ids as string[]) cited.add(id);
     sentences.push({ text, factIds: [...new Set(ids as string[])] });
   }
   const missing = facts.filter((fact) => fact.required && !cited.has(fact.id)).map((fact) => fact.id);
-  if (missing.length) return { ok: false, reason: `Pflichtfakten fehlen: ${missing.join(', ')}` };
+  if (missing.length) return { ok: false, reason: `required facts missing: ${missing.join(', ')}` };
   const length = sentences.reduce((total, sentence) => total + sentence.text.length + 1, 0);
-  if (length > MAX_BRIEFING_CHARS) return { ok: false, reason: `${length} Zeichen` };
+  if (length > MAX_BRIEFING_CHARS) return { ok: false, reason: `${length} characters` };
   return { ok: true, sentences };
 }
 

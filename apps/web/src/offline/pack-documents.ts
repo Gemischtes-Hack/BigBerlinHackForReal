@@ -72,14 +72,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 export function readMapDescriptor(input: unknown): MapDescriptor {
   if (!isRecord(input) || input.schema !== MAP_SCHEMA || !Array.isArray(input.bounds) || !isRecord(input.basemap) || (input.terrain !== undefined && !isRecord(input.terrain))) {
-    throw new PackDocumentError('Die Kartenbeschreibung dieses Pakets ist nicht lesbar.');
+    throw new PackDocumentError('The map description in this pack cannot be read.');
   }
   return input as unknown as MapDescriptor;
 }
 
 export function readBulletin(input: unknown): PackBulletin {
   if (!isRecord(input) || input.schema !== BULLETIN_SCHEMA || !isRecord(input.provider) || typeof input.status !== 'string' || typeof input.checkedAt !== 'string') {
-    throw new PackDocumentError('Das Lawinenbulletin dieses Pakets ist nicht lesbar.');
+    throw new PackDocumentError('The avalanche bulletin in this pack cannot be read.');
   }
   return input as unknown as PackBulletin;
 }

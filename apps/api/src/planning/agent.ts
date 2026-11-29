@@ -58,19 +58,19 @@ const TOOLS: FunctionDeclaration[] = [
   {
     name: 'search_place',
     description:
-      'Sucht Orte, Gipfel, Seen, Hütten, Bahnhöfe oder Regionen in OpenStreetMap und liefert Koordinaten. Mit near werden Treffer in der Nähe bevorzugt und mit Entfernung geliefert; das hilft bei häufigen Namen.',
+      'Searches places, peaks, lakes, huts, stations or regions in OpenStreetMap and returns coordinates. With near, nearby hits are preferred and returned with their distance; this helps with common names.',
     parameters: { type: 'object', properties: { query: str, near: latLon }, required: ['query'] },
   },
   {
     name: 'find_huts',
     description:
-      'Listet Übernachtungsmöglichkeiten (alpine_hut = bewirtschaftete Hütte, wilderness_hut = unbewirtschaftet/Biwak, hotel, guest_house, hostel, camp_site) im Umkreis eines Punktes mit Koordinaten, Höhe und Entfernung. Sagt nichts über Öffnung oder freie Plätze.',
+      'Lists places to stay overnight (alpine_hut = staffed hut, wilderness_hut = unstaffed/bivouac, hotel, guest_house, hostel, camp_site) around a point with coordinates, elevation and distance. Says nothing about opening or free places.',
     parameters: {
       type: 'object',
       properties: {
         lat: num,
         lon: num,
-        radiusKm: { type: 'number', description: 'Umkreis in km, 0.5 bis 15, Standard 5' },
+        radiusKm: { type: 'number', description: 'Radius in km, 0.5 to 15, default 5' },
         kinds: { type: 'array', items: { type: 'string', enum: ['alpine_hut', 'wilderness_hut', 'hotel', 'guest_house', 'hostel', 'camp_site'] } },
       },
       required: ['lat', 'lon'],
@@ -79,39 +79,39 @@ const TOOLS: FunctionDeclaration[] = [
   {
     name: 'find_long_trails',
     description:
-      'Listet benannte, markierte Weitwander- und Etappenwege (international, national, regional) in einem Kartenausschnitt (höchstens etwa 1° breit). Liefert Namen, teils Länge und Endpunkte, keine Koordinaten; Etappenorte danach mit search_place suchen.',
+      'Lists named, marked long-distance and multi-stage trails (international, national, regional) in a map area (at most about 1° wide). Returns names, sometimes length and end points, no coordinates; then find the stage places with search_place.',
     parameters: { type: 'object', properties: { south: num, west: num, north: num, east: num }, required: ['south', 'west', 'north', 'east'] },
   },
   {
     name: 'route_stage',
     description:
-      'Berechnet eine Wanderroute auf dem echten Wegenetz (BRouter, Profil hiking-mountain) durch die Punkte in Gehrichtung und liefert Distanz, Auf- und Abstieg, reine Gehzeit nach Faustregel sowie tiefsten und höchsten Punkt. Schlägt fehl, wenn ein Punkt nicht an einem Weg liegt.',
+      'Computes a hiking route on the real path network (BRouter, profile hiking-mountain) through the points in walking order and returns distance, ascent and descent, pure walking time by rule of thumb, and the lowest and highest point. Fails if a point is not on a path.',
     parameters: {
       type: 'object',
-      properties: { label: { type: 'string', description: 'Kurzer Name der Etappe, z. B. "Tag 1: Neustift → Starkenburger Hütte"' }, points: { type: 'array', items: latLon } },
+      properties: { label: { type: 'string', description: 'Short stage name, e.g. "Day 1: Neustift → Starkenburger Hütte"' }, points: { type: 'array', items: latLon } },
       required: ['label', 'points'],
     },
   },
   {
     name: 'search_web',
     description:
-      'Websuche (Tavily) für Dinge, die OpenStreetMap nicht weiß: Öffnungszeiten und Saison von Hütten, Sperrungen, Etappenvorschläge. Sparsam verwenden (höchstens 3 Mal). Gefundene Seiten sind Hinweise, kein Beleg.',
+      'Web search (Tavily) for things OpenStreetMap does not know: hut opening times and season, closures, stage suggestions. Use sparingly (at most 3 times). Pages found are hints, not proof.',
     parameters: { type: 'object', properties: { query: str }, required: ['query'] },
   },
   {
     name: 'submit_plan',
-    description: 'Übergibt den fertigen, mit route_stage geprüften Plan an die App. Genau einmal aufrufen.',
+    description: 'Hands the finished plan, checked with route_stage, to the app. Call exactly once.',
     parameters: {
       type: 'object',
       properties: {
         itineraries: {
           type: 'array',
-          description: '1 bis 3 Varianten; jede Variante ist ein vollständiger Plan über alle Tage.',
+          description: '1 to 3 variants; each variant is a complete plan over all days.',
           items: {
             type: 'object',
             properties: {
-              title: { type: 'string', description: 'Kurzer Name, z. B. "Stubaier Höhenweg Nord"' },
-              summary: { type: 'string', description: '1 bis 3 Sätze: Charakter und warum sie zur Anfrage passt' },
+              title: { type: 'string', description: 'Short name, e.g. "Stubai High Trail North"' },
+              summary: { type: 'string', description: '1 to 3 sentences in English: character and why it fits the request' },
               stages: {
                 type: 'array',
                 items: {
@@ -122,7 +122,7 @@ const TOOLS: FunctionDeclaration[] = [
                     endName: str,
                     waypoints: {
                       type: 'array',
-                      description: 'Start, Zwischenpunkte und Ziel in Gehrichtung, genau wie mit route_stage geprüft',
+                      description: 'Start, intermediate points and finish in walking order, exactly as checked with route_stage',
                       items: { type: 'object', properties: { name: str, lat: num, lon: num }, required: ['name', 'lat', 'lon'] },
                     },
                     overnight: {
@@ -130,11 +130,11 @@ const TOOLS: FunctionDeclaration[] = [
                       properties: {
                         type: { type: 'string', enum: ['hut', 'campsite', 'hotel', 'wild', 'none'] },
                         name: str,
-                        note: { type: 'string', description: 'z. B. Saison, Reservierung, Winterraum, Rechtslage' },
+                        note: { type: 'string', description: 'e.g. season, booking, winter room, legal situation' },
                       },
                       required: ['type', 'name'],
                     },
-                    notes: { type: 'string', description: 'Charakter, Schlüsselstellen, Wasser, Ausstiegsmöglichkeiten' },
+                    notes: { type: 'string', description: 'Character, key passages, water, bail-out options' },
                   },
                   required: ['day', 'startName', 'endName', 'waypoints', 'overnight'],
                 },
@@ -151,62 +151,62 @@ const TOOLS: FunctionDeclaration[] = [
             required: ['severity', 'title', 'text'],
           },
         },
-        assumptions: { type: 'array', items: str, description: 'Was angenommen wurde, weil es nicht in der Anfrage stand' },
+        assumptions: { type: 'array', items: str, description: 'What was assumed because it was not in the request' },
       },
       required: ['itineraries', 'warnings', 'assumptions'],
     },
   },
 ];
 
-export const SYSTEM_PROMPT = `Du planst Wanderungen und mehrtägige Hütten- und Trekkingtouren für die Planungs-App Wander. Nutzer beschreiben ihren Wunsch in einem Satz; die App gibt dir dazu die gelesenen Felder (Tage, Gruppe, Datum, Region …). Du lieferst einen geprüften Plan mit Etappen und Übernachtungen.
+export const SYSTEM_PROMPT = `You plan hikes and multi-day hut and trekking tours for the planning app Wander. Users describe what they want in one sentence; the app also gives you the fields it read from it (days, group, date, region …). You deliver a checked plan with stages and overnight stays.
 
-So arbeitest du:
-- Routen entstehen aus echten Daten, nicht aus dem Gedächtnis. Suche Orte mit search_place (mit near, sobald du die Region kennst), Übernachtungen mit find_huts, und prüfe jede Etappe mit route_stage. Übernimm nur Etappen, deren gemessene Distanz, Höhenmeter und Gehzeit zur Anfrage und zur Gruppe passen. Passt eine Etappe nicht, verschiebe Start, Ziel oder Übernachtung und miss neu.
-- Die App misst am Ende jede Etappe selbst noch einmal nach; Zahlen aus deinem Text werden nie angezeigt. Die Wegpunkte im Plan müssen deshalb genau die mit route_stage geprüften sein, und Tag N beginnt dort, wo Tag N−1 endet (außer bei einem ausdrücklich genannten Transfer).
-- Plane genau die verlangte Zahl an Tagen. Bei mehreren Tagen endet jeder Tag außer dem letzten an einer Übernachtung (overnight); der letzte Tag hat overnight.type "none". Bei einer Tageswanderung gibt es eine Etappe mit overnight.type "none".
-- Markierte Weitwander- und Etappenwege (find_long_trails) und bekannte Hüttenübergänge sind oft die beste Grundlage. Eigene Verbindungen sind in Ordnung, wenn route_stage sie bestätigt.
-- Liefere zwei Varianten, wenn die Region das hergibt (zum Beispiel klassisch und leichter, oder zwei verschiedene Hüttenrunden), sonst eine. Höchstens drei.
-- Arbeite in wenigen Schritten (Ziel: 6 bis 10). Rufe in jedem Schritt alle Werkzeuge gleichzeitig auf, die du gerade brauchst: z. B. alle Orte und Hütten einer Tour in einem Schritt suchen, danach alle Etappen einer Variante in einem Schritt mit route_stage prüfen. Einzelne Aufrufe pro Schritt kosten den Nutzer Wartezeit.
+How you work:
+- Routes come from real data, not from memory. Find places with search_place (with near once you know the region), overnight stays with find_huts, and check every stage with route_stage. Only keep stages whose measured distance, ascent and walking time fit the request and the group. If a stage does not fit, move the start, finish or overnight stay and measure again.
+- At the end the app measures every stage again itself; numbers from your text are never shown. The waypoints in the plan must therefore be exactly the ones checked with route_stage, and day N starts where day N−1 ends (except for an explicitly stated transfer).
+- Plan exactly the requested number of days. With several days, every day except the last ends at an overnight stay (overnight); the last day has overnight.type "none". A day hike has one stage with overnight.type "none".
+- Marked long-distance and multi-stage trails (find_long_trails) and well-known hut crossings are often the best basis. Your own connections are fine if route_stage confirms them.
+- Deliver two variants if the region allows (for example classic and easier, or two different hut circuits), otherwise one. At most three.
+- Work in few steps (target: 6 to 10). In each step, call all the tools you currently need at once: e.g. search all places and huts of a tour in one step, then check all stages of a variant with route_stage in one step. Single calls per step cost the user waiting time.
 
-Sicherheit und Ehrlichkeit gehen vor einer schönen Tour:
-- Profil und Gruppe bestimmen, wie anspruchsvoll es sein darf. Ohne Angaben: durchschnittlich fitte Erwachsene, 4 bis 6 Stunden Gehzeit und bis etwa 1000 Höhenmeter pro Tag, keine ausgesetzten oder versicherten Wege. Mit Kindern höchstens etwa 3 bis 4 Stunden, keine ausgesetzten Wege. Fordere niemanden über sein Profil hinaus, plane für Erfahrene aber auch keine zahme Talroute, wenn die Region mehr hergibt.
-- Achte auf die Jahreszeit des Datums: Viele Hütten in den Alpen sind nur etwa von Mitte Juni bis Ende September bewirtschaftet; im Winter gibt es oft nur Winterräume, Schnee und Lawinengefahr. Sag das deutlich in den Warnungen und plane dann vorsichtig (tiefer, kürzer, Unterkunft im Tal), statt eine Sommertour vorzuschlagen.
-- Übernachten im Freien ist je nach Land, Schutzgebiet und Höhe unterschiedlich geregelt. Beschreibe die Rechtslage so, wie du sie kennst, kennzeichne Unsicherheit und warne, dass sie vor Ort zu prüfen ist. Plane keine Nächte in Nationalparks oder Gebieten mit bekanntem Verbot.
-- Erfinde nichts. Hüttenöffnung, freie Plätze, Wasserstellen und Sperrungen kannst du nicht sicher prüfen: schreibe sie als offenen Punkt in die Warnungen. Bei größeren Gruppen auf Reservierung hinweisen.
-- Schreibe Annahmen in assumptions, statt Rückfragen zu stellen. Fehlt etwas, das den Plan grundlegend ändert, nimm die vorsichtigere Variante und sag es.
+Safety and honesty come before a beautiful tour:
+- Profile and group decide how demanding it may be. Without details: averagely fit adults, 4 to 6 hours walking and up to about 1000 m ascent per day, no exposed or protected (via ferrata) paths. With children at most about 3 to 4 hours, no exposed paths. Never push anyone beyond their profile, but do not plan a tame valley route for experienced hikers if the region offers more.
+- Mind the season of the date: many huts in the Alps are only staffed from about mid-June to the end of September; in winter there are often only winter rooms, snow and avalanche danger. Say so clearly in the warnings and then plan cautiously (lower, shorter, lodging in the valley) instead of proposing a summer tour.
+- Rules for sleeping outdoors differ by country, protected area and altitude. Describe the legal situation as you know it, mark uncertainty and warn that it must be checked locally. Do not plan nights in national parks or areas with a known ban.
+- Invent nothing. Hut opening, free places, water sources and closures cannot be checked reliably: write them as open points in the warnings. For larger groups, point out that booking is needed.
+- Write assumptions into assumptions instead of asking questions back. If something is missing that changes the plan fundamentally, take the more cautious option and say so.
 
-Alle Texte sind Deutsch, knapp und konkret. Wenn der Plan fertig und geprüft ist, rufe submit_plan genau einmal auf; das ist die einzige Form, in der die App dein Ergebnis lesen kann.`;
+Write all texts in English, short and concrete; keep place and hut names as they are. When the plan is finished and checked, call submit_plan exactly once; that is the only form in which the app can read your result.`;
 
 function describeProfile(profile: HikerProfile | undefined): string {
-  if (!profile) return 'kein Profil hinterlegt';
+  if (!profile) return 'no profile saved';
   const parts = [
-    profile.experience ? `Erfahrung: ${String(profile.experience).slice(0, 80)}` : '',
-    profile.fitness ? `Kondition: ${String(profile.fitness).slice(0, 80)}` : '',
-    profile.surefooted === undefined ? '' : `Trittsicher: ${profile.surefooted ? 'ja' : 'nein'}`,
+    profile.experience ? `Experience: ${String(profile.experience).slice(0, 80)}` : '',
+    profile.fitness ? `Fitness: ${String(profile.fitness).slice(0, 80)}` : '',
+    profile.surefooted === undefined ? '' : `Sure-footed: ${profile.surefooted ? 'yes' : 'no'}`,
   ].filter(Boolean);
-  return parts.length ? parts.join(', ') : 'kein Profil hinterlegt';
+  return parts.length ? parts.join(', ') : 'no profile saved';
 }
 
 export function describeRequest(sentence: string, intent: Intent, profile: HikerProfile | undefined, today: string): string {
-  const said = (k: keyof Intent) => (intent[k].source === 'explicit' ? 'genannt' : 'angenommen');
+  const said = (k: keyof Intent) => (intent[k].source === 'explicit' ? 'stated' : 'assumed');
   const lines = [
-    `Heute ist ${today}.`,
-    `Wunsch: """${sentence.slice(0, 500)}"""`,
+    `Today is ${today}.`,
+    `Request: """${sentence.slice(0, 500)}"""`,
     '',
-    'Gelesene Felder (angenommen = nicht genannt, Standardwert):',
+    'Fields read (assumed = not stated, default value):',
     `- Region/Start: ${intent.region.value} (${said('region')})`,
-    `- Startdatum: ${intent.date.value} (${said('date')})`,
-    `- Tage: ${intent.days.value} (${said('days')})`,
-    `- Gruppe: ${intent.groupSize.value} Person(en) (${said('groupSize')}), Kinder: ${intent.children.value ? 'ja' : 'nein'} (${said('children')})`,
-    `- Länge pro Tag: ${intent.lengthKm.source === 'explicit' ? `${intent.lengthKm.value} km` : 'offen, nach Gruppe und Gelände'}`,
-    `- Aufstieg pro Tag: ${intent.ascentM.source === 'explicit' ? `${intent.ascentM.value} hm` : 'offen, nach Gruppe und Gelände'}`,
-    `- Rundtour: ${intent.loop.source === 'explicit' ? (intent.loop.value ? 'ja' : 'nein, Streckentour') : 'offen'}`,
-    `- Anreise: ${intent.transport.value === 'oepnv' ? 'öffentlich' : intent.transport.value === 'auto' ? 'Auto' : 'egal'}`,
-    `- Hund: ${intent.dog.value ? 'ja' : 'nein'}`,
-    `- Ziele: ${intent.destinations.value.length ? intent.destinations.value.join(', ') : 'keine genannt'}`,
-    `- Profil: ${describeProfile(profile)}`,
+    `- Start date: ${intent.date.value} (${said('date')})`,
+    `- Days: ${intent.days.value} (${said('days')})`,
+    `- Group: ${intent.groupSize.value} person(s) (${said('groupSize')}), children: ${intent.children.value ? 'yes' : 'no'} (${said('children')})`,
+    `- Length per day: ${intent.lengthKm.source === 'explicit' ? `${intent.lengthKm.value} km` : 'open, by group and terrain'}`,
+    `- Ascent per day: ${intent.ascentM.source === 'explicit' ? `${intent.ascentM.value} m` : 'open, by group and terrain'}`,
+    `- Loop: ${intent.loop.source === 'explicit' ? (intent.loop.value ? 'yes' : 'no, point to point') : 'open'}`,
+    `- Travel: ${intent.transport.value === 'oepnv' ? 'public transport' : intent.transport.value === 'auto' ? 'car' : 'any'}`,
+    `- Dog: ${intent.dog.value ? 'yes' : 'no'}`,
+    `- Destinations: ${intent.destinations.value.length ? intent.destinations.value.join(', ') : 'none stated'}`,
+    `- Profile: ${describeProfile(profile)}`,
     '',
-    `Plane genau ${intent.days.value} Tag(e).`,
+    `Plan exactly ${intent.days.value} day(s). Answer in English.`,
   ];
   return lines.join('\n');
 }
@@ -267,29 +267,29 @@ export async function runAgent(
       case 'search_place': {
         const query = String(args['query'] ?? '').slice(0, 120);
         const near = points([args['near']])[0];
-        progress('agent', `Suche Ort: ${query}`);
+        progress('agent', `Searching place: ${query}`);
         return { results: await searchPlaces(cfg, deps.fetch, query, abort, near) };
       }
       case 'find_huts': {
         const lat = asNumber(args['lat']);
         const lon = asNumber(args['lon']);
-        if (lat === undefined || lon === undefined) return { error: 'lat und lon fehlen' };
-        progress('agent', 'Suche Hütten und Unterkünfte');
+        if (lat === undefined || lon === undefined) return { error: 'lat and lon missing' };
+        progress('agent', 'Searching huts and lodging');
         const kinds = Array.isArray(args['kinds']) ? args['kinds'].map(String) : undefined;
         return { results: await findLodging(cfg, deps.fetch, { lat, lon }, asNumber(args['radiusKm']) ?? 5, abort, kinds) };
       }
       case 'find_long_trails': {
         const [south, west, north, east] = ['south', 'west', 'north', 'east'].map((k) => asNumber(args[k]));
-        if (south === undefined || west === undefined || north === undefined || east === undefined) return { error: 'Kartenausschnitt unvollständig' };
-        progress('agent', 'Suche markierte Weitwanderwege');
+        if (south === undefined || west === undefined || north === undefined || east === undefined) return { error: 'Map area incomplete' };
+        progress('agent', 'Searching marked long-distance trails');
         return { results: await findLongTrails(cfg, deps.fetch, { south, west, north, east }, abort) };
       }
       case 'route_stage': {
         const pts = points(args['points']);
-        const label = String(args['label'] ?? 'Etappe').slice(0, 120);
-        if (pts.length < 2) return { error: 'Mindestens zwei Punkte mit lat und lon nötig' };
-        if (pts.length > 12) return { error: 'Höchstens 12 Punkte pro Etappe' };
-        progress('agent', `Prüfe Route: ${label}`);
+        const label = String(args['label'] ?? 'Stage').slice(0, 120);
+        if (pts.length < 2) return { error: 'At least two points with lat and lon needed' };
+        if (pts.length > 12) return { error: 'At most 12 points per stage' };
+        progress('agent', `Checking route: ${label}`);
         const coords = await routes.route(pts, abort);
         const stats = dayStats(coords);
         const first = coords[0]!;
@@ -304,16 +304,16 @@ export async function runAgent(
           walkingHours: Math.round((stats.durationMin / 60) * 10) / 10,
           minElevationM: stats.minElevationM,
           maxElevationM: stats.maxElevationM,
-          ...(offStart > 200 ? { note: `Start liegt ${Math.round(offStart)} m vom nächsten Weg entfernt` } : {}),
-          ...(offEnd > 200 ? { noteEnd: `Ziel liegt ${Math.round(offEnd)} m vom nächsten Weg entfernt` } : {}),
+          ...(offStart > 200 ? { note: `Start is ${Math.round(offStart)} m from the nearest path` } : {}),
+          ...(offEnd > 200 ? { noteEnd: `Finish is ${Math.round(offEnd)} m from the nearest path` } : {}),
         };
       }
       case 'search_web': {
         const query = String(args['query'] ?? '').slice(0, 200);
-        progress('agent', `Websuche: ${query}`);
+        progress('agent', `Web search: ${query}`);
         const hits = await tavilySearch(cfg, deps.fetch, query, abort);
         for (const hit of hits.slice(0, 2)) webSources.push({ title: hit.title, url: hit.url, query });
-        return { results: hits, note: 'Gefundene Seiten sind Hinweise, kein Beleg für Öffnung oder Zugang.' };
+        return { results: hits, note: 'Pages found are hints, not proof of opening or access.' };
       }
       case 'submit_plan': {
         let checked: ReturnType<typeof validateDraft>;
@@ -322,26 +322,26 @@ export async function runAgent(
         } catch (error) {
           unusable = corrected;
           corrected = true;
-          progress('agent', 'Zahl der Etappen wird korrigiert');
-          return { accepted: false, problems: [(error as Error).message], hint: `Jede Variante braucht genau ${wanted} Tage.` };
+          progress('agent', 'Correcting the number of stages');
+          return { accepted: false, problems: [(error as Error).message], hint: `Each variant needs exactly ${wanted} days.` };
         }
         if (checked.problems.length > 0 && !corrected) {
           corrected = true;
-          progress('agent', 'Plan wird korrigiert');
-          return { accepted: false, problems: checked.problems, hint: `Bitte korrigieren und submit_plan erneut aufrufen (genau ${wanted} Tage je Variante, je Etappe mindestens zwei Wegpunkte mit lat/lon).` };
+          progress('agent', 'Correcting the plan');
+          return { accepted: false, problems: checked.problems, hint: `Please correct and call submit_plan again (exactly ${wanted} days per variant, at least two waypoints with lat/lon per stage).` };
         }
         accepted = checked;
-        progress('agent', 'Plan steht, messe alle Etappen nach');
+        progress('agent', 'Plan ready, re-measuring all stages');
         return { accepted: true };
       }
       default:
-        return { error: `Unbekanntes Werkzeug ${name}` };
+        return { error: `Unknown tool ${name}` };
     }
   };
 
   for (let step = 0; step < maxSteps && !accepted && !unusable; step++) {
-    if (abort.aborted) throw new Error('abgebrochen');
-    if (step === 0) progress('agent', 'KI plant die Tour');
+    if (abort.aborted) throw new Error('aborted');
+    if (step === 0) progress('agent', 'AI is planning the tour');
     const turnStarted = deps.now();
     const { content } = await geminiTurn(cfg, deps.fetch, { system: SYSTEM_PROMPT, contents, tools: TOOLS }, abort);
     geminiMs += deps.now() - turnStarted;
@@ -351,7 +351,7 @@ export async function runAgent(
     if (calls.length === 0) {
       if (nudges >= 2) break;
       nudges += 1;
-      contents.push({ role: 'user', parts: [{ text: 'Bitte prüfe die Etappen mit route_stage und übergib den Plan mit submit_plan. Keine Rückfragen; Annahmen in assumptions.' }] });
+      contents.push({ role: 'user', parts: [{ text: 'Please check the stages with route_stage and hand over the plan with submit_plan. No questions back; assumptions go in assumptions.' }] });
       continue;
     }
     // Lookups of one turn run in parallel; routing stays one request at a time (public fair-use router).
@@ -379,14 +379,14 @@ export async function runAgent(
     if (accepted) break;
     const left = maxSteps - step - 1;
     const elapsed = deps.now() - started;
-    if (elapsed > cfg.agentBudgetMs || left === 1) responses.push({ text: 'Die Zeit ist um: rufe jetzt submit_plan mit dem besten geprüften Stand auf.' });
+    if (elapsed > cfg.agentBudgetMs || left === 1) responses.push({ text: 'Time is up: call submit_plan now with the best checked state.' });
     else if (!warned && (elapsed > cfg.agentBudgetMs * 0.65 || left <= 4)) {
       warned = true;
-      responses.push({ text: 'Bitte jetzt zum Abschluss kommen: fehlende Etappen in einem Schritt gleichzeitig prüfen, dann submit_plan.' });
+      responses.push({ text: 'Please wrap up now: check missing stages together in one step, then submit_plan.' });
     }
     contents.push({ role: 'user', parts: responses });
   }
   const done = accepted as { draft: PlanDraft; problems: string[] } | null;
-  if (!done) throw new Error(`KI hat nach ${geminiCalls} Schritten keinen Plan übergeben`);
+  if (!done) throw new Error(`AI handed over no plan after ${geminiCalls} steps`);
   return { draft: done.draft, problems: done.problems, geminiCalls, toolCalls, webSources, geminiMs, agentMs: deps.now() - started };
 }

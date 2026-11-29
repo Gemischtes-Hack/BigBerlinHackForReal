@@ -1,0 +1,70 @@
+/* Late-return alert, below the share panel. */
+.late-alert {
+  display: grid;
+  gap: var(--space-sm);
+  margin-top: var(--space-lg);
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--panel-border);
+}
+
+.late-alert-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.late-alert-head h3 {
+  margin: 0;
+}
+
+.late-alert-source,
+.late-alert-note {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+}
+
+.late-alert-note {
+  margin: 0;
+}
+
+.alert-status {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+}
+
+.alert-status[data-status='dry-run'] { color: var(--color-caution); }
+.alert-status[data-status='sent'],
+.alert-status[data-status='cancelled'] { color: var(--color-route); }
+.alert-error { color: var(--color-hazard); }
+
+.late-alert-form {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.late-alert-form label {
+  display: grid;
+  gap: 2px;
+  font-size: var(--font-size-body);
+}
+
+.late-alert-form label span {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+}
+
+.late-alert-form small {
+  color: var(--color-text-secondary);
+}
+
+.late-alert-form input {
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-control);
+  background: var(--panel-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+}

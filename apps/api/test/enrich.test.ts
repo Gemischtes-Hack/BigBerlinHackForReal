@@ -124,7 +124,7 @@ test('enrichTour never fails a tour: unreachable sources become nicht geprüft',
     enriched.evidence.filter((entry) => ['terrain-osm', 'terrain-dem', 'places-osm'].includes(entry.id)).map((entry) => entry.status),
     ['unavailable', 'unavailable', 'unavailable'],
   );
-  assert.ok(enriched.unassessed.some((entry) => entry.evidenceId === 'terrain-osm' && entry.reason.startsWith('Gelände nicht geprüft')));
+  assert.ok(enriched.unassessed.some((entry) => entry.evidenceId === 'terrain-osm' && entry.reason.startsWith('Terrain not checked')));
   assert.deepEqual(enriched.pois, []);
 });
 

@@ -152,7 +152,7 @@ function locate(t: Trail, s: Situation, m: Messages): Here {
     return { ...base, i, p: pointAt(t, i), measured: true, gaps };
   }
   if (s.location === null) {
-    gaps.push(m.plannedSpot);
+    gaps.push(s.demoPosition ? m.demoSpot(m.dist(s.demoPosition.awayM / 1000)) : m.plannedSpot);
     // before the planned start every answer counts from the start, so arrivals and ways down share one clock
     const clock = Math.max(nowMin, firstPoint(t).min);
     return { ...base, nowMin: clock, i: planned, p: pointAt(t, planned), measured: false, gaps };
@@ -354,7 +354,7 @@ function departuresLine(c: Context, place: TrailPlace | undefined, arriveMin?: n
   const day = date === undefined ? undefined : days[date];
   if (!day || date === undefined) return null;
   cite(c, place.evidenceId);
-  const asOf = date === c.h.date ? null : `${date.slice(8, 10)}.${date.slice(5, 7)}.`;
+  const asOf = date === c.h.date ? null : c.m.lang === 'de' ? `${date.slice(8, 10)}.${date.slice(5, 7)}.` : `${date.slice(8, 10)}/${date.slice(5, 7)}`;
   const latest = [...day.directions].filter((d) => d.last !== null).sort((a, b) => (b.last ?? '').localeCompare(a.last ?? ''))[0];
   if (day.count === 0 || !latest?.last) return c.m.noDepartures(place.label, asOf);
   const every = latest.typicalIntervalMin === null ? null : c.m.every(latest.typicalIntervalMin);
@@ -588,7 +588,8 @@ function find(c: Context, command: CommandOf<'finde'>): Partial<Answer> {
   const kind: PlaceKind = command.was;
   const [one, many] = m.place[kind];
   if (!t.savedKinds.has(kind)) {
-    return { title: one, lines: [m.placesNotSaved(many)], gaps: [...h.gaps, m.absenceIsNotProof] };
+    const lines = [m.placesNotSaved(many), ...(kind === 'haltestelle' ? [m.noTimetable] : [])];
+    return { title: one, lines, gaps: [...h.gaps, m.absenceIsNotProof] };
   }
   if (kind === 'haltestelle' && s.target) {
     const elsewhere = namedStopElsewhere(c, s.target);
@@ -613,6 +614,13 @@ function find(c: Context, command: CommandOf<'finde'>): Partial<Answer> {
           )
       : [];
   const extra = carried.length ? [m.carried(carried.join(', '))] : [];
+  // stops without stored departures: say so instead of leaving the time open
+  if (kind === 'haltestelle' && !t.places.some((place) => place.kind === 'haltestelle' && place.departures)) extra.push(m.noTimetable);
+  if (!hits.length && command.richtung !== 'egal' && t.places.some((place) => place.kind === kind)) {
+    // none on that side: say so, then name the ones on the other side
+    const other = find(c, { ...command, richtung: 'egal' });
+    return { ...other, lines: [m.noneSaved(many, command.richtung), ...(other.lines ?? [])] };
+  }
   if (!hits.length) {
     return {
       title: one,
@@ -829,8 +837,9 @@ function position(c: Context, command: CommandOf<'position'>): Partial<Answer> {
   }
   const stage = t.tour.stages[h.p.stageIndex]?.name ?? '';
   lines.push(m.kmOf(h.p.km, t.totalKm, stage));
-  const info = emergencyInfo(s);
-  if (info.position !== null) lines.push(m.measured(info.position.coords, info.positionNote));
+  // measured coordinates only where the answer counts from them, never next to a demo position
+  const info = s.location === null ? null : emergencyInfo({ ...s, deviceLocation: s.location });
+  if (info?.position) lines.push(m.measured(info.position.coords, info.positionNote));
   const from = s.location !== null && s.manualKm == null ? s.location.position : h.p.position;
   const named = [
     ...t.places.map((place) => ({ name: place.label, position: place.position })),
@@ -1167,7 +1176,21 @@ function coverageAt(t: Trail, km: number): Trail['coverage'][number] | undefined
 function reception(c: Context): Partial<Answer> {
   const { t, h, m } = c;
   const v = v2(c);
-  if (!t.coverage.length) return { title: v.coverageTitle, lines: [v.noCoverageMap], gaps: h.gaps };
+  if (!t.coverage.length) {
+    // Planned tours carry no coverage map: name the nearest stored stop, hut or inn instead, without claiming reception there.
+    const inhabited = t.places
+      .filter((place) => place.kind === 'haltestelle' || place.kind === 'huette' || place.kind === 'einkehr')
+      .sort((a, b) => Number(b.km >= h.p.km) - Number(a.km >= h.p.km) || Math.abs(a.km - h.p.km) - Math.abs(b.km - h.p.km))[0];
+    const lines = [v.noCoverageMap];
+    if (inhabited) {
+      cite(c, inhabited.evidenceId);
+      citeKind(c, 'route');
+      const minutes = Math.abs(pointAt(t, nearestByKm(t, inhabited.km)).min - h.p.min);
+      lines.push(v.nearestInhabited(inhabited.label, m.place[inhabited.kind as PlaceKind][0], m.dist(Math.abs(inhabited.km - h.p.km)), inhabited.km >= h.p.km, m.dur(minutes)));
+    }
+    lines.push(v.checkCoverageAhead, v.callAnyNetwork);
+    return { title: v.coverageTitle, lines, gaps: h.gaps };
+  }
   cite(c, t.coverage[0]!.evidenceId);
   const km = h.p.km;
   const here = coverageAt(t, km);

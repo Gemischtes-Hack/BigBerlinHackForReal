@@ -59,13 +59,13 @@ export function registerBetaAccess(app: FastifyInstance, { passwordHash, session
     const attempt = failures.get(request.ip) ?? { count: 0, expiresAt: at + ATTEMPT_WINDOW_MS };
     if (attempt.count >= MAX_ATTEMPTS) {
       reply.header('retry-after', Math.ceil((attempt.expiresAt - at) / 1000));
-      return page(reply, 429, next, 'Zu viele Versuche. Bitte später erneut versuchen.');
+      return page(reply, 429, next, 'Too many attempts. Please try again later.');
     }
     const password = request.body?.password;
     if (typeof password !== 'string' || !verifyPassword(password, passwordHash)) {
       attempt.count++;
       failures.set(request.ip, attempt);
-      return page(reply, 401, next, 'Das Testerpasswort stimmt nicht.');
+      return page(reply, 401, next, 'The tester password is wrong.');
     }
     failures.delete(request.ip);
     const { token } = signSession(secret, 'beta', at + ACCESS_SECONDS * 1000);
