@@ -4,6 +4,7 @@ Use this page to see what is available on `main` and how to try it. The [team ha
 
 | Capability | Current behavior | How to try or verify |
 |---|---|---|
+| Language and theme | Every screen, notice, generated plan, briefing, share page and companion answer is English, with `en-GB` numbers and a 24-hour clock. German questions are still understood by the companion. The app opens dark on phone and laptop before the first paint; **Appearance** still offers Light and System. The Zermatt sample tour keeps a few German source notes. | Open any view; [english-ui](../openspec/changes/english-ui/proposal.md) |
 | Accounts, profile and gear | Hosted and loopback modes use the same PostgreSQL schema. Loopback starts with an embedded database by default. | [Start and sign in](../README.md#web-app) → **Profil & Gear** |
 | Planning | **Planen** opens by default. The prompt is the only required input. Typed and spoken requests produce up to three distinct measured options of the requested duration. The planner explains when fewer are available. | `/#plan` → **Auf der Karte prüfen** |
 | **Meine Touren** | Use **Speichern** to add a tour. **Offline-Download** separately toggles the device copy. Each tour appears once. Installed maps show **Heruntergeladen**, the **Offline-Karte ansehen** link and a refresh icon. The live map shows its download badge with the tour title. | `/#/` |
