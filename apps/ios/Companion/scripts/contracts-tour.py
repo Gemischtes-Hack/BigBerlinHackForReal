@@ -120,7 +120,8 @@ def service(tt, date, mode=None, operator=None):
         every = "about hourly" if n and 50 <= n <= 70 else f"about every {n} min" if n else f"{d['count']} a day"
         parts.append(f"to {d['to']} {every} until {d['last']}")
         h, m = map(int, d["last"].split(":"))
-        last = max(last or 0, h * 60 + m)
+        # the earliest of the last departures: the one you must not miss
+        last = min(last or 9999, h * 60 + m)
     if not parts:
         return None, None
     d0 = datetime.fromisoformat(day)
@@ -282,7 +283,7 @@ def main():
         if off is None:
             off = metres((on["lon"], on["lat"]), p["position"])
         kind = KINDS.get(p["kind"], p["kind"])
-        line, _ = service(p.get("timetable"), stage_date[p["stageId"]], p.get("mode"), p.get("operator")) if p.get("timetable") else (None, None)
+        line, last_dep = service(p.get("timetable"), stage_date[p["stageId"]], p.get("mode"), p.get("operator")) if p.get("timetable") else (None, None)
         note = line or (en(p["detail"]) if p.get("detail") else
                         {"unknown": UNKNOWN.get(kind, "Opening not checked."), "unavailable": "Closed or not running now."}.get(p.get("availability")))
         if note and re.search(r"[äöüß]|\b(laut|und|nicht|Uhr|Abfahrt)\b", note):
@@ -293,7 +294,15 @@ def main():
         pois.append({
             "kind": kind, "name": en(p["label"]), "lon": p["position"][0], "lat": p["position"][1],
             "km": km, "offRouteM": round(off), "note": note, "source": source(p.get("evidenceId")),
+            **({"lastMin": last_dep} if last_dep else {}),
         })
+    # passes and lakes on the way, for "next: Scalettapass in 2.4 km"
+    landmarks = []
+    for p in (src.get("prep") or {}).get("otherPlaces", []):
+        if (p.get("kind") == "pass" and p.get("offRouteM", 1e9) <= 250) or (p.get("kind") == "lake" and p.get("offRouteM", 1e9) <= 100):
+            landmarks.append({"name": en(p["label"]), "kind": p["kind"], "km": route_km(p["stageId"], p["distanceM"]),
+                              "ele": p.get("elevationM")})
+    landmarks.sort(key=lambda x: x["km"])
 
     ways = []
     closed = {p["label"] for p in src.get("places", []) if p.get("kind") == "transit_stop" and p.get("availability") == "unavailable"}
@@ -350,6 +359,39 @@ def main():
         st = next(x for x in src["stages"] if x["id"] == g["stageId"])
         gaps.append({"title": f"No mobile coverage shown ({st['name']})",
                      "detail": f"km {g['fromM'] / 1000:.1f}–{g['toM'] / 1000:.1f} of this stage on the BAKOM 4G map; 112 may still get through."})
+    no_signal = [[route_km(g["stageId"], g["fromM"]), route_km(g["stageId"], g["toM"])] for g in cover.get("gaps4g", [])]
+    # coverage classes along the route (4G map): all3 / lt3 / none
+    coverage = [[route_km(r["stageId"], r["fromM"]), route_km(r["stageId"], r["toM"]), r["value"]]
+                for r in cover.get("runs", []) if r.get("layer", "4g") == "4g"]
+    prep = src.get("prep") or {}
+    # peaks, glaciers and lakes around the route, for "which peak is that"
+    sights = []
+    for p in prep.get("otherPlaces", []):
+        if p.get("kind") in ("peak", "lake") and p.get("position"):
+            sights.append({"name": en(p["label"]), "kind": p["kind"], "lon": p["position"][0], "lat": p["position"][1], "ele": p.get("elevationM")})
+    glaciers = [{"name": g["name"], "km": g["closestAt"]["tourKm"], "offRouteM": g["minDistanceM"]}
+                for g in prep.get("glaciersNearby", []) if g.get("name")]
+    # signposts and defibrillators on the way, for orientation and emergencies
+    marks = []
+    for p in prep.get("otherPlaces", []):
+        if p.get("kind") in ("guidepost", "emergency", "hospital") and p.get("position"):
+            marks.append({"kind": {"emergency": "aed"}.get(p["kind"], p["kind"]), "name": en(p["label"]) if p["kind"] != "emergency" else "Defibrillator",
+                          "km": route_km(p["stageId"], p["distanceM"]), "offRouteM": p.get("offRouteM", 0),
+                          "lon": p["position"][0], "lat": p["position"][1]})
+    # the avalanche bulletin snapshot and its regions along the route
+    av = prep.get("avalancheRegions") or {}
+    snap = av.get("snapshot")
+    avalanche = None
+    if snap:
+        avalanche = {
+            "validFrom": snap["validFrom"], "validUntil": snap["validUntil"], "retrievedAt": snap.get("retrievedAt"), "source": "SLF avalanche bulletin",
+            "rating": (snap.get("dangerRatings") or [{}])[0].get("mainValue"),
+            "subdivision": ((snap.get("dangerRatings") or [{}])[0].get("customData") or {}).get("CH", {}).get("subdivision"),
+            "problems": [{"type": q["type"], "lowerBound": int(q.get("elevation", {}).get("lowerBound") or 0) or None, "aspects": q.get("aspects", []),
+                          "comment": re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", q.get("comment") or "")).strip()} for q in snap.get("problems", [])],
+            "regions": [[route_km(r["stageId"], r["fromM"]), route_km(r["stageId"], r["toM"]), r["regionName"]] for r in av.get("alongRoute", [])],
+        }
+    official = {o["stageId"]: o.get("time") for o in (prep.get("official") or {}).get("stages", [])}
     numbers = [{"number": n["number"], "label": {"1414": "Rega air rescue", "112": "Emergency (any network)", "144": "Ambulance", "117": "Police"}.get(n["number"], n["name"])}
                for n in ((src.get("prep") or {}).get("emergency") or {}).get("numbers", [])]
 
@@ -372,9 +414,12 @@ def main():
             "fromKm": round(stage_km[st["id"]] / 1000, 3), "toKm": round((stage_km[st["id"]] + st["distanceM"]) / 1000, 3),
             "date": dep.date().isoformat(), "startMin": dep.hour * 60 + dep.minute,
             "startT": round((instant(st["departureAt"]) - start).total_seconds() / 60, 1),
+            "officialTime": None,
             "sun": {"sunriseMin": local_min(sun["sunriseAt"]), "sunsetMin": local_min(sun["sunsetAt"]), "source": "computed"} if sun else None,
         })
     days = {x["date"] for x in stages}
+    for x in stages:
+        x["officialTime"] = ({o["stageId"]: o.get("time") for o in ((src.get("prep") or {}).get("official") or {}).get("stages", [])}).get(x["id"])
 
     out = {
         "format": "wander.tour", "version": 1,
@@ -394,6 +439,13 @@ def main():
         "hazards": hazards, "gaps": gaps, "pois": pois, "waysDown": ways or None,
         "stages": stages if len(days) > 1 else None,
         "emergencyNumbers": numbers or None,
+        "landmarks": landmarks or None,
+        "coverage": coverage or None,
+        "sights": sights or None,
+        "glaciers": glaciers or None,
+        "marks": marks or None,
+        "avalanche": avalanche,
+        "noCoverage": no_signal or None,
     }
     json.dump(out, sys.stdout, ensure_ascii=False, separators=(",", ":"))
     sys.stdout.write("\n")

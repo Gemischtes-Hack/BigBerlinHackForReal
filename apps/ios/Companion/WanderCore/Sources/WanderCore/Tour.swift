@@ -39,6 +39,64 @@ public struct Poi: Codable, Sendable {
     public var lat, lon, km, offRouteM: Double
     public var note: String?
     public var source: String
+    /** a stop: last departure on the tour day, minutes after local midnight */
+    public var lastMin: Double?
+}
+
+/** [fromKm, toKm, label] as stored: a coverage class or an avalanche region along the route. */
+public struct Span: Codable, Sendable {
+    public var from, to: Double
+    public var label: String
+    public init(from: Double, to: Double, label: String) { self.from = from; self.to = to; self.label = label }
+    public init(from d: Decoder) throws {
+        var c = try d.unkeyedContainer()
+        from = try c.decode(Double.self); to = try c.decode(Double.self); label = try c.decode(String.self)
+    }
+    public func encode(to e: Encoder) throws { var c = e.unkeyedContainer(); try c.encode(from); try c.encode(to); try c.encode(label) }
+}
+
+/** A peak or lake around the route, for "which peak is that". */
+public struct Sight: Codable, Sendable {
+    public var name, kind: String
+    public var lat, lon: Double
+    public var ele: Double?
+}
+
+public struct Glacier: Codable, Sendable {
+    public var name: String
+    public var km, offRouteM: Double
+}
+
+/** A signpost, defibrillator ("aed") or hospital near the route. */
+public struct Mark: Codable, Sendable {
+    public var kind, name: String
+    public var km, offRouteM, lat, lon: Double
+}
+
+/** The SLF avalanche bulletin as saved with the tour. */
+public struct Avalanche: Codable, Sendable {
+    public var validFrom, validUntil: String
+    public var retrievedAt: String?
+    public var source: String
+    /** low, moderate, considerable, high, very_high */
+    public var rating: String?
+    /** minus, neutral, plus */
+    public var subdivision: String?
+    public var problems: [Problem]
+    public var regions: [Span]
+    public struct Problem: Codable, Sendable {
+        public var type: String
+        public var lowerBound: Double?
+        public var aspects: [String]
+        public var comment: String
+    }
+}
+
+/** A pass or lake on the way, named in the answers ("next: Scalettapass"). */
+public struct Landmark: Codable, Sendable {
+    public var name, kind: String
+    public var km: Double
+    public var ele: Double?
 }
 
 public struct WayDown: Codable, Sendable {
@@ -79,6 +137,17 @@ public struct StoredTour: Codable, Sendable {
     public var gaps: [Gap]
     public var pois: [Poi]?
     public var waysDown: [WayDown]?
+    public var landmarks: [Landmark]?
+    /** 4G coverage along the route: label all3, lt3 or none */
+    public var coverage: [Span]?
+    public var sights: [Sight]?
+    public var glaciers: [Glacier]?
+    public var marks: [Mark]?
+    public var avalanche: Avalanche?
+    /** set on a stage: the next one, for "tomorrow" */
+    public var nextStage: NextStage?
+    /** [fromKm, toKm] stretches without mobile coverage on the coverage map */
+    public var noCoverage: [[Double]]?
     /** emergency numbers for the tour's country, first one first; nil: the general list */
     public var emergencyNumbers: [PhoneNumber]?
     /** a tour over several days, one entry per day; nil for a day tour */
@@ -93,6 +162,20 @@ public struct StoredTour: Codable, Sendable {
         /** departure in minutes from the tour start (the nights in between included) */
         public var startT: Double?
         public var sun: Sun?
+        public var officialTime: String?
+    }
+
+    /** The stage after the current one, in short. */
+    public struct NextStage: Codable, Sendable {
+        public var name, startName, endName: String
+        public var date: String?
+        public var startMin, distanceKm, upM, downM, minutes: Double
+        public var officialTime: String?
+        public var highestEle, highestKm, highestT: Double
+        public var highestName: String?
+        public var sun: Sun?
+        public var steep30, steep35, avalancheStretches, waysDown: Int
+        public var last: Bool
     }
 
     /**
@@ -130,9 +213,29 @@ public struct StoredTour: Codable, Sendable {
         t.hazards = hazards.filter { $0.toKm > lo + 0.05 && $0.fromKm < hi - 0.05 }.map { var h = $0; h.fromKm = max(0, h.fromKm - lo); h.toKm = min(hi, h.toKm) - lo; return h }
         t.pois = pois?.filter { $0.km >= lo - 0.05 && $0.km <= hi + 0.05 }.map { var p = $0; p.km = min(max(0, p.km - lo), hi - lo); return p }
         t.waysDown = waysDown?.filter { $0.km >= lo - 0.05 && $0.km <= hi + 0.05 }.map { var w = $0; w.km = min(max(0, w.km - lo), hi - lo); return w }
+        func shift(_ x: [Span]?) -> [Span]? { x?.filter { $0.to > lo && $0.from < hi }.map { Span(from: max(0, $0.from - lo), to: min(hi, $0.to) - lo, label: $0.label) } }
+        t.coverage = shift(coverage)
+        t.avalanche?.regions = shift(avalanche?.regions) ?? []
+        t.marks = marks?.filter { $0.km >= lo - 0.05 && $0.km <= hi + 0.05 }.map { var m = $0; m.km = min(max(0, m.km - lo), hi - lo); return m }
+        t.glaciers = glaciers?.filter { $0.km >= lo && $0.km <= hi }.map { var g = $0; g.km -= lo; return g }
+        if let all = stages, i + 1 < all.count {
+            var next = self
+            next.stages = all
+            let n = next.stage(i + 1)
+            let pts = n.route.points
+            let top = pts.max { $0.ele < $1.ele }!
+            let mark = (n.landmarks ?? []).first { abs($0.km - top.km) < 0.4 }
+            t.nextStage = NextStage(name: all[i + 1].name, startName: n.startName, endName: n.endName, date: n.date, startMin: n.startMin,
+                                    distanceKm: n.route.distanceKm, upM: n.route.upM, downM: n.route.downM, minutes: pts.last!.t,
+                                    officialTime: all[i + 1].officialTime, highestEle: top.ele, highestKm: top.km, highestT: top.t, highestName: mark?.name,
+                                    sun: n.sun, steep30: n.hazards.filter { $0.title.contains("30°") }.count, steep35: n.hazards.filter { $0.title.contains("35°") }.count,
+                                    avalancheStretches: n.hazards.filter { $0.kind == "recent_snow" }.count, waysDown: n.waysDown?.count ?? 0, last: i + 2 == all.count)
+        }
         // notes that name another stage belong to that day
         let others = (stages ?? []).filter { $0.id != st.id }.map(\.name)
         t.gaps = gaps.filter { g in !others.contains { g.title.contains("(\($0))") } }
+        t.landmarks = landmarks?.filter { $0.km > lo + 0.05 && $0.km < hi - 0.05 }.map { var l = $0; l.km -= lo; return l }
+        t.noCoverage = noCoverage?.filter { $0[1] > lo && $0[0] < hi }.map { [max(0, $0[0] - lo), min(hi, $0[1]) - lo] }
         t.stages = nil
         return t
     }
