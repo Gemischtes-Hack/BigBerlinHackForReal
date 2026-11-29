@@ -49,12 +49,12 @@ const CONTOURS = {
 };
 
 const LOCALE = {
-  'AttributionControl.ToggleAttribution': 'Quellenangaben ein- oder ausblenden',
-  'AttributionControl.MapFeedback': 'Rückmeldung zur Karte',
-  'Map.Title': 'Karte',
-  'NavigationControl.ResetBearing': 'Nach Norden ausrichten und Neigung zurücksetzen; ziehen dreht die Karte',
-  'NavigationControl.ZoomIn': 'Hineinzoomen',
-  'NavigationControl.ZoomOut': 'Herauszoomen',
+  'AttributionControl.ToggleAttribution': 'Show or hide attribution',
+  'AttributionControl.MapFeedback': 'Map feedback',
+  'Map.Title': 'Map',
+  'NavigationControl.ResetBearing': 'Face north and reset tilt; drag to rotate the map',
+  'NavigationControl.ZoomIn': 'Zoom in',
+  'NavigationControl.ZoomOut': 'Zoom out',
   'ScaleControl.Meters': 'm',
   'ScaleControl.Kilometers': 'km',
 };
@@ -64,9 +64,9 @@ const PITCH_3D = 60;
 /** Steep enough to look along a valley or up at a face, as in other map apps. */
 const MAX_PITCH_3D = 85;
 const HINT_KEY = 'wander.hint3d';
-const ARIA_2D = 'Topografische Karte der Etappe. Pfeiltasten verschieben den Ausschnitt, Plus und Minus zoomen.';
+const ARIA_2D = 'Topographic map of the stage. Arrow keys pan, plus and minus zoom.';
 const ARIA_3D =
-  'Topografische 3D-Karte der Etappe. Pfeiltasten verschieben den Ausschnitt, Plus und Minus zoomen, Umschalt und Pfeiltasten drehen und neigen die Ansicht.';
+  'Topographic 3D map of the stage. Arrow keys pan, plus and minus zoom, Shift and arrow keys rotate and tilt the view.';
 
 function hintSeen(): boolean {
   try {
@@ -84,10 +84,10 @@ function rememberHint() {
   }
 }
 
-/** Short and platform-specific: ⌘ on a Mac, Strg elsewhere, fingers on touch screens. */
+/** Short and platform-specific: ⌘ on a Mac, Ctrl elsewhere, fingers on touch screens. */
 function hintText(): string {
-  if (window.matchMedia('(pointer: coarse)').matches) return 'Ansicht drehen und neigen: mit zwei Fingern ziehen';
-  return `Ansicht drehen und neigen: ${isApplePlatform() ? '⌘' : 'Strg'} + Ziehen oder rechte Maustaste`;
+  if (window.matchMedia('(pointer: coarse)').matches) return 'Rotate and tilt: drag with two fingers';
+  return `Rotate and tilt: ${isApplePlatform() ? '⌘' : 'Ctrl'} + drag or right mouse button`;
 }
 const CREDITS_ROOM_PX = 52;
 

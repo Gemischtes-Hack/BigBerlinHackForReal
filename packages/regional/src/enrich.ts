@@ -19,7 +19,7 @@ const OWN_EVIDENCE = new Set([TERRAIN_OSM_EVIDENCE, TERRAIN_DEM_EVIDENCE, PLACES
 const HAZARD_PREFIX = 'terrain-';
 
 export const OSM_PROVIDER = { id: 'openstreetmap-overpass', name: 'OpenStreetMap (Overpass API)' };
-export const DEM_PROVIDER = { id: 'terrain-tiles-aws', name: 'Höhenmodell Terrain Tiles (Mapzen, AWS Open Data)' };
+export const DEM_PROVIDER = { id: 'terrain-tiles-aws', name: 'Elevation model Terrain Tiles (Mapzen, AWS Open Data)' };
 
 /** Categories that map data answers for; slope comes from the elevation model. */
 const OSM_CATEGORIES: HazardCategory[] = ['exposure', 'via_ferrata', 'glacier', 'scree'];
@@ -130,28 +130,28 @@ export function enrichWith(tour: Tour, data: EnrichmentData): Tour {
   let pois: Poi[] = [];
 
   if (hasError(data.map)) {
-    const reason = `Kartendaten nicht erreichbar (${data.map.error}).`;
+    const reason = `Map data unreachable (${data.map.error}).`;
     evidence.push(missing(TERRAIN_OSM_EVIDENCE, 'terrain', OSM_PROVIDER, 'map_data', at, reason));
-    evidence.push(missing(PLACES_EVIDENCE, 'place', OSM_PROVIDER, 'map_data', at, `${reason} Orte entlang der Route fehlen.`));
+    evidence.push(missing(PLACES_EVIDENCE, 'place', OSM_PROVIDER, 'map_data', at, `${reason} Places along the route are missing.`));
     for (const interval of wholeStages(tour)) {
-      unassessed.push({ categories: OSM_CATEGORIES, ...interval, evidenceId: TERRAIN_OSM_EVIDENCE, reason: 'Gelände nicht geprüft: Wegschwierigkeit, Klettersteige, Gletscher und Geröll ohne Kartendaten.' });
+      unassessed.push({ categories: OSM_CATEGORIES, ...interval, evidenceId: TERRAIN_OSM_EVIDENCE, reason: 'Terrain not checked: path difficulty, via ferratas, glaciers and scree without map data.' });
     }
   } else {
     evidence.push(
       available(TERRAIN_OSM_EVIDENCE, 'terrain', OSM_PROVIDER, 'map_data', at, wholeStages(tour), true,
-        'Wegschwierigkeit (SAC-Skala), Klettersteige, Gletscher, Geröll und Fels laut OpenStreetMap. Ein Weg ohne Angabe zur Schwierigkeit gilt nicht als leicht. © OpenStreetMap-Mitwirkende, ODbL.'),
+        'Path difficulty (SAC scale), via ferratas, glaciers, scree and rock from OpenStreetMap. A path without a difficulty tag is not treated as easy. © OpenStreetMap contributors, ODbL.'),
     );
     evidence.push(
       available(PLACES_EVIDENCE, 'place', OSM_PROVIDER, 'map_data', at, wholeStages(tour), true,
-        'Hütten, Wasserstellen, Gipfel, Haltestellen und weitere Orte bis etwa 500 m neben der Route laut OpenStreetMap. Öffnungszeiten und Bewirtung sind nicht geprüft. © OpenStreetMap-Mitwirkende, ODbL.'),
+        'Huts, water points, summits, stops and other places up to about 500 m from the route, from OpenStreetMap. Opening hours and catering are not checked. © OpenStreetMap contributors, ODbL.'),
     );
     pois = placesAlong(lines, data.map.places, PLACES_EVIDENCE);
   }
 
   if (hasError(data.dem)) {
-    evidence.push(missing(TERRAIN_DEM_EVIDENCE, 'terrain', DEM_PROVIDER, 'computed', at, `Höhenmodell nicht erreichbar (${data.dem.error}).`));
+    evidence.push(missing(TERRAIN_DEM_EVIDENCE, 'terrain', DEM_PROVIDER, 'computed', at, `Elevation model unreachable (${data.dem.error}).`));
     for (const interval of wholeStages(tour)) {
-      unassessed.push({ categories: DEM_CATEGORIES, ...interval, evidenceId: TERRAIN_DEM_EVIDENCE, reason: 'Hangneigung nicht geprüft: Höhenmodell nicht erreichbar.' });
+      unassessed.push({ categories: DEM_CATEGORIES, ...interval, evidenceId: TERRAIN_DEM_EVIDENCE, reason: 'Slope not checked: elevation model unreachable.' });
     }
   } else {
     const resolution = Math.round(data.dem.resolutionM);
@@ -164,14 +164,14 @@ export function enrichWith(tour: Tour, data: EnrichmentData): Tour {
       }));
       covered.push(...runs.filter((run) => run.toM > run.fromM));
       for (const gap of gaps(result.line.stageId, result.line.distanceM, runs)) {
-        unassessed.push({ categories: DEM_CATEGORIES, ...gap, evidenceId: TERRAIN_DEM_EVIDENCE, reason: 'Hangneigung nicht geprüft: Für diesen Abschnitt fehlen Höhendaten.' });
+        unassessed.push({ categories: DEM_CATEGORIES, ...gap, evidenceId: TERRAIN_DEM_EVIDENCE, reason: 'Slope not checked: no elevation data for this section.' });
       }
     });
     const full = tour.stages.every((stage) => covered.some((run) => run.stageId === stage.id && run.fromM === 0 && run.toM === stage.distanceM));
-    const detail = `Hangneigung aus einem Höhenmodell mit etwa ${resolution} m Rasterweite, ${tour.winter ? 'mit Messpunkten bis etwa 40 m neben dem Weg' : 'gemessen am Weg'}. Misst den Hang, nicht den Weg; Felsstufen unter der Rasterweite fehlen.`;
+    const detail = `Slope from an elevation model with a grid of about ${resolution} m, ${tour.winter ? 'with sample points up to about 40 m from the path' : 'measured along the path'}. Measures the slope, not the path; rock steps smaller than the grid are missing.`;
     evidence.push(
       covered.length === 0
-        ? missing(TERRAIN_DEM_EVIDENCE, 'terrain', DEM_PROVIDER, 'computed', at, 'Höhenmodell ohne Werte für diese Route.')
+        ? missing(TERRAIN_DEM_EVIDENCE, 'terrain', DEM_PROVIDER, 'computed', at, 'Elevation model has no values for this route.')
         : available(TERRAIN_DEM_EVIDENCE, 'terrain', DEM_PROVIDER, 'computed', at, covered, full, detail),
     );
   }
@@ -233,8 +233,8 @@ export function annotateWith(coordinates: Position[], data: EnrichmentData): Lin
   const line: StageLine = { stageId: LINE_STAGE_ID, coordinates, distanceM: Math.max(lengthM, 1) };
   const [result] = analyseStages([line], data);
   const unchecked: string[] = [];
-  if (hasError(data.map)) unchecked.push('Gelände und Orte nicht geprüft: Kartendaten nicht erreichbar.');
-  if (hasError(data.dem)) unchecked.push('Hangneigung nicht geprüft: Höhenmodell nicht erreichbar.');
+  if (hasError(data.map)) unchecked.push('Terrain and places not checked: map data unreachable.');
+  if (hasError(data.dem)) unchecked.push('Slope not checked: elevation model unreachable.');
   return {
     lengthM,
     hazards: (result?.findings ?? []).map((finding) => ({

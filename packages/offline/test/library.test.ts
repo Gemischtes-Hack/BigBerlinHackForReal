@@ -287,7 +287,7 @@ test('a manifest of a future version, with unconfirmed rights or for another tou
 
   const future = await installPack(deps, host(v1).request({ loadManifest: async () => ({ ...v1.manifest, schemaVersion: '2.0.0', packVersion: 2 }) }));
   assert.equal(future.status === 'failed' && future.reason, 'invalid-manifest');
-  assert.match(future.entry.transfer?.explanation ?? '', /Schema-Version 2\.0\.0.*Bitte die App aktualisieren/);
+  assert.match(future.entry.transfer?.explanation ?? '', /schema version 2\.0\.0.*Please update the app/);
 
   for (const offlineUse of ['unknown', 'prohibited']) {
     const unconfirmed = structuredClone(v1.manifest) as unknown as { packVersion: number; assets: Array<{ permissions: Array<{ offlineUse: string }> }> };
@@ -494,7 +494,7 @@ test('the shared example of tour-contract installs from its published manifest, 
   const parsed = parseTour(JSON.parse(read(stored?.data)!));
   assert.equal(parsed.outcome, 'partial');
   assert.deepEqual(parsed.outcome === 'partial' && parsed.gaps.map((gap) => `${gap.evidenceId}: ${gap.label}`), [
-    'ev-weather-a: teilweise geprüft',
-    'ev-weather-b: nicht geprüft',
+    'ev-weather-a: partly checked',
+    'ev-weather-b: not checked',
   ]);
 });

@@ -8,6 +8,12 @@ The system SHALL persist profiles, gear, successful generated alternatives and s
 - **THEN** device B can read the updated profile, gear and saved tour
 - **AND** device B only shows offline availability for packs installed on device B
 
+#### Scenario: Change the start time or stage on one device
+- **WHEN** a user moves the start time of a saved tour on the map or picks a stage in Unterwegs on device A
+- **THEN** the account stores the start shift and stage with the tour and device B shows the moved start and the chosen stage after a reload or when the page becomes visible again
+- **AND** device A shows an error and returns to the stored start time when the account cannot be reached
+- **AND** a downloaded copy older than the change says which saved version it is and is downloaded again once the device is online
+
 #### Scenario: Retry and account isolation
 - **WHEN** a completed-plan write is retried or another account requests the saved route by ID
 - **THEN** the retry does not duplicate routes and the other account gains no access to routes or results

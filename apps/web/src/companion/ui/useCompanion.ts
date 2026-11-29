@@ -21,14 +21,22 @@ import { watchLocation, type LocationReading } from '../position.ts';
 import { fieldPosition } from '../field-position.ts';
 import { paceFromProfile, rememberPace, storedPace } from '../pace.ts';
 import { loadProfile, PROFILE_SAVED } from '../../supplies/client.ts';
-import { savedTourSource, type SavedTourOrigin } from './saved-tour.ts';
+import { KESCH_TOUR_ID, savedTourSource, type SavedTourOrigin } from './saved-tour.ts';
+import { chosenStage, defaultStage } from '../stage-choice.ts';
+import { storedTourSettings, TOUR_SETTINGS_CHANGED } from '../../tour/settings.ts';
+import { isAccountRoute, updateTourSettings } from '../../planning/client.ts';
+import { useStartNotice } from '../../ui/Notifications.tsx';
 
 const config = companionConfig;
 
-/** Stage of a trek walked by day, 0-based: `?stage=2`, else VITE_COMPANION_DEFAULT_STAGE, else the first. */
-function readStage(): number {
-  const asked = Number(new URLSearchParams(location.search).get('stage') ?? import.meta.env.VITE_COMPANION_DEFAULT_STAGE ?? 1);
-  return Number.isInteger(asked) && asked >= 1 ? asked - 1 : 0;
+/** Stage picked for this tour, 0-based, or null to open today's stage (see `chosenStage`). */
+function readStage(tourId: string | undefined): number | null {
+  return chosenStage({
+    asked: new URLSearchParams(location.search).get('stage'),
+    demoDefault: import.meta.env.VITE_COMPANION_DEFAULT_STAGE,
+    demo: tourId === KESCH_TOUR_ID,
+    saved: tourId ? storedTourSettings(tourId)?.stage : null,
+  });
 }
 
 export function useCompanion(tourId?: string, live?: Tour) {
@@ -45,9 +53,12 @@ export function useCompanion(tourId?: string, live?: Tour) {
   const [manualKm, setManualKm] = useState<number | null>(null);
   /** The whole saved tour; `active` is the stage being walked when the tour spans several days. */
   const [full, setFull] = useState<ActiveTour | null>(null);
-  const [stage, setStageState] = useState(readStage);
+  /** The stage picked here, in the address or saved with the tour; null opens today's stage. */
+  const [stage, setStageState] = useState(() => readStage(tourId));
   const stageRef = useRef(stage);
   stageRef.current = stage;
+  /** Set once the hiker picks a stage here; a choice arriving from another device then no longer moves it. */
+  const picked = useRef(false);
   const opened = useRef(Date.now());
   const saved = useMemo(() => savedTourSource(setOrigin, tourId, live), [tourId, live]);
   const source = useMemo<TourSource>(
@@ -55,7 +66,7 @@ export function useCompanion(tourId?: string, live?: Tour) {
       async active() {
         const whole = await saved.active();
         if (whole.state !== 'ready' || !walkedByDay(whole.tour)) return whole;
-        const view = stageView(whole.tour, whole.extras, stageRef.current);
+        const view = stageView(whole.tour, whole.extras, stageRef.current ?? defaultStage(whole.tour));
         return { ...whole, tour: view.tour, extras: view.extras };
       },
     }),
@@ -66,6 +77,7 @@ export function useCompanion(tourId?: string, live?: Tour) {
       createCompanion({
         source,
         engine: () => shared.engine,
+        lang: 'en',
         timeoutMs: config.timeoutMs,
       }),
     [source],
@@ -82,23 +94,46 @@ export function useCompanion(tourId?: string, live?: Tour) {
   }, [saved, source, stage]);
 
   const byDay = full?.state === 'ready' && walkedByDay(full.tour) ? full.tour : null;
-  const stageIndex = byDay ? Math.min(stage, byDay.stages.length - 1) : 0;
+  const stageIndex = byDay ? Math.min(stage ?? defaultStage(byDay), byDay.stages.length - 1) : 0;
   /** Bumped when the stage or tour changes, so an answer still running for the old one is dropped. */
   const view = useRef(0);
+  const startNotice = useStartNotice();
   const setStage = useCallback((next: number) => {
     view.current += 1;
+    picked.current = true;
     setStageState(next);
     setExchange(null);
     setManualKm(null);
-  }, []);
+    // the stage belongs to the account tour, so the other device opens it too
+    if (tourId && isAccountRoute(tourId)) {
+      void updateTourSettings(tourId, { stage: next + 1 }).catch(() =>
+        startNotice('Saving stage …')('Stage not saved to your account. It stays chosen on this device for now.', 'error'));
+    }
+  }, [tourId, startNotice]);
 
-  // Another tour starts without the last answer and the hand-set position.
+  // Another tour starts without the last answer and the hand-set position, on its own stage.
   useEffect(() => {
     view.current += 1;
+    picked.current = false;
+    setStageState(readStage(tourId));
     setExchange(null);
     setManualKm(null);
     setActive(null);
     setFull(null);
+  }, [tourId]);
+
+  // The stage saved with the tour may arrive after the screen opened (read online with the tour).
+  useEffect(() => {
+    const changed = (event: Event) => {
+      if (picked.current || (event as CustomEvent<{ tourId: string }>).detail?.tourId !== tourId) return;
+      const next = readStage(tourId);
+      if (next === stageRef.current) return;
+      view.current += 1;
+      setStageState(next);
+      setExchange(null);
+    };
+    window.addEventListener(TOUR_SETTINGS_CHANGED, changed);
+    return () => window.removeEventListener(TOUR_SETTINGS_CHANGED, changed);
   }, [tourId]);
 
   useEffect(() => watchLocation(setReading), []);
@@ -212,7 +247,7 @@ export function useCompanion(tourId?: string, live?: Tour) {
   /** What the saved tour holds on or just ahead, without a question. */
   const notes = useMemo((): HeadsUp[] => {
     if (active?.state !== 'ready') return [];
-    const lang = exchange?.answer.lang ?? 'de';
+    const lang = exchange?.answer.lang ?? 'en';
     return headsUp(active.tour, { ...situation(), lang, savedAt: active.savedAt }, active.extras);
   }, [active, situation, exchange?.answer.lang]);
 

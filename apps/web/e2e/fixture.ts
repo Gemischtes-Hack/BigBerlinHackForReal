@@ -29,10 +29,10 @@ export function expectedAt(stage: Stage, distanceM: number) {
   if (!weather) throw new Error('Expected weather values at this place');
   return {
     distance: format.kmPoint(distanceM),
-    time: `${format.clock(moment.at, tour.timeZone)} Uhr Ortszeit der Route, ${format.zoneName(moment.at, tour.timeZone)}`,
+    time: `${format.clock(moment.at, tour.timeZone)} local time on the route, ${format.zoneName(moment.at, tour.timeZone)}`,
     elevation: format.metres(moment.elevationM),
     temperature: format.temperature(weather.temperatureC),
-    wind: `${format.speed(weather.windSpeedKmh)}${weather.windGustKmh !== null ? `, Böen ${format.speed(weather.windGustKmh)}` : ''}`,
+    wind: `${format.speed(weather.windSpeedKmh)}${weather.windGustKmh !== null ? `, gusts ${format.speed(weather.windGustKmh)}` : ''}`,
     precipitation: format.precipitation(weather.precipitationMmPerH),
     'freezing-level': weather.freezingLevelM !== null ? format.metres(weather.freezingLevelM) : format.NOT_CHECKED,
   };

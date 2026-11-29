@@ -35,7 +35,7 @@ export function localWeatherEvidence(readings: readonly LocalWeather[], tour: To
       status: 'ok',
       issuedAt: reading.issuedAt,
       valid: { from: reading.from, until: reading.until },
-      detail: `${stage.name} · Stichprobe bei km ${(reading.distanceM / 1000).toFixed(1).replace('.', ',')}: ${Math.round(reading.temperatureC)} °C, Wind im Mittel ${Math.round(reading.windKmh)} km/h${reading.snow === true ? ', Schneefall im Modell' : ''}.`,
+      detail: `${stage.name} · sample at km ${(reading.distanceM / 1000).toFixed(1)}: ${Math.round(reading.temperatureC)} °C, mean wind ${Math.round(reading.windKmh)} km/h${reading.snow === true ? ', snowfall in model' : ''}.`,
     };
   });
 }
@@ -64,10 +64,10 @@ export function winterTerrain(
     if (local >= 0 && evidence[local]) supporting.push(evidence[local].id);
     return {
       ...slope,
-      title: snowfall ? 'Steilhang mit prognostiziertem Neuschnee' : 'Steilhang auf Winterroute',
+      title: snowfall ? 'Steep slope with forecast new snow' : 'Steep slope on winter route',
       detail: [slope.detail, snowfall && windy
-        ? 'Schnee und starker Wind können Triebschnee bilden. Hang, Einzugs- und Auslaufbereiche vor Ort prüfen.'
-        : 'Schneedecke, Lawinenauslauf und lokale Verhältnisse müssen vor Ort beurteilt werden.'].filter(Boolean).join(' '),
+        ? 'Snow and strong wind can form wind slabs. Check the slope, the terrain above and the runout on site.'
+        : 'Snowpack, avalanche runout and local conditions must be judged on site.'].filter(Boolean).join(' '),
       evidenceIds: [...new Set([...slope.evidenceIds, ...supporting])],
     };
   });

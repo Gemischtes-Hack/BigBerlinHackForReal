@@ -154,6 +154,7 @@ export interface HikerProfile {
 
 const WORD_NUMBERS: Record<string, number> = {
   ein: 1, eine: 1, einen: 1, einem: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, zwölf: 12,
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
 };
 const GROUP_WORDS: Record<string, number> = { zweit: 2, dritt: 3, viert: 4, fünft: 5, sechst: 6, siebt: 7, acht: 8, neunt: 9, zehnt: 10 };
 const toCount = (s: string): number | null => (/^\d+$/.test(s) ? Number(s) : (WORD_NUMBERS[s] ?? null));
@@ -168,44 +169,50 @@ const num = (s: string) => Number(s.replace(',', '.'));
 export function ruleIntent(sentence: string, todayIso: string): RawIntent {
   const s = sentence.toLowerCase();
   const raw: RawIntent = {};
-  const km = s.match(new RegExp(`${NUM}\\s*(?:km|kilometer)`));
+  const km = s.match(new RegExp(`${NUM}\\s*(?:km|kilometer|kilometre)`));
   if (km?.[1]) raw.lengthKm = num(km[1]);
-  const hm = s.match(new RegExp(`${NUM}\\s*(?:hm|höhenmeter|m aufstieg)`));
+  const hm = s.match(new RegExp(`${NUM}\\s*(?:hm|höhenmeter|m aufstieg|m (?:of )?(?:ascent|climb|elevation gain))`));
   if (hm?.[1]) raw.ascentM = num(hm[1]);
-  if (/rundweg|rundtour|runde|zurück zum start/.test(s)) raw.loop = true;
-  else if (/streckenwanderung|von .+ nach /.test(s)) raw.loop = false;
-  if (/\bhund\b|mit hund/.test(s)) raw.dog = true;
-  if (/öffentlich|öpnv|bahn|zug|bus\b/.test(s)) raw.transport = 'oepnv';
-  else if (/\bauto\b|parkplatz/.test(s)) raw.transport = 'auto';
-  if (/morgen/.test(s)) {
+  if (/rundweg|rundtour|runde|zurück zum start|\bloop\b|round trip|circular|back to the start/.test(s)) raw.loop = true;
+  else if (/streckenwanderung|von .+ nach |\bfrom .+ to /.test(s)) raw.loop = false;
+  if (/\bhund\b|mit hund|\bdog\b/.test(s)) raw.dog = true;
+  if (/öffentlich|öpnv|bahn|zug|bus\b|public transport|\btrain\b/.test(s)) raw.transport = 'oepnv';
+  else if (/\bauto\b|parkplatz|\bcar\b|parking/.test(s)) raw.transport = 'auto';
+  if (/morgen|tomorrow/.test(s)) {
     const d = new Date(`${todayIso}T12:00:00Z`);
     d.setUTCDate(d.getUTCDate() + 1);
     raw.date = d.toISOString().slice(0, 10);
   }
   const count = String.raw`(\d+|ein|eine|einen|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)`;
-  const days = s.match(new RegExp(`${count}[\\s-]*(?:tage|tag\\b|tägig|tages)`));
+  const en = String.raw`\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)`;
+  const days = s.match(new RegExp(`${count}[\\s-]*(?:tage|tag\\b|tägig|tages)`)) ?? s.match(new RegExp(`${en}[\\s-]*days?\\b`));
   if (days?.[1] && toCount(days[1])) raw.days = toCount(days[1]);
-  else if (/wochenende/.test(s)) raw.days = 2;
-  else if (/tageswanderung|tagestour/.test(s)) raw.days = 1;
-  const nights = s.match(new RegExp(`${count}\\s*(?:nächte|nacht|übernachtung)`));
+  else if (/wochenende|weekend/.test(s)) raw.days = 2;
+  else if (/tageswanderung|tagestour|day hike|day trip|day tour/.test(s)) raw.days = 1;
+  const nights = s.match(new RegExp(`${count}\\s*(?:nächte|nacht|übernachtung)`)) ?? s.match(new RegExp(`${en}\\s*nights?\\b`));
   if (!raw.days && nights?.[1] && toCount(nights[1])) raw.days = (toCount(nights[1]) as number) + 1;
   const group = s.match(/zu\s*(zweit|dritt|viert|fünft|sechst|siebt|acht|neunt|zehnt)/);
   if (group?.[1]) raw.groupSize = GROUP_WORDS[group[1]] ?? null;
-  const people = s.match(new RegExp(`${count}\\s*(?:personen|leute|erwachsene|wanderer)`));
+  const people = s.match(new RegExp(`${count}\\s*(?:personen|leute|erwachsene|wanderer)`))
+    ?? s.match(new RegExp(`${en}\\s*(?:people|persons|adults|hikers|of us)\\b`)) ?? s.match(new RegExp(`(?:group of|for)\\s+${en}\\b(?!\\s*(?:days?|nights?|km|hours?|h)\\b)`));
   if (people?.[1] && toCount(people[1])) raw.groupSize = toCount(people[1]);
-  const kids = s.match(new RegExp(`(?:mit\\s+)?${count}?\\s*(?:kindern|kinder|kind)\\b`));
-  if (kids && !/(?:ohne|keine)\s+kinder/.test(s)) {
+  const kids = s.match(new RegExp(`(?:mit\\s+)?${count}?\\s*(?:kindern|kinder|kind)\\b`)) ?? s.match(new RegExp(`(?:with\\s+)?(?:${en})?\\s*(?:children|kids|child|kid)\\b`));
+  if (kids && !/(?:ohne|keine)\s+kinder|(?:without|no)\s+(?:children|kids)/.test(s)) {
     raw.children = true;
     const n = kids[1] ? toCount(kids[1]) : undefined;
     if (n) raw.groupSize = Math.max(raw.groupSize ?? 1, n) + (raw.groupSize ? 0 : 1);
   }
-  if (!raw.groupSize && /\bzu zweit\b|\bmit (?:meiner|meinem) (?:freundin|freund|frau|mann|partner|partnerin)\b/.test(s)) raw.groupSize = 2;
-  if (/\ballein\b|\bsolo\b/.test(s)) raw.groupSize = 1;
+  if (!raw.groupSize && /\bzu zweit\b|\bmit (?:meiner|meinem) (?:freundin|freund|frau|mann|partner|partnerin)\b|\bwith my (?:girlfriend|boyfriend|wife|husband|partner|friend)\b/.test(s)) raw.groupSize = 2;
+  if (/\ballein\b|\bsolo\b|\balone\b|\bon my own\b/.test(s)) raw.groupSize = 1;
   const iso = s.match(/(\d{4}-\d{2}-\d{2})/);
   if (iso?.[1]) raw.date = iso[1];
-  const region = sentence.match(/(?:am|an der|in der|im|in|bei|um)\s+([A-ZÄÖÜ][\wäöüß-]+(?:\s+[A-ZÄÖÜ][\wäöüß-]+)?)/);
+  const region = sentence.match(/(?:am|an der|in der|im|in|bei|um)\s+([A-ZÄÖÜ][\wäöüß-]+(?:\s+[A-ZÄÖÜ][\wäöüß-]+)?)/)
+    ?? sentence.match(/\b(?:in|near|around|from|at)\s+(?:the\s+)?([A-ZÄÖÜ][\wäöüß-]+(?:\s+[A-ZÄÖÜ][\wäöüß-]+)?)/);
   if (region?.[1]) raw.region = region[1];
-  const dest = [...sentence.matchAll(/([A-ZÄÖÜ][\wäöüß-]*(?:hütte|alm|see|spitze|kopf|berg))/g)].map((m) => m[1] as string);
+  const dest = [
+    ...[...sentence.matchAll(/([A-ZÄÖÜ][\wäöüß-]*(?:hütte|alm|see|spitze|kopf|berg))/g)].map((m) => m[1] as string),
+    ...[...sentence.matchAll(/\b(?:to|via)\s+(?:the\s+)?([A-ZÄÖÜ][\wäöüß-]+(?:\s+(?:Hut|Lake|Pass|Peak))?)/g)].map((m) => m[1] as string),
+  ];
   if (dest.length) raw.destinations = [...new Set(dest)].filter((d) => d !== raw.region);
   return raw;
 }

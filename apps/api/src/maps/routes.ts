@@ -10,7 +10,7 @@ const vectorType = 'application/vnd.mapbox-vector-tile';
 const openFreeMapPermission: SourcePermission = {
   providerId: 'openfreemap',
   providerName: 'OpenFreeMap',
-  attribution: 'OpenFreeMap · © OpenMapTiles · © OpenStreetMap-Mitwirkende',
+  attribution: 'OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors',
   license: 'ODbL 1.0 (OpenStreetMap) · CC BY 4.0 (OpenMapTiles)',
   termsUrl: 'https://openfreemap.org/tos/',
   offlineUse: 'permitted',
@@ -26,7 +26,7 @@ function rasterSource(env: NodeJS.ProcessEnv) {
   const terms = URL.parse(termsUrl);
   if (!url || !terms || !['http:', 'https:'].includes(url.protocol) || !['http:', 'https:'].includes(terms.protocol) ||
       /(?:^|\.)(?:openstreetmap|opentopomap)\.org$/i.test(url.hostname)) return null;
-  const permission: SourcePermission = { providerId: 'wander-basemap', providerName: 'Einfach', attribution, license, termsUrl, offlineUse: 'permitted' };
+  const permission: SourcePermission = { providerId: 'wander-basemap', providerName: 'Simple', attribution, license, termsUrl, offlineUse: 'permitted' };
   return { template, permission };
 }
 
@@ -50,9 +50,9 @@ export function registerMapRoutes(app: FastifyInstance, env = process.env, retri
   let active = 0;
   app.post<{ Body: { tour?: unknown } }>('/maps/offline-plan', { bodyLimit: 2 * 1024 * 1024 }, async (request, reply) => {
     const parsed = parseTour(request.body?.tour);
-    if (parsed.outcome !== 'complete' && parsed.outcome !== 'partial') return reply.code(422).send({ error: 'Tour nicht lesbar' });
+    if (parsed.outcome !== 'complete' && parsed.outcome !== 'partial') return reply.code(422).send({ error: 'Tour not readable' });
     const corridor = mapCorridor(parsed.tour);
-    if (!corridor) return reply.code(422).send({ error: 'Diese Route deckt ein zu großes Gebiet für den Kartendownload ab.' });
+    if (!corridor) return reply.code(422).send({ error: 'This route covers too large an area for the map download.' });
     return {
       ...corridor, format: raster ? 'raster' : 'vector', permission: raster?.permission ?? openFreeMapPermission,
       maxBytes: Math.min(MAX_DOWNLOAD_BYTES, corridor.tiles.length * MAX_TILE_BYTES),

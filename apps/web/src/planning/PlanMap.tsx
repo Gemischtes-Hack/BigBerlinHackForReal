@@ -50,7 +50,7 @@ function data(plan: PlanResult | undefined, itineraries: readonly Itinerary[], s
         const last = i === active.days.length - 1;
         return [
           ...(i === 0 ? [{ label: 'S', title: `Start: ${day.startName}`, at: [startPoint[0], startPoint[1]] as [number, number], color: dayColor(theme, 0) }] : []),
-          { label: String(day.day), title: last ? `Ziel Tag ${day.day}: ${day.endName}` : `Nach Tag ${day.day}: ${day.overnight.name || day.endName}`, at: [end[0], end[1]] as [number, number], color: dayColor(theme, i) },
+          { label: String(day.day), title: last ? `Finish day ${day.day}: ${day.endName}` : `After day ${day.day}: ${day.overnight.name || day.endName}`, at: [end[0], end[1]] as [number, number], color: dayColor(theme, i) },
         ];
       })
     : [];
@@ -168,7 +168,7 @@ export function PlanMap({ plan, itineraries, selected, theme }: { plan: PlanResu
 
   return (
     <>
-      <div ref={container} className="plan-map" role="region" aria-label="Karte mit den gemessenen Varianten, jeder Tag in eigener Farbe" />
+      <div ref={container} className="plan-map" role="region" aria-label="Map of the measured options, each day in its own colour" />
       <MapLocation onLocation={([longitude, latitude]) => {
         const current = map.current;
         if (!current) return;

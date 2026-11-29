@@ -14,8 +14,8 @@ import { loadWhisper, transcribeLocally, unloadWhisper, WHISPER_RATE } from '../
 
 export type VoicePhase = 'idle' | 'requesting' | 'recording' | 'transcribing' | 'speaking';
 
-export const OFFLINE_VOICE_NOTE = 'Sprechen ohne Netz braucht einmal Netz zum Speichern. Tippe die Frage, das geht immer.';
-export const MUTED_NOTE = 'Kein Ton? Prüfe den Stummschalter am iPhone.';
+export const OFFLINE_VOICE_NOTE = 'Offline voice needs a connection once to save it. Type the question; that always works.';
+export const MUTED_NOTE = 'No sound? Check the silent switch on the iPhone.';
 
 /** Recorded at 16 kHz: whisper needs it and Gradium takes it, so a failed upload can still be heard locally. */
 const RATE = WHISPER_RATE;
@@ -84,8 +84,8 @@ export function useVoice(onHeard: (text: string) => void, options: { online: boo
       setPhase('idle');
       setNote(
         error instanceof MicrophoneDenied
-          ? 'Kein Zugriff auf das Mikrofon. Tippe die Frage ins Feld.'
-          : 'Aufnahme nicht möglich. Tippe die Frage ins Feld.',
+          ? 'No access to the microphone. Type the question in the box.'
+          : 'Cannot record. Type the question in the box.',
       );
     }
   }, [online, local]);
@@ -134,15 +134,15 @@ export function useVoice(onHeard: (text: string) => void, options: { online: boo
       heard = heard.trim();
       setPhase('idle');
       if (heard) onHeard(heard);
-      else setNote('Nichts erkannt. Sprich noch einmal oder tippe die Frage.');
+      else setNote('Nothing heard. Speak again or type the question.');
     } catch {
       setPhase('idle');
-      setNote('Spracherkennung gerade nicht verfügbar. Tippe die Frage ins Feld.');
+      setNote('Speech recognition not available right now. Type the question in the box.');
     }
   }, [onHeard, local, store.state]);
 
   const speak = useCallback(
-    async (text: string, lang: 'de' | 'en') => {
+    async (text: string, lang: 'de' | 'en' = 'en') => {
       if (!text.trim()) return;
       // the offline voice is English; a German answer stays on screen
       const onDevice = !online && store.state === 'ready' && lang === 'en';
@@ -154,7 +154,7 @@ export function useVoice(onHeard: (text: string) => void, options: { online: boo
           if (!(await speakLocally(text))) setNote(MUTED_NOTE);
         } else await playBlob(await gradiumSpeak(text, lang));
       } catch (error) {
-        setNote(error instanceof PlaybackFailed ? MUTED_NOTE : 'Vorlesen gerade nicht möglich.');
+        setNote(error instanceof PlaybackFailed ? MUTED_NOTE : 'Cannot read aloud right now.');
       } finally {
         setPhase('idle');
       }

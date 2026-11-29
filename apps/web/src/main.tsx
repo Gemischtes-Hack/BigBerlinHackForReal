@@ -43,7 +43,7 @@ function MapEntry({ tourId }: { tourId: string | undefined }) {
   // Offline, the live basemap cannot load: open the downloaded copy of the shown tour instead.
   const shownId = tourId ?? defaultMapTourId();
   const pack = useOfflineValue(() => !online && shownId ? openTour(shownId) : Promise.resolve(undefined), [online, shownId]);
-  if (!online && shownId && pack.loading) return <p role="status">Offline-Karte wird geöffnet …</p>;
+  if (!online && shownId && pack.loading) return <p role="status">Opening offline map …</p>;
   if (!online && shownId && pack.value?.entry.active) return <OfflineApp mapTourId={shownId} />;
   return <App tourId={tourId} />;
 }
@@ -59,7 +59,7 @@ function route(hash: string): { section: Section | AccountPage; page: React.Reac
   if (hash.startsWith('#plan') || hash === '#voice' || hash.startsWith('#regional') ||
       (!hash && !query.has('forecast') && !query.has('example'))) return { section: 'plan', page: <PlanningPanel /> };
   const field = /^#\/unterwegs(?:\/([A-Za-z0-9][A-Za-z0-9._-]{0,63}))?$/.exec(hash);
-  if (field) return { section: 'companion', page: <Suspense fallback={<p role="status">Unterwegs wird geöffnet …</p>}><Companion tourId={field[1]} /></Suspense> };
+  if (field) return { section: 'companion', page: <Suspense fallback={<p role="status">Opening On the trail …</p>}><Companion tourId={field[1]} /></Suspense> };
   const offlineMap = /^#karte\/([A-Za-z0-9][A-Za-z0-9._-]{0,63})\/offline$/.exec(hash);
   if (offlineMap) return { section: 'map', page: <OfflineApp mapTourId={offlineMap[1]!} /> };
   if (hash.startsWith('#/')) return { section: 'library', page: <OfflineApp /> };

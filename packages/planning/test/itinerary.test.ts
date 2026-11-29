@@ -68,13 +68,13 @@ const raw = {
 test('a draft is validated: broken itineraries are dropped and the last night is not invented', () => {
   const { draft, problems } = validateDraft(raw, 2);
   assert.equal(draft.itineraries.length, 1);
-  assert.ok(problems.some((p) => p.includes('Variante 2')));
+  assert.ok(problems.some((p) => p.includes('Variant 2')));
   assert.equal(draft.itineraries[0]!.stages[1]!.overnight.type, 'none');
   assert.equal(draft.warnings.length, 1);
   assert.deepEqual(draft.assumptions, ['Trittsicher']);
   assert.throws(() => validateDraft({ itineraries: [] }, 1));
   const route = raw.itineraries[0]!;
-  assert.throws(() => validateDraft({ itineraries: [{ ...route, stages: [...route.stages, ...route.stages] }] }, 2), /4 gültige Etappen statt 2/);
+  assert.throws(() => validateDraft({ itineraries: [{ ...route, stages: [...route.stages, ...route.stages] }] }, 2), /4 valid stages instead of 2/);
 });
 
 test('every day is measured from its own geometry; a failed day is flagged, not guessed', () => {
@@ -86,12 +86,12 @@ test('every day is measured from its own geometry; a failed day is flagged, not 
   assert.equal(it.days[0]!.stats!.maxElevationM, 2200);
   assert.equal(it.totals.ascentM, it.days[0]!.stats!.ascentM + it.days[1]!.stats!.ascentM);
   assert.deepEqual(it.failedDays, []);
-  assert.ok(it.matches.includes('2 Tage wie gewünscht'));
+  assert.ok(it.matches.includes('2 days, as requested'));
 
   const failed = buildItinerary('it-2', 'Variante B', draft.itineraries[0]!, [day1, new Error('BRouter HTTP 500')], intent);
   assert.deepEqual(failed.failedDays, [2]);
   assert.equal(failed.days[1]!.stats, null);
-  assert.ok(failed.misses.some((m) => m.startsWith('Tag 2 nicht im Wegenetz')));
+  assert.ok(failed.misses.some((m) => m.startsWith('Day 2 not measurable in the trail network')));
   assert.throws(() => tourFromItinerary(failed, { id: 'x', title: 'x', timeZone: 'Europe/Vienna', departuresMs: [0, 1], generatedAtMs: 0, router: { id: 'r', name: 'r' } }));
 });
 
@@ -102,7 +102,7 @@ test('a multi-day itinerary becomes one contract stage per day on consecutive mo
   const tour = tourFromItinerary(it, { id: 'plan-multi', title: 'Zwei Tage (Variante A)', timeZone: 'Europe/Vienna', departuresMs, generatedAtMs: Date.parse('2026-11-28T10:00:00Z'), router: { id: 'brouter', name: 'BRouter' } });
   const parsed = parseTour(JSON.parse(JSON.stringify(tour)));
   assert.ok(parsed.outcome === 'complete' || parsed.outcome === 'partial', JSON.stringify(parsed).slice(0, 600));
-  assert.deepEqual(tour.stages.map((s) => s.name), ['Tag 1: Tal → Hütte', 'Tag 2: Hütte → Dorf']);
+  assert.deepEqual(tour.stages.map((s) => s.name), ['Day 1: Tal → Hütte', 'Day 2: Hütte → Dorf']);
   assert.deepEqual(tour.stages.map((s) => s.departureAt), ['2026-12-05T07:00:00Z', '2026-12-06T07:00:00Z']);
   assert.equal(tour.stages[0]!.ascentM, it.days[0]!.stats!.ascentM);
   const route = tour.evidence.find((e) => e.kind === 'route')!;

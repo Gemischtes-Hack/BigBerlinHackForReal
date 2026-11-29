@@ -2,16 +2,16 @@ import type { SeasonalOutlook } from '@wander/forecast';
 
 export function SeasonalCard({ data }: { data: SeasonalOutlook }) {
   return <details className="forecast-details" open>
-    <summary>Saisonwerte aus historischen Wetterdaten</summary>
-    <p>ERA5 · {data.reference.from.slice(0, 4)}–{data.reference.until.slice(0, 4)} · {data.windowDays} Tage um den Reisetermin. Die Rasterweite von rund {data.resolutionKm} km erfasst örtliche Unterschiede im Gebirge nur begrenzt.</p>
+    <summary>Seasonal values from historical weather data</summary>
+    <p>ERA5 · {data.reference.from.slice(0, 4)}–{data.reference.until.slice(0, 4)} · {data.windowDays} days around the trip date. The grid of about {data.resolutionKm} km captures local differences in the mountains only roughly.</p>
     <ol>
       {data.stages.map(({ id, date, elevationM, summary }, index) => <li key={id}>
-        <strong>Etappe {index + 1} · {date.split('-').reverse().join('.')} · rund {elevationM} m</strong>
-        {summary ? <p>Typische Spanne {summary.typicalLowC} bis {summary.typicalHighC} °C. Regen ab 1 mm an {summary.wetDayPercent} % der Tage
-          {summary.snowfallDayPercent !== null ? `, Neuschnee ab 1 cm an ${summary.snowfallDayPercent} %` : ''}. Basis: {summary.sampleDays} Tage.</p>
-          : <p>Für diese Etappe stehen zu wenige historische Werte zur Verfügung.</p>}
+        <strong>Stage {index + 1} · {date.split('-').reverse().join('/')} · about {elevationM} m</strong>
+        {summary ? <p>Typical range {summary.typicalLowC} to {summary.typicalHighC} °C. Rain of 1 mm or more on {summary.wetDayPercent} % of days
+          {summary.snowfallDayPercent !== null ? `, new snow of 1 cm or more on ${summary.snowfallDayPercent} %` : ''}. Based on {summary.sampleDays} days.</p>
+          : <p>Too little historical data for this stage.</p>}
       </li>)}
     </ol>
-    <p>Die Werte helfen bei der Vorbereitung. Konkrete Gefahren und Startzeiten brauchen eine datierte Vorhersage.</p>
+    <p>These values help with preparation. Specific hazards and start times need a dated forecast.</p>
   </details>;
 }

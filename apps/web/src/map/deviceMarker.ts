@@ -5,6 +5,6 @@ export function deviceMarker([longitude, latitude]: LngLat) {
   const element = document.createElement('span');
   element.className = 'map-device-position-dot';
   element.setAttribute('role', 'img');
-  element.setAttribute('aria-label', 'Aktueller Standort');
+  element.setAttribute('aria-label', 'Current location');
   return new Marker({ element, anchor: 'center' }).setLngLat([longitude, latitude]);
 }

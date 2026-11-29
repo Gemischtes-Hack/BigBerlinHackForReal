@@ -1,4 +1,5 @@
 import AVFoundation
+import Combine
 import CoreLocation
 import Foundation
 import Network
@@ -33,7 +34,7 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
     /** demo scrubber or set by hand: the position on the route in km; wins over GPS */
     @Published var manualKm: Double? { didSet { refresh() } }
     @Published var watchState = "–"
-    @Published var emergencyShown = false
+    @Published var emergencyShown = false { didSet { if !emergencyShown { resumeListening() } } }
     /** what the map shows for the last answer */
     @Published var scene: MapScene!
     @Published var speakAnswers = true
@@ -80,6 +81,30 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
     @Published var presenter = ProcessInfo.processInfo.arguments.contains("-presenter")
     @Published var presenterScene: Int?
 
+    /**
+     Off by default: push to talk (tap, or hold). On, for the presenter: listens again after every
+     answer, so it also hears the room; what it hears is screened more strictly. Launch with -handsfree.
+     */
+    @Published var handsFree = ProcessInfo.processInfo.arguments.contains("-handsfree") {
+        didSet {
+            guard handsFree != oldValue else { return }
+            listener.handsFree = handsFree
+            if handsFree, listener.state == .idle, !busy { talk() }
+            if !handsFree, listener.state == .listening { listener.cancel() }
+        }
+    }
+    private var idleWatch: AnyCancellable?
+
+    /** Hands-free: back to listening when nothing else is going on. Push to talk: the mic is simply ready again. */
+    func resumeListening() {
+        guard handsFree, listener.state == .idle, !busy, !emergencyShown else { return }
+        talk()
+    }
+    /** what was heard but not answered, and why; shown under the mic button */
+    @Published var voiceNote: String?
+    /** a sentence cut off on an emergency start ("My friend"): "Did you mean: emergency?" with 112, still listening */
+    @Published var emergencyPrompt: String?
+
     /** Jumps to a demo scene: stage, position and clock; the answer card starts empty. */
     func play(_ k: Int) {
         guard PRESENTER_SCENES.indices.contains(k), let st = fullTour.stages, st.indices.contains(PRESENTER_SCENES[k].stage) else { return }
@@ -96,6 +121,14 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
         let first = StoredTour.bundled("kesch-trek") ?? StoredTour.zermatt()
         tour = first.stage(first.stages == nil ? 0 : 1)
         super.init()
+        listener.handsFree = handsFree
+        // hands-free never stays deaf: whenever listening ends (an answer, nothing heard, a recognizer error), it starts again
+        idleWatch = listener.$state.removeDuplicates().filter { $0 == .idle }.sink { [weak self] _ in
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(1.6))
+                self?.resumeListening()
+            }
+        }
         scene = MapScene.overview(tour: tour, situation: situation)
     }
 
@@ -181,7 +214,7 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
                     print("wander model \(name) load \(Int(e.loadMs)) ms warmup \(Int(e.warmupMs)) ms prefix \(e.prefixTokens) tok memory \(Int(mem)) MB")
                     if ProcessInfo.processInfo.arguments.contains("-bench") { self.bench() }
                     self.prepareVoice()
-                    if ProcessInfo.processInfo.arguments.contains("-handsfree") { self.talk() }
+                    if self.handsFree { self.talk() }
                     self.scripted()
                 }
             } catch {
@@ -232,10 +265,91 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
         case .finishing: return
         case .idle: break
         }
+        guard !busy else { return }
         voice.stop()
+        voiceNote = nil
         Task {
             guard await listener.authorize() else { return }
-            listener.start { heard in Task { await self.answerAloud(heard) } }
+            listener.start { heard in Task { await self.heard(heard) } }
+        }
+    }
+
+    private var pressedAt: Date?
+    private var pressStopped = false
+    private var holdTimer: Task<Void, Never>?
+
+    /** Finger down on the mic button: starts listening, or stops it when it was listening (a tap). */
+    func pressBegan() {
+        guard pressedAt == nil else { return }
+        pressedAt = Date()
+        pressStopped = listener.state == .listening
+        talk()
+        guard !pressStopped else { return }
+        // still down after 0.5 s: hold to talk, the release sends
+        holdTimer = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard let self, !Task.isCancelled, self.pressedAt != nil else { return }
+            self.listener.holding = true
+        }
+    }
+
+    /** Finger up: after a hold, send; after a tap, keep listening until the pause or the next tap. */
+    func pressEnded() {
+        holdTimer?.cancel()
+        holdTimer = nil
+        pressedAt = nil
+        guard listener.holding else { return }
+        if listener.state == .listening { listener.stop() } else { listener.holding = false }
+    }
+
+    /** Stop holding the sentence back as a possible emergency. */
+    func dismissEmergencyPrompt() {
+        emergencyPrompt = nil
+        pending = nil
+    }
+
+    /** the start of a cut-off emergency sentence, put in front of what is said next */
+    private var pending: String?
+
+    /**
+     Screens what the microphone heard (WanderCore.screen): the emergency rules first, then a
+     cut-off emergency start is held back with 112 on screen while listening goes on, then talk
+     that is no question for the tour is left unanswered.
+     */
+    private func heard(_ h: Listener.Heard) async {
+        let text = [pending, h.text].compactMap { $0 }.joined(separator: " ")
+        let mode: VoiceMode = handsFree ? .handsFree : .pushToTalk
+        let verdict = screen(text, mode: mode, confidence: h.final ? h.confidence : nil)
+        print(String(format: "wander heard\t%@\t%@\tconf %.2f\t%@", text, "\(verdict)", h.confidence, h.final ? "final" : "partial"))
+        switch verdict {
+        case .emergency, .ask:
+            pending = nil
+            emergencyPrompt = nil
+            await answerAloud(Listener.Heard(text: text, finalMs: h.finalMs, stoppedAt: h.stoppedAt, final: h.final, confidence: h.confidence))
+        case .emergencyStart:
+            // never answered as something else: 112 stays on screen, and the rest of the sentence is awaited
+            pending = text
+            emergencyPrompt = text
+            UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+            listenOn()
+        case .ignored(let why):
+            if pending != nil {
+                // the rest did not make it clear: keep the 112 offer, keep listening
+                listenOn()
+                return
+            }
+            voiceNote = "\(why) Heard “\(h.text)”, not answered.\(handsFree ? "" : " Tap and ask again.")"
+            if handsFree { resumeListening() }
+        }
+    }
+
+    /** Listens again right away (after a cut-off emergency start, or hands-free). */
+    private func listenOn(after s: Double = 0) {
+        Task {
+            if s > 0 { try? await Task.sleep(for: .seconds(s)) }
+            guard listener.state == .idle else { return }
+            listener.firstWordTimeout = pending != nil ? 10 : 7
+            listener.start { heard in Task { await self.heard(heard) } }
         }
     }
 
@@ -246,10 +360,10 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
         let model = r.generation.map { String(format: "%.0f", $0.totalMs) } ?? "-"
         print(String(format: "wander voice\t%@\t%@\t%@\tstt %.0f ms (%@)\treply %.0f ms (model %@ ms)", heard.text, r.command.line, r.source,
                      heard.finalMs, heard.final ? "final" : "partial", r.totalMs, model))
-        if ProcessInfo.processInfo.arguments.contains("-handsfree") {
-            // test mode: no voice, listen again for the next question
+        if handsFree {
+            // presenter mode: no voice (it would hear itself), listen again for the next question
             try? await Task.sleep(for: .seconds(1.5))
-            talk()
+            resumeListening()
             return
         }
         guard speakAnswers else { return }

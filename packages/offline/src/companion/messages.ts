@@ -321,6 +321,9 @@ function make(lang: Lang) {
           haltestelle: ['Stop', 'transit stops'],
           wc: ['Toilet', 'toilets'],
         }) as Record<PlaceKind, [string, string]>,
+    noTimetable: de
+      ? 'Für diese Tour ist kein Fahrplan gespeichert. Prüft die Abfahrten vor dem Losgehen.'
+      : 'No timetable is stored for this tour. Check departures before you go.',
     placesNotSaved: (many: string) =>
       de ? `${many} sind in dieser Tour nicht gespeichert.` : `No ${many} are saved in this tour.`,
     noneSaved: (many: string, where: 'voraus' | 'zurueck' | 'egal') =>

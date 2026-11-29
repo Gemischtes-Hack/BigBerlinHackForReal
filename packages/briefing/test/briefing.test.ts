@@ -121,7 +121,7 @@ test('a faithful rephrasing passes', () => {
 test('an invented number falls back', () => {
   const [overview, ...rest] = covering;
   const result = ok([{ text: 'Die Tour hat 3 Etappen mit 7,2 km.', factIds: overview!.factIds }, ...rest]);
-  assert.deepEqual(result, { ok: false, reason: 'Satz 1 enthält Zahlen ohne Beleg: 7.2' });
+  assert.deepEqual(result, { ok: false, reason: 'sentence 1 has unsupported numbers: 7.2' });
 });
 
 test('a number from a fact the sentence does not cite is rejected', () => {
@@ -132,16 +132,16 @@ test('a number from a fact the sentence does not cite is rejected', () => {
 
 test('reassuring words are rejected in both languages', () => {
   const [overview, ...rest] = covering;
-  assert.match((ok([{ text: 'Die Tour ist sicher machbar.', factIds: overview!.factIds }, ...rest]) as { reason: string }).reason, /beruhigt/);
-  assert.match((ok([{ text: 'Völlig ungefährlich.', factIds: overview!.factIds }, ...rest]) as { reason: string }).reason, /beruhigt/);
+  assert.match((ok([{ text: 'Die Tour ist sicher machbar.', factIds: overview!.factIds }, ...rest]) as { reason: string }).reason, /reassures/);
+  assert.match((ok([{ text: 'Völlig ungefährlich.', factIds: overview!.factIds }, ...rest]) as { reason: string }).reason, /reassures/);
   const english = validateSentences({ sentences: [{ text: 'The route is safe.', factIds: [en.facts[0]!.id] }] }, en.facts, 'en');
   assert.equal(english.ok, false);
   assert.ok(!reassures('Versicherter Steig'));
 });
 
 test('dropping a required fact or citing an unknown one fails', () => {
-  assert.match((ok(covering.slice(1)) as { reason: string }).reason, /Pflichtfakten fehlen: f1/);
-  assert.match((ok([...covering, { text: 'Extra.', factIds: ['f99'] }]) as { reason: string }).reason, /keine bekannten Fakten/);
+  assert.match((ok(covering.slice(1)) as { reason: string }).reason, /required facts missing: f1/);
+  assert.match((ok([...covering, { text: 'Extra.', factIds: ['f99'] }]) as { reason: string }).reason, /cites no known facts/);
   assert.equal(validateSentences({ nope: true }, de.facts, 'de').ok, false);
   assert.equal(validateSentences(null, de.facts, 'de').ok, false);
 });
