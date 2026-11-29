@@ -8,7 +8,8 @@ const MAP_HOSTS = [
   'https://*.tile.opentopomap.org', // raster base map
   'https://tiles.openfreemap.org', // vector tiles and glyphs
   'https://s3.amazonaws.com', // terrarium elevation tiles (hillshade, 3D)
-  'https://api.maptiler.com', // optional satellite layer
+  'https://api.maptiler.com', // satellite layer with a MapTiler key
+  'https://server.arcgisonline.com', // keyless satellite layer (Esri World Imagery, #97)
 ];
 const MODEL_HOSTS = [
   'https://storage.googleapis.com', // /models redirects to the public model bucket
