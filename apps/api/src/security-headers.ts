@@ -50,13 +50,12 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
 };
 
 /**
- * Adds the headers to every response. A header the host already set on the raw
+ * Adds the headers to every response, streamed ones (NDJSON, audio via
+ * reply.raw.writeHead) included. A header the host already set on the raw
  * response (deploy/gcp/server/server.mjs) is left alone, so the host decides.
  */
 export function registerSecurityHeaders(app: FastifyInstance): void {
-  app.addHook('onSend', async (_request, reply, payload) => {
-    for (const [name, value] of Object.entries(SECURITY_HEADERS))
-      if (!reply.hasHeader(name) && !reply.raw.hasHeader(name)) reply.header(name, value);
-    return payload;
+  app.addHook('onRequest', async (_request, reply) => {
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) if (!reply.raw.hasHeader(name)) reply.raw.setHeader(name, value);
   });
 }

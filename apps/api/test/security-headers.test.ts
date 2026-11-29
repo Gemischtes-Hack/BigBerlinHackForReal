@@ -22,6 +22,19 @@ test('the CSP allows only our scripts plus WebAssembly, and no framing', () => {
   assert.match(directives.get('worker-src') ?? '', /blob:/);
 });
 
+test('streamed responses written with reply.raw carry the headers too', async () => {
+  const app = Fastify();
+  registerSecurityHeaders(app);
+  app.get('/stream', (_request, reply) => {
+    reply.raw.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8' });
+    reply.raw.end('{"type":"done"}\n');
+  });
+  const response = await app.inject({ method: 'GET', url: '/stream' });
+  assert.equal(response.headers['x-content-type-options'], 'nosniff');
+  assert.equal(response.headers['content-security-policy'], CONTENT_SECURITY_POLICY);
+  await app.close();
+});
+
 test('a header the host set on the raw response wins', async () => {
   const app = Fastify();
   app.addHook('onRequest', async (_request, reply) => {
