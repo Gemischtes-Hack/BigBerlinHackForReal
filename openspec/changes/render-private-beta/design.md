@@ -22,7 +22,7 @@ Free Postgres läuft **30 Tage ab Erstellung** und bietet **1 GB** ohne Backups.
 
 ## 3. Free Web Service anlegen
 
-1. Verbinde GitHub in Render und erteile Zugriff auf das private Repository `Gemischtes-Hack/BigBerlinHackForReal`. Wähle unter **New → Web Service** dieses Repository und den Branch mit dem geprüften Testerzugang. Der Ausgangspunkt ist `feat/tour-planning-reliability`.
+1. Verbinde GitHub in Render und erteile Zugriff auf das private Repository `Gemischtes-Hack/BigBerlinHackForReal`. Wähle unter **New → Web Service** dieses Repository und den Branch `prod` mit dem geprüften Testerzugang.
 2. Verwende diese Einstellungen und hinterlege die Umgebungsvariablen vor dem ersten Deploy.
 
 | Render-Einstellung | Wert |
@@ -35,7 +35,7 @@ Free Postgres läuft **30 Tage ab Erstellung** und bietet **1 GB** ohne Backups.
 | Build Command | `npm ci --include=dev --ignore-scripts && npm run build -w @wander/web` |
 | Start Command | `npm run start -w @wander/api` |
 | Health Check Path | `/health` |
-| Auto-Deploy | Aus. Für den Teststand gezielt deployen. |
+| Auto-Deploy | Aus. GitHub Actions stößt den Deploy an. |
 
 | Umgebungsvariable | Wert |
 |---|---|
@@ -48,6 +48,12 @@ Free Postgres läuft **30 Tage ab Erstellung** und bietet **1 GB** ohne Backups.
 | `VITE_MAPTILER_KEY` | Optional für Satellit. Die tatsächliche HTTPS-Origin des Render-Dienstes in MapTiler freigeben und danach neu bauen. |
 
 Der gehostete Testmodus benötigt PostgreSQL und den aktivierten Passwortschutz. `WANDER_DEV=1` ist nur für localhost. Der Testmodus verwendet simulierte Codes ohne Vonage. Im normalen Kontomodus mit echter SMS werden `VONAGE_API_KEY` und `VONAGE_API_SECRET` benötigt. Bewahre Secrets in Render auf. Die Vite-Variable für MapTiler ist dagegen öffentlich im Browser-Build. Fastify liefert die Web-App und API gemeinsam über die `onrender.com`-Adresse aus. Nach 15 Minuten ohne Anfragen pausiert Render den Free Web Service. Beim nächsten Aufruf kann das Hochfahren etwa eine Minute dauern. Render und externe Anbieter haben getrennte Kontingente. [Render Web Services](https://render.com/docs/web-services) · [Render Free](https://render.com/docs/free)
+
+## Updates aus `prod` veröffentlichen
+
+Merge einen freigegebenen Stand nach `prod`. GitHub Actions ruft bei einem Update dieses Branches den Deploy-Hook des Render-Webdienstes mit dem Commit-SHA auf. Der Workflow bestätigt, dass Render den Auftrag angenommen hat. Den laufenden Build und den live geschalteten Commit zeigt das Render-Dashboard. Updates auf `main` können unabhängig davon weiterlaufen.
+
+Lege den Render Deploy Hook unter GitHub **Settings → Secrets and variables → Actions** als Repository-Secret `RENDER_DEPLOY_HOOK_URL` ab. Render zeigt ihn beim Webdienst unter **Settings → Deploy → Deploy Hook**. [Render Deploy Hooks](https://render.com/docs/deploy-hooks)
 
 ## 4. Prüfen und freigeben
 
