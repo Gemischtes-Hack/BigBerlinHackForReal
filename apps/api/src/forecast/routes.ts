@@ -78,7 +78,7 @@ export function registerForecastRoutes(app: FastifyInstance, deps: ForecastDeps)
   app.post<{ Body: { tour: unknown; departureShiftMin?: number; pace?: Pace } }>(
     '/forecast/start',
     {
-      bodyLimit: 2 * 1024 * 1024,
+      bodyLimit: 8 * 1024 * 1024,
       schema: {
         body: {
           type: 'object',
@@ -109,13 +109,13 @@ export function registerForecastRoutes(app: FastifyInstance, deps: ForecastDeps)
     },
   );
 
-  app.post<{ Body: { tour?: unknown } }>('/forecast/region', { bodyLimit: 2 * 1024 * 1024 }, async (request, reply) => {
+  app.post<{ Body: { tour?: unknown } }>('/forecast/region', { bodyLimit: 8 * 1024 * 1024 }, async (request, reply) => {
     const parsed = parseTour(request.body?.tour);
     if (parsed.outcome !== 'complete' && parsed.outcome !== 'partial') return reply.code(422).send({ error: 'invalid-tour' });
     return reply.header('cache-control', 'no-store').send(await routeAlbina(deps.fetch, parsed.tour, deps.now()));
   });
 
-  app.post<{ Body: { tour?: unknown } }>('/forecast/seasonal', { bodyLimit: 2 * 1024 * 1024 }, async (request, reply) => {
+  app.post<{ Body: { tour?: unknown } }>('/forecast/seasonal', { bodyLimit: 8 * 1024 * 1024 }, async (request, reply) => {
     const parsed = parseTour(request.body?.tour);
     if (parsed.outcome !== 'complete' && parsed.outcome !== 'partial') return reply.code(422).send({ error: 'invalid-tour' });
     return reply.header('cache-control', 'no-store').send(await seasonalForTour(parsed.tour, deps.fetch, deps.now()));
