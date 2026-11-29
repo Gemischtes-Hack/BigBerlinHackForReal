@@ -1,4 +1,5 @@
 export { sha256Hex } from './hash.ts';
+export { STORAGE_LIMIT_MS, storedValuesUsable } from './source-limits.ts';
 export { ManifestError, OfflineRightsError, attributions, findAsset, isSameOrOlder, readPackManifest } from './manifest.ts';
 export type { PackAsset, PackManifest, SourcePermission } from './manifest.ts';
 export { StorageFullError } from './ports.ts';

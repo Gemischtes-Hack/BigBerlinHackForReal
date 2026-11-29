@@ -8,6 +8,7 @@ import { MESSAGES, type Messages, type PlaceKind } from './messages.ts';
 import { storedInEnglish } from './glossary.ts';
 import { sunTimes } from './sun.ts';
 import { MESSAGES_V2 } from './messages-v2.ts';
+import { storedValuesUsable } from '../source-limits.ts';
 import { atPace, minutesOfDay, trailOf, type Trail, type TrailPlace, type TrailPoint } from './trail.ts';
 
 /** The trail at the hiker's pace when their profile states one, else at the planned times. */
@@ -939,10 +940,12 @@ function weather(c: Context, command: CommandOf<'wetter'>): Partial<Answer> {
     if (snapshot.stageId !== sampleStage?.id) continue;
     const source = sources.find(({ id }) => id === snapshot.evidenceId);
     if (!source || (source.status !== 'ok' && source.status !== 'stale')) continue;
+    if (!storedValuesUsable(source, s.now)) continue;
     cite(c, snapshot.evidenceId);
     const place = `km ${m.n(snapshot.distanceM / 1000, 1)} · ${stamp(snapshot.at, zone, m)}`;
-    const wind = snapshot.windType === 'gust' ? 'Böen (Ensemble-Median)' : 'mittlerer Wind';
-    const enWind = snapshot.windType === 'gust' ? 'gusts (ensemble median)' : 'mean wind';
+    const single = source.product !== 'ensemble';
+    const wind = snapshot.windType === 'mean' ? 'mittlerer Wind' : single ? `Böen (${source.model?.name ?? source.provider.name}, Einzellauf)` : 'Böen (Ensemble-Median)';
+    const enWind = snapshot.windType === 'mean' ? 'mean wind' : single ? `gusts (${source.model?.name ?? source.provider.name}, single run)` : 'gusts (ensemble median)';
     const temperature = `${m.n(snapshot.temperatureC, 0)} °C`;
     const windSpeed = `${m.n(snapshot.windKmh, 0)} km/h`;
     const precipitation = snapshot.precipitationMmPerH === null ? '' : ` · ${m.n(snapshot.precipitationMmPerH, 1)} mm/h`;
