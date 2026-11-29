@@ -28,9 +28,9 @@ test.describe('Requirement: Responsive map', () => {
     test.skip(testInfo.project.name !== 'phone-dark', 'The scenario names a phone in dark mode');
     await openExample(page);
 
-    // Dark comes from the system setting, with no override stored.
+    // Dark is the default, with no override stored.
     expect(await cssVariable(page, '--color-land')).toBe(colors.dark.land);
-    await expect(page.locator('html')).not.toHaveAttribute('data-theme');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(page.locator('.map')).toHaveAttribute('data-renderer', 'webgl');
 
     const sheet = page.getByTestId('sheet');
@@ -191,25 +191,21 @@ test.describe('Requirement: Responsive map', () => {
     await expect(page.getByRole('heading', { level: 2 })).toHaveText(stage.name);
   });
 
-  test('theme starts from the system, can be overridden and the override persists', async ({ page }, testInfo) => {
+  test('theme starts dark on every system, can be overridden and the override persists', async ({ page }, testInfo) => {
     await openExample(page);
     const system = testInfo.project.use.colorScheme === 'dark' ? 'dark' : 'light';
-    const other = system === 'dark' ? 'light' : 'dark';
-    expect(await cssVariable(page, '--color-inspector')).toBe(colors[system].inspector);
-
-    await page.emulateMedia({ colorScheme: other });
-    expect(await cssVariable(page, '--color-inspector')).toBe(colors[other].inspector);
-    await page.emulateMedia({ colorScheme: system });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    expect(await cssVariable(page, '--color-inspector')).toBe(colors.dark.inspector);
 
     await page.getByRole('button', { name: 'Appearance' }).click();
-    await page.getByRole('radio', { name: other === 'dark' ? 'Dark' : 'Light' }).click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', other);
-    expect(await cssVariable(page, '--color-route')).toBe(colors[other].route);
+    await page.getByRole('radio', { name: 'Light' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    expect(await cssVariable(page, '--color-route')).toBe(colors.light.route);
     await page.keyboard.press('Escape');
 
     await page.reload();
     await expect(page.getByTestId('pin-start')).toBeVisible();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', other);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
     await page.getByRole('button', { name: 'Appearance' }).click();
     await page.getByRole('radio', { name: 'System' }).click();
@@ -242,7 +238,7 @@ test.describe('Requirement: Responsive map', () => {
   test('imagery keeps a casing under the route', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name === 'phone-no-webgl', 'The plain map has no layers');
     await openExample(page);
-    const theme = testInfo.project.use.colorScheme === 'dark' ? 'dark' : 'light';
+    const theme = 'dark';
     if (isCompact(page)) await page.getByRole('button', { name: 'Map layer' }).click();
     await page.getByRole('radio', { name: 'Satellite' }).click();
     await page.keyboard.press('Escape');
@@ -380,13 +376,13 @@ test.describe('Plain map without WebGL', () => {
     await expectRouteVisible(page);
     const notice = await box(page.getByTestId('fallback-notice'));
     expect(centre(await box(page.getByTestId('pin-start'))).y, 'route starts below the notice').toBeGreaterThan(notice.y + notice.height);
-    expect(await countMapPixels(page, colors.light.route)).toBeGreaterThan(300);
+    expect(await countMapPixels(page, colors.dark.route)).toBeGreaterThan(300);
 
     await goToStage(page, icy.index, stage.name);
     await page.getByTestId(`marker-${icing.id}`).click();
     await expect(page.locator('.fallback-selected')).toHaveCount(1);
     await expect(page.getByTestId('readout-map')).toContainText(format.kmPoint(icing.fromM));
-    expect(await countMapPixels(page, colors.light[icing.severity])).toBeGreaterThan(40);
+    expect(await countMapPixels(page, colors.dark[icing.severity])).toBeGreaterThan(40);
     await attachScreenshot(page, testInfo, 'no-webgl-selected');
 
     const area = await freeArea(page);

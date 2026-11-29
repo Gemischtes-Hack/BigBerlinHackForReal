@@ -1,13 +1,21 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="dark" />
+    <script>
+      // Dark by default before first paint; a remembered choice on this device wins.
+      try {
+        var t = localStorage.getItem('wander.theme');
+        if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+        else if (t === 'system') document.documentElement.removeAttribute('data-theme');
+      } catch (e) {}
+    </script>
     <title>Wander · Zermatt → Schwarzsee</title>
     <!--wander-theme-->
     <!-- offline-tours: installable shell. Keep this block when the map workspace replaces the rest of this file. -->
-    <meta name="theme-color" content="#FAFBF6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#17221E" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#17221E" media="(prefers-color-scheme: dark)" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />

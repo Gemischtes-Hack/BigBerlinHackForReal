@@ -12,9 +12,9 @@ test.describe('Requirement: Basemaps for planning', () => {
     test.skip(testInfo.project.name === 'phone-no-webgl', 'The plain map has no layers');
   });
 
-  test('opens on Topo and offers Satellite with the route on top', async ({ page }, testInfo) => {
+  test('opens on Topo and offers Satellite with the route on top', async ({ page }) => {
     await openExample(page);
-    const theme = testInfo.project.use.colorScheme === 'dark' ? 'dark' : 'light';
+    const theme = 'dark';
     const map = page.locator('.map');
     await expect(map).toHaveAttribute('data-basemap', 'topo');
 
