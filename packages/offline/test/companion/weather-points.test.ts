@@ -59,5 +59,5 @@ test('weather here uses the stored point nearest the hiker', () => {
 test('a tour saved without forecast says so and how to get one', () => {
   const bare: Tour = { ...exampleTour, evidence: exampleTour.evidence.filter((entry) => entry.kind !== 'weather'), weatherSnapshots: [] };
   const result = answer({ befehl: 'wetter', wann: 'spaeter' }, bare, at('2026-10-10T06:30:00Z'));
-  assert.match(result.lines[0] ?? '', /^No forecast saved — save the tour while online\.$/);
+  assert.match(result.lines[0] ?? '', /^No weather forecast for the points along the route is saved with this tour — save the tour while online to fetch one\.$/);
 });

@@ -408,8 +408,8 @@ function make(lang: Lang) {
     // weather
     weatherTitle: de ? 'Wetter' : 'Weather',
     noForecast: de
-      ? 'Keine Vorhersage gespeichert – speichere die Tour, solange du online bist.'
-      : 'No forecast saved — save the tour while online.',
+      ? 'In dieser Tour ist keine Wettervorhersage für die Punkte entlang der Route gespeichert – speichere die Tour, solange du online bist.'
+      : 'No weather forecast for the points along the route is saved with this tour — save the tour while online to fetch one.',
     pointWeather: (where: string, at: string, values: string, model: string, issued: string | null) =>
       de
         ? `${where} (~${at}): ${values} · ${model}${issued ? ` · ausgegeben ${issued}` : ''}`
@@ -449,8 +449,8 @@ function make(lang: Lang) {
     here: de ? 'Hier' : 'Here',
     highestPoint: de ? 'Höchster Punkt' : 'Highest point',
     noForecastAhead: de
-      ? 'Für den weiteren Weg ist keine Vorhersage gespeichert – speichere die Tour, solange du online bist.'
-      : 'No forecast saved for the way ahead — save the tour while online.',
+      ? 'Für die Punkte auf dem weiteren Weg ist keine Wettervorhersage gespeichert – speichere die Tour, solange du online bist.'
+      : 'No weather forecast is saved for the points on the way ahead — save the tour while online to fetch one.',
     kmPlanned: (km: number, at: string) => (de ? `km ${n(km)}, geplant ${at}` : `km ${n(km)}, planned ${at}`),
     strongestWind: (v: string, w: string) => (de ? `Stärkster Wind: ${v} (${w}).` : `Strongest wind: ${v} (${w}).`),
     heaviestRain: (v: string, w: string) =>

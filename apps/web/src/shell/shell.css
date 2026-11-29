@@ -271,6 +271,32 @@
   font-weight: var(--font-weight-medium);
 }
 
+/* Phones: the logo, Appearance and the account button are 44 px boxes; negative margins keep the header as it was. */
+@media (max-width: 639px) {
+  .shell-brand {
+    justify-content: center;
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+    margin: -8px;
+  }
+
+  .shell-appearance {
+    width: var(--touch-target);
+    height: var(--touch-target);
+    margin: -5px;
+  }
+
+  .shell-account summary {
+    display: grid;
+    place-items: center;
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+    margin: -6px;
+  }
+
+  .shell-actions { gap: 12px; }
+}
+
 /* Touch targets of at least 44 px without changing how the controls look: an invisible hit area centred on each. */
 .shell-brand,
 .shell-appearance,
