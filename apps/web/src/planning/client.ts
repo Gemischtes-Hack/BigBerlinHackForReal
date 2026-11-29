@@ -1,4 +1,6 @@
-import type { Tour as ContractTour } from '@wander/contracts';
+import type { Tour as ContractTour, TourSettings, TourSettingsPatch } from '@wander/contracts';
+import { DEFAULT_TOUR_SETTINGS } from '@wander/contracts';
+import { rememberTourSettings, storedTourSettings } from '../tour/settings.ts';
 import type { HikerProfile, Intent, Itinerary, Plan, PlanWarning, RevisionAction, TripMeta, TripOverrides } from '@wander/planning';
 import { apiStatusText } from '../ui/session.ts';
 
@@ -119,7 +121,39 @@ async function tourApi<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const listAccountTours = (offset = 0, savedOnly = false) => tourApi<{ tours: import('@wander/planning').AccountTourSummary[]; next: number | null }>(`?offset=${offset}&saved=${savedOnly}`);
-export const openAccountTour = (id: string, signal?: AbortSignal) => tourApi<{ tour: ContractTour; trip: TripMeta; savedAt: string | null }>(`/${encodeURIComponent(id)}`, signal ? { signal } : undefined);
+export interface AccountTourDocument {
+  /** With the account's start shift applied. */
+  tour: ContractTour;
+  trip: TripMeta;
+  savedAt: string | null;
+  settings: TourSettings;
+}
+
+export async function openAccountTour(id: string, signal?: AbortSignal): Promise<AccountTourDocument> {
+  const body = await tourApi<Omit<AccountTourDocument, 'settings'> & { settings?: TourSettings }>(`/${encodeURIComponent(id)}`, signal ? { signal } : undefined);
+  const settings = body.settings ?? DEFAULT_TOUR_SETTINGS;
+  rememberTourSettings(id, settings);
+  return { ...body, settings };
+}
+
+/**
+ * Changes the start shift or stage of an account tour. The device copy changes
+ * at once; when the server refuses, it is put back and the error is thrown.
+ */
+export async function updateTourSettings(id: string, patch: TourSettingsPatch): Promise<TourSettings> {
+  const previous = storedTourSettings(id) ?? DEFAULT_TOUR_SETTINGS;
+  rememberTourSettings(id, { ...previous, ...patch });
+  try {
+    const { settings } = await tourApi<{ settings: TourSettings }>(`/${encodeURIComponent(id)}/settings`, {
+      method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(patch),
+    });
+    rememberTourSettings(id, settings);
+    return settings;
+  } catch (error) {
+    rememberTourSettings(id, previous);
+    throw error;
+  }
+}
 export const SAVED_TOURS_CHANGED = 'wander:saved-tours-changed';
 
 export async function saveAccountTour(id: string) {
