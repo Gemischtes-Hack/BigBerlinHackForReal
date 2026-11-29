@@ -1280,3 +1280,20 @@
   outline: 3px solid var(--color-route);
   outline-offset: 2px;
 }
+
+/* Online assist (Gemini), only after a question the device could not place. */
+.companion-online-offer {
+  display: grid;
+  gap: var(--space-xs);
+  justify-items: start;
+}
+
+.companion-online-label {
+  margin: 0;
+}
+
+.companion-online-error {
+  margin: 0;
+  color: var(--color-hazard);
+  font-size: var(--font-size-caption);
+}

@@ -6,6 +6,7 @@ import { LoadingIndicator } from '../ui/Notifications.tsx';
 import { useOnline } from '../offline/ui/useOffline.ts';
 import { SHARE_CHANGED, checkIn, endShare, loadContact, loadShare, shareTour, type ContactView, type ShareMessageView, type ShareView } from './client.ts';
 import { QrCode } from './QrCode.tsx';
+import { LateReturnAlert } from '../alerts/LateReturnAlert.tsx';
 import './share.css';
 
 const hours = (minutes: number) => `${minutes / 60} h`;
@@ -158,6 +159,7 @@ export function ShareButton({ tour, className = 'supplies-open' }: { tour: Tour;
   return (
     <SuppliesDialog className={className} label="Share" heading="Share tour plan" icon={SHARE_ICON} description={`${tour.title} · Route and return time for your emergency contact`}>
       <SharePanel tour={tour} />
+      <LateReturnAlert tourId={tour.id} />
     </SuppliesDialog>
   );
 }
