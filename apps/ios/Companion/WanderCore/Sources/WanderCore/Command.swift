@@ -51,9 +51,9 @@ enum Schema {
         "tageslicht": ["frage": (["dunkel", "hell", "ankunft"], false)],
         "finde": ["was": (["wasser", "huette", "einkehr", "unterstand", "haltestelle", "wc"], false), "richtung": (["egal", "voraus", "zurueck"], false)],
         "ankunft": ["ziel": (["ende", "hoechster_punkt", "huette"], false)],
-        "rest": ["was": (["strecke", "zeit", "aufstieg", "abstieg"], false)],
-        "position": ["was": (["ort", "hoehe"], false)],
-        "wetter": ["wann": (["jetzt", "spaeter", "hoechster_punkt", "ende"], false)],
+        "rest": ["was": (["strecke", "zeit", "aufstieg", "abstieg", "morgen"], false)],
+        "position": ["was": (["ort", "hoehe", "empfang", "gipfel"], false)],
+        "wetter": ["wann": (["jetzt", "spaeter", "hoechster_punkt", "ende", "lawinen"], false)],
         "unklar": ["grund": (["unverstaendlich", "ausserhalb", "beurteilung"], false)],
     ]
 }
