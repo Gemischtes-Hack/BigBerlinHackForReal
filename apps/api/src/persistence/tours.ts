@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import type { Tour } from '@wander/contracts';
+import { DEFAULT_TOUR_SETTINGS, type Tour, type TourSettings, type TourSettingsPatch } from '@wander/contracts';
 import type { AccountTourSummary, TripMeta } from '@wander/planning';
 import type { GearResult, MealsResult, TourSupplyResults } from '@wander/supplies';
 import type { BriefingLang, TourBriefing } from '@wander/briefing';
@@ -26,7 +26,16 @@ const importId = (owner: string, tourId: string) => {
 export interface AccountTour extends AccountTourSummary {
   itineraryId: string;
   plan: StoredPlan;
+  /** Start shift and stage chosen for this tour; the defaults while unchanged. */
+  settings: TourSettings;
 }
+
+const mergeSettings = (current: TourSettings | null | undefined, patch: TourSettingsPatch, at: string): TourSettings => ({
+  ...DEFAULT_TOUR_SETTINGS, ...current,
+  ...(patch.departureShiftMin !== undefined ? { departureShiftMin: patch.departureShiftMin } : {}),
+  ...(patch.stage !== undefined ? { stage: patch.stage } : {}),
+  updatedAt: at,
+});
 
 export interface TourStore {
   recordPlan(owner: string, id: string, plan: PlanResult): Promise<PlanResult>;
@@ -34,6 +43,8 @@ export interface TourStore {
   list(owner: string, offset: number, savedOnly?: boolean): Promise<AccountTourSummary[]>;
   get(owner: string, id: string): Promise<AccountTour | undefined>;
   save(owner: string, id: string): Promise<boolean>;
+  /** Changes some settings of an account tour; undefined when the account has no such tour. */
+  updateSettings(owner: string, id: string, patch: TourSettingsPatch): Promise<TourSettings | undefined>;
   remove(owner: string, id: string): Promise<boolean>;
   supplies(owner: string, id: string): Promise<TourSupplyResults>;
   beginSupply(owner: string, id: string): Promise<string | undefined>;
@@ -64,7 +75,7 @@ function removeItinerary(plan: PlanResult, id: string): PlanResult {
   };
 }
 
-const summaryColumns = 't.id::text, t.title, t.created_at AS "createdAt", t.saved_at AS "savedAt"';
+const summaryColumns = `t.id::text, t.title, t.created_at AS "createdAt", t.saved_at AS "savedAt", t.settings->>'updatedAt' AS "settingsUpdatedAt"`;
 
 export class PostgresTourStore implements TourStore {
   private readonly pool: Database;
@@ -119,11 +130,24 @@ export class PostgresTourStore implements TourStore {
   }
 
   async get(owner: string, id: string): Promise<AccountTour | undefined> {
-    return (await this.pool.query<AccountTour>(
-      `SELECT ${summaryColumns}, t.itinerary_id AS "itineraryId", p.document AS plan FROM wander_tours t
+    const row = (await this.pool.query<Omit<AccountTour, 'settings'> & { settings: TourSettings | null }>(
+      `SELECT ${summaryColumns}, t.itinerary_id AS "itineraryId", p.document AS plan, t.settings FROM wander_tours t
        JOIN wander_plans p ON (t.account_id, t.plan_id) = (p.account_id, p.id) WHERE t.account_id = $1 AND t.id = $2`,
       [owner, id],
     )).rows[0];
+    return row && { ...row, settings: { ...DEFAULT_TOUR_SETTINGS, ...row.settings } };
+  }
+
+  updateSettings(owner: string, id: string, patch: TourSettingsPatch): Promise<TourSettings | undefined> {
+    return transaction(this.pool, async (client) => {
+      const { rows } = await client.query<{ settings: TourSettings | null }>(
+        'SELECT settings FROM wander_tours WHERE account_id = $1 AND id = $2 FOR UPDATE', [owner, id],
+      );
+      if (!rows[0]) return undefined;
+      const next = mergeSettings(rows[0].settings, patch, new Date().toISOString());
+      await client.query('UPDATE wander_tours SET settings = $3 WHERE account_id = $1 AND id = $2', [owner, id, next]);
+      return next;
+    });
   }
 
   async save(owner: string, id: string): Promise<boolean> {
@@ -193,7 +217,8 @@ export class PostgresTourStore implements TourStore {
   }
 }
 
-interface DevTour extends AccountTour {
+interface DevTour extends Omit<AccountTour, 'settings'> {
+  settings?: TourSettings;
   owner: string;
   planId: string;
   results: TourSupplyResults;
@@ -251,11 +276,20 @@ export class LocalTourStore implements TourStore {
 
   async list(owner: string, offset: number, savedOnly = false): Promise<AccountTourSummary[]> {
     return this.rows.filter((row) => row.owner === owner && (!savedOnly || row.savedAt !== null)).slice(offset, offset + TOUR_PAGE_SIZE + 1)
-      .map(({ id, title, createdAt, savedAt }) => ({ id, title, createdAt, savedAt }));
+      .map(({ id, title, createdAt, savedAt, settings }) => ({ id, title, createdAt, savedAt, settingsUpdatedAt: settings?.updatedAt ?? null }));
   }
 
-  async get(owner: string, id: string): Promise<DevTour | undefined> {
-    return this.rows.find((row) => row.owner === owner && row.id === id);
+  async get(owner: string, id: string): Promise<(DevTour & AccountTour) | undefined> {
+    const row = this.rows.find((candidate) => candidate.owner === owner && candidate.id === id);
+    return row && { ...row, settings: { ...DEFAULT_TOUR_SETTINGS, ...row.settings } };
+  }
+
+  async updateSettings(owner: string, id: string, patch: TourSettingsPatch): Promise<TourSettings | undefined> {
+    const row = this.rows.find((candidate) => candidate.owner === owner && candidate.id === id);
+    if (!row) return undefined;
+    const settings = mergeSettings(row.settings, patch, new Date().toISOString());
+    this.flush(this.rows.map((candidate) => candidate === row ? { ...row, settings } : candidate));
+    return settings;
   }
 
   async save(owner: string, id: string): Promise<boolean> {
