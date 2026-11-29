@@ -42,6 +42,6 @@ Enforced in `deploy/gcp/server/server.mjs` before the API:
 
 ## Known gaps
 
-- The hosted demo has no Vonage keys. The jury signs in with a prepared account without an SMS code, creating a new account there does not work, and share SMS run in test mode (logged, not sent). Restricted access modes refuse to start without Vonage keys, so a broken gate cannot end up silently open.
+- Vonage Verify 2FA is live on the hosted demo (keys in Secret Manager): sign-up and every password sign-in need an SMS code; only the prepared demo account signs in without one. Share SMS still run in test mode (logged, not sent). Restricted access modes refuse to start without Vonage keys, so a broken gate cannot end up silently open.
 - The model bucket is public by name for the demo; `./deploy.sh pause` closes it.
 - The Aikido scan result is attached to the submission separately.
