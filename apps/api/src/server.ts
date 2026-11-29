@@ -6,6 +6,7 @@ import { DEV_CODE, DEV_MAX_CODE_REQUESTS, TEST_USER, devVerifier, isLoopback, se
 import { connectEmbeddedPostgres, connectPostgres, PostgresProfileStore, PostgresUserStore } from './persistence/postgres.ts';
 import { PostgresTourStore } from './persistence/tours.ts';
 import { PostgresShareStore } from './persistence/shares.ts';
+import { PostgresAlertStore } from './alerts/store.ts';
 import { dryRunSms, smsFromEnv } from './share/sms.ts';
 import { isPasswordHash } from './auth/password.ts';
 import { vonageVerifier } from './auth/vonage.ts';
@@ -61,7 +62,7 @@ const webDist = process.env['WEB_DIST'] ?? fileURLToPath(new URL('../../web/dist
 // share-tour-plan: SMS to emergency contacts stay in test mode locally and unless SHARE_SMS_MODE=live.
 const sms = dev ? dryRunSms() : smsFromEnv();
 console.log(`[share] SMS an Notfallkontakte: ${sms.mode === 'live' ? 'live über Vonage' : 'Testmodus, nichts wird gesendet'}`);
-const app = buildApp({}, { auth, tours, shares: new PostgresShareStore(database), sms, ...(beta ? { beta } : {}), ...(existsSync(webDist) ? { webDist } : {}) }, {}, { store: profiles });
+const app = buildApp({}, { auth, tours, shares: new PostgresShareStore(database), alerts: new PostgresAlertStore(database), probeDatabase: async () => (await database.query('SELECT 1')).rows.length === 1, sms, ...(beta ? { beta } : {}), ...(existsSync(webDist) ? { webDist } : {}) }, {}, { store: profiles });
 app.addHook('onClose', () => database.end());
 await app.listen({ port, host });
 console.log(`api listening on http://${host}:${port}`);

@@ -37,7 +37,7 @@ interface Challenge {
 }
 
 /** Paths reachable without a session: health and the account flow. */
-const PUBLIC = [/^\/health$/, /^\/api\/auth\//];
+const PUBLIC = [/^\/health$/, /^\/api\/auth\//, /^\/(?:api\/)?partners\/status$/];
 /** The signed-in account as later routes see it (`request.account`); null on public paths or without auth. */
 export interface RequestAccount {
   id: string;
