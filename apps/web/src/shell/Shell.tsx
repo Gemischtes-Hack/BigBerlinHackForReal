@@ -1,6 +1,7 @@
 import { AppearanceMenu } from '../panels/DisplayControls.tsx';
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { clearLocalAccount, useAccount } from '../account.ts';
+import { useSessionExpired } from '../ui/session.ts';
 import './shell.css';
 
 export type Section = 'plan' | 'map' | 'library' | 'companion';
@@ -31,9 +32,31 @@ function Icon({ children }: { children: ReactNode }) {
 
 function AccountMenu({ current }: { current: boolean }) {
   const account = useAccount();
+  const menu = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+  // Like the other menus: Escape and a click elsewhere close it.
+  useEffect(() => {
+    const details = menu.current;
+    if (!open || !details) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      details.open = false;
+      details.querySelector('summary')?.focus();
+    };
+    const onPointer = (event: PointerEvent) => {
+      if (!details.contains(event.target as Node)) details.open = false;
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointer);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointer);
+    };
+  }, [open]);
   if (!account) return <span className="shell-account-placeholder" aria-hidden="true" />;
   return (
-    <details className="shell-account" data-current={current || undefined}>
+    <details ref={menu} className="shell-account" data-current={current || undefined} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary aria-label={`Konto ${account.email}`}>
         <span className="shell-avatar" aria-hidden="true">
           {account.email.slice(0, 1).toUpperCase()}
@@ -59,6 +82,7 @@ function AccountMenu({ current }: { current: boolean }) {
 /** App frame: one header with the sections and the account; pages fill the space below it. */
 export function Shell({ active, routeKey, children }: { active: Section | AccountPage; routeKey: string; children: ReactNode }) {
   const main = useRef<HTMLDivElement>(null);
+  const expired = useSessionExpired();
   useLayoutEffect(() => {
     if (main.current) main.current.scrollTop = 0;
   }, [routeKey]);
@@ -85,6 +109,13 @@ export function Shell({ active, routeKey, children }: { active: Section | Accoun
           <AccountMenu current={active === 'profile'} />
         </div>
       </header>
+      {expired && (
+        <p className="shell-session" role="alert">
+          Deine Anmeldung ist abgelaufen.{' '}
+          <a href="/api/auth/login" target="_blank" rel="noopener">Neu anmelden</a>
+          {' '}– diese Ansicht bleibt offen.
+        </p>
+      )}
       <div className="shell-main" ref={main}>{children}</div>
     </>
   );

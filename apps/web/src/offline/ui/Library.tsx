@@ -222,6 +222,8 @@ export function Library() {
   const rows = library.value ?? [];
   const saved = useSavedAccountTours(online);
   const merged = mergeSavedTours(saved.tours, rows);
+  // The sections below wait for the tour list, so they do not move down when it arrives.
+  const ready = saved.settled && !library.loading;
   const [failure, setFailure] = useState<string>();
   const deleteSaved = (id: string) => {
     void deleteAccountTour(id).then(() => {
@@ -244,7 +246,8 @@ export function Library() {
             Die Bibliothek konnte nicht gelesen werden: {library.error}
           </p>
         ) : null}
-        {merged.length === 0 && !library.loading && !library.error ? (
+        {!ready ? <p className="empty" role="status">Touren werden geladen …</p> : null}
+        {ready && merged.length === 0 && !library.error ? (
           <p className="empty" data-testid="library-empty">
             Noch keine Tour gespeichert.
           </p>
@@ -273,6 +276,7 @@ export function Library() {
         </ul>
       </section>
 
+      {ready && <>
       <details className="example-tours">
         <summary>Beispieltouren</summary>
         {catalog.error ? (
@@ -325,6 +329,7 @@ export function Library() {
           </div>
         ) : null}
       </section>
+      </>}
     </main>
   );
 }

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { buildApp } from '../src/app.ts';
-import { DEV_CODE, TEST_USER, devVerifier, seedTestUser } from '../src/auth/dev.ts';
+import { DEV_CODE, DEV_MAX_CODE_REQUESTS, TEST_USER, devVerifier, seedTestUser } from '../src/auth/dev.ts';
 import { hashPassword } from '../src/auth/password.ts';
 import { JsonUserStore, MemoryUserStore } from '../src/auth/users.ts';
 import { vonageVerifier, type AuthFetch, type Verifier } from '../src/auth/vonage.ts';
@@ -15,7 +15,7 @@ const form = (fields: Record<string, string>) => new URLSearchParams(fields).toS
 const FORM = { 'content-type': 'application/x-www-form-urlencoded' };
 
 /** Mocks Vonage Verify v2: start answers `startStatus`, check answers from the queue (status codes as documented). */
-function setup(checkStatuses: number[], startStatus = 202, extra: { verifier?: Verifier; devHint?: string } = {}) {
+function setup(checkStatuses: number[], startStatus = 202, extra: { verifier?: Verifier; devHint?: string; maxCodeRequests?: number } = {}) {
   let clock = Date.parse('2026-11-28T10:00:00Z');
   const calls: string[] = [];
   const fetch: AuthFetch = async (url, init) => {
@@ -33,6 +33,7 @@ function setup(checkStatuses: number[], startStatus = 202, extra: { verifier?: V
       verifier: extra.verifier ?? vonageVerifier('key', 'secret', fetch),
       now: () => clock,
       ...(extra.devHint ? { devHint: extra.devHint } : {}),
+      ...(extra.maxCodeRequests ? { maxCodeRequests: extra.maxCodeRequests } : {}),
     },
   });
   const advance = (ms: number) => (clock += ms);
@@ -223,4 +224,16 @@ test('accounts survive a restart of the file store; the file is private to the o
   assert.equal(new JsonUserStore(path).byEmail('ZOE@example.org')?.id, 'u1');
   assert.equal(statSync(path).mode & 0o077, 0);
   assert.doesNotMatch(readFileSync(path, 'utf8'), /"x"/);
+});
+
+test('code requests are limited per address, except in the local test mode that sends no SMS', async () => {
+  const hosted = setup([]);
+  const statuses = [];
+  for (let i = 0; i < 6; i++) statuses.push((await postLogin(hosted.app)).statusCode);
+  assert.deepEqual(statuses, [200, 200, 200, 200, 200, 429]);
+
+  const local = setup([], 202, { verifier: devVerifier(() => {}), maxCodeRequests: DEV_MAX_CODE_REQUESTS });
+  for (let i = 0; i < 12; i++) assert.equal((await postLogin(local.app)).statusCode, 200);
+  const response = await submit(local.app, await login(local.app), DEV_CODE);
+  assert.equal(response.statusCode, 303);
 });

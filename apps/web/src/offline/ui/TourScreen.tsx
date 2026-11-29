@@ -9,7 +9,7 @@ import { useState } from 'react';
 
 import { hazardPassage, isEvidenceAvailable, parseTour, toGeoJson } from '@wander/contracts';
 import type { Evidence, Stage, Tour, TourFeatureCollection, TourParseResult } from '@wander/contracts';
-import { ageMs, attributions, freshnessOf } from '@wander/offline';
+import { ageMs, attributions, freshnessOf, storedValuesUsable } from '@wander/offline';
 
 import { ActionIcon } from '../SaveOffline.tsx';
 import { openTour, readPackJson } from '../client.ts';
@@ -17,7 +17,7 @@ import { PACK_PATHS, readBulletin, readMapDescriptor } from '../pack-documents.t
 import type { MapDescriptor, PackBulletin } from '../pack-documents.ts';
 import { locate } from '../tour-distance.ts';
 import { REASON_TEXT } from './Library.tsx';
-import { MapPanel } from './MapPanel.tsx';
+import { MapPanel } from './LazyMapPanel.tsx';
 import { Profile } from './Profile.tsx';
 import { PoiSection } from './PoiSection.tsx';
 import { formatAge, formatBytes, formatClock, formatInstant, formatKm, formatMetres, formatNumber, zoneAbbreviation } from './format.ts';
@@ -348,10 +348,16 @@ export function TourScreen({ tourId, fromMap = false }: { tourId: string; fromMa
               {tour.weatherSnapshots?.map((sample) => {
                 const source = tour.evidence.find(({ id }) => id === sample.evidenceId);
                 const stage = tour.stages.find(({ id }) => id === sample.stageId);
+                if (source && !storedValuesUsable(source, now)) {
+                  return <p className="card" key={`${sample.stageId}-${sample.evidenceId}`}>
+                    <strong>{stage?.name} · {source.model?.name ?? source.provider.name}</strong>{' '}
+                    abgerufen {formatInstant(source.checkedAt, tour.timeZone)}. Werte dürfen nur eine Stunde gespeichert werden. Online aktualisieren.
+                  </p>;
+                }
                 return <p className="card" key={`${sample.stageId}-${sample.evidenceId}`}>
                   <strong>{stage?.name} · Wetterstichprobe</strong>{' '}
                   bei km {formatNumber(sample.distanceM / 1000)} · {formatInstant(sample.at, tour.timeZone)} ·{' '}
-                  {formatNumber(sample.temperatureC)} °C · {sample.windType === 'gust' ? 'Böen (Ensemble-Median)' : 'Wind im Mittel'} {formatNumber(sample.windKmh)} km/h
+                  {formatNumber(sample.temperatureC)} °C · {sample.windType === 'mean' ? 'Wind im Mittel' : source?.product === 'ensemble' ? 'Böen (Ensemble-Median)' : 'Böen (Einzellauf)'} {formatNumber(sample.windKmh)} km/h
                   {sample.precipitationMmPerH !== null && ` · Niederschlag ${formatNumber(sample.precipitationMmPerH)} mm/h`}
                   {source && <><br />{source.model?.name ?? source.provider.name} · {evidenceStanding(source, now).label}</>}
                 </p>;

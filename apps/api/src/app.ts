@@ -62,6 +62,7 @@ export function buildApp(
     fetch: deps.fetch ?? ((url, init) => fetch(url, init)),
     now: deps.now ?? Date.now,
     recordedDir: deps.recordedDir ?? RECORDED_DIR,
+    ...(deps.googleWeatherKey ? { googleWeatherKey: deps.googleWeatherKey } : {}),
   });
   // route-planning
   registerPlanningRoutes(app, { config: configFromEnv(), fetch: (url, init) => fetch(url, init), now: deps.now ?? Date.now }, access.tours);

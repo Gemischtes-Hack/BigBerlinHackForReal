@@ -1,3 +1,5 @@
+// field-companion: the floating ask on the map
+import { MapAsk } from './companion/ui/MapAsk.tsx';
 import type { RouteBulletinSummary } from '@wander/regional';
 import { FORECAST_HORIZON_DAYS, type SeasonalOutlook } from '@wander/forecast';
 import { SeasonalCard } from './forecast/SeasonalCard.tsx';
@@ -66,7 +68,8 @@ function useBox(ref: RefObject<HTMLElement | null>, active: boolean): Box {
   return box;
 }
 
-function Workspace({ forecast, action, status }: { forecast: ReactNode; action?: ReactNode; status?: ReactNode }) {
+/** `ask` (field companion) may fold the phone sheet so its answer has map to show. */
+function Workspace({ forecast, action, status, ask }: { forecast: ReactNode; action?: ReactNode; status?: ReactNode; ask?: (sheet: { fold(): void }) => ReactNode }) {
   const preferences = usePreferences();
   const compact = useMediaQuery(COMPACT_QUERY);
   const { dispatch } = useSelection();
@@ -150,6 +153,7 @@ function Workspace({ forecast, action, status }: { forecast: ReactNode; action?:
           </div>
         </>
       )}
+      {ask?.({ fold: () => setSheetPosition('collapsed') })}
     </div>
   );
 }
@@ -301,6 +305,7 @@ export function App({ tourId }: { tourId?: string | undefined }) {
     <SelectionProvider tour={forecastTour ?? loaded.tour}>
       <Workspace
         status={toSave && <DownloadedMapBadge tourId={toSave.id} />}
+        ask={(sheet) => <MapAsk tour={toSave ?? undefined} onOpen={sheet.fold} />}
         forecast={withForecast ? <>
           <ForecastPanel state={forecast} shiftMin={shiftMin} onShift={setShiftMin} farOut={farOut} />
           {checkingTerrain && <p role="status"><LoadingIndicator /> Gelände und Orte entlang der Route werden geprüft …</p>}

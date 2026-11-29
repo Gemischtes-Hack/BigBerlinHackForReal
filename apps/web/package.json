@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "offline:assets": "node scripts/build-icons.ts && node scripts/build-packs.ts",
+    "offline:assets": "node scripts/build-icons.ts && node scripts/build-packs.ts && node scripts/build-voice.ts",
     "offline:publish-update": "node scripts/build-packs.ts --refresh --out dist/packs",
     "dev": "npm run offline:assets && vite",
     "build": "npm run offline:assets && vite build && npm run build:sw",
@@ -28,6 +28,7 @@
     "@wllama/wllama": "2.3.7",
     "maplibre-contour": "^0.2.0",
     "maplibre-gl": "^6.20.0",
+    "phonon-tts": "0.8.0",
     "radix-ui": "^1.8.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

@@ -491,6 +491,20 @@ export function assessStart(input: AssessInput, options: AssessOptions = {}): St
       windType: 'gust', precipitationMmPerH: median(runs, (run) => run.precipitationMm),
     });
   }
+  // A deterministic model keeps its own sample, labelled with its evidence, next to the ensemble one.
+  for (const { result, reads } of evaluated) {
+    if (result.outcome !== 'deterministic' || !reads) continue;
+    for (const stage of timeline.stages) {
+      const index = Math.floor((stage.from + stage.to - 1) / 2);
+      const point = timeline.points[index];
+      const run = reads.perPoint[index]?.[0];
+      if (!point || !run) continue;
+      weatherSnapshots.push({
+        stageId: stage.stageId, distanceM: point.distanceM, at: toInstant(point.atMs), evidenceId: reads.evidenceId,
+        temperatureC: run.temperatureC, windKmh: Math.max(0, run.gustKmh), windType: 'gust', precipitationMmPerH: Math.max(0, run.precipitationMm),
+      });
+    }
+  }
 
   const suggested = uniqueReasons.length === 0;
   const startLocal = `${localDate(timeline.departureMs, tz)} ${localClock(timeline.departureMs, tz)}`;

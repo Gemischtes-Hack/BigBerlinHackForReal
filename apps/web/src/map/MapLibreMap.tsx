@@ -8,7 +8,9 @@ import type { ThemeName } from '@wander/theme';
 import { bounds, type Point } from '../tour/geometry.ts';
 import type { Basemap } from '../ui/hooks.ts';
 import { attachMetaDrag, isApplePlatform, type MetaDrag } from './cameraGestures.ts';
+import { coveredInsets, NO_FOCUS, showFrame, withFocus, type MapFocus } from './focus.ts';
 import type { RouteParts } from './routeData.ts';
+import { CREDITS_INLINE_FROM_PX, startCreditsClosed } from './credits.ts';
 import { buildStyle, SOURCES } from './style.ts';
 import { createEmitter, type Insets, type Surface } from './surface.ts';
 import { watchFrames } from './terrain/performance.ts';
@@ -85,8 +87,6 @@ function hintText(): string {
   if (window.matchMedia('(pointer: coarse)').matches) return 'Ansicht drehen und neigen: mit zwei Fingern ziehen';
   return `Ansicht drehen und neigen: ${isApplePlatform() ? '⌘' : 'Strg'} + Ziehen oder rechte Maustaste`;
 }
-/** Narrower maps start with the credits behind the info button. */
-const CREDITS_INLINE_FROM_PX = 640;
 const CREDITS_ROOM_PX = 52;
 
 export interface MapHandle {
@@ -111,6 +111,8 @@ export interface MapLibreMapProps {
   onTap(point: Point): void;
   onFail(reason: string): void;
   onBasemapError(source: string): void;
+  /** The part of the tour a companion answer is about; drawn over the route and framed. */
+  focus?: MapFocus | null | undefined;
 }
 
 function padding(map: maplibregl.Map, insets: Insets) {
@@ -156,8 +158,10 @@ export default function MapLibreMap(props: MapLibreMapProps) {
   };
   const markTurnedRef = useRef(markTurned);
   markTurnedRef.current = markTurned;
+  const focusRef = useRef(props.focus);
+  focusRef.current = props.focus;
   const style = (input: { theme: ThemeName; basemap: Basemap; route: RouteParts; camera: Camera; slope: boolean }) =>
-    withTerrain(buildStyle({ ...input, contours: CONTOURS }), { ...input, demTiles: CONTOURS.demTiles });
+    withFocus(withTerrain(buildStyle({ ...input, contours: CONTOURS }), { ...input, demTiles: CONTOURS.demTiles }), focusRef.current, input.theme);
 
   // Values the long-lived map callbacks read at call time.
   const latest = useRef({ route, insets, reducedMotion, onTap, onFail, onCameraFallback: props.onCameraFallback, onBasemapError: props.onBasemapError });
@@ -236,17 +240,8 @@ export default function MapLibreMap(props: MapLibreMapProps) {
     map.on('pitchstart', turned);
     map.addControl(new maplibregl.ScaleControl({ maxWidth: 96, unit: 'metric' }), 'bottom-right');
 
-    // MapLibre opens the compact credits once sources arrive and keeps them
-    // open until the first drag. On a phone that covers the end of the route,
-    // so they start behind the info button there; the same credits are listed
-    // with the stage sources.
-    if (container.clientWidth < CREDITS_INLINE_FROM_PX) {
-      map.once('load', () => {
-        const credits = container.querySelector('.maplibregl-ctrl-attrib');
-        credits?.classList.remove('maplibregl-compact-show');
-        credits?.removeAttribute('open');
-      });
-    }
+    // The same credits are listed with the stage sources.
+    startCreditsClosed(map, container);
 
     const canvas = map.getCanvas();
     canvas.setAttribute('aria-label', ARIA_2D);
@@ -370,6 +365,30 @@ export default function MapLibreMap(props: MapLibreMapProps) {
     else map.easeTo({ padding: padding(map, insets), duration: reducedMotion ? 0 : 300 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stageId, insets.top, insets.right, insets.bottom, insets.left]);
+
+  // An answer's focus is drawn and framed clear of the panel that asked;
+  // clearing it brings the stage back into view.
+  const framedFocus = useRef(false);
+  useEffect(() => {
+    const map = mapRef.current;
+    const focus = props.focus;
+    if (!map || focus === undefined) return;
+    const draw = () => map.getSource<maplibregl.GeoJSONSource>('focus')?.setData((focus?.data ?? NO_FOCUS) as unknown as maplibregl.GeoJSONSourceSpecification['data']);
+    if (map.getSource('focus')) draw();
+    else map.once('styledata', draw);
+    const frame = focus?.frame ?? [];
+    if (!frame.length) {
+      if (framedFocus.current) fit(true);
+      framedFocus.current = false;
+      return;
+    }
+    framedFocus.current = true;
+    userMovedRef.current = true;
+    const duration = reducedMotion ? 0 : 500;
+    const room = padding(map, coveredInsets(insets, focus?.cover));
+    showFrame(map, frame, room, duration);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.focus]);
 
   return (
     <>

@@ -1,0 +1,96 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 491266d..1acabb7 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -59,8 +59,8 @@ if (EMSCRIPTEN)
+ 
+     # TODO: without these, we get the following error:
+     #       wasm-ld: error: --shared-memory is disallowed by whisper.cpp.o because it was not compiled with 'atomics' or 'bulk-memory' features.
+-    set(CMAKE_C_FLAGS   "${CMAKE_C_FLAGS}   -pthread")
+-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -pthread")
++    # no pthread (single-thread build)
++    # no pthread (single-thread build)
+ 
+     set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -s TOTAL_STACK=5242880")
+     set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -s TOTAL_STACK=5242880")
+diff --git a/src/whisper.cpp b/src/whisper.cpp
+index c07f485..2640ecc 100644
+--- a/src/whisper.cpp
++++ b/src/whisper.cpp
+@@ -1,4 +1,10 @@
+ #include "whisper.h"
++#ifdef __EMSCRIPTEN__
++#include <malloc.h>
++#define WST_MEM(tag) WHISPER_LOG_INFO("MEM %s %.1f MB\n", tag, mallinfo().uordblks/1048576.0)
++#else
++#define WST_MEM(tag)
++#endif
+ #include "whisper-arch.h"
+ #include "whisper-logging.h"
+ 
+@@ -3469,6 +3475,7 @@ struct whisper_state * whisper_init_state(whisper_context * ctx) {
+ 
+     // at this point, we don't know yet how many decoders will be used
+     // later during decoding, if more decoders are used, we will recreate the KV cache respectively
++    WST_MEM("backends");
+     state->kv_self_n_dec = 1;
+     if (!whisper_kv_cache_init(state->kv_self, state->backends[0], ctx->itype,
+                 ctx->model.hparams.n_text_state,
+@@ -3568,7 +3575,12 @@ struct whisper_state * whisper_init_state(whisper_context * ctx) {
+         WHISPER_LOG_INFO("%s: ANEForge encoder loaded\n", __func__);
+     }
+ 
++    WST_MEM("kv caches");
++#ifdef __EMSCRIPTEN__
++    state->logits.reserve(ctx->vocab.n_vocab * 8);
++#else
+     state->logits.reserve(ctx->vocab.n_vocab * ctx->model.hparams.n_text_ctx);
++#endif
+ 
+     state->batch = whisper_batch_init(ctx->model.hparams.n_text_ctx, WHISPER_MAX_DECODERS);
+ 
+@@ -3582,6 +3594,7 @@ struct whisper_state * whisper_init_state(whisper_context * ctx) {
+ 
+     state->decoders[0].rng = std::mt19937(0);
+ 
++    WST_MEM("logits+decoders");
+     // conv allocator
+     {
+         bool ok = whisper_sched_graph_init(state->sched_conv, state->backends,
+@@ -3598,6 +3611,7 @@ struct whisper_state * whisper_init_state(whisper_context * ctx) {
+         WHISPER_LOG_INFO("%s: compute buffer (conv)   = %7.2f MB\n", __func__, whisper_sched_size(state->sched_conv) / 1e6);
+     }
+ 
++    WST_MEM("conv");
+     // encoder allocator
+     if (!whisper_encode_external(*state)) {
+         bool ok = whisper_sched_graph_init(state->sched_encode, state->backends,
+@@ -3614,6 +3628,7 @@ struct whisper_state * whisper_init_state(whisper_context * ctx) {
+         WHISPER_LOG_INFO("%s: compute buffer (encode) = %7.2f MB\n", __func__, whisper_sched_size(state->sched_encode) / 1e6);
+     }
+ 
++    WST_MEM("encode");
+     // cross allocator
+     if (!whisper_cross_external(*state)) {
+         bool ok = whisper_sched_graph_init(state->sched_cross, state->backends,
+@@ -3630,6 +3645,7 @@ struct whisper_state * whisper_init_state(whisper_context * ctx) {
+         WHISPER_LOG_INFO("%s: compute buffer (cross)  = %7.2f MB\n", __func__, whisper_sched_size(state->sched_cross) / 1e6);
+     }
+ 
++    WST_MEM("cross");
+     // decoder allocator
+     {
+         bool ok = whisper_sched_graph_init(state->sched_decode, state->backends,
+@@ -3637,7 +3653,12 @@ struct whisper_state * whisper_init_state(whisper_context * ctx) {
+                     const auto & hparams = ctx->model.hparams;
+ 
+                     // TODO: make sure this is the worst-case scenario
++#ifdef __EMSCRIPTEN__
++                    // browser build: size for short utterances; the allocator grows if a batch is larger
++                    const int n_tokens = std::min(hparams.n_text_ctx, 64);
++#else
+                     const int n_tokens = hparams.n_text_ctx;
++#endif
+                     const int n_past   = 0;
+ 
+                     whisper_batch_prep_legacy(state->batch, nullptr, n_tokens, n_past, 0);
