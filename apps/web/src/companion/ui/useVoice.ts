@@ -90,6 +90,17 @@ export function useVoice(onHeard: (text: string) => void, options: { online: boo
     }
   }, [online, local]);
 
+  // iOS reclaims memory from pages in the background; a hidden page keeps only the companion model
+  useEffect(() => {
+    const release = () => {
+      if (document.visibilityState !== 'hidden') return;
+      unloadWhisper();
+      unloadPhonon();
+    };
+    document.addEventListener('visibilitychange', release);
+    return () => document.removeEventListener('visibilitychange', release);
+  }, []);
+
   const heardLocally = async (pcm: Uint8Array): Promise<string> => {
     unloadPhonon();
     try {
