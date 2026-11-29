@@ -376,10 +376,10 @@ function withoutSmsPromise(res) {
 // ---------------------------------------------------------------- request routing
 /**
  * Open without a session in every mode: the jury-facing benchmark page (/benchmark, alias /model; its own entry model.html),
- * the hashed build files it loads, its icon and the bundled Kesch-Trek it answers from.
+ * the hashed build files it loads and its icon.
  */
 const PUBLIC_PAGES = new Map(['/benchmark', '/benchmark/', '/model', '/model/'].map((page) => [page, '/model.html']));
-const PUBLIC_FILES = /^\/(model\.html$|assets\/|icons\/|examples\/kesch-trek\.tour\.json$)/;
+const PUBLIC_FILES = /^\/(model\.html$|assets\/|icons\/)/;
 
 /** Pages and static files behind the sign-in (gate only); API routes are checked by the account instance. */
 function pageNeedsSession(path) {
