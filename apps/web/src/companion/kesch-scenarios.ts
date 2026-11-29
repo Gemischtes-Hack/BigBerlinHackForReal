@@ -43,7 +43,7 @@ export const SCENARIOS: Scenario[] = [
   { question: 'Do we have time for a twenty minute break?', stage: 2, km: 5, command: { befehl: 'pause', minuten: 20 }, facts: ["20 min break you reach Keschhütte SAC \\(Chamanna digl Kesch\\) around 14:17"] },
   { question: 'Where are we right now?', stage: 2, km: 7, command: { befehl: 'position', was: 'ort' }, facts: ["Kilometre 7 of 13\\.5", "Scalettapass"] },
   { question: 'How high are we?', stage: 2, km: 5, command: { befehl: 'position', was: 'hoehe' }, facts: ["about 2570 m"] },
-  { question: 'How is the weather later?', stage: 2, km: 3, command: { befehl: 'wetter', wann: 'spaeter' }, facts: ["No forecast saved for the way ahead — save the tour while online"] },
+  { question: 'How is the weather later?', stage: 2, km: 3, command: { befehl: 'wetter', wann: 'spaeter' }, facts: ["No weather forecast is saved for the points on the way ahead — save the tour while online to fetch one"] },
   { question: 'Is it safe to cross the pass?', stage: 2, km: 4, command: { befehl: 'unklar', grund: 'beurteilung' }, facts: ["your decision on site", "Wind slab"] },
   { question: 'Wie weit ist es noch?', stage: 2, km: 0, command: { befehl: 'rest', was: 'strecke' }, facts: ["13\\.5 km left to Keschhütte SAC"] },
   { question: 'Wo gibt es Wasser?', stage: 2, km: 0, command: { befehl: 'finde', was: 'wasser', richtung: 'egal' }, facts: ["Quelle Funtauna Richa: 9\\.7 km ahead along the route"] },
