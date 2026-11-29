@@ -66,7 +66,8 @@ test('guests a network can create per hour are capped', async () => {
   for (let i = 0; i < 3; i += 1) assert.equal((await session(app, undefined, '198.51.100.1')).statusCode, 200);
   const capped = await session(app, undefined, '198.51.100.1');
   assert.equal(capped.statusCode, 429);
-  assert.match(capped.json().message, /Too many new guest visits/);
+  assert.equal(capped.json().message, "Too many new visitors from this network right now. Please try again in a few minutes.");
+  assert.equal(capped.json().error, "guest-limit");
   assert.equal((await session(app, undefined, '198.51.100.2')).statusCode, 200, 'another network is not affected');
   advance(61 * 60_000);
   assert.equal((await session(app, undefined, '198.51.100.1')).statusCode, 200);
@@ -160,4 +161,21 @@ test('a guest can still open the sign-in page', async () => {
   const guest = sessionOf(await session(app));
   const page = await app.inject({ method: 'GET', url: '/api/auth/login', headers: { cookie: guest } });
   assert.equal(page.statusCode, 200);
+});
+
+test('a valid cookie never makes a second guest, and daily totals cap paid calls for everyone', async () => {
+  const { app, users } = setup({ gearPerDay: 2, gearPerGuestHour: 10 }, 400);
+  const first = await session(app);
+  const cookie = sessionOf(first);
+  for (let i = 0; i < 5; i += 1) assert.equal((await session(app, cookie)).json().user.id, first.json().user.id);
+  assert.equal(first.cookies.filter((c) => c.name === 'wander_session').length, 1);
+  assert.equal([...(users as unknown as { users: Map<string, unknown> }).users.values()].length, 2, 'only the seeded account and one guest');
+
+  const gear = (c: string) => app.inject({ method: 'POST', url: '/api/supplies/gear', headers: { cookie: c, 'content-type': 'application/json' }, payload: {} });
+  const second = sessionOf(await session(app));
+  assert.notEqual((await gear(cookie)).statusCode, 429);
+  assert.notEqual((await gear(second)).statusCode, 429);
+  const capped = await gear(cookie);
+  assert.equal(capped.statusCode, 429);
+  assert.match(capped.json().message, /gear checks for today on this demo/);
 });

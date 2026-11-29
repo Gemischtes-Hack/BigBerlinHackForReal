@@ -7,7 +7,7 @@ import { newUserId, normalizeEmail, normalizePhone, type User, type UserStore } 
 import type { Verifier } from './vonage.ts';
 import { PUBLIC_SHARE_PATH } from '../share/public.ts';
 import { codePage, loginPage, logoutPage, maskPhone, messagePage, registerPage, type PageContext } from './pages.ts';
-import { registerGuest, type GuestOptions } from './guest.ts';
+import { GUEST_LIMIT_MESSAGE, registerGuest, type GuestOptions } from './guest.ts';
 
 export interface AuthOptions {
   users: UserStore;
@@ -135,7 +135,7 @@ export function registerAuth(app: FastifyInstance, options: AuthOptions): void {
       const guest = await guests.createGuest(request, reply);
       if (typeof guest === 'number') {
         return reply.code(429).header('retry-after', String(guest)).header('cache-control', 'no-store')
-          .send({ error: 'limit', message: 'Too many new guest visits from this network. Please try again later.', login: '/api/auth/login' });
+          .send({ error: 'guest-limit', message: GUEST_LIMIT_MESSAGE, retryAfterSeconds: guest });
       }
       found = { session: { expiresAt: now() + (options.guest?.sessionTtlMs ?? 48 * 60 * 60_000) }, user: guest };
     }
