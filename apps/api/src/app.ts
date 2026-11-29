@@ -22,6 +22,10 @@ import { JsonFileStore } from './community/store.ts';
 // trip-supplies: profile, "Mein Gear", gear tiers and meal plans per account.
 import { registerSuppliesRoutes, type SuppliesDeps } from './supplies/routes.ts';
 import { JsonProfileStore } from './supplies/store.ts';
+// share-tour-plan: read-only plan links and messages to the emergency contact.
+import { registerShareRoutes } from './share/routes.ts';
+import { smsFromEnv, type SmsSender } from './share/sms.ts';
+import { MemoryShareStore, type ShareStore } from './persistence/shares.ts';
 import type { TourStore } from './persistence/tours.ts';
 
 /** The shared synthetic example from tour-contract. */
@@ -37,7 +41,7 @@ export const PROFILE_STORE_PATH = process.env['PROFILE_STORE_PATH'] ?? new URL('
 
 export function buildApp(
   deps: Partial<ForecastDeps> & { voice?: Partial<VoiceDeps> } = {},
-  access: { auth?: AuthOptions; beta?: BetaOptions; webDist?: string; tours?: TourStore } = {},
+  access: { auth?: AuthOptions; beta?: BetaOptions; webDist?: string; tours?: TourStore; shares?: ShareStore; sms?: SmsSender } = {},
   community: Partial<CommunityDeps> = {},
   supplies: Partial<SuppliesDeps> = {},
 ): FastifyInstance {
@@ -75,13 +79,22 @@ export function buildApp(
     now: community.now ?? Date.now,
   });
   // trip-supplies: needs `request.account` from registerAuth; answers 401 without it.
+  const profiles = supplies.store ?? new JsonProfileStore(PROFILE_STORE_PATH);
   registerSuppliesRoutes(app, {
     config: supplies.config ?? configFromEnv(),
     fetch: supplies.fetch ?? ((url, init) => fetch(url, init)),
-    store: supplies.store ?? new JsonProfileStore(PROFILE_STORE_PATH),
+    store: profiles,
     now: supplies.now ?? deps.now ?? Date.now,
     ...(access.tours ? { tours: access.tours } : {}),
     ...(supplies.maxResearch ? { maxResearch: supplies.maxResearch } : {}),
+  });
+  registerShareRoutes(app, {
+    store: access.shares ?? new MemoryShareStore(),
+    tours: access.tours,
+    profiles,
+    sms: access.sms ?? smsFromEnv(),
+    now: deps.now ?? Date.now,
+    publicUrl: process.env['WANDER_PUBLIC_URL'],
   });
   return app;
 }

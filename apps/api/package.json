@@ -20,6 +20,7 @@
     "@wander/offline": "^0.0.0",
     "@wander/planning": "0.0.0",
     "@wander/regional": "0.0.0",
+    "@wander/share": "0.0.0",
     "@wander/supplies": "0.0.0",
     "@wander/theme": "0.0.0",
     "fastify": "5.12.8",

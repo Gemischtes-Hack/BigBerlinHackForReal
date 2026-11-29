@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { betaAccessPage } from './pages.ts';
 import { verifyPassword, isPasswordHash } from './password.ts';
 import { cookie, parseCookies, readSession, signSession } from './session.ts';
+import { PUBLIC_SHARE_PATH } from '../share/public.ts';
 
 export const BETA_ACCESS_PATH = '/api/beta/access';
 const BETA_COOKIE = '__Host-wander_beta';
@@ -34,7 +35,8 @@ export function registerBetaAccess(app: FastifyInstance, { passwordHash, session
     const url = request.raw.url ?? request.url;
     const path = url.split('?')[0];
     if ((path === '/health' && request.method === 'GET') ||
-        (path === BETA_ACCESS_PATH && (request.method === 'GET' || request.method === 'POST'))) return;
+        (path === BETA_ACCESS_PATH && (request.method === 'GET' || request.method === 'POST')) ||
+        (request.method === 'GET' && PUBLIC_SHARE_PATH.test(path ?? ''))) return;
     const admitted = readSession(secret, parseCookies(request.headers.cookie)[BETA_COOKIE], now());
     if (admitted?.userId === 'beta') return;
 
