@@ -119,6 +119,11 @@ button {
   cursor: pointer;
 }
 
+/* map tools that are icon buttons and panels at once keep the panel surface (the reset above would clear it) */
+.icon-button.panel {
+  background: var(--panel-surface);
+}
+
 .icon-button:hover:not(:disabled) {
   background: var(--tile-surface);
 }
@@ -1639,6 +1644,17 @@ body:has(.map-ask) .map .maplibregl-ctrl-bottom-right {
 }
 
 .action-toast[data-state='error'] { color: var(--color-caution); }
+
+/* phones on the trail: the tour header fills the top right, so notices sit at the bottom edge instead */
+@media (max-width: 639px) {
+  body:has(.companion-field) .action-toasts {
+    top: auto;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem);
+    inset-inline: 0.625rem;
+    justify-items: center;
+    max-width: none;
+  }
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .action-toast {

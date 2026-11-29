@@ -935,7 +935,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
               if (sheetPosition === 'detail') setSheetPosition('collapsed');
             }}
           >
-            <span aria-hidden="true">⚠</span> {note.text}
+            <span aria-hidden="true">⚠</span> <span className="companion-headsup-text">{note.text}</span>
             {companion.notes.length > 1 && <span className="companion-headsup-more"> +{companion.notes.length - 1}</span>}
           </button>
         )}
