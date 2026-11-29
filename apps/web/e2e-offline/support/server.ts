@@ -10,6 +10,8 @@ import type { Server, ServerResponse } from 'node:http';
 import type { AddressInfo, Socket } from 'node:net';
 import { extname, join, normalize, resolve } from 'node:path';
 
+import { SECURITY_HEADERS } from '../../../api/src/security-headers.ts';
+
 export type Fault =
   /** Send half of the body, then cut the connection. */
   | 'drop'
@@ -109,7 +111,8 @@ export class TestServer {
       response.writeHead(404, { 'content-type': 'text/plain' }).end('Not Found');
       return;
     }
-    const headers = { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'content-length': String(size), 'cache-control': 'no-cache' };
+    // The hosted headers, CSP included, so a blocked request fails here too.
+    const headers = { ...SECURITY_HEADERS, 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'content-length': String(size), 'cache-control': 'no-cache' };
 
     if (fault === 'drop') {
       const body = await readFile(file);

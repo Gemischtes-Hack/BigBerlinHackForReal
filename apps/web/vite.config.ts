@@ -4,6 +4,7 @@ import { createReadStream, statSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { defineConfig, mergeConfig, type Plugin, type PreviewServer, type ViteDevServer } from 'vite';
 
+import { SECURITY_HEADERS } from '../api/src/security-headers.ts';
 import { offlineShell } from './vite.offline.ts';
 
 /**
@@ -51,7 +52,8 @@ export default mergeConfig(
     // voice-input: /api goes to apps/api so provider keys stay server-side.
     // user-accounts: the API accepts `/api/<route>` itself, so dev, preview and hosted use the same paths and one cookie origin.
     server: { port: 5173, strictPort: false, proxy: { '/api': API, '/forecast': API } },
-    preview: { port: 4173, strictPort: true, proxy: { '/api': API, '/forecast': API } },
+    // The built app runs under the hosted headers (CSP included), so preview and e2e catch a blocked host.
+    preview: { port: 4173, strictPort: true, headers: { ...SECURITY_HEADERS }, proxy: { '/api': API, '/forecast': API } },
     build: {
       target: 'es2023',
       chunkSizeWarningLimit: 1300,
