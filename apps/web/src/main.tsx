@@ -1,5 +1,6 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { exampleTour } from '@wander/contracts/fixtures';
 import { App } from './App.tsx';
 import { loadAccount } from './account.ts';
 // field-companion: companion screen under #/unterwegs.
@@ -11,23 +12,36 @@ import { PlanningPanel } from './planning/PlanningPanel.tsx';
 import { openTour } from './offline/client.ts';
 import { useOfflineValue, useOnline } from './offline/ui/useOffline.ts';
 import { Shell, type AccountPage, type Section } from './shell/Shell.tsx';
+import { latestPlannedTour } from './tour/planned.ts';
 // trip-supplies: profile, "Mein Gear" and the TripSupplies Probelauf under #profil.
 import { ProfilePage } from './supplies/ProfilePage.tsx';
 import { NotificationProvider } from './ui/Notifications.tsx';
+import { watchSession } from './ui/session.ts';
 import './styles.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root');
 
 void startOffline();
+// user-accounts: an ended sign-in shows a prompt to sign in again instead of raw errors.
+watchSession();
 // user-accounts: online without a session → sign-in page; offline the app opens as before.
 void loadAccount();
 
+/** The tour `#karte` shows without an id: the last planned tour, else the shared example. */
+function defaultMapTourId(): string | undefined {
+  const example = new URLSearchParams(location.search).get('example');
+  if (example === null) return latestPlannedTour()?.id ?? exampleTour.id;
+  return example === 'shared' ? exampleTour.id : undefined;
+}
+
 function MapEntry({ tourId }: { tourId: string | undefined }) {
   const online = useOnline();
-  const pack = useOfflineValue(() => !online && tourId ? openTour(tourId) : Promise.resolve(undefined), [online, tourId]);
-  if (!online && tourId && pack.loading) return <p role="status">Offline-Karte wird geöffnet …</p>;
-  if (!online && tourId && pack.value?.entry.active) return <OfflineApp mapTourId={tourId} />;
+  // Offline, the live basemap cannot load: open the downloaded copy of the shown tour instead.
+  const shownId = tourId ?? defaultMapTourId();
+  const pack = useOfflineValue(() => !online && shownId ? openTour(shownId) : Promise.resolve(undefined), [online, shownId]);
+  if (!online && shownId && pack.loading) return <p role="status">Offline-Karte wird geöffnet …</p>;
+  if (!online && shownId && pack.value?.entry.active) return <OfflineApp mapTourId={shownId} />;
   return <App tourId={tourId} />;
 }
 

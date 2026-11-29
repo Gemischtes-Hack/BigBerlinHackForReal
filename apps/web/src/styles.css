@@ -1270,6 +1270,11 @@ button {
   visibility: hidden;
 }
 
+/* With the sheet at Details the strip of map is too short for the zoom buttons, scale and credits together. */
+.app:has(.sheet[data-position='detail']) .maplibregl-ctrl-scale {
+  display: none;
+}
+
 .sheet-body > * {
   flex: none;
 }
