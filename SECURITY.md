@@ -31,4 +31,5 @@ Supported: the `main` branch and the hosted demo built from it.
 ## Scanner findings we accept
 
 - `GAESA` cookie without `Secure`/`HttpOnly`: set by Google's front end for Cloud Run session affinity, not by our code. It carries no session or personal data; our own cookies are `HttpOnly`, `SameSite=Strict` and `Secure`.
+- Aikido "open redirect" in `apps/api/src/auth/beta.ts`: `next` passes through `destination()`, which accepts only a same-origin path (leading `/`, no `//`, no backslash or control characters) and rebuilds it from `pathname + search + hash` on a fixed base. An external URL always becomes `/`.
 - gitleaks `generic-api-key` in `apps/web/src/tour/planned.ts`: localStorage key names (`wander.planned-…`), not credentials.
