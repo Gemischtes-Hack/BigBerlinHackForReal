@@ -410,6 +410,8 @@ const server = http.createServer(async (req, res) => {
 
     // Guest mode: the poster's QR link lands a fresh guest in the companion on the Kesch-Trek.
     if (GUEST && path === '/try') return send(res, 302, '', { location: '/?try=1&tour=kesch&stage=2#/unterwegs/kesch' });
+    // Real accounts: /app opens the sign-in page (create an account there); it never makes a guest.
+    if (accountApi && (path === '/app' || path === '/app/')) return send(res, 302, '', { location: '/api/auth/login' });
 
     if (path.startsWith('/models/')) {
       if (!MODELS_BASE_URL) return json(res, 404, { error: 'models-not-configured' });

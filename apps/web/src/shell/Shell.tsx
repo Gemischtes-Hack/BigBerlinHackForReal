@@ -70,6 +70,7 @@ function AccountMenu({ current }: { current: boolean }) {
         {/* guest-mode: move this account to a phone; a guest can still sign in to a real account */}
         <PhoneHandoff />
         {account.guest && <a className="shell-menu-link" href="/api/auth/login" role="menuitem">Sign in</a>}
+        {account.guest && <a className="shell-menu-link" href="/api/auth/register" role="menuitem">Create a real account</a>}
         {/* trip-supplies: profile questionnaire and "Mein Gear" */}
         <a className="shell-menu-link" href="#profil" role="menuitem" aria-current={current ? 'page' : undefined} onClick={(e) => e.currentTarget.closest('details')?.removeAttribute('open')}>
           Profile &amp; gear
