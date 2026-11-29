@@ -105,7 +105,7 @@ export function LateReturnAlert({ tourId }: { tourId: string }) {
         </form>
       )}
       <p className="late-alert-note">The number is stored only for this alert and deleted when it ends.</p>
-      {smsMode === 'dry-run' && <p className="late-alert-note" data-testid="alert-test-mode">Test mode: no SMS sent · Vonage SMS goes live once keys are set.</p>}
+      {smsMode === 'dry-run' && <p className="late-alert-note" data-testid="alert-test-mode">Test mode: no SMS sent · Vonage sends for real once live mode is switched on.</p>}
       {error && <p role="alert" className="share-error">{error}</p>}
     </section>
   );
