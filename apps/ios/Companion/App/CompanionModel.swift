@@ -58,6 +58,8 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
         didSet {
             tour = fullTour.stage(stageIndex)
             launched = Date()
+            clockBase = nil
+            presenterScene = nil
             manualKm = nil
             refresh()
         }
@@ -67,7 +69,29 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
     @Published var voiceStatus = ""
     /** the demo runs on the tour (stage) day from the planned start (a day tour: 75 min in), then real time */
     private var launched = Date()
-    var now: Date { plannedStart(tour).addingTimeInterval((fullTour.stages == nil ? 75 * 60 : 60) + Date().timeIntervalSince(launched)) }
+    /** a presenter scene's clock; runs on from there */
+    private var clockBase: Date?
+    var now: Date {
+        if let b = clockBase { return b.addingTimeInterval(Date().timeIntervalSince(launched)) }
+        return plannedStart(tour).addingTimeInterval((fullTour.stages == nil ? 75 * 60 : 60) + Date().timeIntervalSince(launched))
+    }
+
+    /** hidden presenter bar for the live demo: long press on the stage title, or launch with -presenter */
+    @Published var presenter = ProcessInfo.processInfo.arguments.contains("-presenter")
+    @Published var presenterScene: Int?
+
+    /** Jumps to a demo scene: stage, position and clock; the answer card starts empty. */
+    func play(_ k: Int) {
+        guard PRESENTER_SCENES.indices.contains(k), let st = fullTour.stages, st.indices.contains(PRESENTER_SCENES[k].stage) else { return }
+        let sc = PRESENTER_SCENES[k]
+        if stageIndex != sc.stage { stageIndex = sc.stage }
+        clockBase = presenterNow(sc, tour: tour)
+        launched = Date()
+        entries = []
+        headsUpIndex = 0
+        presenterScene = k
+        manualKm = sc.km
+    }
     override init() {
         let first = StoredTour.bundled("kesch-trek") ?? StoredTour.zermatt()
         tour = first.stage(first.stages == nil ? 0 : 1)
@@ -96,7 +120,10 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
         scene = sc
     }
 
-    var headsUp: HeadsUp? { HeadsUp.next(tour: tour, situation: situation) }
+    /** which heads-up the banner shows; a tap on "+n" goes to the next one */
+    @Published var headsUpIndex = 0
+    var headsUps: [HeadsUp] { HeadsUp.all(tour: tour, situation: situation) }
+    var headsUp: HeadsUp? { let l = headsUps; return l.isEmpty ? nil : l[headsUpIndex % l.count] }
 
     var clockText: String { let m = localTime(now, tour.timezone).min; return String(format: "%02d:%02d", Int(m) / 60, Int(m) % 60) }
 
@@ -108,6 +135,8 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
         path.start(queue: DispatchQueue(label: "path"))
     }
     private(set) var engine: LlamaEngine?
+    /** the GGUF that answers, after a fallback the small one; decides which v2 chips show */
+    @Published private(set) var modelName: String?
     private let location = CLLocationManager()
     private let work = DispatchQueue(label: "companion", qos: .userInitiated)
 
@@ -145,6 +174,7 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
                 let mem = memoryMB()
                 DispatchQueue.main.async {
                     self.engine = e
+                    self.modelName = name
                     self.status = L("Bereit, offline.", "Ready, offline.")
                     self.modelInfo = String(format: "%@ · %@ %.1f s · Warm-up %.0f ms · %d Prompt-Tokens · %.0f MB",
                                             name, L("geladen in", "loaded in"), e.loadMs / 1000, e.warmupMs, e.prefixTokens, mem)
@@ -255,6 +285,7 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
         func value(_ flag: String) -> String? { args.firstIndex(of: flag).flatMap { args.indices.contains($0 + 1) ? args[$0 + 1] : nil } }
         if let n = value("-stage").flatMap(Int.init), let st = fullTour.stages, st.indices.contains(n - 1) { stageIndex = n - 1 }
         if let km = value("-km").flatMap(Double.init) { manualKm = km }
+        if let k = value("-scene").flatMap(Int.init) { play(k - 1) }
         if let q = value("-ask") {
             Task {
                 let r = await reply(q)

@@ -53,10 +53,6 @@ struct Flow: Layout {
     }
 }
 
-/** Questions the model maps reliably and that give a concrete answer on the tour. */
-let CHIPS = ["How far is it still?", "Will we make it before dark?", "Is there water ahead?", "Where's the nearest hut?",
-             "Quickest way down?", "Should we turn around?", "How's the weather later?", "Any dangerous spots ahead?"]
-
 struct ContentView: View {
     @EnvironmentObject var model: CompanionModel
     @ObservedObject var listener: Listener
@@ -69,16 +65,24 @@ struct ContentView: View {
         VStack(spacing: 10) {
             header
             if let h = model.headsUp {
-                Button { model.show(h) } label: {
-                    Label(h.text, systemImage: "exclamationmark.triangle.fill")
-                        .font(.subheadline.bold()).foregroundStyle(h.danger ? Color.hazard : Color.caution)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 14).padding(.vertical, 8)
-                        .background((h.danger ? Color.hazard : Color.caution).opacity(0.1), in: Capsule())
+                HStack(spacing: 6) {
+                    Button { model.show(h) } label: {
+                        Label(h.text, systemImage: "exclamationmark.triangle.fill")
+                            .font(.subheadline.bold()).foregroundStyle(h.danger ? Color.hazard : Color.caution)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Shows the stretch on the map")
+                    if h.more > 0 {
+                        Button("+\(h.more)") { model.headsUpIndex += 1 }
+                            .font(.caption.bold()).foregroundStyle(Color.inkSoft)
+                            .accessibilityLabel("Next heads-up, \(h.more) more")
+                    }
                 }
-                .buttonStyle(.plain)
-                .accessibilityHint("Shows the stretch on the map")
+                .padding(.horizontal, 14).padding(.vertical, 8)
+                .background((h.danger ? Color.hazard : Color.caution).opacity(0.1), in: Capsule())
             }
+            if model.presenter, model.fullTour.stages != nil { presenterBar }
             mapCard
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
@@ -104,6 +108,7 @@ struct ContentView: View {
             HStack(alignment: .center, spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(model.fullTour.title).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                        .onLongPressGesture(minimumDuration: 1.2) { model.presenter.toggle() }
                     HStack(spacing: 6) {
                         Text(model.fullTour.gaps.contains { $0.title == "Example tour" } ? "Example" : "Saved").font(.caption.bold()).padding(.horizontal, 8).padding(.vertical, 2)
                             .overlay(Capsule().stroke(Color.inkSoft, lineWidth: 1))
@@ -120,9 +125,13 @@ struct ContentView: View {
                                 .font(.caption.bold()).foregroundStyle(Color.route).lineLimit(1)
                         }
                         .accessibilityLabel("Choose the stage")
+                        // hidden for normal use: the presenter bar for the live demo
+                        .onLongPressGesture(minimumDuration: 1.2) { model.presenter.toggle() }
                     }
-                    Text("Planned \(plannedText), start \(clock(model.tour.startMin)) · demo clock \(model.clockText)")
+                    // the demo runs on the planned tour day, never "today"
+                    Text("Demo clock: \(plannedText), \(model.clockText) · planned start \(clock(model.tour.startMin))")
                         .font(.caption2).foregroundStyle(Color.inkSoft)
+                        .accessibilityLabel("Demo clock on the planned tour day, \(plannedText), \(model.clockText)")
                 }
                 Spacer(minLength: 4)
                 Link(destination: URL(string: "tel://112")!) {
@@ -166,6 +175,24 @@ struct ContentView: View {
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
+    /** Presenter: one tap per demo scene (position + clock on stage 2), then ask by voice. */
+    private var presenterBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(PRESENTER_SCENES.indices, id: \.self) { k in
+                    Button(PRESENTER_SCENES[k].title) { model.play(k) }
+                        .font(.caption.bold())
+                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .foregroundStyle(model.presenterScene == k ? .white : Color.ink)
+                        .background(model.presenterScene == k ? Color.ink : Color.panel, in: Capsule())
+                        .accessibilityHint(PRESENTER_SCENES[k].shows)
+                }
+                Button { model.presenter = false } label: { Image(systemName: "xmark") }.font(.caption.bold()).foregroundStyle(Color.inkSoft)
+                    .accessibilityLabel("Hide presenter scenes")
+            }
+        }
+    }
+
     /** Demo: drag "you are here" along the route; the answer and the map follow. */
     private var scrubber: some View {
         VStack(spacing: 2) {
@@ -204,7 +231,8 @@ struct ContentView: View {
     private var ask: some View {
         VStack(alignment: .leading, spacing: 8) {
             Flow {
-                ForEach(CHIPS, id: \.self) { c in
+                // per stage, only questions the model maps reliably (WanderCore Chips.swift)
+                ForEach(chips(for: model.tour, v2: v2Chips(forModel: model.modelName), off: chipsOff(forModel: model.modelName)).map(\.text), id: \.self) { c in
                     Button(c) { text = c; send() }
                         .font(.subheadline)
                         .padding(.horizontal, 12).padding(.vertical, 8)

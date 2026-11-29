@@ -43,6 +43,9 @@ struct MapScene {
         }
 
         switch r.command.befehl {
+        case "rest" where r.command["was"] == "morgen":
+            scene.fit = pts.map(coord)
+            if let n = t.nextStage { scene.headline = "Tomorrow: \(km(n.distanceKm)) · \(dur(n.minutes)) to \(n.endName)" } else { scene.headline = "Last stage" }
         case "rest", "ankunft", "verspaetung", "pause":
             scene.lines.append(Line(coords: ahead, kind: .remaining, label: nil))
             scene.fit = ahead
@@ -116,6 +119,36 @@ struct MapScene {
                 scene.headline = r.command["grund"] == "beurteilung"
                     ? "Your call on site · \(n) saved spot\(n == 1 ? "" : "s") ahead"
                     : n == 0 ? "No saved spots ahead" : "\(n) saved spot\(n == 1 ? "" : "s") ahead"
+            }
+        case "position" where r.command["was"] == "empfang":
+            // stretches without coverage drawn as caution, the next one framed with you
+            let gaps = coverageGaps(t)
+            for g in gaps {
+                let part = pts.filter { $0.km >= g.from - 0.01 && $0.km <= g.to + 0.01 }.map(coord)
+                if part.count > 1 { scene.lines.append(Line(coords: part, kind: .caution, label: "No coverage")) }
+            }
+            scene.lines.insert(Line(coords: ahead, kind: .remaining, label: nil), at: 0)
+            if let next = gaps.first(where: { $0.to > w.point.km }) {
+                scene.fit = [scene.here] + pts.filter { $0.km >= next.from && $0.km <= next.to }.map(coord)
+            } else { scene.fit = ahead }
+        case "position" where r.command["was"] == "gipfel":
+            // pins for the named peaks, the camera takes them in with you
+            let list = namedPeaks(t, lat: w.point.lat, lon: w.point.lon, ele: w.point.ele).prefix(3)
+            scene.pins = list.map { Pin(coord: CLLocationCoordinate2D(latitude: $0.sight.lat, longitude: $0.sight.lon), name: "\($0.sight.name) \(Int($0.sight.ele ?? 0)) m", kind: "peak") }
+            scene.fit = [scene.here] + scene.pins.map(\.coord)
+            if let top = list.first { scene.headline = "\(top.sight.name) · \(km(top.m / 1000)) \(["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Int((top.deg / 45).rounded()) % 8])" }
+        case "wetter" where r.command["wann"] == "lawinen":
+            // the route above the bulletin's elevation, ahead of you
+            scene.lines.append(Line(coords: ahead, kind: .remaining, label: nil))
+            if let low = t.avalanche?.problems.compactMap(\.lowerBound).min() {
+                for st in stretchesAbove(t, from: w.point.km, ele: low) {
+                    let part = pts.filter { $0.km >= st.from && $0.km <= st.to }.map(coord)
+                    if part.count > 1 { scene.lines.append(Line(coords: part, kind: .danger, label: "Above \(Int(low)) m")) }
+                }
+            }
+            scene.fit = ahead
+            if let a = t.avalanche, let until = ISO8601DateFormatter().date(from: a.validUntil) {
+                scene.headline = until < s.now ? "Bulletin expired · current one not on the phone" : "Avalanche bulletin: level \(["low": 1, "moderate": 2, "considerable": 3, "high": 4, "very_high": 5][a.rating ?? ""].map(String.init) ?? "?")"
             }
         case "position":
             scene.profile = true
