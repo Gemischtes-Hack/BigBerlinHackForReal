@@ -29,4 +29,5 @@ Supported: the `main` branch and the hosted demo built from it.
 
 ## Scanner findings we accept
 
-None open.
+- `GAESA` cookie without `Secure`/`HttpOnly`: set by Google's front end for Cloud Run session affinity, not by our code. It carries no session or personal data; our own cookies are `HttpOnly`, `SameSite=Strict` and `Secure`.
+- gitleaks `generic-api-key` in `apps/web/src/tour/planned.ts`: localStorage key names (`wander.planned-…`), not credentials.
