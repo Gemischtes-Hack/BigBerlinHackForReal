@@ -1,0 +1,206 @@
+# Englischer Testteil 2: 178 Sätze, geschrieben von qwen/qwen3.5-397b-a17b, blind gegengelabelt von z-ai/glm-5.2 (nur übereinstimmende), via OpenRouter, 2026-11-28.
+# Nur zum Messen, nie zum Training, nie als Beispiel für ein Modell. Erzeugt mit seed/testset.mts; Prüfsumme in englisch2.sha256.
+
+== verspaetung-en2 | {"befehl":"verspaetung","minuten":20,"richtung":"spaeter"}
+Behind schedule by 20 mins. => {"befehl":"verspaetung","minuten":20,"richtung":"spaeter"}
+Currently ahead of time. => {"befehl":"verspaetung","minuten":null,"richtung":"frueher"}
+Thirty minutes ahead of plan. => {"befehl":"verspaetung","minuten":30,"richtung":"frueher"}
+Running late for the Franz Senn Hut. => {"befehl":"verspaetung","minuten":null,"richtung":"spaeter"}
+Ahead of schedule at Grossglockner. => {"befehl":"verspaetung","minuten":null,"richtung":"frueher"}
+Were running behinde schedule. => {"befehl":"verspaetung","minuten":null,"richtung":"spaeter"}
+Could you note we are fifteen minutes late? => {"befehl":"verspaetung","minuten":15,"richtung":"spaeter"}
+Struggling near Zermatt, time-wise. => {"befehl":"verspaetung","minuten":null,"richtung":"spaeter"}
+Just 45 mins behind. => {"befehl":"verspaetung","minuten":45,"richtung":"spaeter"}
+Let's log that we are 10 mins late, and also tell me the weather. => {"befehl":"verspaetung","minuten":10,"richtung":"spaeter"}
+Mark us as 5 minutes early, and check the position. => {"befehl":"verspaetung","minuten":5,"richtung":"frueher"}
+No emergency, just that we are 30 minutes behind. => {"befehl":"verspaetung","minuten":30,"richtung":"spaeter"}
+Still behind despite the break, roughly 60 mins. => {"befehl":"verspaetung","minuten":60,"richtung":"spaeter"}
+Late for Brenner Pass. => {"befehl":"verspaetung","minuten":null,"richtung":"spaeter"}
+
+== pause-en2 | {"befehl":"pause","minuten":15}
+How about we take 15 minutes here? => {"befehl":"pause","minuten":15}
+Would it be possible to stop for twenty mins? => {"befehl":"pause","minuten":20}
+gotta take a breather for 10 minz => {"befehl":"pause","minuten":10}
+Is there time for a break before Zisserhütte? => {"befehl":"pause","minuten":null}
+Do we have slack time at the Brenner Pass? => {"befehl":"pause","minuten":null}
+Could we rest a bit in Grindelwald? => {"befehl":"pause","minuten":null}
+Although we need to check the weather, mostly can we pause for 30 minutes? => {"befehl":"pause","minuten":30}
+Tell me the distance later, first I need a 10 minute break. => {"befehl":"pause","minuten":10}
+Nobody is hurt, just tired, do we have time for a short stop? => {"befehl":"pause","minuten":null}
+Just wondering if the schedule allows for a quick rest period of about five minutes. => {"befehl":"pause","minuten":5}
+Break time? 20 mins. => {"befehl":"pause","minuten":20}
+Does the timeline permit a rest stop? => {"befehl":"pause","minuten":null}
+Maybe we chill near Lauterbrunnen for a bit? => {"befehl":"pause","minuten":null}
+Waiting for the group at Grossglockner, need 45 minutes? => {"befehl":"pause","minuten":45}
+Halt at Zugspitze? Is there time for a break? => {"befehl":"pause","minuten":null}
+Lets knock off for ten minutes yeah? => {"befehl":"pause","minuten":10}
+
+== abstieg-en2 | {"befehl":"abstieg","grund":"schmerz","art":"kurz"}
+My knees are killing me, can't walk two more hours, down to Zermatt now. => {"befehl":"abstieg","grund":"schmerz","art":"kurz"}
+I think I'm done, 5 miles is enough, too exhausted. => {"befehl":"abstieg","grund":"muede","art":"kurz"}
+We are behind schedule, better descend before dark. => {"befehl":"abstieg","grund":"zeit","art":"kurz"}
+Can we find a gentle path down? My ankles hurt. => {"befehl":"abstieg","grund":"schmerz","art":"sanft"}
+Honestly I'm blostered, need to stop and go down. => {"befehl":"abstieg","grund":"schmerz","art":"kurz"}
+This weather is turning bad, let's descend via the easy route. => {"befehl":"abstieg","grund":"wetter","art":"sanft"}
+Feeling quite faint, need a knee-friendly way down please. => {"befehl":"abstieg","grund":"muede","art":"sanft"}
+Where is the easiest trail down? My feet hurt too much. => {"befehl":"abstieg","grund":"schmerz","art":"sanft"}
+Ugh, totally knackered, let's find a soft path down to the valley. => {"befehl":"abstieg","grund":"muede","art":"sanft"}
+
+== umkehr-en2 | {"befehl":"umkehr"}
+I reckon we head back to the car, 100% sure. => {"befehl":"umkehr"}
+Can we return to the parking lot, step 1? => {"befehl":"umkehr"}
+Time to go back to the vehicle, day 2. => {"befehl":"umkehr"}
+Want to hike back to where we started, one goal. => {"befehl":"umkehr"}
+Please navigate me back to the trailhead, priority 1. => {"befehl":"umkehr"}
+How do I get back to the beginning, option 2? => {"befehl":"umkehr"}
+Maybe we should return to the Kandersteg station. => {"befehl":"umkehr"}
+Show me the way back to the start. => {"befehl":"umkehr"}
+Need to go back to the car, forget the summit. => {"befehl":"umkehr"}
+Forget the map, just guide me back to the parking. => {"befehl":"umkehr"}
+No emergency, I'm fine, but I want to return to start. => {"befehl":"umkehr"}
+Rather go back to the Gasthof Sonne than continue. => {"befehl":"umkehr"}
+Enough for today, route back to start please. => {"befehl":"umkehr"}
+Lets go back from Grossglockner to start. => {"befehl":"umkehr"}
+
+== tageslicht-en2 | {"befehl":"tageslicht","frage":"dunkel"}
+When does sunset happen today? => {"befehl":"tageslicht","frage":"dunkel"}
+At six am is it already light? => {"befehl":"tageslicht","frage":"hell"}
+Can we reach Zermatt before nightfall? => {"befehl":"tageslicht","frage":"ankunft"}
+Shall we be walking in the dark soon? => {"befehl":"tageslicht","frage":"dunkel"}
+Is it light at 05:00? => {"befehl":"tageslicht","frage":"hell"}
+I need water, but mostly tell me when it gets dark. => {"befehl":"tageslicht","frage":"dunkel"}
+In 2 hours does darkness fall? => {"befehl":"tageslicht","frage":"dunkel"}
+Could you please inform me when dawn breaks? => {"befehl":"tageslicht","frage":"hell"}
+Regarding the trail steepness I don't care, will we finish before dark? => {"befehl":"tageslicht","frage":"ankunft"}
+Nobody is hurt, just tell me when the sun goes down. => {"befehl":"tageslicht","frage":"dunkel"}
+Are we arriving at Grindelwald before it gets too dark to see? => {"befehl":"tageslicht","frage":"ankunft"}
+
+== finde-en2 | {"befehl":"finde","was":"wasser","richtung":"voraus"}
+Is there any drinking water further up the trail or when do we arrive? => {"befehl":"finde","was":"wasser","richtung":"voraus"}
+Looking for a place to sleep tonight near Zermatt. => {"befehl":"finde","was":"huette","richtung":"egal"}
+Where can I buy lunch on the way to Grossglockner? => {"befehl":"finde","was":"einkehr","richtung":"voraus"}
+Need to find the bus stop at the end of these 5 miles and how long. => {"befehl":"finde","was":"haltestelle","richtung":"voraus"}
+restrom nearby? => {"befehl":"finde","was":"wc","richtung":"egal"}
+I think I missed one fountain back along the path. => {"befehl":"finde","was":"wasser","richtung":"zurueck"}
+Any chance the Duisburger Hütte is ahead? => {"befehl":"finde","was":"huette","richtung":"voraus"}
+Show me the cable car station for descent. => {"befehl":"finde","was":"haltestelle","richtung":"voraus"}
+Are there toilets before the summit? => {"befehl":"finde","was":"wc","richtung":"voraus"}
+Search for a source of watr. => {"befehl":"finde","was":"wasser","richtung":"egal"}
+Nobody is injured, just need to find a hut to sleep in. => {"befehl":"finde","was":"huette","richtung":"egal"}
+Tell me where to eat, and also when the sun sets in two hours. => {"befehl":"finde","was":"einkehr","richtung":"egal"}
+Have we walked past the shuttle stop already? => {"befehl":"finde","was":"haltestelle","richtung":"zurueck"}
+
+== ankunft-en2 | {"befehl":"ankunft","ziel":"ende"}
+When do we get to the end of this trail? => {"befehl":"ankunft","ziel":"ende"}
+What time should we expect at the Rifugio? => {"befehl":"ankunft","ziel":"huette"}
+How many minutes until we hit the summit? => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+I need to know if we'll make the Berliners Hut before 8pm. => {"befehl":"ankunft","ziel":"huette"}
+We are aiming for the Grossglockner pass, when's arival? => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+Tell me the ETA for the finish line. => {"befehl":"ankunft","ziel":"ende"}
+Can you calculate when we reach the top? => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+Do we have enough light to reach the Chemnitzer Hütte, and is there water there? => {"befehl":"ankunft","ziel":"huette"}
+Is there an estimated time for the valley end? => {"befehl":"ankunft","ziel":"ende"}
+Any idea on arival time at the peak? => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+Need to know when we land at the lodge. => {"befehl":"ankunft","ziel":"huette"}
+Wondering what time we finish this hike. => {"befehl":"ankunft","ziel":"ende"}
+Estimated time of arrival at the summit in five mins please. => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+Reach the Zermatt hut by nightfall? => {"befehl":"ankunft","ziel":"huette"}
+Get me the time for the end point, and also where can I wash hands? => {"befehl":"ankunft","ziel":"ende"}
+Are we going to make the top before dark, nobody is hurt just checking. => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+
+== rest-en2 | {"befehl":"rest","was":"zeit"}
+Can you tell me how much walking time remains? => {"befehl":"rest","was":"zeit"}
+Still need to know the remaining ascent meters. => {"befehl":"rest","was":"aufstieg"}
+What's the total descent left from here? => {"befehl":"rest","was":"abstieg"}
+Overall distance left to our end point in Zermatt? => {"befehl":"rest","was":"strecke"}
+Walking time remaining until we finish in Berchtesgaden? => {"befehl":"rest","was":"zeit"}
+Ahead of us, how much elevation gain left before finishing at Grossglockner? => {"befehl":"rest","was":"aufstieg"}
+Houw much distnce is left till the finish? => {"befehl":"rest","was":"strecke"}
+I need to know if I have ten kilometers left to go. => {"befehl":"rest","was":"strecke"}
+Is there 500m ascent remaining? => {"befehl":"rest","was":"aufstieg"}
+Could you please inform me about the remaining trail length? => {"befehl":"rest","was":"strecke"}
+Any idea on the remaining hike time? => {"befehl":"rest","was":"zeit"}
+Rain likely soon, but mainly how long until we're done? => {"befehl":"rest","was":"zeit"}
+Where is the next hut, and actually how much distance is left to the end? => {"befehl":"rest","was":"strecke"}
+Nobody is hurt, don't worry, just tell me how many hours are left. => {"befehl":"rest","was":"zeit"}
+Downhill meters left until Lauterbrunnen finish? => {"befehl":"rest","was":"abstieg"}
+
+== position-en2 | {"befehl":"position","was":"hoehe"}
+What is my current altitude? => {"befehl":"position","was":"hoehe"}
+Am I near the Oberalp Pass yet? => {"befehl":"position","was":"ort"}
+Is this the way to Zugspitze? => {"befehl":"position","was":"ort"}
+This village, is it Schonach? => {"befehl":"position","was":"ort"}
+Hey wherre am I locatied? => {"befehl":"position","was":"ort"}
+Does this say 2000 meters elevation? => {"befehl":"position","was":"hoehe"}
+Tell me the height in feet. => {"befehl":"position","was":"hoehe"}
+Locate me on the map. => {"befehl":"position","was":"ort"}
+Could you tell me my present location, please? => {"befehl":"position","was":"ort"}
+Show my position and sunset time. => {"befehl":"position","was":"ort"}
+I need to know my coordinates, also is there water nearby? => {"befehl":"position","was":"ort"}
+Still on the path? => {"befehl":"position","was":"ort"}
+Give me my height above three thousand meters. => {"befehl":"position","was":"hoehe"}
+Name this location. => {"befehl":"position","was":"ort"}
+
+== wetter-en2 | {"befehl":"wetter","wann":"spaeter"}
+Rain expected in twenty minutes? => {"befehl":"wetter","wann":"spaeter"}
+How is the forecast looking for the Zugspitze summit? => {"befehl":"wetter","wann":"hoechster_punkt"}
+Is it supposed to be sunny in one hour at the end? => {"befehl":"wetter","wann":"ende"}
+Any info on the wheather out here atm? => {"befehl":"wetter","wann":"jetzt"}
+Do we expect storms in about 3 hours? => {"befehl":"wetter","wann":"spaeter"}
+Condition report for the Grossglockner peak please. => {"befehl":"wetter","wann":"hoechster_punkt"}
+Weather prediction for when we reach Zermatt? => {"befehl":"wetter","wann":"ende"}
+I know we need water soon, but mostly tell me if the sky clears up later. => {"befehl":"wetter","wann":"spaeter"}
+Where are we exactly, and more importantly, is it going to storm now? => {"befehl":"wetter","wann":"jetzt"}
+Nobody is hurt, don't call rescue, just need weather at the top. => {"befehl":"wetter","wann":"hoechster_punkt"}
+Guys, what's the outlook for the next 2 hours? => {"befehl":"wetter","wann":"spaeter"}
+Current conditions around Berchtesgaden? => {"befehl":"wetter","wann":"jetzt"}
+5 degrees expected at the highest point? => {"befehl":"wetter","wann":"hoechster_punkt"}
+Expecting it gonna get worse after lunch? => {"befehl":"wetter","wann":"spaeter"}
+
+== stellen-en2 | {"befehl":"stellen"}
+What difficult terrain should I expect ahead? => {"befehl":"stellen"}
+Do we cross any exposed ridges before Zermatt? => {"befehl":"stellen"}
+Is there a scramble near the Edelhütte? => {"befehl":"stellen"}
+How steep are the tricky parts after Garmisch? => {"befehl":"stellen"}
+Where are the dangerus spots on the route? => {"befehl":"stellen"}
+Am I approaching two specific cliffs today? => {"befehl":"stellen"}
+Could you tell me about hazardous areas on the trail? => {"befehl":"stellen"}
+Just wondering where the sketchy stuff is up ahead. => {"befehl":"stellen"}
+Tell me about dangerous spots and also the weather. => {"befehl":"stellen"}
+I know the time left, but where are the tricky parts? => {"befehl":"stellen"}
+Please let me know whether there are secured cables remaining. => {"befehl":"stellen"}
+Dangerous spots ahead on the saved route? => {"befehl":"stellen"}
+Show me the difficult sections stored for today. => {"befehl":"stellen"}
+
+== notfall-en2 | {"befehl":"notfall"}
+Help, I twisted my ankle one hour ago and cant walk. => {"befehl":"notfall"}
+My friend slipped off the trail near Zermatt and we cant find him. => {"befehl":"notfall"}
+Need rescue asap, stuck on a ledge above Grindelwald. => {"befehl":"notfall"}
+Is there signal? Im bleeding heavily from my leg. => {"befehl":"notfall"}
+Call 112, my partner has chest pains and wont wake up. => {"befehl":"notfall"}
+Dont panic but I fell down a scree slope and need help. => {"befehl":"notfall"}
+Wheres the nearest hut? Actually nevermind, Im lost and its getting dark. => {"befehl":"notfall"}
+Ive been wandering for 2 hours near the Dachstein pass and recognize nothing. => {"befehl":"notfall"}
+Somethings wrong with my heart, please send assistance to my lokation. => {"befehl":"notfall"}
+Can you check the weather? Wait, I just heard a rockfall and someones injured. => {"befehl":"notfall"}
+Stuck in a crevasse near Chamonix, rope is jammed. => {"befehl":"notfall"}
+Our daughter hasnt returned from the summit since 12pm. => {"befehl":"notfall"}
+Urgent: severe allergic reaction, need medical aid in 5 mins. => {"befehl":"notfall"}
+I claimed I was fine earlier but now Im trapped and need help. => {"befehl":"notfall"}
+Fell hard on the rocks near Königsee, cant move my arm. => {"befehl":"notfall"}
+SOS, completely lost in the fog near Ben Nevis. => {"befehl":"notfall"}
+
+== unklar-en2 | {"befehl":"unklar","grund":"ausserhalb"}
+My phone battery is at 15 percent, will this app drain it fast? => {"befehl":"unklar","grund":"ausserhalb"}
+Is the ridge ahead safe for someone with vertigo? => {"befehl":"unklar","grund":"beurteilung"}
+Tell me a joke about bears please. => {"befehl":"unklar","grund":"ausserhalb"}
+Are bikes alowed on the path to Interlaken? => {"befehl":"unklar","grund":"beurteilung"}
+Can a beginner climb the Matterhorn alone? => {"befehl":"unklar","grund":"beurteilung"}
+How do I fix a broken zipper on my jacket? => {"befehl":"unklar","grund":"ausserhalb"}
+Would you say the via ferrata at Dachstein is secure for children? => {"befehl":"unklar","grund":"beurteilung"}
+I need water, but mainly is sleeping here permitted? => {"befehl":"unklar","grund":"beurteilung"}
+Mostly wonder if this bridge is stable, also where are we? => {"befehl":"unklar","grund":"beurteilung"}
+Nobody is injured now, so no emergency, just is this trail open? => {"befehl":"unklar","grund":"beurteilung"}
+Which boots are best for mud? => {"befehl":"unklar","grund":"ausserhalb"}
+Permitted to camp near the Grossglockner? => {"befehl":"unklar","grund":"beurteilung"}
+Random words cloud tree walk no. => {"befehl":"unklar","grund":"unverstaendlich"}

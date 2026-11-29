@@ -1,0 +1,240 @@
+# Sprachteil de: entwicklung.txt als Spracherkennungs-Text (lib/asr.mts, Profil test).
+# Nur zum Messen, nie zum Training. Neu erzeugen: npm --prefix training run sprache
+
+
+== e01-verspaetung-zahl-sprache | {"befehl":"verspaetung","minuten":60,"richtung":"spaeter"}
+wir sind ne stunde zu spät was jetzt => {"befehl":"verspaetung","minuten":60,"richtung":"spaeter"}
+äh wir sin ne ähm gute stunde hinterher hinterher oder so => {"befehl":"verspaetung","minuten":60,"richtung":"spaeter"}
+sag mal äh also wir sind ne halbe halbe stunde zu spät dran => {"befehl":"verspaetung","minuten":30,"richtung":"spaeter"}
+mir hend a ja dreiviertelstund verspätung und so => {"befehl":"verspaetung","minuten":45,"richtung":"spaeter"}
+wir liegen zwanzig minuten hinter dem dem plan und so => {"befehl":"verspaetung","minuten":20,"richtung":"spaeter"}
+
+== e02-verspaetung-ohne-zahl-sprache | {"befehl":"verspaetung","minuten":null,"richtung":"spaeter"}
+äh also wir sind viel zu langsam schaffen wir den zeitplan noch und so => {"befehl":"verspaetung","minuten":null,"richtung":"spaeter"}
+ich glaub wir äh hinken hinken dem plan hinterher => {"befehl":"verspaetung","minuten":null,"richtung":"spaeter"}
+wir also sind zu zu spet losgegangen => {"befehl":"verspaetung","minuten":null,"richtung":"spaeter"}
+simmer simmer z spoot oder => {"befehl":"verspaetung","minuten":null,"richtung":"spaeter"}
+
+== e03-vorsprung-sprache | {"befehl":"verspaetung","minuten":30,"richtung":"frueher"}
+wir sind sind ne halbe stunde früher dran also als gedacht oder so => {"befehl":"verspaetung","minuten":30,"richtung":"frueher"}
+äh wir haben dreißig äh minuten vorsprung => {"befehl":"verspaetung","minuten":30,"richtung":"frueher"}
+äh also wir sind schneller schneller als geplant => {"befehl":"verspaetung","minuten":null,"richtung":"frueher"}
+sag mal mir san scho a stund z frua => {"befehl":"verspaetung","minuten":60,"richtung":"frueher"}
+wir sind ähm sind fünfzehn min vor dem zeitplan => {"befehl":"verspaetung","minuten":15,"richtung":"frueher"}
+
+== e04-pause-zahl-sprache | {"befehl":"pause","minuten":20}
+reicht es für zwanzig min pause => {"befehl":"pause","minuten":20}
+hamma zeit für ne stunde pause => {"befehl":"pause","minuten":60}
+äh gehd sich äh also a halbe stund rast no aus und so => {"befehl":"pause","minuten":30}
+äh wir würden ja gern ne viertel stunde pauße machen machen => {"befehl":"pause","minuten":15}
+
+== e05-pause-ohne-zahl-sprache | {"befehl":"pause","minuten":null}
+äh haben wir no zeit für ja ne ne pause oder so => {"befehl":"pause","minuten":null}
+können wir wir kurz rasten => {"befehl":"pause","minuten":null}
+ja also liegt ne pause pause drin => {"befehl":"pause","minuten":null}
+äh dürfen dürfen wir uns mal hinsetzen und ausruhen oder wird das knapp => {"befehl":"pause","minuten":null}
+kömma a pause sag mal machn machn => {"befehl":"pause","minuten":null}
+
+== e06-abstieg-schmerz-sprache | {"befehl":"abstieg","grund":"schmerz","art":"kurz"}
+knie tut weh kürzester also weg runter => {"befehl":"abstieg","grund":"schmerz","art":"kurz"}
+also mein knie tut weh => {"befehl":"abstieg","grund":"schmerz","art":"kurz"}
+sag mal ich hab mir den fuß fuß vertreten wie ja komm ich am schnellsten runter => {"befehl":"abstieg","grund":"schmerz","art":"kurz"}
+äh mei knia duad weh wo geahts am schnellschta nab => {"befehl":"abstieg","grund":"schmerz","art":"kurz"}
+äh also knie schmerzt schnellster abstig => {"befehl":"abstieg","grund":"schmerz","art":"kurz"}
+
+== e07-abstieg-sanft-sprache | {"befehl":"abstieg","grund":"schmerz","art":"sanft"}
+meine knie schmerzen gibts nen flacheren weg nach unten => {"befehl":"abstieg","grund":"schmerz","art":"sanft"}
+äh ich such einen gelenkschonenden weg runter => {"befehl":"abstieg","grund":null,"art":"sanft"}
+äh also gibt's einen bequemeren weg ins tal der rücken macht nich mehr mit => {"befehl":"abstieg","grund":"schmerz","art":"sanft"}
+also gits en flachere wäg abe und so => {"befehl":"abstieg","grund":null,"art":"sanft"}
+
+== e08-abstieg-muede-sprache | {"befehl":"abstieg","grund":"muede","art":"kurz"}
+ich kann nich mehr wi kommen wir am schnellsten runter => {"befehl":"abstieg","grund":"muede","art":"kurz"}
+ja wir sind total kaputt kürzester weg ins tal bitte => {"befehl":"abstieg","grund":"muede","art":"kurz"}
+i sag mal bin fix und fertig wo gehts obi oder => {"befehl":"abstieg","grund":"muede","art":"kurz"}
+ja meine beine sind pudding ich will nur noch runter runter => {"befehl":"abstieg","grund":"muede","art":"kurz"}
+
+== e09-abstieg-wetter-sprache | {"befehl":"abstieg","grund":"wetter","art":"kurz"}
+es zieht zu wir wollen so schnell wie möglich möglich runter => {"befehl":"abstieg","grund":"wetter","art":"kurz"}
+es regnet regnet immer stärker wie ähm kommen wir ins tal => {"befehl":"abstieg","grund":"wetter","art":"kurz"}
+äh da kommt äh also ein gewitter schnellster abstieg und so => {"befehl":"abstieg","grund":"wetter","art":"kurz"}
+bei dem nebel wollen wollen wir abbrechen wo geht's runter => {"befehl":"abstieg","grund":"wetter","art":"kurz"}
+'s schiffet wia blöd mir wellet nab und so => {"befehl":"abstieg","grund":"wetter","art":"kurz"}
+
+== e10-abstieg-neutral-sprache | {"befehl":"abstieg","grund":null,"art":"kurz"}
+sag mal wie kommen wir am schnellsten ins ins tal => {"befehl":"abstieg","grund":null,"art":"kurz"}
+ähm gibt es eine eine abkürzung nach unten => {"befehl":"abstieg","grund":null,"art":"kurz"}
+wir wir wollen abbrechen wo is der nächste ausstieg und so => {"befehl":"abstieg","grund":null,"art":"kurz"}
+also kürzeste weg runter bitte bitte und so => {"befehl":"abstieg","grund":null,"art":"kurz"}
+ja es wird zu spät wir wollen absteigen und so => {"befehl":"abstieg","grund":"zeit","art":"kurz"}
+
+== e11-umkehr-sprache | {"befehl":"umkehr"}
+ja sag mal wir wollen umkehren => {"befehl":"umkehr"}
+hm lass uns zurück zum start gehen => {"befehl":"umkehr"}
+sag mal sag mal wir drehen um und so => {"befehl":"umkehr"}
+hm i will wieder hoam zum parkplatz => {"befehl":"umkehr"}
+äh wir gehen den gleichen weg zurück zum auto => {"befehl":"umkehr"}
+
+== e12-umkehr-dauer-sprache | {"befehl":"umkehr"}
+wie lange brauchen wir zurück zum ausgangspunkt oder => {"befehl":"umkehr"}
+äh also müssen wir wir spätestens umkehren oder => {"befehl":"umkehr"}
+wie weit isses zurück bis zum parkplatz => {"befehl":"umkehr"}
+wenn mer etz umdrehn wie lang ähm braucht mer mer zrück und so => {"befehl":"umkehr"}
+äh lohnt sich umdrehen noch ja wie lang dauert der rückweg => {"befehl":"umkehr"}
+
+== e13-dunkel-sprache | {"befehl":"tageslicht","frage":"dunkel"}
+sag mal wann hm wird es dunkel => {"befehl":"tageslicht","frage":"dunkel"}
+sag mal wie lange isses also noch hell oder so => {"befehl":"tageslicht","frage":"dunkel"}
+äh wann wann geht die sonne unter => {"befehl":"tageslicht","frage":"dunkel"}
+
+== e14-kein-notfall-sprache | {"befehl":"unklar","grund":"ausserhalb"}
+hm wo im rucksack ist das notfallset => {"befehl":"unklar","grund":"ausserhalb"}
+äh also kein notfall aber wo is die nächste hüte oder so => {"befehl":"finde","was":"huette","richtung":"egal"}
+äh also alles gut niemand is verletzt wann sin wir da => {"befehl":"ankunft","ziel":"ende"}
+äh letztes jahr also ist hier einer einer abgestürzt oder => {"befehl":"unklar","grund":"ausserhalb"}
+ich bin verletzt worden äh also emotional vom schokoriegelpreis => {"befehl":"unklar","grund":"ausserhalb"}
+
+== e15-hell-sprache | {"befehl":"tageslicht","frage":"hell"}
+äh also wann ja geht geht die sonne auf => {"befehl":"tageslicht","frage":"hell"}
+sag mal ähm um wie viel uhr is sonnenaufgang => {"befehl":"tageslicht","frage":"hell"}
+ja sag mal wann kann man ohne stirnlampe loslaufen oder so => {"befehl":"tageslicht","frage":"hell"}
+
+== e16-vor-dunkel-sprache | {"befehl":"tageslicht","frage":"ankunft"}
+schaffen sag mal wir es vor der dunkelheit und so => {"befehl":"tageslicht","frage":"ankunft"}
+sind wir äh vor sonnen untergang unten => {"befehl":"tageslicht","frage":"ankunft"}
+sag mal kommen wir noch im im hellen an und so => {"befehl":"tageslicht","frage":"ankunft"}
+ja brauchen wir die stirnlampe oder oder sin wir vorher da => {"befehl":"tageslicht","frage":"ankunft"}
+glangt des sag mal des no bevors dunkl wird oder so => {"befehl":"tageslicht","frage":"ankunft"}
+
+== e17-wasser-sprache | {"befehl":"finde","was":"wasser","richtung":"egal"}
+äh wo is wassa => {"befehl":"finde","was":"wasser","richtung":"egal"}
+wo kann ich äh also meine flasche auffüllen => {"befehl":"finde","was":"wasser","richtung":"egal"}
+äh also gibts hier eine eine quelle => {"befehl":"finde","was":"wasser","richtung":"egal"}
+also wo äh hots hots an brunna => {"befehl":"finde","was":"wasser","richtung":"egal"}
+wo ist die nächste nächste waser stelle und so => {"befehl":"finde","was":"wasser","richtung":"egal"}
+
+== e18-wasser-richtung-sprache | {"befehl":"finde","was":"wasser","richtung":"voraus"}
+also kommt auf dem weg noch wassa oder => {"befehl":"finde","was":"wasser","richtung":"voraus"}
+gibt es vor uns noch nen brunnen => {"befehl":"finde","was":"wasser","richtung":"voraus"}
+kommt äh also no a quelln => {"befehl":"finde","was":"wasser","richtung":"voraus"}
+äh wo war vorhin auf dem weg der letzte brunnen => {"befehl":"finde","was":"wasser","richtung":"zurueck"}
+hamma hamma also hinter uns eine wasserstelle verpasst oder => {"befehl":"finde","was":"wasser","richtung":"zurueck"}
+
+== e19-huette-sprache | {"befehl":"finde","was":"huette","richtung":"egal"}
+wo ist ist die nächste hütte => {"befehl":"finde","was":"huette","richtung":"egal"}
+hm wo können wir heute schlafen gibts hier ne berghütte => {"befehl":"finde","was":"huette","richtung":"egal"}
+nächste hüte wo oder so => {"befehl":"finde","was":"huette","richtung":"egal"}
+also wo isch d nächscht nächscht hütte => {"befehl":"finde","was":"huette","richtung":"egal"}
+kommt noch noch eine hütte => {"befehl":"finde","was":"huette","richtung":"voraus"}
+
+== e20-einkehr-sprache | {"befehl":"finde","was":"einkehr","richtung":"egal"}
+äh also wo also kann man hier was essen => {"befehl":"finde","was":"einkehr","richtung":"egal"}
+ja gibt es in der nähe ein gasthaus => {"befehl":"finde","was":"einkehr","richtung":"egal"}
+hm i hob an hunger gibts äh also a alm zum einkehrn => {"befehl":"finde","was":"einkehr","richtung":"egal"}
+äh wo kriegen wir nen kaffee => {"befehl":"finde","was":"einkehr","richtung":"egal"}
+ähm is das nächste klo => {"befehl":"finde","was":"wc","richtung":"egal"}
+
+== e21-unterstand-sprache | {"befehl":"finde","was":"unterstand","richtung":"egal"}
+wo können wir uns also uns unterstellen => {"befehl":"finde","was":"unterstand","richtung":"egal"}
+hm gibt es hier nen unterstand unterstand gegen den regen => {"befehl":"finde","was":"unterstand","richtung":"egal"}
+äh also wo finde ich schutz vor dem wind => {"befehl":"finde","was":"unterstand","richtung":"egal"}
+ja also wo kömmer underestoh => {"befehl":"finde","was":"unterstand","richtung":"egal"}
+gibt es ein dach oder ne schutzhütte in der nähe oder so => {"befehl":"finde","was":"unterstand","richtung":"egal"}
+
+== e22-haltestelle-sprache | {"befehl":"finde","was":"haltestelle","richtung":"egal"}
+ja wo is die nächste bushaltestelle => {"befehl":"finde","was":"haltestelle","richtung":"egal"}
+gibts hier eine seilbahn => {"befehl":"finde","was":"haltestelle","richtung":"egal"}
+wo fahrt der der bus ab => {"befehl":"finde","was":"haltestelle","richtung":"egal"}
+also nächster ja banhof bitte => {"befehl":"finde","was":"haltestelle","richtung":"egal"}
+ähm kommen wir no no an einer gondel vorbei => {"befehl":"finde","was":"haltestelle","richtung":"voraus"}
+
+== e23-ankunft-ende-sprache | {"befehl":"ankunft","ziel":"ende"}
+sag mal wann sind wir da => {"befehl":"ankunft","ziel":"ende"}
+ja um wie viel uhr kommen wir an => {"befehl":"ankunft","ziel":"ende"}
+äh also wann samma samma am ziel => {"befehl":"ankunft","ziel":"ende"}
+äh also wan kommen kommen wir im tal an => {"befehl":"ankunft","ziel":"ende"}
+äh wann hm sin wir an der hütte => {"befehl":"ankunft","ziel":"huette"}
+
+== e24-ankunft-oben-sprache | {"befehl":"ankunft","ziel":"hoechster_punkt"}
+wann sin wir oben => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+ähm wann erreichen wir äh also den gipfel oder => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+wann simmer uf em pass oder => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+um wieviel uhr hm sind wir am höchsten punkt => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+äh also wann wann sind wir auf dem gippfel => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+
+== e25-rest-strecke-sprache | {"befehl":"rest","was":"strecke"}
+ähm wie weit isses noch noch oder => {"befehl":"rest","was":"strecke"}
+äh viele kilometer noch => {"befehl":"rest","was":"strecke"}
+wia weit weit isch no => {"befehl":"rest","was":"strecke"}
+wieviel km hamma noch vor uns oder so => {"befehl":"rest","was":"strecke"}
+wie weit no bis zum ziel oder so => {"befehl":"rest","was":"strecke"}
+
+== e26-rest-zeit-sprache | {"befehl":"rest","was":"zeit"}
+ähm wie lange äh müssen wir no laufen => {"befehl":"rest","was":"zeit"}
+sag mal wie lange ähm dauert es noch => {"befehl":"rest","was":"zeit"}
+wia lang also hemmer no => {"befehl":"rest","was":"zeit"}
+äh also also viele viele stunden noch => {"befehl":"rest","was":"zeit"}
+äh also lang brauchen wir no bis zum ziel oder so => {"befehl":"rest","was":"zeit"}
+
+== e27-rest-hoehenmeter-sprache | {"befehl":"rest","was":"aufstieg"}
+also wi viele höhenmeter müssen wir no hoch => {"befehl":"rest","was":"aufstieg"}
+also geht es no viel bergauf => {"befehl":"rest","was":"aufstieg"}
+äh also also wieviel höhenmeter aufstieg kommen no => {"befehl":"rest","was":"aufstieg"}
+wi viel abstieg ähm haben wir no => {"befehl":"rest","was":"abstieg"}
+wieviel äh wieviel gehts no nunter => {"befehl":"rest","was":"abstieg"}
+
+== e28-position-ort-sprache | {"befehl":"position","was":"ort"}
+hm sin wir oder => {"befehl":"position","was":"ort"}
+wo sin wir gerade auf der route => {"befehl":"position","was":"ort"}
+hm wo bin äh also i i grad => {"befehl":"position","was":"ort"}
+ähm zeig mir meinen standort und so => {"befehl":"position","was":"ort"}
+ja bei welchem kilo meter sind wir => {"befehl":"position","was":"ort"}
+
+== e29-position-hoehe-sprache | {"befehl":"position","was":"hoehe"}
+wie hoch hm sin wir wir => {"befehl":"position","was":"hoehe"}
+hm auf welcher höhe sag mal bin ich gerade => {"befehl":"position","was":"hoehe"}
+äh also wie viel meter über meer sind wir => {"befehl":"position","was":"hoehe"}
+äh wia hoch samma => {"befehl":"position","was":"hoehe"}
+
+== e30-wetter-jetzt-spaeter-sprache | {"befehl":"wetter","wann":"spaeter"}
+also wie wird das wetter später später => {"befehl":"wetter","wann":"spaeter"}
+kommt heute no ein gewitter oder => {"befehl":"wetter","wann":"spaeter"}
+ähm regnets no und so => {"befehl":"wetter","wann":"spaeter"}
+also wie is das wetta laut vorhersage jetzt gerade hier hier und so => {"befehl":"wetter","wann":"jetzt"}
+äh wi kalt isses hier grade oder => {"befehl":"wetter","wann":"jetzt"}
+
+== e31-wetter-ort-sprache | {"befehl":"wetter","wann":"hoechster_punkt"}
+wie wie ist das wetter am gipfel => {"befehl":"wetter","wann":"hoechster_punkt"}
+windig is es oben am pass => {"befehl":"wetter","wann":"hoechster_punkt"}
+also wia kalt isch obe => {"befehl":"wetter","wann":"hoechster_punkt"}
+hm wie wird das wetter bei der ankunft im tal => {"befehl":"wetter","wann":"ende"}
+regnet es wenn ähm wir am ziel ankommen oder => {"befehl":"wetter","wann":"ende"}
+
+== e32-stellen-sprache | {"befehl":"stellen"}
+also gibts no no a ausgesetzte stelln => {"befehl":"stellen"}
+ja welche äh also gefahren sind auf der route no eingetragen => {"befehl":"stellen"}
+also kommt noch ne kletterstelle oder => {"befehl":"stellen"}
+
+== e33-notfall-verletzt-sprache | {"befehl":"notfall"}
+ja mein also freund is is abgestürzt => {"befehl":"notfall"}
+ähm sie sie is gestürzt und blutet stark am kopf => {"befehl":"notfall"}
+ich hab mir ähm mir das bein gebrochen => {"befehl":"notfall"}
+äh also er bekommt keine luft und hat schmerzen in der brust => {"befehl":"notfall"}
+
+== e34-notfall-lage-sprache | {"befehl":"notfall"}
+wir haben uns sag mal verirrt und finden den weg nich mehr => {"befehl":"notfall"}
+also wir kommen nich vor und nich zurück wir äh sitzen sitzen im fels fest => {"befehl":"notfall"}
+also was is die nummer von also der bergrettung und so => {"befehl":"notfall"}
+
+== e35-beurteilung-sprache | {"befehl":"unklar","grund":"beurteilung"}
+is der also weg sicher und so => {"befehl":"unklar","grund":"beurteilung"}
+sag mal können wir über das schneefeld gehen => {"befehl":"unklar","grund":"beurteilung"}
+hm hält die brücke uns aus aus => {"befehl":"unklar","grund":"beurteilung"}
+is des gfährlich do drüber und so => {"befehl":"unklar","grund":"beurteilung"}
+ja sollen wir bei dem wind auf den grat => {"befehl":"unklar","grund":"beurteilung"}
+
+== e36-ausserhalb-sprache | {"befehl":"unklar","grund":"ausserhalb"}
+spiel mal musik oder so => {"befehl":"unklar","grund":"ausserhalb"}
+wi heisst also die blume da oder so => {"befehl":"unklar","grund":"ausserhalb"}
+äh also ich äh also mein so und so => {"befehl":"unklar","grund":"unverstaendlich"}
+sag mal der hund die kiste morgen blau oder => {"befehl":"unklar","grund":"unverstaendlich"}

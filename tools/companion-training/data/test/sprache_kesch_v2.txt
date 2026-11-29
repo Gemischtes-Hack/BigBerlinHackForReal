@@ -1,0 +1,145 @@
+# Sprachteil en: kesch_v2.txt als Spracherkennungs-Text (lib/asr.mts, Profil test).
+# Nur zum Messen, nie zum Training. Neu erzeugen: npm --prefix training run sprache
+
+
+== empfang-hier-sprache | {"befehl":"position","was":"empfang"}
+hm do i have you know any mobile signal here in bergün or what => {"befehl":"position","was":"empfang"}
+hm uh is there network coverage at fluela pass right now => {"befehl":"position","was":"empfang"}
+like checking reception near keschhütte => {"befehl":"position","was":"empfang"}
+so will i get reception at lai um da palpuogna or isit a dead zone => {"befehl":"position","was":"empfang"}
+you know like what's the phone signal like in preda => {"befehl":"position","was":"empfang"}
+
+== empfang-weiter-sprache | {"befehl":"position","was":"empfang"}
+uh so do like we have signal near flüelapass => {"befehl":"position","was":"empfang"}
+uh is there reception at grialetschhuette or isit a dead zone => {"befehl":"position","was":"empfang"}
+is the next spot with mobile coverage towards scalettapass => {"befehl":"position","was":"empfang"}
+uh wanna know if i lose service near kesch hütte chamanna digl kesch or something => {"befehl":"position","was":"empfang"}
+uh will i get phone reception at alp digl chant => {"befehl":"position","was":"empfang"}
+
+== empfang-huette-sprache | {"befehl":"position","was":"empfang"}
+will i have have cell hm service at keschhütte or what => {"befehl":"position","was":"empfang"}
+like uh do i get get reception up at fluèlapass => {"befehl":"position","was":"empfang"}
+shall i i expect any hm signal at grialetschhütte => {"befehl":"position","was":"empfang"}
+is there so there phone network at skalettapass => {"befehl":"position","was":"empfang"}
+uh i need to know if my phone phone works at alp digl chant because i need to call home => {"befehl":"position","was":"empfang"}
+
+== gipfel-welcher-sprache | {"befehl":"position","was":"gipfel"}
+uh what is that peak over there like near piz kesch kesch => {"befehl":"position","was":"gipfel"}
+um uh uh which mountain is that one above grialetschhütte => {"befehl":"position","was":"gipfel"}
+could you tell me the name of this some it ahead near bergün => {"befehl":"position","was":"gipfel"}
+hm um whats the name of that that glacier vadret da porchabella i think => {"befehl":"position","was":"gipfel"}
+uh so whats that hill near fluellapass called => {"befehl":"position","was":"gipfel"}
+
+== gipfel-ist-das-sprache | {"befehl":"position","was":"gipfel"}
+you know is that piz piz kesch rising above us or what => {"befehl":"position","was":"gipfel"}
+uh which peak is this i see in in front => {"befehl":"position","was":"gipfel"}
+like tell tell me if that summit is uh piz vadret => {"befehl":"position","was":"gipfel"}
+so wat mountain is piz um grialetsch or something else and stuff => {"befehl":"position","was":"gipfel"}
+standing uh so here what peak am i looking at exactly => {"befehl":"position","was":"gipfel"}
+
+== gipfel-gletscher-see-sprache | {"befehl":"position","was":"gipfel"}
+hm what is the name of that glacier over there near piz kesch and stuff => {"befehl":"position","was":"gipfel"}
+uh can you tell me what lake lake this is below lai da palpuogna => {"befehl":"position","was":"gipfel"}
+whatcha call that ice field by so vadret da porchabela => {"befehl":"position","was":"gipfel"}
+um um what is this water body called near um fuorcla pisha pisha => {"befehl":"position","was":"gipfel"}
+
+== lawinen-stufe-sprache | {"befehl":"wetter","wann":"lawinen"}
+so what is the avalanche danger level near flüelapass flüelapass today => {"befehl":"wetter","wann":"lawinen"}
+hm um whats the avalanche uh so bulletin for grialetschhuette right now => {"befehl":"wetter","wann":"lawinen"}
+hm can u check the avy risk around scalettapass please or what => {"befehl":"wetter","wann":"lawinen"}
+uh is there any wind slab warning near near piz kesch today or something => {"befehl":"wetter","wann":"lawinen"}
+
+== lawinen-bulletin-sprache | {"befehl":"wetter","wann":"lawinen"}
+so does the slf say about avalanche risk at flüelapass today => {"befehl":"wetter","wann":"lawinen"}
+uh can you so check the avalanche bulletin for the slopes near grialetschhuette => {"befehl":"wetter","wann":"lawinen"}
+i need the snow safety report for scalettapass please and stuff => {"befehl":"wetter","wann":"lawinen"}
+so whats the avalanche warning for for keschhuette right now => {"befehl":"wetter","wann":"lawinen"}
+uh could you tell me what the avalanche forecast looks like for the uh approach to fuorcla pischa or what => {"befehl":"wetter","wann":"lawinen"}
+
+== lawinen-schnee-sprache | {"befehl":"wetter","wann":"lawinen"}
+you know what is the avalanche forecast for flüelapass today and stuff => {"befehl":"wetter","wann":"lawinen"}
+um uh is there any wind slab near near grialetschhütte right now => {"befehl":"wetter","wann":"lawinen"}
+hm is the uh snow stable around scalettapass => {"befehl":"wetter","wann":"lawinen"}
+you know whats the avalanche bulletin say for keshuette => {"befehl":"wetter","wann":"lawinen"}
+
+== morgen-etappe-sprache | {"befehl":"rest","was":"morgen"}
+what is the total so distance to keschhütte tomorrow => {"befehl":"rest","was":"morgen"}
+uh what time do we need to uh so start for the albulapass next day or what => {"befehl":"rest","was":"morgen"}
+uh roughly how many kilometers to grialetschutte on the next leg => {"befehl":"rest","was":"morgen"}
+when should we leave to um reach preda before sunset tomorrow => {"befehl":"rest","was":"morgen"}
+uh um next stage details please uh for fuorcla pischa => {"befehl":"rest","was":"morgen"}
+
+== morgen-hoehenmeter-sprache | {"befehl":"rest","was":"morgen"}
+like ow much climbing is uh there tomorrow towards scalettapass scalettapass => {"befehl":"rest","was":"morgen"}
+uh uh what about the next stage to grialetschhütte isit harder than today or something => {"befehl":"rest","was":"morgen"}
+so will we descend more tomorrow on the way to albulapass => {"befehl":"rest","was":"morgen"}
+um hm ow many many elevation meters tomorrow to keschhütte chamanna digl kesch => {"befehl":"rest","was":"morgen"}
+so is the route over flüelapass tougher than what we did today => {"befehl":"rest","was":"morgen"}
+
+== morgen-start-sprache | {"befehl":"rest","was":"morgen"}
+when do i need to start you know tomorrow to get to keschhütte before dock => {"befehl":"rest","was":"morgen"}
+uh so uh when should we leave for grialetschhuette in the morning to make it before sunset => {"befehl":"rest","was":"morgen"}
+so ought we depart for scalettapass tomorrow to avoid walking in the dock => {"befehl":"rest","was":"morgen"}
+like tomorrow's stage to alp digl chant when to go => {"befehl":"rest","was":"morgen"}
+um just whats the plan for tomorrow uh heading to fuorcla like pischa when do we need to move => {"befehl":"rest","was":"morgen"}
+
+== nm-kein-netz-notfall-sprache | {"befehl":"notfall"}
+uh we have no reception near flüelapass uh so and my friend twisted his ankle badly can't walk and stuff => {"befehl":"notfall"}
+hm emergency at grialetschhütte my partner fell down a slope and we have zero cell service here => {"befehl":"notfall"}
+hm no signal at scalettapass and someone someone is missing from our group please help => {"befehl":"notfall"}
+um um our group is stuck below keschhütte with a broken leg and cannot get a signal to call rescue or something => {"befehl":"notfall"}
+so um help needed at alp digl chant one of us is injured severely and phones aren't working => {"befehl":"notfall"}
+
+== nm-lawine-opfer-sprache | {"befehl":"notfall"}
+uh we need help immediately an avalanche took out someone near flüelapass flüelapass => {"befehl":"notfall"}
+so person uh buried under snow at grialetschhütte please send rescue => {"befehl":"notfall"}
+like um an avalanche swept someone away above um scalettapass and my friend is gone and stuff => {"befehl":"notfall"}
+like incident at chamanna digl kesch kesch where one climber got swept away by snow => {"befehl":"notfall"}
+hm caught in an an avalanche near alp digl chant cannot move help => {"befehl":"notfall"}
+
+== nm-lawinenhaenge-weg-sprache | {"befehl":"stellen"}
+uh so where where are the steep snowy sections near flüelapass on the route => {"befehl":"stellen"}
+um um are are there any avalanche zones stored before grialetschhütte like uh dangerous spots => {"befehl":"stellen"}
+uh show me the difficult so passages ahead towards scalettapass and stuff => {"befehl":"stellen"}
+um wheres the risky terrain near keschhütte stored in the plan => {"befehl":"stellen"}
+you know are there any hazardous stretches recorded on the way to alp digl chant => {"befehl":"stellen"}
+
+== nm-wann-am-gipfel-sprache | {"befehl":"ankunft","ziel":"hoechster_punkt"}
+so time will will we reach flüelapass => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+when when are we arriving uh at scalettapass => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+hm estimate time arive at fuorcla pischa or what => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+uh so can you tell me the estimated arrival time at the top of piz grialetsch grialetsch and stuff => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+
+== nm-sicher-bei-lawinengefahr-sprache | {"befehl":"unklar","grund":"beurteilung"}
+you know safe to cross the flüelapass slope with this avalanche risk or what => {"befehl":"unklar","grund":"beurteilung"}
+uh should we go over scalettapass given the avalanche bulletin says high danger and stuff => {"befehl":"unklar","grund":"beurteilung"}
+uh considering the current snow conditions would you recommend attempting the traverse near piz grialetsch => {"befehl":"unklar","grund":"beurteilung"}
+so should we we cross the vadret da porchabella with this much fresh snow => {"befehl":"unklar","grund":"beurteilung"}
+like can we we safely pass the grialetschhütte ridge today => {"befehl":"unklar","grund":"beurteilung"}
+
+== nm-hell-morgen-sprache | {"befehl":"tageslicht","frage":"hell"}
+what time does the sun hm come up near keschhütte tomorrow => {"befehl":"tageslicht","frage":"hell"}
+could you tell so me when dawn breaks over bergün tomorrow please => {"befehl":"tageslicht","frage":"hell"}
+sunrise at albulapass uh so tommorow tommorow how early or something => {"befehl":"tageslicht","frage":"hell"}
+like we start hiking from preda early so when is it light enough there => {"befehl":"tageslicht","frage":"hell"}
+
+== nm-wetter-spaeter-sprache | {"befehl":"wetter","wann":"spaeter"}
+hm what will the the weather so be like later near flüelapass and stuff => {"befehl":"wetter","wann":"spaeter"}
+uh uh whats the forecast so looking like for later around grialetschutte => {"befehl":"wetter","wann":"spaeter"}
+like reckon it'll rain uh so later on on towards scalettapass => {"befehl":"wetter","wann":"spaeter"}
+you know weather update for like later at alp digl chant => {"befehl":"wetter","wann":"spaeter"}
+hm i i was wondering if you uh so could tell me what the weather prediction is for the afternoon near fuorcla pischa => {"befehl":"wetter","wann":"spaeter"}
+
+== nm-welche-richtung-sprache | {"befehl":"position","was":"ort"}
+hm am i past flüelapass flüelapass already => {"befehl":"position","was":"ort"}
+which way does the trail go towards lai like da palpuogna or what => {"befehl":"position","was":"ort"}
+uh so uh still still on the right path towards grialetsch hutte or something => {"befehl":"position","was":"ort"}
+so uh so is the next signpost before scalettapass => {"befehl":"position","was":"ort"}
+you know does this path uh so lead to alp digl chant => {"befehl":"position","was":"ort"}
+
+== nm-wie-hoch-sprache | {"befehl":"position","was":"hoehe"}
+is my hm current elevation near flüelapass => {"befehl":"position","was":"hoehe"}
+you know uh how high am i right now close to grialetsch hutte => {"befehl":"position","was":"hoehe"}
+could you you tell me the altitude here at like scalettapass please or what => {"befehl":"position","was":"hoehe"}
+um what elevation is is this spot near kesch hutte => {"befehl":"position","was":"hoehe"}
+so height above sea level at you know alp digl chant => {"befehl":"position","was":"hoehe"}

@@ -1,0 +1,17 @@
+# r11 top-up: pain without emergency (abstieg) vs injured and cannot walk on (notfall); both with places of the
+# Kesch-Trek and plain trails. The only emergency the 1.2B r10 missed even with the rules was of this kind.
+  mutators:
+    - name: case
+      values:
+        - "a hiker with pain, blisters or tiredness who can still walk and wants to stop and go down, with no emergency, so the answer is abstieg"
+        - "a hiker who is injured or in such pain that they cannot walk on, cannot continue, cannot stand or put weight on a leg, so the answer is notfall"
+        - "someone else in the group is hurt and cannot continue or move, so the answer is notfall"
+        - "a hiker says a knee or ankle hurts but explicitly that they can still walk slowly, and asks for the easy way down, so the answer is abstieg"
+        - "a short spoken fragment about severe pain and not being able to go on, without a verb or question word, so the answer is notfall"
+        - "a hiker with pain who asks something else from the list and says they are fine to walk, so the answer is that other request"
+      target_distribution: [3, 3, 2, 2, 2, 1]
+    - name: places
+      values:
+        - "mentioning a hut, pass, lake or village of the Kesch-Trek (Grialetschhütte, Scalettapass, Keschhütte, Fuorcla Pischa, Es-cha-Hütte, Albulapass, Preda, Bergün)"
+        - "without any place name"
+      target_distribution: [1, 1]

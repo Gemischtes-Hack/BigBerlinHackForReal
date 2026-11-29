@@ -1,0 +1,17 @@
+# r13 top-up: after r12 the new value wetter·lawinen took ordinary weather questions about snow, wind, storms
+# and fog, and snow or fog in a sentence sometimes became notfall. Contrast pairs, no test sentences.
+  mutators:
+    - name: case
+      values:
+        - "a question about ordinary weather now or later: snowfall, rain, wind speed, storm, fog, clear skies, temperature, at a named place or the summit or the end, which is wetter jetzt, spaeter, hoechster_punkt or ende, not the avalanche bulletin"
+        - "a question about the avalanche bulletin, danger level, wind slab or snowpack, which is wetter lawinen"
+        - "a sentence that mentions deep snow, fog, wind or a storm only as background and asks something else from the list (arrival time, when it gets dark, time left, the way back), with nobody hurt"
+        - "a sentence that mentions an avalanche warning or bad visibility as background and asks at what time they reach a named summit or pass"
+        - "a sentence asking where a named pass, hut or place is or where they are, which is position ort, not which peak that is"
+        - "a sentence asking whether there is a storm or weather warning for a named pass or the highest point"
+      target_distribution: [4, 2, 3, 2, 2, 1]
+    - name: places
+      values:
+        - "mentioning a hut, pass, peak or village of the Kesch-Trek (Scalettapass, Albulapass, Fuorcla Pischa, Piz Kesch, Piz Vadret, Keschhütte, Es-cha-Hütte, Davos Dischma, Preda, Bergün)"
+        - "without any place name"
+      target_distribution: [3, 1]

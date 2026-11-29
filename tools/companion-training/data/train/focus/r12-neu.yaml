@@ -1,0 +1,22 @@
+# r12a top-up: the four new values of schema v2 (council/intents_v2.md) and their near misses. No test sentences.
+  mutators:
+    - name: case
+      values:
+        - "a sentence asking whether there is phone signal, network or mobile data here or at a named hut, or where the next spot with signal is"
+        - "a sentence asking which mountain, peak, glacier or lake that is, the one they see, or whether it is a specific named peak"
+        - "a sentence asking what the avalanche bulletin says: the danger level, wind slab, the snow situation, for today or a named pass, with nobody hurt"
+        - "a sentence asking about tomorrow's stage: how long, how far, how much climbing, whether it is harder, or when to leave in the morning to arrive before dark"
+        - "a sentence saying there is no signal and someone is hurt, fell, is missing or stuck, which is a real emergency"
+        - "a sentence saying an avalanche caught, swept away or buried someone, which is a real emergency"
+        - "a sentence asking where the avalanche-prone, steep or snowy stretches are on the saved route ahead"
+        - "a sentence asking at what time they reach a named summit or pass"
+        - "a sentence asking whether it is safe to cross a slope, a pass or the glacier given the avalanche danger"
+        - "a sentence asking when it gets light or when the sun rises tomorrow morning"
+        - "a sentence asking how long they still have to walk today"
+        - "a sentence asking which way the trail goes now or whether they are still on the right path"
+      target_distribution: [4, 4, 4, 4, 2, 2, 2, 2, 2, 1, 1, 1]
+    - name: places
+      values:
+        - "mentioning a hut, pass, peak, glacier or village of the Kesch-Trek, sometimes misspelled as heard (Grialetschhütte, Scalettapass, Piz Kesch, Keschhütte, Porchabella glacier, Fuorcla Pischa, Es-cha-Hütte, Albulapass, Piz Vadret, Preda, Bergün)"
+        - "without any place name"
+      target_distribution: [2, 1]

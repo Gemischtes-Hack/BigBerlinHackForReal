@@ -1,0 +1,23 @@
+# r6 top-up: contrast pairs the r5 phone model mixed up (integration check 28.11.).
+# Replaces synthgen.mutators in the topup config; everything else as in export/out/topup/config.yaml.
+  mutators:
+    - name: case
+      values:
+        - "a sentence asking how far it still is to go, in everyday words, meaning the distance to the end of the tour"
+        - "a sentence asking how long the group still has to walk or how much longer it takes, meaning walking time to the end"
+        - "a sentence asking how long it stays light or when it gets dark"
+        - "a sentence asking where the group is right now or whether they are still on the trail"
+        - "a sentence asking whether something here or ahead is dangerous or safe, which asks for a judgement"
+        - "a sentence asking which difficult or dangerous spots are still ahead on the saved route"
+        - "a sentence asking where the bus, train or cable car leaves or where the next stop is"
+        - "a sentence asking at what time or how long until the group reaches the summit or the hut"
+        - "a real emergency in everyday words, mostly without the word Notfall or emergency"
+      target_distribution: [4, 4, 2, 2, 3, 2, 3, 1, 1]
+    - name: style
+      values:
+        - "in plain spoken standard German, starting differently from the examples"
+        - "with Bavarian, Swabian, Swiss German or Berlin colouring"
+        - "with typos or speech recognition errors"
+        - "in plain spoken English, as a hiker would say it, starting differently from the examples"
+        - "in English with typos, slang or speech recognition errors"
+      target_distribution: [3, 3, 1, 2, 1]

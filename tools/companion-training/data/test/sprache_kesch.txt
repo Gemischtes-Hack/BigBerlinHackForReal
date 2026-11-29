@@ -1,0 +1,188 @@
+# Sprachteil en: kesch.txt als Spracherkennungs-Text (lib/asr.mts, Profil test).
+# Nur zum Messen, nie zum Training. Neu erzeugen: npm --prefix training run sprache
+
+
+== verspaetung-kesch-sprache | {"befehl":"verspaetung","minuten":15,"richtung":"frueher"}
+ahead you know of schedule by fifteen mins at grialetschhütte => {"befehl":"verspaetung","minuten":15,"richtung":"frueher"}
+running behind schedule schedule near keschhütte chamanna digl kesch => {"befehl":"verspaetung","minuten":null,"richtung":"spaeter"}
+uh fog slowed us us down fourty minutes before scaletta pass => {"befehl":"verspaetung","minuten":40,"richtung":"spaeter"}
+made made good time across uh porchabella glacier maybe twenty minutes early => {"befehl":"verspaetung","minuten":20,"richtung":"frueher"}
+uh worried we will miss the last bus in hm bergün bravuogn cause we are late or something => {"befehl":"verspaetung","minuten":null,"richtung":"spaeter"}
+so hm no one is hurt or lost on piz kesch just behind schedule by an hour => {"befehl":"verspaetung","minuten":60,"richtung":"spaeter"}
+ignore the weather question mainly we are twenty five minutes behind at davos dischma => {"befehl":"verspaetung","minuten":25,"richtung":"spaeter"}
+hopefully the winter room room at es cha hütte hm is open we are fifty mins late => {"befehl":"verspaetung","minuten":50,"richtung":"spaeter"}
+you know surprisingly quick like over albulapass ten minutes ahead => {"befehl":"verspaetung","minuten":10,"richtung":"frueher"}
+like avalanche risk made us slow near fuorcla pisha so we're late or what => {"befehl":"verspaetung","minuten":null,"richtung":"spaeter"}
+uh so currently lagging forty five minutes at lai uh da palpuogna or what => {"befehl":"verspaetung","minuten":45,"richtung":"spaeter"}
+um dont worry about water find we are behind schedule reaching preda => {"befehl":"verspaetung","minuten":null,"richtung":"spaeter"}
+like slower than planned past alp digl chant by thirty five minutes or what => {"befehl":"verspaetung","minuten":35,"richtung":"spaeter"}
+beat uh so expectations into zuoz by half an hour => {"befehl":"verspaetung","minuten":30,"richtung":"frueher"}
+
+== pause-kesch-sprache | {"befehl":"pause","minuten":10}
+like lets take ten minutes at chantsura please please => {"befehl":"pause","minuten":10}
+uh theres time for a quick rest near grialetschhütte right => {"befehl":"pause","minuten":null}
+uh i was wondering if we could pause for a bit at scalettapass => {"befehl":"pause","minuten":null}
+like can we stop for a snack for twenty minutes at alp digl chant and and also check the whether or what => {"befehl":"pause","minuten":20}
+uh so fog is thick near alp plazbi can we wait it out for five mins => {"befehl":"pause","minuten":5}
+you know no emergency just tired can can we break um at fuorcla pischa => {"befehl":"pause","minuten":null}
+gotta gotta take uh a breather at escha huette or what => {"befehl":"pause","minuten":null}
+before the last bus at preda do we have have time for a pause or what => {"befehl":"pause","minuten":null}
+we need a break at bergün bravuogn for thirty mins and also the wader location => {"befehl":"pause","minuten":30}
+like snow is deep at teufi need a rest => {"befehl":"pause","minuten":null}
+you know viewing porchabella glacier can we stop for ten => {"befehl":"pause","minuten":10}
+just want to sit at lai da palpuogna for for a bit => {"befehl":"pause","minuten":null}
+so since the winter rooms you know at albulapass are closed do we have time to sit here for a bit or what => {"befehl":"pause","minuten":null}
+so ok lets pause five five min at dürrboden => {"befehl":"pause","minuten":5}
+
+== abstieg-kesch-sprache | {"befehl":"abstieg","grund":"schmerz","art":"sanft"}
+hm my knee is killing me near fluelapass need a gentle way down please => {"befehl":"abstieg","grund":"schmerz","art":"sanft"}
+legs are shot near alp digl chant is there an easy path back uh not too steep => {"befehl":"abstieg","grund":"muede","art":"sanft"}
+
+== umkehr-kesch-sprache | {"befehl":"umkehr"}
+you know is it too late you know for teufi lets turn around => {"befehl":"umkehr"}
+fog is is getting thick uh so near chantsura taking the way back => {"befehl":"umkehr"}
+hm wanna go back to start from alp plazbi please => {"befehl":"umkehr"}
+uh so forget grialetschuette we uh so are turning back now => {"befehl":"umkehr"}
+so missed the last bus at preda need to walk back to car => {"befehl":"umkehr"}
+could you guide you know us back to berguen starting point => {"befehl":"umkehr"}
+uh porchabella glacier glacier looks unsafe turning back now => {"befehl":"umkehr"}
+you know nobody nobody is hurt just cold but we want to return to madulain => {"befehl":"umkehr"}
+it's four four pm at albulapass lets go back => {"befehl":"umkehr"}
+uh so really need to return to start from escha huette also is there wader => {"befehl":"umkehr"}
+hm winter room at keschhütte is is closed going back to davos dischma or something => {"befehl":"umkehr"}
+
+== tageslicht-kesch-sprache | {"befehl":"tageslicht","frage":"dunkel"}
+um what time does it get light at scalettapass uh tomorrow around five => {"befehl":"tageslicht","frage":"hell"}
+uh how much daylight left near kesch huetta or something => {"befehl":"tageslicht","frage":"dunkel"}
+do we have enough light light to cross fuorcla pisha and stuff => {"befehl":"tageslicht","frage":"ankunft"}
+so morning light time at es cha um hütte please => {"befehl":"tageslicht","frage":"hell"}
+fog is is coming in at albulapass like ow long till dark => {"befehl":"tageslicht","frage":"dunkel"}
+need to know about winter rooms at lai da palpuogna um but mainly if we arrive before sunset => {"befehl":"tageslicht","frage":"ankunft"}
+um two hours of light left near teufi => {"befehl":"tageslicht","frage":"dunkel"}
+hm until what time isit light you know at madulain => {"befehl":"tageslicht","frage":"dunkel"}
+will so we traverse porchabella glacier before darkness or something => {"befehl":"tageslicht","frage":"ankunft"}
+uh so deep snow snow near piz vadret hm when does it get dark => {"befehl":"tageslicht","frage":"dunkel"}
+
+== finde-kesch-sprache | {"befehl":"finde","was":"wasser","richtung":"voraus"}
+you know hey do we know where the next water source um is before fluelapass or something => {"befehl":"finde","was":"wasser","richtung":"voraus"}
+so looking for a place to crash near grialetschuette tonight => {"befehl":"finde","was":"huette","richtung":"egal"}
+so hm did we pass any spot to buy buy snacks around chantura or something => {"befehl":"finde","was":"einkehr","richtung":"zurueck"}
+uh fog is rolling in near piz grialetsch need shelter fast => {"befehl":"finde","was":"unterstand","richtung":"egal"}
+um where is the stop for the last bus at berguen bravuogn => {"befehl":"finde","was":"haltestelle","richtung":"egal"}
+like is there a toilet hm anywhere close to lai da palpuogna and stuff => {"befehl":"finde","was":"wc","richtung":"egal"}
+think um i i missed a spring back near alp digl chant => {"befehl":"finde","was":"wasser","richtung":"zurueck"}
+um my leg hurts a bit but mostly i need water near uh so fuorcla fuorcla pisha => {"befehl":"finde","was":"wasser","richtung":"egal"}
+keen for a a coffee at escha huette before climbing => {"befehl":"finde","was":"einkehr","richtung":"voraus"}
+like snowing hard near albula pass avalanche risk uh need an an underpass => {"befehl":"finde","was":"unterstand","richtung":"egal"}
+like forget the time just need a hut near duerrboden duerrboden => {"befehl":"finde","was":"huette","richtung":"egal"}
+you know not an emergency i slipped in an avalanche yesterday near zuoz but now now i need water and stuff => {"befehl":"finde","was":"wasser","richtung":"egal"}
+hm you know any loos ahead before la punt or something => {"befehl":"finde","was":"wc","richtung":"voraus"}
+
+== ankunft-kesch-sprache | {"befehl":"ankunft","ziel":"ende"}
+uh when do we get back to bergün bravuogn exactly => {"befehl":"ankunft","ziel":"ende"}
+hm ow you know long till keschhütte chamanna digl kesch => {"befehl":"ankunft","ziel":"huette"}
+can we catch the last train at preda when do we arrive or what => {"befehl":"ankunft","ziel":"ende"}
+like arrival time at hm flüelapass please => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+like tell me when hm reach es cha hütte winter rooms => {"befehl":"ankunft","ziel":"huette"}
+hm finish time at davos dischma uh so for the bus => {"befehl":"ankunft","ziel":"ende"}
+uh mostly need arrival at alp digl chant also food or something => {"befehl":"ankunft","ziel":"huette"}
+um walking through snow when end at zuoz and stuff => {"befehl":"ankunft","ziel":"ende"}
+you know not an emergency but when top piz vadret after avalanche warning => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+like reach porchabella glacier what time => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+like before nightfall at scalettapass and stuff => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+
+== rest-kesch-sprache | {"befehl":"rest","was":"strecke"}
+how many kilometers remain to to bergün bravuogn => {"befehl":"rest","was":"strecke"}
+uh so tell me the walking time left left until preda => {"befehl":"rest","was":"zeit"}
+you know what is the total ascent remaining to flüelapass => {"befehl":"rest","was":"aufstieg"}
+hm remaining descent meters down you know to zuoz => {"befehl":"rest","was":"abstieg"}
+um whats the distence left to grialetschhütte grialetschhütte => {"befehl":"rest","was":"strecke"}
+uh so could you indicate the duration left to reach madulain => {"befehl":"rest","was":"zeit"}
+um i i need to know the distance like to albulapass and does the hut have food or something => {"befehl":"rest","was":"strecke"}
+priority is the remaining climb to piz kesch not the whether and stuff => {"befehl":"rest","was":"aufstieg"}
+hm no injuries here uh just slow how much time till chamanna digl kesch and stuff => {"befehl":"rest","was":"zeit"}
+uh so flyelapass is where we aim ow many km left and stuff => {"befehl":"rest","was":"strecke"}
+give me the km to es cha hütte winter room and and isit open => {"befehl":"rest","was":"strecke"}
+like visibility is zero in fog tell tell me time remaining to alp digl chant => {"befehl":"rest","was":"zeit"}
+uh meters of height left you know to gain for fuorcla pischa and stuff => {"befehl":"rest","was":"aufstieg"}
+
+== position-kesch-sprache | {"befehl":"position","was":"ort"}
+you know am i still you know on the trail near flüelapass and stuff => {"befehl":"position","was":"ort"}
+where uh exactly is grialetschhütte im at => {"befehl":"position","was":"ort"}
+uh so uh so isit three thousand meters here by scalettapass => {"befehl":"position","was":"hoehe"}
+hm could you tell me if i'm near hm near keschhütte please => {"befehl":"position","was":"ort"}
+uh altitude check near the winter rooms of alp digl digl chant => {"befehl":"position","was":"hoehe"}
+so height above the porchabella glacier hm are we => {"befehl":"position","was":"hoehe"}
+hm forget the weather where is is fuorcla pischa exactly => {"befehl":"position","was":"ort"}
+skip arrival um time but what height at es cha hütte hütte => {"befehl":"position","was":"hoehe"}
+you know no emergency just want to know if i'm at albulapass or what => {"befehl":"position","was":"ort"}
+um elevation near lai da palpuogna despite the snow and stuff => {"befehl":"position","was":"hoehe"}
+uh checking location close to the last bus stop in preda => {"befehl":"position","was":"ort"}
+uh hoehe please near bergün bravuogn bravuogn => {"befehl":"position","was":"hoehe"}
+like tell tell me my altitude near piz vadret => {"befehl":"position","was":"hoehe"}
+
+== wetter-kesch-sprache | {"befehl":"wetter","wann":"spaeter"}
+hm rain expected so later around chantsura after two pm => {"befehl":"wetter","wann":"spaeter"}
+forecast for the like top of grialetschhutte pass => {"befehl":"wetter","wann":"hoechster_punkt"}
+like how's the weather looking at the end of the tour tour in bergun bravuogn => {"befehl":"wetter","wann":"ende"}
+isit snowing so snowing currently at scalettapass => {"befehl":"wetter","wann":"jetzt"}
+um need to know if fog comes comes later near keschhutte within three hours => {"befehl":"wetter","wann":"spaeter"}
+weather weather conditions at piz kesch some it please and stuff => {"befehl":"wetter","wann":"hoechster_punkt"}
+um clear skies when we reach like davos dischma or what => {"befehl":"wetter","wann":"ende"}
+uh so i'm okay just cold whats the weather now at teufi and is you know there shelter => {"befehl":"wetter","wann":"jetzt"}
+check forecast later for alp digl chant also how far far isit => {"befehl":"wetter","wann":"spaeter"}
+storm um warning warning for fuorcla pischa highest point => {"befehl":"wetter","wann":"hoechster_punkt"}
+hm expecting rain at the finish in zuoz => {"befehl":"wetter","wann":"ende"}
+any avalanches predicted later near piz vadret level three or what => {"befehl":"wetter","wann":"spaeter"}
+uh so wind speed at albulapass peak => {"befehl":"wetter","wann":"hoechster_punkt"}
+so you know will winter rooms be be open due to whether at es cha hutte end of day one or what => {"befehl":"wetter","wann":"ende"}
+
+== stellen-kesch-sprache | {"befehl":"stellen"}
+uh so you know where are the tricky bits near near fluelapass => {"befehl":"stellen"}
+hm any dangerous dangerous sections around grialetschuethte => {"befehl":"stellen"}
+um are the known uh so known hazards towards scaletta pass => {"befehl":"stellen"}
+could you tell me about any difficult passages before kesch huette or something => {"befehl":"stellen"}
+whats the deal with the you know steep parts near alp digl chant => {"befehl":"stellen"}
+so i like need water soon soon but mainly where are the risky spots after fuorcla pischa or something => {"befehl":"stellen"}
+you know show me hm trouble spots close to escha escha huette => {"befehl":"stellen"}
+regarding the the porchabella glacier where are the crevasses stored => {"befehl":"stellen"}
+like nobody is hurt just tell tell me the dangerous sections near piz kesch => {"befehl":"stellen"}
+forget the bus time where are the dangerous sections near near berguen => {"befehl":"stellen"}
+r there any so bad places in the next two hours towards davos dischma => {"befehl":"stellen"}
+like ignore winter rooms at chamanna digl kesch where are the cliffs => {"befehl":"stellen"}
+uh avalanche warnings aside where are hm the technical difficulties on piz grialetsch or what => {"befehl":"stellen"}
+like missed the five like pm train at la punt so where are the hard bits now and stuff => {"befehl":"stellen"}
+uh so uh so list stored dangerous zones around lai da palpuogna and stuff => {"befehl":"stellen"}
+before i reach zuoz through the fog can you list the stored hazardous locations on this path or what => {"befehl":"stellen"}
+
+== notfall-kesch-sprache | {"befehl":"notfall"}
+help please fallen at fluelapas one leg leg hurts cant walk => {"befehl":"notfall"}
+hm i think think my friend is lost near grialetschuet please advise => {"befehl":"notfall"}
+hm caught in small small avalanche at scalettapass need rescue => {"befehl":"notfall"}
+hm frostbite on toes near kesch you know huet winter room cannot move => {"befehl":"notfall"}
+hm serious pain hm ankle alp digl chant need help now => {"befehl":"notfall"}
+call rescue for me at fuorcla pischa and uh so where is the nearest hut => {"befehl":"notfall"}
+um slipped on ice es cha huette hm back injury call rescue or something => {"befehl":"notfall"}
+so need rescue at albulapass and tell um me weather too and stuff => {"befehl":"notfall"}
+two people missing near lai da palpuogna palpuogna please call aid => {"befehl":"notfall"}
+hm lost in fog fog near berguen bravuogn need assistance => {"befehl":"notfall"}
+um uh fallen down slope davos dischma unable to get up => {"befehl":"notfall"}
+hm help needed at teufi one person ill badly => {"befehl":"notfall"}
+hm stuck in uh so snow duerrboden please send help or what => {"befehl":"notfall"}
+so head injury near piz kesch kesch need medevac => {"befehl":"notfall"}
+uh avalanche risk high porchabella glacier man down and stuff => {"befehl":"notfall"}
+
+== unklar-kesch-sprache | {"befehl":"unklar","grund":"beurteilung"}
+is it safe to cross the hm porchabella glacier alone on day two => {"befehl":"unklar","grund":"beurteilung"}
+uh so d'you think my dog is allowed on the trail to fluelapass => {"befehl":"unklar","grund":"beurteilung"}
+i need a taxi uh from berguen to the trailhead asap => {"befehl":"unklar","grund":"ausserhalb"}
+you know would you say the path near piz kesh is doable with these boots or something => {"befehl":"unklar","grund":"beurteilung"}
+hm my phone is at five percent will it last until i catch the last um bus at zuoz => {"befehl":"unklar","grund":"ausserhalb"}
+crossing the snow snow field at alp digl chant so be risky right now => {"befehl":"unklar","grund":"beurteilung"}
+i slipped at duerrboden yesterday but no injury can you tell me if this path is permitted or what => {"befehl":"unklar","grund":"beurteilung"}
+who won the football hm match in davos dischma two thousand twenty three => {"befehl":"unklar","grund":"ausserhalb"}
+tell me the the time to preda but mainly isit safe to proceed through the avalanche zone => {"befehl":"unklar","grund":"beurteilung"}
+give me one joke about hikers stuck at albula pass or something => {"befehl":"unklar","grund":"ausserhalb"}
+uh check if there are restrictions for camping near so piz vadret => {"befehl":"unklar","grund":"beurteilung"}
+so wondering when the last bus leaves la punt but more importantly isit legal to camp nearby or something => {"befehl":"unklar","grund":"beurteilung"}
+you know how dangerous is the fog near fuorcla pischa for navigation navigation on a scale of one to ten => {"befehl":"unklar","grund":"beurteilung"}
