@@ -164,6 +164,9 @@ export function BriefingPanel({ tourId, tour, bulletin, stored }: {
               ? `Formuliert von ${briefing.model ?? 'Gemini'}, jede Zahl gegen die gespeicherten Fakten geprüft`
               : 'Feste Vorlage aus den gespeicherten Fakten'}
           </p>
+          {tour && Date.parse(tour.generatedAt) > Date.parse(briefing.dataAsOf) && (
+            <p className="briefing-meta" data-testid="briefing-older">Die Tourdaten sind neuer als dieses Briefing. „Neu erstellen“ übernimmt den aktuellen Stand.</p>
+          )}
           {briefing.fallbackReason && briefing.fallbackReason !== 'Gemini nicht konfiguriert' && (
             <details className="briefing-meta"><summary>Warum die Vorlage?</summary>{briefing.fallbackReason}</details>
           )}

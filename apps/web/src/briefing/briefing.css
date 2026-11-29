@@ -95,3 +95,17 @@
 .briefing-tag--caution {
   color: var(--color-caution);
 }
+
+/* Inside the map's compact tour actions, keep the spoken-text label visible. */
+.briefing .briefing-actions .briefing-play.supplies-open.briefing-play {
+  width: auto;
+  padding: 0 14px;
+}
+
+.briefing .briefing-actions .briefing-play.supplies-open.briefing-play span {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+}
