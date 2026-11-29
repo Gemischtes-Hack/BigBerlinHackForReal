@@ -393,6 +393,9 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
   const location = companion.reading.location;
   const [text, setText] = useState('');
   const [emergency, setEmergency] = useState(false);
+  // the SOS view shows the position, so opening it is the moment to ask for the GPS
+  const { requestGps } = companion;
+  useEffect(() => { if (emergency) requestGps(); }, [emergency, requestGps]);
   const sosButton = useRef<HTMLButtonElement>(null);
   const [more, setMore] = useState(false);
   const exchange = companion.exchange;

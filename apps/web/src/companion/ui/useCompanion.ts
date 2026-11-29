@@ -41,7 +41,9 @@ function readStage(tourId: string | undefined): number | null {
 
 export function useCompanion(tourId?: string, live?: Tour, revision?: string) {
   const [origin, setOrigin] = useState<SavedTourOrigin | null>(null);
-  const [reading, setReading] = useState<LocationReading>({ location: null, status: 'pending' });
+  const [reading, setReading] = useState<LocationReading>({ location: null, status: 'unavailable' });
+  /** The GPS is asked only on a tap (real GPS, SOS) or when the permission was already given: no prompt on load. */
+  const [gpsOn, setGpsOn] = useState(false);
   const [model, setModel] = useState<LoadState>(shared.state);
   /** Whether the GGUF is on the device; null until checked. Without it nothing downloads unasked. */
   const [modelCached, setModelCached] = useState<boolean | null>(shared.cached);
@@ -137,7 +139,15 @@ export function useCompanion(tourId?: string, live?: Tour, revision?: string) {
     return () => window.removeEventListener(TOUR_SETTINGS_CHANGED, changed);
   }, [tourId]);
 
-  useEffect(() => watchLocation(setReading), []);
+  useEffect(() => {
+    if (gpsOn) return;
+    let current = true;
+    void navigator.permissions?.query({ name: 'geolocation' }).then((state) => {
+      if (current && state.state === 'granted') setGpsOn(true);
+    }).catch(() => undefined);
+    return () => { current = false; };
+  }, [gpsOn]);
+  useEffect(() => (gpsOn ? watchLocation(setReading) : undefined), [gpsOn]);
 
   // the pace the profile states (with children, leisurely); kept for use without network
   const [pace, setPace] = useState(storedPace);
@@ -197,7 +207,12 @@ export function useCompanion(tourId?: string, live?: Tour, revision?: string) {
   }, [byDay, stageIndex, manualKm]);
 
   /** Far from the route the answers use the demo position along the stage, unless the hiker asks for the real GPS. */
-  const [realGps, setRealGps] = useState(false);
+  const [realGps, setRealGpsState] = useState(false);
+  const setRealGps = useCallback((next: boolean) => {
+    if (next) setGpsOn(true);
+    setRealGpsState(next);
+  }, []);
+  const requestGps = useCallback(() => setGpsOn(true), []);
   const routeLines = useMemo(
     () => (tourId && active?.state === 'ready' ? active.tour.stages.map((entry) => entry.geometry.coordinates) : null),
     [tourId, active],
@@ -296,6 +311,8 @@ export function useCompanion(tourId?: string, live?: Tour, revision?: string) {
     setManualKm,
     /** Where the answers count from: the device, or the demo position and why. */
     field: { ...field, realGps, setRealGps },
+    /** Starts the GPS (asks the permission once), e.g. when the SOS view opens. */
+    requestGps,
     /** Set for a trek walked by day: its stages, the one being walked and whether the clock is a demo clock. */
     stages: byDay
       ? {
