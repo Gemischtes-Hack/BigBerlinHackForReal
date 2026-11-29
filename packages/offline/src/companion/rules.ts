@@ -87,7 +87,22 @@ const NOW = /\b(jetzt|gerade|grad|grade|eben|sofort|now|right now|just)\b/;
 const COMPOUND_SAFE =
   /^(notfall(set|apotheke|decke|plan|nummer?n? gespeichert)|emergency (kit|blanket|number saved))\b/;
 
+/**
+ * "fast verlaufen", "nearly fell": the event did not happen. Only right before the word and only
+ * for events (getting lost, falling), never for a state: "fast bewusstlos" stays an emergency.
+ */
+const ALMOST = /^(fast|beinahe|almost|nearly)$/;
+const ALMOST_EVENT = /^(verlaufen|verirrt|gestuerzt|abgestuerzt|abgerutscht|fell|fallen|lost|slipped)$/;
+
+/** A question about an emergency answered "no" at the end: "Ist jemand verletzt? Nein." */
+const ASKED_NO = /^(ist|sind|hat|gibt es|is|are|has|is there|anyone|someone|jemand|wer)\b.*\b(nein|no|nope)$/;
+
+/** Said outright that nothing is wrong: "Mein Kind ist nicht weg", "nobody is missing". */
+const DENIAL =
+  /\b(ist|sind) (nicht|nicht mehr|keineswegs) (weg|verschwunden|verletzt|gestuerzt|verloren|vermisst)\b|\b(is|are) not (missing|lost|hurt|injured|gone)\b|\b(isnt|arent) (missing|lost|hurt|injured|gone)\b/;
+
 function negated(tokens: string[], start: number, end: number): boolean {
+  if (start > 0 && ALMOST.test(tokens[start - 1] ?? '') && ALMOST_EVENT.test(tokens[start] ?? '')) return true;
   for (let i = start - 1; i >= Math.max(0, start - 3); i--) {
     const token = tokens[i] ?? '';
     if (BREAK.test(token)) break;
@@ -128,6 +143,10 @@ export function checkEmergency(sentence: string): EmergencyCheck {
   ) {
     neg.push(...hits.splice(0));
   }
+  if (ASKED_NO.test(s)) neg.push(...hits.splice(0));
+  // a denial counts as a negated emergency word, so a model's notfall gives way to it too
+  const denial = DENIAL.exec(s);
+  if (denial && hits.length === 0) neg.push(denial[0]);
   return { emergency: hits.length > 0, hits, negated: neg };
 }
 

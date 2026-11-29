@@ -179,3 +179,13 @@ test('asking for the avalanche bulletin is no emergency; an avalanche victim or 
   ])
     assert.equal(isEmergency(sentence), true, sentence);
 });
+
+test('a no to an emergency question, an almost and a denial are no emergency; a state stays one (QA-45)', () => {
+  for (const sentence of ['Ist jemand verletzt? Nein.', 'Ich habe mich fast verlaufen, aber jetzt wieder auf dem Weg', 'Mein Kind ist nicht weg, es ist hier', 'I nearly fell but all fine']) {
+    const check = checkEmergency(sentence);
+    assert.equal(check.emergency, false, sentence);
+    assert.ok(check.negated.length > 0, sentence);
+  }
+  for (const sentence of ['Ist jemand verletzt? Ja, mein Freund!', 'Hilfe, nein, er ist verletzt', 'Er ist fast bewusstlos', 'Ist er verletzt? Nein, er atmet nicht!', 'Mein Kind ist weg'])
+    assert.equal(checkEmergency(sentence).emergency, true, sentence);
+});
