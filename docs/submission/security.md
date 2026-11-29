@@ -38,7 +38,7 @@ Enforced in `deploy/gcp/server/server.mjs` before the API:
 - **Location stays on the device.** The current position is used only to compute answers and is not uploaded or logged.
 - **Saved tours** live in the browser's storage (IndexedDB, Cache Storage, OPFS) or, for account tours, in our database. The share link holds a frozen snapshot without name, e-mail, phone or profile, is `noindex`, expires after the check-in deadline plus 24 h, and only its SHA-256 is stored.
 - **Emergency contact** is stored only after explicit consent (text and time stored with it) and shown masked.
-- Online voice recordings are sent to Gradium for transcription only when the user presses **Sprechen**; they are not stored by Wander.
+- Online voice recordings are sent to Gradium for transcription only when the user presses **Speak**; they are not stored by Wander.
 
 ## Known gaps
 

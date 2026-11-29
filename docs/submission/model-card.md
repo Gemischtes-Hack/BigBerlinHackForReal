@@ -128,7 +128,7 @@ We optimised and present English. The locked set is German, 120 sentences with 1
 Why this is lower than the English numbers:
 
 - **Never used for selection.** Every other set influenced which round we kept. This one did not, so it is the unbiased number, and the gap to the German development set (84.4 % for r11) shows how optimistic development numbers are.
-- **German.** Rounds r7–r13 focused on English, speech and the Kesch-Trek; the r7–r13 top-ups targeted English, speech and the Kesch-Trek, not German.
+- **German.** The r7–r13 top-ups targeted English, speech and the Kesch-Trek, not German.
 - **Strict exact match.** A right command with one wrong field counts as wrong. The command alone is right in 81.7 % (r11) and 86.7 % (1.2B).
 
 The one emergency missed even with the rules is "hilffe schnell", a typo that neither the model nor the keyword rules catch. With ten emergencies, one sentence is ten points.

@@ -12,7 +12,7 @@ Weather apps show one forecast for a place, not for the hour you will be at each
 
 Wander has two halves.
 
-1. **Planning (online).** A hiker types or says what they want ("Tageswanderung ab Zermatt zum Schwarzsee", "3 Tage Hütten, zurück mit dem Zug"). Gemini turns the request into editable constraints and drives a planning agent that searches places and huts, routes alternatives on the trail network and finds source pages. Every alternative is measured (distance, ascent, walking time) and checked against the weather at walking time, per point and per model. Wander proposes a start time only when the configured share of runs in every model fits, and it never calls a tour "safe". It names the source, the time of retrieval and every gap.
+1. **Planning (online).** A hiker types or says what they want ("Day hike from Zermatt to Schwarzsee", "three days, huts, back by train"). Gemini turns the request into editable constraints and drives a planning agent that searches places and huts, routes alternatives on the trail network and finds source pages. Every alternative is measured (distance, ascent, walking time) and checked against the weather at walking time, per point and per model. Wander proposes a start time only when the configured share of runs in every model fits, and it never calls a tour "safe". It names the source, the time of retrieval and every gap.
 2. **On the trail (offline).** A saved tour is stored on the device with its map tiles, profile, hazards, huts, stops, timetables, ways down and the last weather snapshot. A field companion answers spoken or typed questions in airplane mode. A small language model, trained with Distil Labs, maps the question to one of 13 commands. The app then computes the answer from the stored tour with real names, source and timestamp, draws the relevant part of the route on the map and reads the answer aloud with Gradium Phonon on the device. Emergency words are caught by fixed rules before the model and always open the emergency screen.
 
 The model never answers in free text and never judges a danger. "Is it safe?" always gets "unclear, decide on site".
@@ -23,9 +23,9 @@ The demo runs on an iPhone in airplane mode (native app) and in the browser vers
 
 | Step | What you see |
 |---|---|
-| 1. Plan | **Planen**: "Tageswanderung ab Zermatt zum Schwarzsee". Gemini reads the request, the agent routes alternatives, each one is measured and explained. |
-| 2. Check the start | **Karte**: the start check compares each forecast model separately (Open-Meteo ensembles, MET Norway, Google Weather) and shows "Modelle, Lücken und Quelle". Hazards are linked to the elevation profile. |
-| 3. Save offline | **Offline-Download** stores map, route, conditions and the companion model (229 MB) on the device. |
+| 1. Plan | **Plan**: "Day hike from Zermatt to Schwarzsee". Gemini reads the request, the agent routes alternatives, each one is measured and explained. |
+| 2. Check the start | **Map**: the start check compares each forecast model separately (Open-Meteo ensembles, MET Norway, and Google Weather from the next deploy) and shows "Models, gaps and source". Hazards are linked to the elevation profile. |
+| 3. Save offline | **Offline download** stores map, route, conditions and the companion model (229 MB) on the device. |
 | 4. Airplane mode | Turn the network off, reopen the app, open the Kesch-Trek (four-stage hut trek in Graubünden, stage 2). |
 | 5. Ask | "How far is it still?", "Any dangerous spots ahead?", "Will we make it before dark?", "Quickest way down?". Each answer arrives in a fraction of a second, names real places and is read aloud on the device. |
 | 6. Emergency | "My friend fell and is bleeding" opens the emergency screen with 112 and Rega 1414, without asking the model. |
@@ -35,11 +35,11 @@ On stage the native app uses presenter scenes: a scene only sets position and a 
 
 ## Screenshots
 
-Browser version on an iPhone-sized WebKit window, 29 Nov 2026.
+Browser version on an iPhone-sized WebKit window, 29 Nov 2026, with the earlier German labels. The interface is now English (Plan, Map, My tours, On the trail); the companion understands English and German questions.
 
 | Plan | Start check | Answer on the map | Offline companion |
 |---|---|---|---|
-| ![Planen](img/plan.jpg) | ![Start check](img/start-check.jpg) | ![Answer on the map](img/map-answer.jpg) | ![Offline companion](img/offline-companion.jpg) |
+| ![Plan](img/plan.jpg) | ![Start check](img/start-check.jpg) | ![Answer on the map](img/map-answer.jpg) | ![Offline companion](img/offline-companion.jpg) |
 
 ## Try it
 

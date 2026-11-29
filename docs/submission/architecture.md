@@ -65,7 +65,7 @@ flowchart LR
 
 | Path | Stack | Role in the submission |
 |---|---|---|
-| `apps/web` | React, TypeScript, Vite, MapLibre GL JS, Radix UI | Planning, map, start check, Meine Touren, offline download, field companion (`src/companion`), voice (`src/voice`), briefing, share |
+| `apps/web` | React, TypeScript, Vite, MapLibre GL JS, Radix UI | Planning, map, start check, My tours, offline download, field companion (`src/companion`), voice (`src/voice`), briefing, share |
 | `apps/api` | Node 24, TypeScript, Fastify | Accounts, saved tours, planning agent, forecast and regional evidence, voice, briefing, share. Every provider call and key lives here |
 | `apps/ios/Companion` | SwiftUI, Swift Package Manager, llama.cpp xcframework, Core ML | Native field companion for the iPhone, fully offline |
 | `packages/contracts` | TypeScript, Zod | Versioned tour and evidence schemas, shared fixtures |
