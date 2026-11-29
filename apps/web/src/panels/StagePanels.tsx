@@ -20,18 +20,18 @@ export function TourHeader({ action, status, compact = false }: { action?: React
           <h1 title={tour.title}>{tour.title}</h1>
           <p className="tour-when">
             <span>
-              {date} · {time} <span className="visually-hidden">Ortszeit der Route, </span>
+              {date} · {time} <span className="visually-hidden">local time on the route, </span>
               {zone}
             </span>
             {tour.synthetic && (
-              <span className="badge" data-testid="synthetic-badge" title="Erzeugte Beispieldaten ohne Messung oder Vorhersage">
-                Beispieldaten
+              <span className="badge" data-testid="synthetic-badge" title="Generated sample data, no measurement or forecast">
+                Sample data
               </span>
             )}
           </p>
         </div>
         {canCollapse && <button type="button" className="icon-button tour-header-toggle" aria-expanded={expanded}
-          aria-controls={detailsId} aria-label={expanded ? 'Touraktionen einklappen' : 'Touraktionen ausklappen'}
+          aria-controls={detailsId} aria-label={expanded ? 'Collapse tour actions' : 'Expand tour actions'}
           onClick={() => setExpanded(!expanded)}><ChevronIcon direction={expanded ? 'up' : 'down'} /></button>}
       </div>
       {(action || status) && <div className="tour-header-extra" id={detailsId} hidden={canCollapse && !expanded}>
@@ -50,20 +50,20 @@ export function StageSwitcher() {
   };
   return (
     <div className="stage-switcher">
-      <button type="button" className="icon-button" aria-label="Vorherige Etappe" disabled={stageIndex === 0} onClick={() => go(-1)}>
+      <button type="button" className="icon-button" aria-label="Previous stage" disabled={stageIndex === 0} onClick={() => go(-1)}>
         <ChevronIcon direction="left" />
       </button>
       <div className="stage-title">
         <h2 title={stage.name}>{stage.name}</h2>
         <p aria-live="polite">
-          Etappe {stageIndex + 1} von {tour.stages.length} · Start {format.clock(stage.departureAt, tour.timeZone)}, Ankunft{' '}
+          Stage {stageIndex + 1} of {tour.stages.length} · start {format.clock(stage.departureAt, tour.timeZone)}, arrival{' '}
           {format.clock(stage.arrivalAt, tour.timeZone)}
         </p>
       </div>
       <button
         type="button"
         className="icon-button"
-        aria-label="Nächste Etappe"
+        aria-label="Next stage"
         disabled={stageIndex === tour.stages.length - 1}
         onClick={() => go(1)}
       >
@@ -80,15 +80,15 @@ export function Metrics() {
     <dl className="metrics" data-testid="metrics">
       <div className="metric">
         <dd>{format.km(stage.distanceM)} km</dd>
-        <dt>Strecke</dt>
+        <dt>Distance</dt>
       </div>
       <div className="metric">
         <dd>{format.metres(climbing ? stage.ascentM : stage.descentM)}</dd>
-        <dt>{climbing ? 'Aufstieg' : 'Abstieg'}</dt>
+        <dt>{climbing ? 'Ascent' : 'Descent'}</dt>
       </div>
       <div className="metric">
         <dd>{format.duration(stageDurationS(stage))}</dd>
-        <dt>Gehzeit</dt>
+        <dt>Walking time</dt>
       </div>
     </dl>
   );
@@ -101,10 +101,10 @@ export function HazardList() {
     <>
       {stage.hazards.length === 0 ? (
         <p className="empty-note" data-testid="no-hazards">
-          Für diese Etappe ist kein Hinweis erfasst. Das ist keine Aussage über die Verhältnisse vor Ort.
+          No hazards recorded for this stage. This says nothing about conditions on the ground.
         </p>
       ) : (
-        <ol className="hazard-list" aria-label="Hinweise entlang der Etappe" data-testid="hazard-list">
+        <ol className="hazard-list" aria-label="Hazards along the stage" data-testid="hazard-list">
           {stage.hazards.map((hazard, index) => {
             const selected = selection.hazardId === hazard.id;
             const passage = format.hazardPassageText(hazard, tour.timeZone);
@@ -141,7 +141,7 @@ export function HazardList() {
                     {hazard.detail && <p>{hazard.detail}</p>}
                     {hazard.evidenceIds.map((id) => {
                       const evidence = evidenceFor(tour, id);
-                      return <p key={id}>Quelle: {evidence ? format.evidenceLine(evidence, tour.timeZone) : format.NOT_CHECKED}</p>;
+                      return <p key={id}>Source: {evidence ? format.evidenceLine(evidence, tour.timeZone) : format.NOT_CHECKED}</p>;
                     })}
                   </div>
                 )}
@@ -153,11 +153,11 @@ export function HazardList() {
 
       {stage.unassessed.length > 0 && (
         <details className="forecast-details">
-          <summary>{stage.unassessed.length === 1 ? '1 ungeprüfter Abschnitt' : `${stage.unassessed.length} ungeprüfte Abschnitte und Themen`}</summary>
-          <ul className="unassessed-list" aria-label="Nicht geprüfte Abschnitte" data-testid="unassessed">
+          <summary>{stage.unassessed.length === 1 ? '1 unchecked section' : `${stage.unassessed.length} unchecked sections and topics`}</summary>
+          <ul className="unassessed-list" aria-label="Unchecked sections" data-testid="unassessed">
           {stage.unassessed.map((entry) => (
             <li key={`${entry.evidenceId}-${entry.fromM}-${entry.categories.join(",")}`}>
-              <strong>Nicht geprüft · {format.kmRange(entry.fromM, entry.toM)}</strong>
+              <strong>Not checked · {format.kmRange(entry.fromM, entry.toM)}</strong>
               <span>{format.unassessedCategories(entry)}</span>
               <span>{entry.reason}</span>
             </li>
@@ -172,19 +172,19 @@ export function HazardList() {
 /** Every weather source of the tour with its own model and status, plus map credits. */
 export function EvidenceNote({ mapSources }: { mapSources: string | null }) {
   const { tour } = useSelection();
-  const weather = Object.values(tour.evidence).filter((evidence) => evidence.kind === 'weather' && !evidence.detail?.startsWith('Für geplante Touren werden keine Einzelwerte'));
+  const weather = Object.values(tour.evidence).filter((evidence) => evidence.kind === 'weather' && evidence.provider.id !== 'wander-planner' && !evidence.detail?.startsWith('Für geplante Touren werden keine Einzelwerte'));
   return (
     <footer className="evidence-note" data-testid="weather-evidence">
       {weather.length === 0 && (
         <p data-status="not_checked">
-          <strong>Wetter:</strong> {format.NOT_CHECKED}
+          <strong>Weather:</strong> {format.NOT_CHECKED}
         </p>
       )}
       {weather.length > 0 && <details className="forecast-details">
-        <summary>Wetterquellen</summary>
+        <summary>Weather sources</summary>
         {weather.map((evidence) => (
         <p key={evidence.id} data-status={evidence.statusNow} data-testid={`evidence-${evidence.id}`}>
-          <strong>Wetter:</strong> {format.evidenceLine(evidence, tour.timeZone)}
+          <strong>Weather:</strong> {format.evidenceLine(evidence, tour.timeZone)}
           {evidence.detail && <span className="evidence-detail"> {evidence.detail}</span>}
         </p>
         ))}
@@ -192,10 +192,10 @@ export function EvidenceNote({ mapSources }: { mapSources: string | null }) {
       {tour.notices.map((notice) => (
         <p key={notice}>{notice}</p>
       ))}
-      {tour.synthetic && <p>Erzeugte Beispieldaten. Keine Messung, keine Vorhersage, nicht für die Planung einer echten Tour.</p>}
+      {tour.synthetic && <p>Generated sample data. No measurement, no forecast, not for planning a real tour.</p>}
       {mapSources && (
         <p data-testid="map-sources">
-          <strong>Karte:</strong> {mapSources}
+          <strong>Map:</strong> {mapSources}
         </p>
       )}
     </footer>

@@ -63,7 +63,7 @@ export function checkVersion(input: unknown, supported: SchemaIdentity, document
     return fail(
       'not_an_object',
       { schema: null, schemaVersion: null },
-      `${documentLabel} kann nicht gelesen werden: Die Daten haben kein erkennbares Format.`,
+      `${documentLabel} cannot be read: the data has no recognisable format.`,
     );
   }
 
@@ -77,14 +77,14 @@ export function checkVersion(input: unknown, supported: SchemaIdentity, document
     return fail(
       'wrong_schema',
       found,
-      `${documentLabel} kann nicht gelesen werden: Erwartet wurde das Format „${supported.schema}“, gefunden wurde ${schema === null ? 'keine Formatangabe' : `„${schema}“`}.`,
+      `${documentLabel} cannot be read: expected the format “${supported.schema}”, found ${schema === null ? 'no format' : `“${schema}”`}.`,
     );
   }
   if (rawVersion === undefined || rawVersion === null) {
     return fail(
       'missing_version',
       found,
-      `${documentLabel} kann nicht gelesen werden: Die Daten nennen keine Schema-Version.`,
+      `${documentLabel} cannot be read: the data names no schema version.`,
     );
   }
 
@@ -95,25 +95,25 @@ export function checkVersion(input: unknown, supported: SchemaIdentity, document
     return fail(
       'malformed_version',
       found,
-      `${documentLabel} kann nicht gelesen werden: Die Schema-Version „${String(rawVersion)}“ ist nicht lesbar.`,
+      `${documentLabel} cannot be read: the schema version “${String(rawVersion)}” is not readable.`,
     );
   }
 
   const supportedMajor = Number(supportedParts[1]);
   const foundMajor = Number(foundParts[1]);
-  const readable = `Diese App liest Version ${supportedMajor}.x`;
+  const readable = `This app reads version ${supportedMajor}.x`;
   if (foundMajor > supportedMajor) {
     return fail(
       'newer_major',
       found,
-      `${documentLabel} wurde mit Schema-Version ${schemaVersion} gespeichert. ${readable}. Bitte die App aktualisieren.`,
+      `${documentLabel} was saved with schema version ${schemaVersion}. ${readable}. Please update the app.`,
     );
   }
   if (foundMajor < supportedMajor) {
     return fail(
       'older_major',
       found,
-      `${documentLabel} wurde mit Schema-Version ${schemaVersion} gespeichert. ${readable}. Bitte neu speichern.`,
+      `${documentLabel} was saved with schema version ${schemaVersion}. ${readable}. Please save it again.`,
     );
   }
 
@@ -123,7 +123,7 @@ export function checkVersion(input: unknown, supported: SchemaIdentity, document
       code: 'newer_minor',
       found: { schema, schemaVersion },
       supported,
-      explanation: `${documentLabel} nutzt Schema-Version ${schemaVersion}, diese App kennt ${supported.schemaVersion}. Neuere Angaben werden nicht angezeigt.`,
+      explanation: `${documentLabel} uses schema version ${schemaVersion}, this app knows ${supported.schemaVersion}. Newer details are not shown.`,
     });
   }
   return { compatible: true, notices };

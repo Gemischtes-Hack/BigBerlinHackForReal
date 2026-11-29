@@ -2,7 +2,9 @@ import { AppearanceMenu } from '../panels/DisplayControls.tsx';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { clearLocalAccount, useAccount } from '../account.ts';
 import { PhoneHandoff } from '../handoff/PhoneHandoff.tsx';
+import { useGuestLimit } from '../handoff/guest-session.ts';
 import { useSessionExpired } from '../ui/session.ts';
+import { PoweredBy } from '../partners/PoweredBy.tsx';
 import './shell.css';
 
 export type Section = 'plan' | 'map' | 'library' | 'companion';
@@ -17,10 +19,10 @@ const ICONS: Record<Section, ReactNode> = {
 };
 
 const ITEMS: { id: Section; label: string; href: string }[] = [
-  { id: 'plan', label: 'Planen', href: '#plan' },
-  { id: 'map', label: 'Karte', href: '#karte' },
-  { id: 'library', label: 'Meine Touren', href: '#/' },
-  { id: 'companion', label: 'Unterwegs', href: '#/unterwegs' },
+  { id: 'plan', label: 'Plan', href: '#plan' },
+  { id: 'map', label: 'Map', href: '#karte' },
+  { id: 'library', label: 'My tours', href: '#/' },
+  { id: 'companion', label: 'On the trail', href: '#/unterwegs' },
 ];
 
 function Icon({ children }: { children: ReactNode }) {
@@ -58,24 +60,26 @@ function AccountMenu({ current }: { current: boolean }) {
   if (!account) return <span className="shell-account-placeholder" aria-hidden="true" />;
   return (
     <details ref={menu} className="shell-account" data-current={current || undefined} onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary aria-label={`Konto ${account.email}`}>
+      <summary aria-label={`Account ${account.email}`}>
         <span className="shell-avatar" aria-hidden="true">
           {account.email.slice(0, 1).toUpperCase()}
         </span>
       </summary>
       <div className="shell-menu" role="menu">
-        <p className="shell-menu-label">Angemeldet als</p>
+        <p className="shell-menu-label">Signed in as</p>
         <p className="shell-menu-email">{account.guest ? 'Guest' : account.email}</p>
         {/* guest-mode: move this account to a phone; a guest can still sign in to a real account */}
         <PhoneHandoff />
         {account.guest && <a className="shell-menu-link" href="/api/auth/login" role="menuitem">Sign in</a>}
+        {account.guest && <a className="shell-menu-link" href="/api/auth/register" role="menuitem">Create a real account</a>}
         {/* trip-supplies: profile questionnaire and "Mein Gear" */}
         <a className="shell-menu-link" href="#profil" role="menuitem" aria-current={current ? 'page' : undefined} onClick={(e) => e.currentTarget.closest('details')?.removeAttribute('open')}>
-          Profil &amp; Gear
+          Profile &amp; gear
         </a>
+        <PoweredBy />
         <form method="post" action="/api/auth/logout" onSubmit={clearLocalAccount}>
           <button type="submit" role="menuitem">
-            Abmelden
+            Sign out
           </button>
         </form>
       </div>
@@ -87,20 +91,21 @@ function AccountMenu({ current }: { current: boolean }) {
 export function Shell({ active, routeKey, children }: { active: Section | AccountPage; routeKey: string; children: ReactNode }) {
   const main = useRef<HTMLDivElement>(null);
   const expired = useSessionExpired();
+  const guestLimit = useGuestLimit();
   useLayoutEffect(() => {
     if (main.current) main.current.scrollTop = 0;
   }, [routeKey]);
   return (
     <>
       <header className="shell-header">
-        <a className="shell-brand" href="#plan" aria-label="Wander, zur Planung">
+        <a className="shell-brand" href="#plan" aria-label="Wander, go to planning">
           <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
             <rect width="32" height="32" rx="9" fill="var(--color-route)" />
             <path d="M6 23l7-11 4 6 3-4 6 9z" fill="var(--color-inspector)" />
           </svg>
           <span>Wander</span>
         </a>
-        <nav className="shell-nav" aria-label="Bereiche">
+        <nav className="shell-nav" aria-label="Sections">
           {ITEMS.map((item) => (
             <a key={item.id} href={item.href} aria-current={item.id === active ? 'page' : undefined}>
               <Icon>{ICONS[item.id]}</Icon>
@@ -113,11 +118,12 @@ export function Shell({ active, routeKey, children }: { active: Section | Accoun
           <AccountMenu current={active === 'profile'} />
         </div>
       </header>
-      {expired && (
+      {guestLimit && <p className="shell-session" role="alert">{guestLimit}</p>}
+      {!guestLimit && expired && (
         <p className="shell-session" role="alert">
-          Deine Anmeldung ist abgelaufen.{' '}
-          <a href="/api/auth/login" target="_blank" rel="noopener">Neu anmelden</a>
-          {' '}– diese Ansicht bleibt offen.
+          Your sign-in has expired.{' '}
+          <a href="/api/auth/login" target="_blank" rel="noopener">Sign in again</a>
+          {' '}– this view stays open.
         </p>
       )}
       <div className="shell-main" ref={main}>{children}</div>

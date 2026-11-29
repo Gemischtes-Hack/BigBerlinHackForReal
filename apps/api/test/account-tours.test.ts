@@ -87,9 +87,9 @@ test('local PostgreSQL keeps private gear and meals after API and database resta
       const request = JSON.parse(String(init?.body)) as { contents: { parts: { text: string }[] }[]; systemInstruction: { parts: { text: string }[] } };
       const prompt = request.contents[0]!.parts[0]!.text;
       if (providerOffline) return new Response('{}', { status: 503 });
-      const data = request.systemInstruction.parts[0]!.text.includes('Bergführer')
-        ? { extra: [{ name: prompt.includes('Änderungswunsch: "Leichte Ersatzhandschuhe"') && prompt.includes('Bisherige Liste:') ? 'Ersatzhandschuhe' : 'Handwärmer', category: 'Kleidung', optional: true }] }
-        : { days: [{ day: 1, meals: [{ slot: 'Frühstück', items: [{ name: prompt.includes('Änderungswunsch: "Bitte Haferflocken"') && prompt.includes('Bisherige Mahlzeiten:') ? 'Haferflocken' : 'Brot', kcal: 500 }] }] }] };
+      const data = request.systemInstruction.parts[0]!.text.includes('mountain guide')
+        ? { extra: [{ name: prompt.includes('Change request: "Leichte Ersatzhandschuhe"') && prompt.includes('Previous list:') ? 'Ersatzhandschuhe' : 'Handwärmer', category: 'Kleidung', optional: true }] }
+        : { days: [{ day: 1, meals: [{ slot: 'Frühstück', items: [{ name: prompt.includes('Change request: "Bitte Haferflocken"') && prompt.includes('Previous meals:') ? 'Haferflocken' : 'Brot', kcal: 500 }] }] }] };
       return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(data) }] } }] });
     },
   });

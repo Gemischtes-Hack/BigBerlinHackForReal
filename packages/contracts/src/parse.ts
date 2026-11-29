@@ -1,5 +1,5 @@
 import type * as z from 'zod';
-import { EVIDENCE_STATUS_LABEL_DE } from './evidence.ts';
+import { EVIDENCE_STATUS_LABEL_EN } from './evidence.ts';
 import type { Evidence, EvidenceStatus } from './evidence.ts';
 import { PackManifestSchema } from './manifest.ts';
 import type { PackManifest } from './manifest.ts';
@@ -29,7 +29,7 @@ export interface EvidenceGap {
   model: Evidence['model'];
   status: EvidenceStatus;
   extent: Evidence['coverage']['extent'];
-  /** German label: "nicht geprüft", "veraltet" or "teilweise geprüft". */
+  /** Display label: "not checked", "out of date" or "partly checked". */
   label: string;
   /** German explanation from the source record, when it has one. */
   detail: string | null;
@@ -74,8 +74,8 @@ function uncoveredIntervals(tour: Tour, evidence: Evidence): StageInterval[] {
 
 /** A source that answered for only part of the tour is not reported as plainly checked. */
 function gapLabel(evidence: Evidence): string {
-  if (evidence.status !== 'ok') return EVIDENCE_STATUS_LABEL_DE[evidence.status];
-  return evidence.coverage.extent === 'partial' ? 'teilweise geprüft' : EVIDENCE_STATUS_LABEL_DE.not_checked;
+  if (evidence.status !== 'ok') return EVIDENCE_STATUS_LABEL_EN[evidence.status];
+  return evidence.coverage.extent === 'partial' ? 'partly checked' : EVIDENCE_STATUS_LABEL_EN.not_checked;
 }
 
 /** Lists every source that is not both ok and covering the whole tour. */
@@ -100,7 +100,7 @@ export function listEvidenceGaps(tour: Tour): EvidenceGap[] {
  * whether to show the tour, show it with gaps, or explain why it cannot.
  */
 export function parseTour(input: unknown): TourParseResult {
-  const version = checkVersion(input, { schema: TOUR_SCHEMA, schemaVersion: TOUR_SCHEMA_VERSION }, 'Diese Tour');
+  const version = checkVersion(input, { schema: TOUR_SCHEMA, schemaVersion: TOUR_SCHEMA_VERSION }, 'This tour');
   if (!version.compatible) return { outcome: 'incompatible', incompatibility: version.incompatibility };
 
   const parsed = TourSchema.safeParse(input);
@@ -116,7 +116,7 @@ export function parsePackManifest(input: unknown): PackManifestParseResult {
   const version = checkVersion(
     input,
     { schema: PACK_MANIFEST_SCHEMA, schemaVersion: PACK_MANIFEST_SCHEMA_VERSION },
-    'Dieses Offline-Paket',
+    'This offline pack',
   );
   if (!version.compatible) return { outcome: 'incompatible', incompatibility: version.incompatibility };
 

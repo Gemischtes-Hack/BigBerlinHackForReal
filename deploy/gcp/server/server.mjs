@@ -132,7 +132,12 @@ if (ACCOUNTS !== 'off') {
     auth.guest = { handoffs: new PostgresHandoffStore(database), removeGuestsBefore: (cutoff) => users.removeGuestsBefore(cutoff) };
   }
   const { PostgresShareStore } = await load('apps/api/src/persistence/shares.ts');
-  accountApi = buildApp({}, { auth, tours, shares: new PostgresShareStore(database) }, {}, { store: profiles });
+  // partner-integration: late-return alerts live in the database, so they survive restarts and every instance sees them
+  const { PostgresAlertStore } = await load('apps/api/src/alerts/store.ts');
+  accountApi = buildApp({}, {
+    auth, tours, shares: new PostgresShareStore(database), alerts: new PostgresAlertStore(database),
+    probeDatabase: async () => (await database.query('SELECT 1')).rows.length === 1,
+  }, {}, { store: profiles });
   await accountApi.ready();
   // Signature and expiry only: picks the instance; the account instance checks the account itself.
   sessionOf = (req) => readSession(process.env.SESSION_SECRET, parseCookies(req.headers.cookie)[SESSION_COOKIE], Date.now());
@@ -170,18 +175,21 @@ const COSTLY = /^\/api\/(planning|voice)(\/|$)/;
 // ---------------------------------------------------------------- rate limits
 // Fixed windows per client IP plus a per-instance ceiling, so a leaked URL
 // cannot burn partner credits. Counts are per instance (max-instances caps the total).
+// The per-IP windows are wide because a venue (jury and builders) shares one Wi-Fi IP; the per-instance
+// ceilings and the daily totals in apps/api (guest mode) are what protect the partner credits.
 const LIMITS = [
-  { name: 'planning', match: (p, m) => m === 'POST' && p.startsWith('/api/planning/'), perIp: 12, ipWindowMs: 10 * 60_000, global: 200, globalWindowMs: 60 * 60_000 },
-  { name: 'supplies', match: (p, m) => m === 'POST' && p.startsWith('/api/supplies/'), perIp: 12, ipWindowMs: 10 * 60_000, global: 200, globalWindowMs: 60 * 60_000 },
-  { name: 'voice', match: (p, m) => m === 'POST' && p.startsWith('/api/voice/'), perIp: 60, ipWindowMs: 10 * 60_000, global: 800, globalWindowMs: 60 * 60_000 },
+  { name: 'planning', match: (p, m) => m === 'POST' && p.startsWith('/api/planning/'), perIp: 120, ipWindowMs: 10 * 60_000, global: 200, globalWindowMs: 60 * 60_000 },
+  { name: 'supplies', match: (p, m) => m === 'POST' && p.startsWith('/api/supplies/'), perIp: 60, ipWindowMs: 10 * 60_000, global: 200, globalWindowMs: 60 * 60_000 },
+  { name: 'voice', match: (p, m) => m === 'POST' && p.startsWith('/api/voice/'), perIp: 600, ipWindowMs: 10 * 60_000, global: 800, globalWindowMs: 60 * 60_000 },
   // Sign-in: a whole jury may share one Wi-Fi. Password logins are generous unless each one can send an SMS
   // (sms mode); code checks and registrations (which send SMS) stay strict.
-  { name: 'signin', match: (p, m) => m === 'POST' && p === '/api/auth/login', perIp: ACCOUNTS === 'sms' ? 6 : 30, ipWindowMs: 15 * 60_000, global: ACCOUNTS === 'sms' ? 40 : 600, globalWindowMs: 60 * 60_000 },
+  { name: 'signin', match: (p, m) => m === 'POST' && p === '/api/auth/login', perIp: ACCOUNTS === 'sms' ? 6 : 150, ipWindowMs: 15 * 60_000, global: ACCOUNTS === 'sms' ? 40 : 600, globalWindowMs: 60 * 60_000 },
   { name: 'signin-code', match: (p, m) => m === 'POST' && p === '/api/auth/code', perIp: 6, ipWindowMs: 15 * 60_000, global: 100, globalWindowMs: 60 * 60_000 },
   { name: 'register', match: (p, m) => m === 'POST' && p === '/api/auth/register', perIp: 3, ipWindowMs: 15 * 60_000, global: 20, globalWindowMs: 60 * 60_000 },
-  { name: 'auth', match: (p, m) => m === 'POST' && p.startsWith('/api/auth/'), perIp: 30, ipWindowMs: 15 * 60_000, global: 600, globalWindowMs: 60 * 60_000 },
-  { name: 'community-write', match: (p, m) => m === 'POST' && p.startsWith('/api/community/'), perIp: 20, ipWindowMs: 10 * 60_000, global: 300, globalWindowMs: 60 * 60_000 },
-  { name: 'api', match: (p) => p.startsWith('/api/'), perIp: 300, ipWindowMs: 60_000, global: 20_000, globalWindowMs: 60 * 60_000 },
+  { name: 'auth', match: (p, m) => m === 'POST' && p.startsWith('/api/auth/'), perIp: 150, ipWindowMs: 15 * 60_000, global: 600, globalWindowMs: 60 * 60_000 },
+  { name: 'community-write', match: (p, m) => m === 'POST' && p.startsWith('/api/community/'), perIp: 100, ipWindowMs: 10 * 60_000, global: 300, globalWindowMs: 60 * 60_000 },
+  // Map tiles also come through /api/maps/base, so a whole venue behind one IP needs a wide window.
+  { name: 'api', match: (p) => p.startsWith('/api/'), perIp: 6000, ipWindowMs: 60_000, global: 500_000, globalWindowMs: 60 * 60_000 },
 ];
 const counters = new Map();
 function hit(key, limit, windowMs, now) {
@@ -367,11 +375,11 @@ function withoutSmsPromise(res) {
 
 // ---------------------------------------------------------------- request routing
 /**
- * Open without a session in every mode: the jury-facing model page (/model and its alias /benchmark, its own entry model.html),
- * the hashed build files it loads, its icon and the bundled Kesch-Trek it answers from.
+ * Open without a session in every mode: the jury-facing benchmark page (/benchmark, alias /model; its own entry model.html),
+ * the hashed build files it loads and its icon.
  */
-const PUBLIC_PAGES = new Map(['/model', '/model/', '/benchmark', '/benchmark/'].map((page) => [page, '/model.html']));
-const PUBLIC_FILES = /^\/(model\.html$|assets\/|icons\/|examples\/kesch-trek\.tour\.json$)/;
+const PUBLIC_PAGES = new Map(['/benchmark', '/benchmark/', '/model', '/model/'].map((page) => [page, '/model.html']));
+const PUBLIC_FILES = /^\/(model\.html$|assets\/|icons\/)/;
 
 /** Pages and static files behind the sign-in (gate only); API routes are checked by the account instance. */
 function pageNeedsSession(path) {
@@ -407,6 +415,8 @@ const server = http.createServer(async (req, res) => {
 
     // Guest mode: the poster's QR link lands a fresh guest in the companion on the Kesch-Trek.
     if (GUEST && path === '/try') return send(res, 302, '', { location: '/?try=1&tour=kesch&stage=2#/unterwegs/kesch' });
+    // Real accounts: /app opens the sign-in page (create an account there); it never makes a guest.
+    if (accountApi && (path === '/app' || path === '/app/')) return send(res, 302, '', { location: '/api/auth/login' });
 
     if (path.startsWith('/models/')) {
       if (!MODELS_BASE_URL) return json(res, 404, { error: 'models-not-configured' });

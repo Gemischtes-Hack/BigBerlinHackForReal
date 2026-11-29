@@ -30,6 +30,11 @@ import { MemoryShareStore, type ShareStore } from './persistence/shares.ts';
 import type { TourStore } from './persistence/tours.ts';
 // tour-briefing: Gemini rephrases stored facts; the template answers otherwise.
 import { registerBriefingRoutes, type BriefingDeps } from './briefing/routes.ts';
+// partner-integration: health of every partner, late-return alerts (Vonage), online assist (Gemini).
+import { registerPartnerRoutes } from './partners/status.ts';
+import { registerAlertRoutes, startAlertScheduler } from './alerts/routes.ts';
+import { MemoryAlertStore, type AlertStore } from './alerts/store.ts';
+import { registerOnlineAssistRoutes } from './companion/online.ts';
 import { registerSecurityHeaders } from './security-headers.ts';
 
 /** The shared synthetic example from tour-contract. */
@@ -45,7 +50,7 @@ export const PROFILE_STORE_PATH = process.env['PROFILE_STORE_PATH'] ?? new URL('
 
 export function buildApp(
   deps: Partial<ForecastDeps> & { voice?: Partial<VoiceDeps>; briefing?: Partial<Pick<BriefingDeps, 'config' | 'fetch'>> } = {},
-  access: { auth?: AuthOptions; beta?: BetaOptions; webDist?: string; tours?: TourStore; shares?: ShareStore; sms?: SmsSender } = {},
+  access: { auth?: AuthOptions; beta?: BetaOptions; webDist?: string; tours?: TourStore; shares?: ShareStore; sms?: SmsSender; alerts?: AlertStore; alertIntervalMs?: number; probeDatabase?: () => Promise<boolean> } = {},
   community: Partial<CommunityDeps> = {},
   supplies: Partial<SuppliesDeps> = {},
 ): FastifyInstance {
@@ -106,13 +111,29 @@ export function buildApp(
     ...(access.tours ? { tours: access.tours } : {}),
     ...(supplies.maxResearch ? { maxResearch: supplies.maxResearch } : {}),
   });
+  const sms = access.sms ?? smsFromEnv();
   registerShareRoutes(app, {
     store: access.shares ?? new MemoryShareStore(),
     tours: access.tours,
     profiles,
-    sms: access.sms ?? smsFromEnv(),
+    sms,
     now: deps.now ?? Date.now,
     publicUrl: process.env['WANDER_PUBLIC_URL'],
+  });
+  const alerts = { store: access.alerts ?? new MemoryAlertStore(), tours: access.tours, sms, now: deps.now ?? Date.now };
+  registerAlertRoutes(app, alerts);
+  // Only an instance with accounts can hold alerts; 0 turns the timer off (tests).
+  if (access.tours && access.alertIntervalMs !== 0) {
+    const stop = startAlertScheduler(alerts, access.alertIntervalMs);
+    app.addHook('onClose', async () => stop());
+  }
+  registerOnlineAssistRoutes(app, { config: configFromEnv(), fetch: (url, init) => fetch(url, init), now: deps.now ?? Date.now });
+  registerPartnerRoutes(app, {
+    fetch: (url, init) => fetch(url, init),
+    now: deps.now ?? Date.now,
+    env: process.env,
+    smsMode: sms.mode,
+    probeDatabase: access.probeDatabase ?? (access.tours ? async () => { await access.tours!.list('partner-status-probe', 0); return true; } : undefined),
   });
   return app;
 }

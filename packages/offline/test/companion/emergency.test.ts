@@ -34,3 +34,13 @@ test('a measured position comes with accuracy and age', () => {
   const unknownAge = emergencyInfo({ now, location: { position: [7.7, 46], accuracyM: null, measuredAt: null } });
   assert.equal(unknownAge.positionNote, 'Breite, Länge (WGS84)');
 });
+
+test('the emergency view shows the real fix aged by the real clock, never a demo clock or position', () => {
+  const fix = { position: [13.43889, 52.47932] as [number, number], accuracyM: 8, measuredAt: '2026-11-29T08:40:00Z' };
+  // demo clock on the planned day, a day after the fix; the answers use no position
+  const info = emergencyInfo({ now: '2026-11-30T07:05:00Z', wallClock: '2026-11-29T08:40:30Z', location: null, deviceLocation: fix, lang: 'en' });
+  assert.deepEqual(info.position, { coords: '52.47932, 13.43889', accuracyM: 8, ageMin: 1 });
+  assert.match(info.positionNote, /just measured/);
+  const none = emergencyInfo({ now, location: null, deviceLocation: null, locationStatus: 'pending' });
+  assert.equal(none.position, null);
+});

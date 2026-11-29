@@ -66,7 +66,8 @@ test('guests a network can create per hour are capped', async () => {
   for (let i = 0; i < 3; i += 1) assert.equal((await session(app, undefined, '198.51.100.1')).statusCode, 200);
   const capped = await session(app, undefined, '198.51.100.1');
   assert.equal(capped.statusCode, 429);
-  assert.match(capped.json().message, /Too many new guest visits/);
+  assert.equal(capped.json().message, "Too many new visitors from this network right now. Please try again in a few minutes.");
+  assert.equal(capped.json().error, "guest-limit");
   assert.equal((await session(app, undefined, '198.51.100.2')).statusCode, 200, 'another network is not affected');
   advance(61 * 60_000);
   assert.equal((await session(app, undefined, '198.51.100.1')).statusCode, 200);
@@ -160,4 +161,40 @@ test('a guest can still open the sign-in page', async () => {
   const guest = sessionOf(await session(app));
   const page = await app.inject({ method: 'GET', url: '/api/auth/login', headers: { cookie: guest } });
   assert.equal(page.statusCode, 200);
+});
+
+test('a valid cookie never makes a second guest, and daily totals cap paid calls for everyone', async () => {
+  const { app, users } = setup({ gearPerDay: 2, gearPerGuestHour: 10 }, 400);
+  const first = await session(app);
+  const cookie = sessionOf(first);
+  for (let i = 0; i < 5; i += 1) assert.equal((await session(app, cookie)).json().user.id, first.json().user.id);
+  assert.equal(first.cookies.filter((c) => c.name === 'wander_session').length, 1);
+  assert.equal([...(users as unknown as { users: Map<string, unknown> }).users.values()].length, 2, 'only the seeded account and one guest');
+
+  const gear = (c: string) => app.inject({ method: 'POST', url: '/api/supplies/gear', headers: { cookie: c, 'content-type': 'application/json' }, payload: {} });
+  const second = sessionOf(await session(app));
+  assert.notEqual((await gear(cookie)).statusCode, 429);
+  assert.notEqual((await gear(second)).statusCode, 429);
+  const capped = await gear(cookie);
+  assert.equal(capped.statusCode, 429);
+  assert.match(capped.json().message, /gear checks for today on this demo/);
+});
+
+test('/app opens the sign-in page and never makes a guest; registration reaches the code step', async () => {
+  const { app, users } = setup();
+  const before = [...(users as unknown as { users: Map<string, unknown> }).users.values()].length;
+  const entry = await app.inject({ method: 'GET', url: '/app', headers: { accept: 'text/html' } });
+  assert.equal(entry.statusCode, 302);
+  assert.equal(entry.headers.location, '/api/auth/login');
+  const page = await app.inject({ method: 'GET', url: '/api/auth/login', headers: { accept: 'text/html' } });
+  assert.equal(page.statusCode, 200);
+  assert.match(page.body, /action="\/api\/auth\/login"/);
+  assert.equal(page.cookies.filter((c) => c.name === 'wander_session').length, 0, 'no guest session on the sign-in page');
+  const register = await app.inject({
+    method: 'POST', url: '/api/auth/register', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    payload: new URLSearchParams({ email: 'new@example.org', password: 'ein-langes-passwort', phone: '+49 170 1234567' }).toString(),
+  });
+  assert.equal(register.statusCode, 200, 'the code page (devVerifier: no SMS)');
+  assert.ok(register.cookies.some((c) => c.name === 'wander_challenge' && c.value));
+  assert.equal([...(users as unknown as { users: Map<string, unknown> }).users.values()].length, before, 'no account and no guest before the code');
 });

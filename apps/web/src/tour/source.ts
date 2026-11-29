@@ -54,8 +54,8 @@ export function readTour(document: unknown, now: Date = new Date()): LoadedTour 
           kind: 'incompatible',
           explanation: incompatibility.explanation,
           details: [
-            `Gefunden: ${incompatibility.found.schema ?? 'unbekanntes Schema'} ${incompatibility.found.schemaVersion ?? 'ohne Version'}`,
-            `Unterstützt: ${incompatibility.supported.schema} ${incompatibility.supported.schemaVersion}`,
+            `Found: ${incompatibility.found.schema ?? 'unknown schema'} ${incompatibility.found.schemaVersion ?? 'no version'}`,
+            `Supported: ${incompatibility.supported.schema} ${incompatibility.supported.schemaVersion}`,
           ],
         },
       };
@@ -65,7 +65,7 @@ export function readTour(document: unknown, now: Date = new Date()): LoadedTour 
         ok: false,
         problem: {
           kind: 'invalid',
-          explanation: 'Die Tour enthält Angaben, die dem vereinbarten Format widersprechen, und wird deshalb nicht angezeigt.',
+          explanation: 'The tour contains data that does not match the agreed format, so it is not shown.',
           details: result.issues.slice(0, 8).map((issue) => `${issue.path}: ${issue.message}`),
         },
       };

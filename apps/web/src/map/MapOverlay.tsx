@@ -73,7 +73,7 @@ export function MapOverlay({ line, insets, devicePosition }: { line: MeasuredLin
     <div className="map-overlay">
       {devicePosition && (
         <Anchored lngLat={devicePosition} className="map-device-position">
-          <span className="map-device-position-dot" role="img" aria-label="Aktueller Standort" />
+          <span className="map-device-position-dot" role="img" aria-label="Current location" />
         </Anchored>
       )}
       <Anchored lngLat={start} className="pin" key={`${stage.id}-start`}>
@@ -101,7 +101,7 @@ export function MapOverlay({ line, insets, devicePosition }: { line: MeasuredLin
               <SeverityIcon severity={hazard.severity} size={16} />
               {/* The accessible name is the visible text plus hidden context, read in this order. */}
               <span className="hazard-marker-number">
-                <span className="visually-hidden">Hinweis </span>
+                <span className="visually-hidden">Hazard </span>
                 {index + 1}
               </span>
               <span className="hazard-marker-label">{hazard.title}</span>
@@ -122,7 +122,7 @@ export function MapOverlay({ line, insets, devicePosition }: { line: MeasuredLin
       {selectedPoi && (
         <Callout lngLat={selectedPoi.position} insets={insets}>
           <PoiReadout poi={selectedPoi} />
-          <button type="button" className="icon-button callout-close" aria-label="Ort schließen" onClick={() => dispatch({ type: 'poi', poiId: selectedPoi.id })}>
+          <button type="button" className="icon-button callout-close" aria-label="Close place" onClick={() => dispatch({ type: 'poi', poiId: selectedPoi.id })}>
             <CloseIcon size={16} />
           </button>
         </Callout>
@@ -136,7 +136,7 @@ export function MapOverlay({ line, insets, devicePosition }: { line: MeasuredLin
           {!selectedPoi && (
           <Callout lngLat={positionAt(stage, moment.distanceM)} insets={insets}>
             <Readout tour={tour} moment={moment} view="map" selectedHazardId={selection.hazardId} />
-            <button type="button" className="icon-button callout-close" aria-label="Auswahl aufheben" onClick={() => dispatch({ type: 'clear' })}>
+            <button type="button" className="icon-button callout-close" aria-label="Clear selection" onClick={() => dispatch({ type: 'clear' })}>
               <CloseIcon size={16} />
             </button>
           </Callout>

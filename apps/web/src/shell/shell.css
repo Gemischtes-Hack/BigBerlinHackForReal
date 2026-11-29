@@ -300,3 +300,21 @@
   inset: 0;
   background: var(--color-land);
 }
+
+/* A view that stopped: the navigation stays, with a way back in place of a blank page. */
+.route-error {
+  display: grid;
+  gap: var(--space-md);
+  max-width: 32rem;
+  margin: var(--space-xl) auto;
+  padding: var(--space-lg);
+  color: var(--color-text-primary);
+}
+
+.route-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.route-error-actions button { min-height: var(--touch-target, 44px); }

@@ -16,8 +16,8 @@ export class SuppliesError extends Error {
 
 async function failure(res: Response): Promise<SuppliesError> {
   const body = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
-  if (res.status === 401) return new SuppliesError('unauthenticated', 'Bitte melde dich an, um Profil und Ausrüstung zu nutzen.');
-  return new SuppliesError(body.error ?? `http-${res.status}`, body.message ?? `Der Server antwortet mit Fehler ${res.status}.`);
+  if (res.status === 401) return new SuppliesError('unauthenticated', 'Please sign in to use profile and gear.');
+  return new SuppliesError(body.error ?? `http-${res.status}`, body.message ?? `The server returned error ${res.status}.`);
 }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
@@ -25,7 +25,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     res = await fetch(`${API}${path}`, { credentials: 'same-origin', cache: 'no-store', ...init, headers: { 'Content-Type': 'application/json', ...init?.headers } });
   } catch {
-    throw new SuppliesError('offline', 'Keine Verbindung zum Server. Bitte prüfe deine Internetverbindung.');
+    throw new SuppliesError('offline', 'No connection to the server. Please check your internet connection.');
   }
   if (!res.ok) throw await failure(res);
   return (await res.json()) as T;
@@ -52,7 +52,7 @@ async function streamed<T>(path: string, trip: TripSummary, signal: AbortSignal,
     res = await fetch(`${API}${path}`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trip, routeId, comment: comment?.trim() || undefined }), signal });
   } catch (error) {
     if (signal.aborted) throw error;
-    throw new SuppliesError('offline', 'Keine Verbindung zum Server. Bitte prüfe deine Internetverbindung.');
+    throw new SuppliesError('offline', 'No connection to the server. Please check your internet connection.');
   }
   if (!res.ok || !res.body) throw await failure(res);
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -67,10 +67,10 @@ async function streamed<T>(path: string, trip: TripSummary, signal: AbortSignal,
       buffer = buffer.slice(nl + 1);
       if (event.type === 'progress') onProgress(event.step, event.detail);
       else if (event.type === 'result') return event.result;
-      else throw new SuppliesError('failed', `Das hat nicht geklappt: ${event.message}`);
+      else throw new SuppliesError('failed', `That did not work: ${event.message}`);
     }
   }
-  throw new SuppliesError('incomplete', 'Die Antwort kam unvollständig an. Bitte erneut versuchen.');
+  throw new SuppliesError('incomplete', 'The response was incomplete. Please try again.');
 }
 
 export const requestGear = (trip: TripSummary, signal: AbortSignal, onProgress: (step: string, detail?: string) => void, routeId?: string, comment?: string) =>

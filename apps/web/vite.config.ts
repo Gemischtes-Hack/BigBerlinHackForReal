@@ -43,12 +43,26 @@ function localModels(): Plugin {
   return { name: 'wander-models', configureServer: serve, configurePreviewServer: serve };
 }
 
+/**
+ * The jury-facing model page is its own entry (model.html), so the app's start
+ * bundle does not grow. Dev and preview answer `/benchmark` and `/model` with it, as the host does.
+ */
+function modelPage(): Plugin {
+  const rewrite = (server: ViteDevServer | PreviewServer): void => {
+    server.middlewares.use((req, _res, next) => {
+      if (req.url && /^\/(benchmark|model)\/?(\?|$)/.test(req.url)) req.url = req.url.replace(/^\/(benchmark|model)\/?/, '/model.html');
+      next();
+    });
+  };
+  return { name: 'wander-model-page', configureServer: rewrite, configurePreviewServer: rewrite };
+}
+
 /** apps/api; without keys it answers from the recorded Zermatt → Schwarzsee responses. */
 const API = process.env.WANDER_API_URL ?? 'http://127.0.0.1:8787';
 
 export default mergeConfig(
   defineConfig({
-    plugins: [react(), wanderTheme(), localModels()],
+    plugins: [react(), wanderTheme(), localModels(), modelPage()],
     // voice-input: /api goes to apps/api so provider keys stay server-side.
     // user-accounts: the API accepts `/api/<route>` itself, so dev, preview and hosted use the same paths and one cookie origin.
     server: { port: 5173, strictPort: false, proxy: { '/api': API, '/forecast': API } },
@@ -60,6 +74,7 @@ export default mergeConfig(
       // Screens load their own chunks. The two large libraries get chunks of their own,
       // so an app update does not make phones download them again.
       rolldownOptions: {
+        input: { index: resolve(import.meta.dirname, 'index.html'), model: resolve(import.meta.dirname, 'model.html') },
         output: {
           codeSplitting: {
             groups: [

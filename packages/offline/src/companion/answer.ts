@@ -8,6 +8,7 @@ import { MESSAGES, type Messages, type PlaceKind } from './messages.ts';
 import { storedInEnglish } from './glossary.ts';
 import { sunTimes } from './sun.ts';
 import { MESSAGES_V2 } from './messages-v2.ts';
+import { askedSide, PEAK_SIDE_MESSAGES, peaksOnSide, travelHeading, VIEW_DISTANCE_M, type SectorPeak } from './peak-sector.ts';
 import { storedValuesUsable } from '../source-limits.ts';
 import { atPace, minutesOfDay, trailOf, type Trail, type TrailPlace, type TrailPoint } from './trail.ts';
 
@@ -151,7 +152,7 @@ function locate(t: Trail, s: Situation, m: Messages): Here {
     return { ...base, i, p: pointAt(t, i), measured: true, gaps };
   }
   if (s.location === null) {
-    gaps.push(m.plannedSpot);
+    gaps.push(s.demoPosition ? m.demoSpot(m.dist(s.demoPosition.awayM / 1000)) : m.plannedSpot);
     // before the planned start every answer counts from the start, so arrivals and ways down share one clock
     const clock = Math.max(nowMin, firstPoint(t).min);
     return { ...base, nowMin: clock, i: planned, p: pointAt(t, planned), measured: false, gaps };
@@ -353,7 +354,7 @@ function departuresLine(c: Context, place: TrailPlace | undefined, arriveMin?: n
   const day = date === undefined ? undefined : days[date];
   if (!day || date === undefined) return null;
   cite(c, place.evidenceId);
-  const asOf = date === c.h.date ? null : `${date.slice(8, 10)}.${date.slice(5, 7)}.`;
+  const asOf = date === c.h.date ? null : c.m.lang === 'de' ? `${date.slice(8, 10)}.${date.slice(5, 7)}.` : `${date.slice(8, 10)}/${date.slice(5, 7)}`;
   const latest = [...day.directions].filter((d) => d.last !== null).sort((a, b) => (b.last ?? '').localeCompare(a.last ?? ''))[0];
   if (day.count === 0 || !latest?.last) return c.m.noDepartures(place.label, asOf);
   const every = latest.typicalIntervalMin === null ? null : c.m.every(latest.typicalIntervalMin);
@@ -836,8 +837,9 @@ function position(c: Context, command: CommandOf<'position'>): Partial<Answer> {
   }
   const stage = t.tour.stages[h.p.stageIndex]?.name ?? '';
   lines.push(m.kmOf(h.p.km, t.totalKm, stage));
-  const info = emergencyInfo(s);
-  if (info.position !== null) lines.push(m.measured(info.position.coords, info.positionNote));
+  // measured coordinates only where the answer counts from them, never next to a demo position
+  const info = s.location === null ? null : emergencyInfo({ ...s, deviceLocation: s.location });
+  if (info?.position) lines.push(m.measured(info.position.coords, info.positionNote));
   const from = s.location !== null && s.manualKm == null ? s.location.position : h.p.position;
   const named = [
     ...t.places.map((place) => ({ name: place.label, position: place.position })),
@@ -1127,6 +1129,11 @@ function focusOf(c: Context, command: Command): AnswerFocus {
         ahead();
       } else if (command.was === 'gipfel') {
         const from = c.s.location !== null && c.s.manualKm == null ? c.s.location.position : here.position;
+        const side = c.s.target ? null : sideAsked(c);
+        if (side) {
+          focus.pins = side.peaks.slice(0, 3).map(({ mark }) => ({ label: mark.label, position: mark.position, kind: 'target' as const }));
+          break;
+        }
         focus.pins = t.landmarks
           .filter((mark) => mark.label === c.s.target || haversineM(from, mark.position) <= PEAK_RADIUS_KM * 1000)
           .sort((a, b) => (b.elevationM ?? 0) - (a.elevationM ?? 0))
@@ -1228,6 +1235,8 @@ function peaks(c: Context): Partial<Answer> {
   const near = all.filter((entry) => entry.d <= PEAK_RADIUS_KM * 1000);
   const lines: string[] = [];
   const named = s.target ? all.find((entry) => entry.mark.label === s.target) : undefined;
+  const side = named ? null : sideAsked(c);
+  if (side) return peakOnSide(c, side.side, side.peaks, side.heading);
   if (named) {
     cite(c, named.mark.evidenceId);
     const above = named.mark.elevationM === null ? null : Math.round(named.mark.elevationM - hereEle);
@@ -1246,6 +1255,31 @@ function peaks(c: Context): Partial<Answer> {
   if (lakes.length) lines.push(v.lakesNear(lakes.map((entry) => v.peakItem(entry.mark.label, null, m.dist(entry.d / 1000), compass(from, entry.mark.position, m))).join('; ')));
   if (!lines.length) lines.push(v.noLandmarks);
   return { title: v.peaksTitle, lines, gaps: [...h.gaps, v.lineOfSight, v.namesOsm(PEAK_RADIUS_KM)] };
+}
+
+/** "the peak on my left": the side asked and the peaks there, seen along the direction of travel. */
+function sideAsked(c: Context): { side: NonNullable<ReturnType<typeof askedSide>>; peaks: SectorPeak[]; heading: number } | null {
+  const side = askedSide(c.s.question ?? '');
+  const heading = side ? travelHeading(c.t.points, c.h.i) : null;
+  if (!side || heading === null) return null;
+  const from = c.s.location !== null && c.s.manualKm == null ? c.s.location.position : c.h.p.position;
+  return { side, heading, peaks: peaksOnSide(c.t.landmarks, from, c.h.p.elevationM, heading, side) };
+}
+
+function peakOnSide(c: Context, side: NonNullable<ReturnType<typeof askedSide>>, peaks: SectorPeak[], heading: number): Partial<Answer> {
+  const { h, m } = c;
+  const v = PEAK_SIDE_MESSAGES[m.lang];
+  const lines: string[] = [];
+  const [best, ...rest] = peaks;
+  if (best) {
+    cite(c, best.mark.evidenceId);
+    lines.push(v.pick(best.mark.label, best.mark.elevationM, m.dist(best.distanceM / 1000), m.compass[Math.round(best.bearingDeg / 45) % 8] ?? ''));
+    const more = rest.slice(0, 2);
+    for (const entry of more) cite(c, entry.mark.evidenceId);
+    if (more.length) lines.push(v.also(more.map((entry) => v2(c).peakItem(entry.mark.label, entry.mark.elevationM, m.dist(entry.distanceM / 1000), m.compass[Math.round(entry.bearingDeg / 45) % 8] ?? '')).join('; ')));
+  } else lines.push(v.none(side, VIEW_DISTANCE_M / 1000));
+  const walking = m.compass[Math.round(heading / 45) % 8] ?? '';
+  return { title: v.title(side), lines: [...lines, v.heading(walking, m.n(h.p.km, 1))], gaps: [...h.gaps, v2(c).lineOfSight, v.source] };
 }
 
 /** Stretches of the rest of the stage at or above an elevation, as km ranges. */

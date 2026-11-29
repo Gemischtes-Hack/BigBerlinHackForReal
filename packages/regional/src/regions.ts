@@ -40,7 +40,7 @@ export interface CoverageInterval extends LineInterval {
   /** Validity in the region's local time, e.g. "2026-11-28 17:00 – 2026-11-29 17:00 (Europe/Vienna)". */
   validLocal: string | null;
   sourceUrl: string | null;
-  /** German, shown to the hiker. */
+  /** English, shown to the hiker. */
   text: string;
 }
 
@@ -51,7 +51,7 @@ export interface CoverageInterval extends LineInterval {
  */
 export function regionCoverage(line: RouteLine, checks: readonly ProviderCheck[]): CoverageInterval[] {
   const regions = checks.flatMap((check) => check.regions);
-  const asked = checks.map((check) => `${check.providerName}${check.status === 'ok' ? '' : ' (nicht erreichbar)'}`).join(', ');
+  const asked = checks.map((check) => `${check.providerName}${check.status === 'ok' ? '' : ' (unreachable)'}`).join(', ');
   const sources = checks.map((check) => check.sourceUrl).join(' ');
   const checkedAt = checks[0] === undefined ? null : localDateTime(checks[0].checkedAtMs, line.timeZone);
   return runs(
@@ -69,9 +69,9 @@ export function regionCoverage(line: RouteLine, checks: readonly ProviderCheck[]
         regionName: null,
         timeZone: line.timeZone,
         maxLevel: null,
-        validLocal: checkedAt === null ? null : `Stand ${checkedAt} (${line.timeZone})`,
+        validLocal: checkedAt === null ? null : `as of ${checkedAt} (${line.timeZone})`,
         sourceUrl: sources,
-        text: `Lawinenlage nicht geprüft: kein Bulletin für diesen Abschnitt (abgefragt: ${asked}; Stand ${checkedAt ?? 'unbekannt'}).`,
+        text: `Avalanche situation not checked: no bulletin for this section (queried: ${asked}; as of ${checkedAt ?? 'unknown'}).`,
       };
     }
     const validLocal = `${localDateTime(region.validFromMs, region.timeZone)} – ${localDateTime(region.validUntilMs, region.timeZone)} (${region.timeZone})`;
@@ -86,7 +86,7 @@ export function regionCoverage(line: RouteLine, checks: readonly ProviderCheck[]
       maxLevel: region.maxLevel,
       validLocal,
       sourceUrl: region.sourceUrl,
-      text: `${region.providerName}: höchste Stufe ${region.maxLevel} in ${region.regionName}, gültig ${validLocal}.`,
+      text: `${region.providerName}: highest level ${region.maxLevel} in ${region.regionName}, valid ${validLocal}.`,
     };
   });
 }

@@ -55,5 +55,5 @@ test('weather is marked as not checked instead of being invented', () => {
 
 test('a loop is named after its start', () => {
   const loop = buildAlternative('alt-2', 'Variante B', [...coords, [7.7492, 46.0208, 1610]], [], { lengthKm: 5, ascentM: 200, loop: true });
-  assert.equal(tourFromAlternative(loop, options).stages[0]!.name, 'Rundweg ab Zermatt');
+  assert.equal(tourFromAlternative(loop, options).stages[0]!.name, 'Loop from Zermatt');
 });

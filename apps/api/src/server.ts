@@ -6,6 +6,7 @@ import { DEV_CODE, DEV_MAX_CODE_REQUESTS, TEST_USER, devVerifier, isLoopback, se
 import { connectEmbeddedPostgres, connectPostgres, PostgresHandoffStore, PostgresProfileStore, PostgresUserStore } from './persistence/postgres.ts';
 import { PostgresTourStore } from './persistence/tours.ts';
 import { PostgresShareStore } from './persistence/shares.ts';
+import { PostgresAlertStore } from './alerts/store.ts';
 import { dryRunSms, smsFromEnv } from './share/sms.ts';
 import { isPasswordHash } from './auth/password.ts';
 import { vonageVerifier } from './auth/vonage.ts';
@@ -46,7 +47,7 @@ if (dev || hostedDev) {
     verifier: hostedDev ? devVerifier(() => {}) : devVerifier(),
     ...(hostedDev ? { skipCodeForUserId: (await users.byEmail(TEST_USER.email))!.id } : {}),
     ...(dev ? { maxCodeRequests: DEV_MAX_CODE_REQUESTS } : {}),
-    devHint: `Testkonto: ${TEST_USER.email} / ${TEST_USER.password}.${hostedDev ? ' Das Testkonto meldet sich direkt an.' : ''} Für die Code-Abfrage gilt ${DEV_CODE}. Es werden keine SMS gesendet.`,
+    devHint: `Test account: ${TEST_USER.email} / ${TEST_USER.password}.${hostedDev ? ' The test account signs in directly.' : ''} The verification code is ${DEV_CODE}. No SMS is sent.`,
   };
 } else {
   // Hosted demo: refuse to start without the secrets, so a misconfigured server is never open.
@@ -66,8 +67,8 @@ if (process.env['WANDER_GUEST_MODE'] === '1') {
 const webDist = process.env['WEB_DIST'] ?? fileURLToPath(new URL('../../web/dist/', import.meta.url));
 // share-tour-plan: SMS to emergency contacts stay in test mode locally and unless SHARE_SMS_MODE=live.
 const sms = dev ? dryRunSms() : smsFromEnv();
-console.log(`[share] SMS an Notfallkontakte: ${sms.mode === 'live' ? 'live über Vonage' : 'Testmodus, nichts wird gesendet'}`);
-const app = buildApp({}, { auth, tours, shares: new PostgresShareStore(database), sms, ...(beta ? { beta } : {}), ...(existsSync(webDist) ? { webDist } : {}) }, {}, { store: profiles });
+console.log(`[share] SMS to emergency contacts: ${sms.mode === 'live' ? 'live via Vonage' : 'test mode, nothing is sent'}`);
+const app = buildApp({}, { auth, tours, shares: new PostgresShareStore(database), alerts: new PostgresAlertStore(database), probeDatabase: async () => (await database.query('SELECT 1')).rows.length === 1, sms, ...(beta ? { beta } : {}), ...(existsSync(webDist) ? { webDist } : {}) }, {}, { store: profiles });
 app.addHook('onClose', () => database.end());
 await app.listen({ port, host });
 console.log(`api listening on http://${host}:${port}`);

@@ -93,7 +93,7 @@ export class PostgresTourStore implements TourStore {
       if (result.rowCount === 0) {
         const existing = await client.query<{ document: StoredPlan }>('SELECT document FROM wander_plans WHERE account_id = $1 AND id = $2', [owner, id]);
         const previous = existing.rows[0]!.document;
-        if ('deleted' in previous || 'imported' in previous) throw new Error('Dieser Tourenplan ist nicht mehr verfügbar.');
+        if ('deleted' in previous || 'imported' in previous) throw new Error('This tour plan is no longer available.');
         return previous;
       }
       for (const it of plan.itineraries) {
@@ -318,7 +318,7 @@ export class LocalTourStore implements TourStore {
 
   async putSupply(owner: string, id: string, kind: Kind, generation: string, result: SupplyResult): Promise<SupplyResult> {
     const row = this.rows.find((candidate) => candidate.owner === owner && candidate.id === id);
-    if (!row) throw new Error('Tour nicht gefunden');
+    if (!row) throw new Error('Tour not found');
     const token = Number(generation);
     if ((row.generation[kind] ?? 0) >= token) return row.results[kind]?.result ?? result;
     const updated = { ...row, results: { ...row.results, [kind]: { result, generatedAt: new Date().toISOString() } }, generation: { ...row.generation, [kind]: token } };

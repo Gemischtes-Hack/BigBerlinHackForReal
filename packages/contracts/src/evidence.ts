@@ -86,6 +86,15 @@ export const EVIDENCE_STATUS_LABEL_DE: Record<EvidenceStatus, string> = {
   not_checked: 'nicht geprüft',
 };
 
+/** The same wording in English, the app's display language: missing coverage reads "not checked". */
+export const EVIDENCE_STATUS_LABEL_EN: Record<EvidenceStatus, string> = {
+  ok: 'checked',
+  stale: 'out of date',
+  unavailable: 'not checked',
+  unsupported_region: 'not checked',
+  not_checked: 'not checked',
+};
+
 /**
  * Status as it should be shown at `at`. Evidence saved as ok becomes stale once
  * its valid interval has ended, which matters when a tour is reopened offline.

@@ -29,15 +29,15 @@ export async function transcribeViaApi(pcm: Uint8Array): Promise<string> {
     headers: { 'content-type': 'application/octet-stream' },
     body: pcm as Uint8Array<ArrayBuffer>,
   });
-  if (!response.ok) throw new Error(`Spracherkennung antwortet mit ${response.status}`);
+  if (!response.ok) throw new Error(`Speech recognition answered ${response.status}`);
   const body = (await response.json()) as { text?: string };
   return body.text ?? '';
 }
 
 const FALLBACK_TEXT = {
-  microphone: 'Kein Zugriff auf das Mikrofon. Tippe deinen Tourwunsch ins Feld.',
-  provider: 'Die Spracherkennung ist gerade nicht verfügbar. Tippe deinen Tourwunsch ins Feld.',
-  empty: 'Es wurde nichts erkannt. Sprich noch einmal oder tippe deinen Tourwunsch.',
+  microphone: 'No access to the microphone. Type your tour request in the box.',
+  provider: 'Speech recognition is not available right now. Type your tour request in the box.',
+  empty: 'Nothing was heard. Speak again or type your tour request.',
 } as const;
 
 export function VoiceInput({ onTranscript, transcribe = transcribeViaApi, initialText = '', busy: planning = false }: VoiceInputProps) {
@@ -89,14 +89,14 @@ export function VoiceInput({ onTranscript, transcribe = transcribeViaApi, initia
   const busy = phase.kind === 'requesting' || phase.kind === 'transcribing';
   const status =
     phase.kind === 'requesting'
-      ? 'Mikrofon wird angefragt …'
+      ? 'Asking for the microphone …'
       : phase.kind === 'recording'
-        ? 'Aufnahme läuft. Zum Beenden erneut tippen.'
+        ? 'Recording. Tap again to stop.'
         : phase.kind === 'transcribing'
-          ? 'Wird erkannt …'
+          ? 'Recognising …'
           : phase.kind === 'fallback'
             ? FALLBACK_TEXT[phase.reason]
-            : 'Tippe auf „Sprechen“ oder schreibe deinen Wunsch.';
+            : 'Tap “Speak” or type your request.';
 
   return (
     <form
@@ -107,14 +107,14 @@ export function VoiceInput({ onTranscript, transcribe = transcribeViaApi, initia
         if (text.trim()) onTranscript(text.trim());
       }}
     >
-      <label htmlFor="voice-transcript">Tourwunsch</label>
+      <label htmlFor="voice-transcript">Tour request</label>
       <textarea
         id="voice-transcript"
         ref={textRef}
         rows={3}
         value={text}
         onChange={(event) => setText(event.target.value)}
-        placeholder="z. B. Tagestour von Zermatt zum Schwarzsee, mittelschwer"
+        placeholder="e.g. day hike from Zermatt to the Schwarzsee, moderate"
         disabled={isRecording || busy}
       />
       <p className="voice-status" role="status" aria-live="polite" data-testid="voice-status">
@@ -133,15 +133,15 @@ export function VoiceInput({ onTranscript, transcribe = transcribeViaApi, initia
             <rect x="9" y="3" width="6" height="11" rx="3" />
             <path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21" />
           </svg>
-          {isRecording ? 'Aufnahme beenden' : 'Sprechen'}
+          {isRecording ? 'Stop recording' : 'Speak'}
         </button>
         {(isRecording || phase.kind === 'requesting') && (
           <button type="button" onClick={cancel}>
-            Abbrechen
+            Cancel
           </button>
         )}
         <button type="submit" className="voice-submit" disabled={!text.trim() || isRecording || busy || planning}>
-          Route planen
+          Plan route
         </button>
       </div>
     </form>

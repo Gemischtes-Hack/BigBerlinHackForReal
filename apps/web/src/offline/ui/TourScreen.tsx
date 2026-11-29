@@ -35,17 +35,17 @@ function EvidenceLine({ evidence, timeZone, now, testId }: { evidence: Evidence;
   return (
     <div className="evidence__meta" data-testid={testId} data-status={standing.status}>
       <p className="meta">
-        <span className={`tag ${standing.label === 'geprüft' ? 'tag--ok' : 'tag--caution'}`}>{standing.label}</span> Quelle: {evidence.provider.name}
-        {evidence.model ? ` · Modell ${evidence.model.name}` : ''} · {EVIDENCE_PRODUCT_DE[evidence.product]}
-        {evidence.synthetic ? ' · erfundene Beispieldaten' : ''}
+        <span className={`tag ${standing.label === 'checked' ? 'tag--ok' : 'tag--caution'}`}>{standing.label}</span> Source: {evidence.provider.name}
+        {evidence.model ? ` · model ${evidence.model.name}` : ''} · {EVIDENCE_PRODUCT_DE[evidence.product]}
+        {evidence.synthetic ? ' · made-up sample data' : ''}
       </p>
       {isEvidenceAvailable(evidence) ? (
         <p className="meta">
-          Ausgegeben {formatInstant(evidence.issuedAt, timeZone)}. Gültig {formatInstant(evidence.valid.from, timeZone)}
-          {evidence.valid.until ? ` bis ${formatInstant(evidence.valid.until, timeZone)}` : ', ohne Ablauf'}. Abgerufen {checked}.
+          Issued {formatInstant(evidence.issuedAt, timeZone)}. Valid {formatInstant(evidence.valid.from, timeZone)}
+          {evidence.valid.until ? ` to ${formatInstant(evidence.valid.until, timeZone)}` : ', no expiry'}. Fetched {checked}.
         </p>
       ) : (
-        <p className="meta">Abrufversuch {checked}.</p>
+        <p className="meta">Fetch attempt {checked}.</p>
       )}
       {evidence.detail ? <p className="meta">{evidence.detail}</p> : null}
     </div>
@@ -55,7 +55,7 @@ function EvidenceLine({ evidence, timeZone, now, testId }: { evidence: Evidence;
 function range(values: number[], unit: string): string {
   const low = Math.min(...values);
   const high = Math.max(...values);
-  return low === high ? `${formatNumber(low)} ${unit}` : `${formatNumber(low)} bis ${formatNumber(high)} ${unit}`;
+  return low === high ? `${formatNumber(low)} ${unit}` : `${formatNumber(low)} to ${formatNumber(high)} ${unit}`;
 }
 
 /** Weather stored along one stage, per source. Samples without values stay visible as a gap. */
@@ -73,15 +73,15 @@ function StageWeather({ stage, tour, now }: { stage: Stage; tour: Tour; now: Dat
           <div key={id} className="evidence__source">
             {values.length === 0 ? (
               <p>
-                <span className="tag tag--caution">nicht geprüft</span> Wetter: Für diese Etappe sind keine Werte gespeichert.
+                <span className="tag tag--caution">not checked</span> Weather: no values are saved for this stage.
               </p>
             ) : (
               <p>
-                Wetter: {range(values.map((value) => value.temperatureC), '°C')} · Wind bis {formatNumber(Math.max(...values.map((value) => value.windSpeedKmh)))} km/h
-                {gusts.length > 0 ? `, Böen bis ${formatNumber(Math.max(...gusts))} km/h` : ''} · Niederschlag bis{' '}
+                Weather: {range(values.map((value) => value.temperatureC), '°C')} · wind up to {formatNumber(Math.max(...values.map((value) => value.windSpeedKmh)))} km/h
+                {gusts.length > 0 ? `, gusts up to ${formatNumber(Math.max(...gusts))} km/h` : ''} · precipitation up to{' '}
                 {formatNumber(Math.max(...values.map((value) => value.precipitationMmPerH)))} mm/h
-                {freezing.length > 0 ? ` · Nullgradgrenze ${range(freezing, 'm')}` : ''}
-                {values.length < samples.length ? '. Für einen Teil der Etappe fehlen Werte.' : ''}
+                {freezing.length > 0 ? ` · freezing level ${range(freezing, 'm')}` : ''}
+                {values.length < samples.length ? '. Values are missing for part of the stage.' : ''}
               </p>
             )}
             {evidence ? <EvidenceLine evidence={evidence} timeZone={tour.timeZone} now={now} /> : null}
@@ -97,10 +97,10 @@ function StageCard({ stage, index, tour, now }: { stage: Stage; index: number; t
   return (
     <li className="card" data-testid={`stage-${stage.id}`}>
       <h3>
-        Etappe {index + 1}: {stage.name}
+        Stage {index + 1}: {stage.name}
       </h3>
       <p className="meta">
-        {formatKm(stage.distanceM)} · ↑ {formatMetres(stage.ascentM)} · ↓ {formatMetres(stage.descentM)} · {formatClock(stage.departureAt, tour.timeZone)} bis{' '}
+        {formatKm(stage.distanceM)} · ↑ {formatMetres(stage.ascentM)} · ↓ {formatMetres(stage.descentM)} · {formatClock(stage.departureAt, tour.timeZone)} to{' '}
         {formatClock(stage.arrivalAt, tour.timeZone)} {zone}
       </p>
       {tour.hazards
@@ -111,12 +111,12 @@ function StageCard({ stage, index, tour, now }: { stage: Stage; index: number; t
             <div key={hazard.id} className={`notice notice--${hazard.severity}`} data-testid={`hazard-${hazard.id}`}>
               <p>
                 <span aria-hidden="true">⚠ </span>
-                <strong>{hazard.title}</strong> ({HAZARD_CATEGORY_DE[hazard.category]}), {formatKm(hazard.fromM)} bis {formatKm(hazard.toM)} der Etappe.
+                <strong>{hazard.title}</strong> ({HAZARD_CATEGORY_DE[hazard.category]}), {formatKm(hazard.fromM)} to {formatKm(hazard.toM)} into the stage.
               </p>
               {hazard.detail ? <p>{hazard.detail}</p> : null}
               <p className="meta">
-                Geplante Passage {formatClock(passage.enterAt, tour.timeZone)} bis {formatClock(passage.exitAt, tour.timeZone)} {zone}:{' '}
-                {passage.active ? 'Die Gefahr besteht dann.' : 'Die Gefahr besteht dann laut gespeicherten Daten nicht mehr.'}
+                Planned passage {formatClock(passage.enterAt, tour.timeZone)} to {formatClock(passage.exitAt, tour.timeZone)} {zone}:{' '}
+                {passage.active ? 'The hazard applies then.' : 'Per saved data, the hazard no longer applies then.'}
               </p>
             </div>
           );
@@ -125,7 +125,7 @@ function StageCard({ stage, index, tour, now }: { stage: Stage; index: number; t
         .filter((entry) => entry.stageId === stage.id)
         .map((entry) => (
           <p key={`${entry.evidenceId}-${entry.fromM}-${entry.categories.join(",")}`} className="notice notice--caution" data-testid={`unassessed-${stage.id}`}>
-            <strong>Nicht geprüft:</strong> {entry.categories.map((category) => HAZARD_CATEGORY_DE[category]).join(', ')}. {entry.reason}
+            <strong>Not checked:</strong> {entry.categories.map((category) => HAZARD_CATEGORY_DE[category]).join(', ')}. {entry.reason}
           </p>
         ))}
       <StageWeather stage={stage} tour={tour} now={now} />
@@ -138,11 +138,11 @@ function Bulletin({ bulletin, timeZone, now }: { bulletin: PackBulletin | undefi
     return (
       <div className="card" data-status={bulletin?.status ?? 'not_checked'}>
         <p>
-          <span className="tag tag--caution">nicht geprüft</span>{' '}
-          {bulletin?.status === 'unsupported_region' ? 'Für diese Region gibt die Quelle kein Bulletin aus.' : 'Mit dieser Tour ist kein Lawinenbulletin gespeichert.'}
+          <span className="tag tag--caution">not checked</span>{' '}
+          {bulletin?.status === 'unsupported_region' ? 'The source issues no bulletin for this region.' : 'No avalanche bulletin is saved with this tour.'}
         </p>
         {bulletin?.detail ? <p className="meta">{bulletin.detail}</p> : null}
-        {bulletin ? <p className="meta">Abrufversuch {formatInstant(bulletin.checkedAt, timeZone)}.</p> : null}
+        {bulletin ? <p className="meta">Fetch attempt {formatInstant(bulletin.checkedAt, timeZone)}.</p> : null}
       </div>
     );
   }
@@ -150,17 +150,17 @@ function Bulletin({ bulletin, timeZone, now }: { bulletin: PackBulletin | undefi
   return (
     <div className="card" data-status={stale ? 'stale' : 'ok'}>
       <p>
-        {bulletin.dangerLevel !== null ? <strong>Gefahrenstufe {bulletin.dangerLevel}. </strong> : null}
+        {bulletin.dangerLevel !== null ? <strong>Danger level {bulletin.dangerLevel}. </strong> : null}
         {bulletin.headline} ({bulletin.region})
       </p>
-      <p className="meta">Ein regionales Bulletin ist eine Eingabe für die eigene Beurteilung im Gelände.</p>
+      <p className="meta">A regional bulletin is one input for your own judgement on the ground.</p>
       <p className="meta">
-        <span className={`tag ${stale ? 'tag--caution' : 'tag--ok'}`}>{stale ? 'veraltet' : 'geprüft'}</span> Quelle: {bulletin.provider.name}
-        {bulletin.synthetic ? ' · erfundene Beispieldaten' : ''}
+        <span className={`tag ${stale ? 'tag--caution' : 'tag--ok'}`}>{stale ? 'out of date' : 'checked'}</span> Source: {bulletin.provider.name}
+        {bulletin.synthetic ? ' · made-up sample data' : ''}
       </p>
       <p className="meta">
-        Ausgegeben {formatInstant(bulletin.issuedAt ?? undefined, timeZone)}. Gültig {formatInstant(bulletin.valid.from, timeZone)} bis{' '}
-        {formatInstant(bulletin.valid.until, timeZone)}. Abgerufen <time dateTime={bulletin.checkedAt}>{formatInstant(bulletin.checkedAt, timeZone)}</time> (
+        Issued {formatInstant(bulletin.issuedAt ?? undefined, timeZone)}. Valid {formatInstant(bulletin.valid.from, timeZone)} to{' '}
+        {formatInstant(bulletin.valid.until, timeZone)}. Fetched <time dateTime={bulletin.checkedAt}>{formatInstant(bulletin.checkedAt, timeZone)}</time> (
         {formatAge(ageMs(bulletin.checkedAt, now))}).
       </p>
       {bulletin.detail ? <p className="meta">{bulletin.detail}</p> : null}
@@ -220,10 +220,10 @@ export function TourScreen({ tourId, fromMap = false }: { tourId: string; fromMa
     return (
       <main className="page">
         <p className="notice" role="status" data-testid="tour-missing">
-          Diese Tour ist auf diesem Gerät nicht gespeichert.
+          This tour is not saved on this device.
         </p>
         <a className="button" href="#/">
-          Zur Bibliothek
+          To library
         </a>
       </main>
     );
@@ -239,32 +239,32 @@ export function TourScreen({ tourId, fromMap = false }: { tourId: string; fromMa
   return (
     <main className="page page--tour" data-testid="tour" data-version={active.manifest.packVersion} data-evidence={parsed?.outcome ?? ''}>
       <header className="offline-tour-heading">
-        <a className="back" href="#/">← Meine Touren</a>
+        <a className="back" href="#/">← My tours</a>
         <h2>{tour?.title ?? entry.title}</h2>
         <p className="meta" data-testid="tour-copy">
-          <span className="tag tag--ok">Gespeicherte Kopie</span> <span className="tag">{online ? 'Gerät online' : 'Gerät offline'}</span> Datenstand{' '}
+          <span className="tag tag--ok">Saved copy</span> <span className="tag">{online ? 'Device online' : 'Device offline'}</span> Data from{' '}
           <time dateTime={active.manifest.createdAt}>{formatInstant(active.manifest.createdAt)}</time> ({formatAge(ageMs(active.manifest.createdAt, now))})
         </p>
         <div className="actions">
-          {readable && row.value?.health.state === 'complete' && <a className="button button--primary" href={fieldHash(tourId)}><ActionIcon kind="start" /> Tour starten</a>}
-          {fromMap && online && <a className="tour-offline-link" href={`#karte/${encodeURIComponent(tourId)}`}><ActionIcon kind="map" /> Live-Karte ansehen</a>}
+          {readable && row.value?.health.state === 'complete' && <a className="button button--primary" href={fieldHash(tourId)}><ActionIcon kind="start" /> Start tour</a>}
+          {fromMap && online && <a className="tour-offline-link" href={`#karte/${encodeURIComponent(tourId)}`}><ActionIcon kind="map" /> View live map</a>}
         </div>
       </header>
 
       {transfer?.state === 'failed' ? (
         <p className="notice notice--caution" role="status" data-testid="tour-transfer-incomplete">
-          <strong>Eine Aktualisierung blieb unvollständig.</strong> {REASON_TEXT[transfer.reason ?? 'network']} Sie sehen die vollständige Version vom{' '}
+          <strong>An update did not finish.</strong> {REASON_TEXT[transfer.reason ?? 'network']} You are seeing the complete version from{' '}
           {formatInstant(active.installedAt)}.
         </p>
       ) : null}
       {row.value?.health.state === 'damaged' ? (
         <p className="notice notice--hazard" role="alert">
-          {row.value.health.missing.length} Dateien dieser Tour fehlen auf dem Gerät. Teile der Ansicht können leer bleiben.
+          {row.value.health.missing.length} files of this tour are missing on the device. Parts of the view may stay empty.
         </p>
       ) : null}
       {documents.error ? (
         <p className="notice notice--hazard" role="alert" data-testid="tour-unreadable">
-          Die gespeicherte Tour lässt sich nicht lesen: {documents.error}
+          The saved tour cannot be read: {documents.error}
         </p>
       ) : null}
       {parsed?.outcome === 'incompatible' ? (
@@ -274,7 +274,7 @@ export function TourScreen({ tourId, fromMap = false }: { tourId: string; fromMa
       ) : null}
       {parsed?.outcome === 'invalid' ? (
         <p className="notice notice--hazard" role="alert" data-testid="tour-unreadable">
-          Die gespeicherte Tour entspricht nicht dem Tour-Format ({parsed.issues.length} Abweichungen, erste: {parsed.issues[0]?.path} {parsed.issues[0]?.message}).
+          The saved tour does not match the tour format ({parsed.issues.length} issues, first: {parsed.issues[0]?.path} {parsed.issues[0]?.message}).
         </p>
       ) : null}
       {loaded?.problems.map((problem) => (
@@ -287,7 +287,7 @@ export function TourScreen({ tourId, fromMap = false }: { tourId: string; fromMa
         <>
           {tour.synthetic ? (
             <p className="notice" data-testid="synthetic-notice">
-              Synthetisches Beispiel. Linie, Höhen, Wetter und Einkehr sind erfunden. Nicht zur Navigation verwenden.
+              Synthetic example. Line, elevations, weather and huts are made up. Do not use for navigation.
             </p>
           ) : null}
           {readable.notices.map((notice) => (
@@ -310,13 +310,13 @@ export function TourScreen({ tourId, fromMap = false }: { tourId: string; fromMa
             </>
           ) : (
             <p className="notice notice--caution" data-testid="map-absent">
-              Diese gespeicherte Tour enthält noch keine Offline-Karte. Öffne sie bei Empfang in der Live-Karte und starte den Download.
+              This saved tour has no offline map yet. Open it in the live map when you have signal and start the download.
             </p>
           )}
 
           {readable.outcome === 'partial' ? (
             <details className="offline-tour-gaps notice notice--caution" data-testid="gaps">
-              <summary>Nicht alles konnte geprüft werden</summary>
+              <summary>Not everything could be checked</summary>
               <ul>
                 {readable.gaps.map((gap) => (
                   <li key={gap.evidenceId}>
@@ -328,7 +328,7 @@ export function TourScreen({ tourId, fromMap = false }: { tourId: string; fromMa
           ) : null}
 
           <section aria-labelledby="profile-heading">
-            <h3 id="profile-heading">Höhenprofil</h3>
+            <h3 id="profile-heading">Elevation profile</h3>
             <Profile tour={tour} distanceM={distanceM} onDistance={setDistanceM} />
           </section>
 
@@ -342,8 +342,8 @@ export function TourScreen({ tourId, fromMap = false }: { tourId: string; fromMa
           <PoiSection tour={tour} onDistance={setDistanceM} />
 
           <section aria-labelledby="stages-heading">
-            <h3 id="stages-heading">Etappen und Wetter</h3>
-            <p className="meta">Alle Zeiten in der Zeitzone der Route ({tour.timeZone}).</p>
+            <h3 id="stages-heading">Stages and weather</h3>
+            <p className="meta">All times in the route’s time zone ({tour.timeZone}).</p>
             <ol className="cards">
               {tour.weatherSnapshots?.map((sample) => {
                 const source = tour.evidence.find(({ id }) => id === sample.evidenceId);
@@ -351,14 +351,14 @@ export function TourScreen({ tourId, fromMap = false }: { tourId: string; fromMa
                 if (source && !storedValuesUsable(source, now)) {
                   return <p className="card" key={`${sample.stageId}-${sample.evidenceId}`}>
                     <strong>{stage?.name} · {source.model?.name ?? source.provider.name}</strong>{' '}
-                    abgerufen {formatInstant(source.checkedAt, tour.timeZone)}. Werte dürfen nur eine Stunde gespeichert werden. Online aktualisieren.
+                    fetched {formatInstant(source.checkedAt, tour.timeZone)}. Values may only be stored for one hour. Update online.
                   </p>;
                 }
                 return <p className="card" key={`${sample.stageId}-${sample.evidenceId}`}>
-                  <strong>{stage?.name} · Wetterstichprobe</strong>{' '}
-                  bei km {formatNumber(sample.distanceM / 1000)} · {formatInstant(sample.at, tour.timeZone)} ·{' '}
-                  {formatNumber(sample.temperatureC)} °C · {sample.windType === 'mean' ? 'Wind im Mittel' : source?.product === 'ensemble' ? 'Böen (Ensemble-Median)' : 'Böen (Einzellauf)'} {formatNumber(sample.windKmh)} km/h
-                  {sample.precipitationMmPerH !== null && ` · Niederschlag ${formatNumber(sample.precipitationMmPerH)} mm/h`}
+                  <strong>{stage?.name} · weather sample</strong>{' '}
+                  at km {formatNumber(sample.distanceM / 1000)} · {formatInstant(sample.at, tour.timeZone)} ·{' '}
+                  {formatNumber(sample.temperatureC)} °C · {sample.windType === 'mean' ? 'mean wind' : source?.product === 'ensemble' ? 'gusts (ensemble median)' : 'gusts (single run)'} {formatNumber(sample.windKmh)} km/h
+                  {sample.precipitationMmPerH !== null && ` · precipitation ${formatNumber(sample.precipitationMmPerH)} mm/h`}
                   {source && <><br />{source.model?.name ?? source.provider.name} · {evidenceStanding(source, now).label}</>}
                 </p>;
               })}
@@ -369,22 +369,22 @@ export function TourScreen({ tourId, fromMap = false }: { tourId: string; fromMa
           </section>
 
           <section aria-labelledby="bulletin-heading" data-testid="bulletin">
-            <h3 id="bulletin-heading">Lawinenbulletin</h3>
+            <h3 id="bulletin-heading">Avalanche bulletin</h3>
             <Bulletin bulletin={loaded.bulletin} timeZone={tour.timeZone} now={now} />
           </section>
 
           <section aria-labelledby="daylight-heading" data-testid="daylight">
-            <h3 id="daylight-heading">Tageslicht</h3>
+            <h3 id="daylight-heading">Daylight</h3>
             <div className="card">
               {tour.daylight.length === 0 ? (
                 <p>
-                  <span className="tag tag--caution">nicht geprüft</span> Für diese Tour ist kein Tageslicht gespeichert.
+                  <span className="tag tag--caution">not checked</span> No daylight data is saved for this tour.
                 </p>
               ) : (
                 tour.daylight.map((day) => (
                   <p key={day.date}>
-                    Sonnenaufgang {formatClock(day.sunriseAt, tour.timeZone)}, Sonnenuntergang {formatClock(day.sunsetAt, tour.timeZone)}{' '}
-                    {zoneAbbreviation(day.sunriseAt, tour.timeZone)} am {day.date.split('-').reverse().join('.')}.
+                    Sunrise {formatClock(day.sunriseAt, tour.timeZone)}, sunset {formatClock(day.sunsetAt, tour.timeZone)}{' '}
+                    {zoneAbbreviation(day.sunriseAt, tour.timeZone)} on {day.date.split('-').reverse().join('/')}.
                   </p>
                 ))
               )}
@@ -392,11 +392,11 @@ export function TourScreen({ tourId, fromMap = false }: { tourId: string; fromMa
           </section>
 
           <section aria-labelledby="kit-heading" data-testid="kit-food">
-            <h3 id="kit-heading">Ausrüstung und Verpflegung</h3>
+            <h3 id="kit-heading">Gear and food</h3>
             <ul className="card plain">
               {tour.kit.map((item) => (
                 <li key={item.id}>
-                  {item.label} ({item.necessity === 'required' ? 'nötig' : 'empfohlen'}){item.note ? `: ${item.note}` : ''}
+                  {item.label} ({item.necessity === 'required' ? 'required' : 'recommended'}){item.note ? `: ${item.note}` : ''}
                 </li>
               ))}
               {tour.food.map((item) => (
@@ -404,16 +404,16 @@ export function TourScreen({ tourId, fromMap = false }: { tourId: string; fromMa
                   {item.label}
                   {item.type === 'carry'
                     ? item.amount
-                      ? `: ${formatNumber(item.amount.value)} ${item.amount.unit === 'piece' ? 'Stück' : item.amount.unit} mitnehmen`
-                      : ': mitnehmen'
-                    : `: ${item.availability === 'available' ? 'verfügbar' : item.availability === 'unavailable' ? 'nicht verfügbar' : 'unbekannt'}`}
+                      ? `: bring ${formatNumber(item.amount.value)} ${item.amount.unit === 'piece' ? '×' : item.amount.unit}`
+                      : ': bring'
+                    : `: ${item.availability === 'available' ? 'available' : item.availability === 'unavailable' ? 'not available' : 'unknown'}`}
                 </li>
               ))}
             </ul>
           </section>
 
           <section aria-labelledby="evidence-heading" data-testid="evidence">
-            <h3 id="evidence-heading">Quellen der Tour und ihr Stand</h3>
+            <h3 id="evidence-heading">Tour sources and their status</h3>
             <ul className="cards">
               {tour.evidence.map((evidence) => (
                 <li key={evidence.id} className="card">
@@ -430,13 +430,13 @@ export function TourScreen({ tourId, fromMap = false }: { tourId: string; fromMa
 
       <section aria-labelledby="sources-heading" data-testid="sources">
         <p className="meta">
-          Gespeichert <time dateTime={active.installedAt}>{formatInstant(active.installedAt)}</time> · {formatBytes(active.manifest.totalBytes)} · Paketversion {active.manifest.packVersion}
+          Saved <time dateTime={active.installedAt}>{formatInstant(active.installedAt)}</time> · {formatBytes(active.manifest.totalBytes)} · pack version {active.manifest.packVersion}
         </p>
-        <h3 id="sources-heading">Offline-Rechte der gespeicherten Daten</h3>
+        <h3 id="sources-heading">Offline rights of the saved data</h3>
         <ul className="sources">
           {sources.map((source) => (
             <li key={`${source.providerId}-${source.attribution}`}>
-              {source.attribution} ({source.providerName}). Lizenz: {source.license}. Offline-Nutzung erlaubt.
+              {source.attribution} ({source.providerName}). Licence: {source.license}. Offline use permitted.
             </li>
           ))}
         </ul>

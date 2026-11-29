@@ -180,24 +180,24 @@ export function weatherFindings(timeline: Timeline, reads: ModelReads): Hazard[]
       case 'storm':
         return {
           ...base,
-          title: severity === 'hazard' ? 'Sturmböen' : 'Starke Böen',
-          detail: `${name}: Böen bis ${round(worst)} km/h (90. Perzentil der Läufe).`,
+          title: severity === 'hazard' ? 'Storm gusts' : 'Strong gusts',
+          detail: `${name}: gusts up to ${round(worst)} km/h (90th percentile of runs).`,
         };
       case 'lightning':
-        return { ...base, title: 'Gewittergefahr', detail: `${name}: Gewitter in ${worst} von ${runCount} Läufen.` };
+        return { ...base, title: 'Thunderstorm risk', detail: `${name}: thunderstorms in ${worst} of ${runCount} runs.` };
       case 'icing':
         return severity === 'hazard'
-          ? { ...base, title: 'Gefrierender Regen', detail: `${name}: gefrierender Regen in ${worst} von ${runCount} Läufen.` }
-          : { ...base, title: 'Vereisung möglich', detail: `${name}: Vereisung in ${worst} von ${runCount} Läufen.` };
+          ? { ...base, title: 'Freezing rain', detail: `${name}: freezing rain in ${worst} of ${runCount} runs.` }
+          : { ...base, title: 'Icing possible', detail: `${name}: icing in ${worst} of ${runCount} runs.` };
       case 'heat':
-        return { ...base, title: 'Hitze', detail: `${name}: bis ${round(worst)} °C (Median der Läufe).` };
+        return { ...base, title: 'Heat', detail: `${name}: up to ${round(worst)} °C (median of runs).` };
       case 'cold':
-        return { ...base, title: 'Kälte', detail: `${name}: bis ${round(worst)} °C (Median der Läufe).` };
+        return { ...base, title: 'Cold', detail: `${name}: down to ${round(worst)} °C (median of runs).` };
       case 'recent_snow':
         return {
           ...base,
-          title: 'Neuschnee',
-          detail: `${name}: ${round(worst)} cm Neuschnee in den 24 Stunden vor dem Durchgang (Median der Läufe).`,
+          title: 'New snow',
+          detail: `${name}: ${round(worst)} cm new snow in the 24 hours before the passage (median of runs).`,
         };
       default:
         return { ...base, title: category, detail: name };
@@ -225,10 +225,10 @@ export function darknessFindings(timeline: Timeline, daylight: DaylightCheck): H
   return merge(timeline, perPoint, (_category, severity) => ({
     evidenceIds: [daylight.evidenceId],
     idPrefix: 'fc-daylight',
-    title: severity === 'hazard' ? 'Dunkelheit' : 'Knappe Tageslichtreserve',
+    title: severity === 'hazard' ? 'Darkness' : 'Little daylight to spare',
     detail:
       severity === 'hazard'
-        ? 'Dieser Abschnitt wird vor Sonnenaufgang oder nach Sonnenuntergang erreicht.'
-        : `Weniger als ${LIMITS.daylightReserveMin} Minuten bis Sonnenuntergang.`,
+        ? 'This section is reached before sunrise or after sunset.'
+        : `Less than ${LIMITS.daylightReserveMin} minutes until sunset.`,
   }));
 }

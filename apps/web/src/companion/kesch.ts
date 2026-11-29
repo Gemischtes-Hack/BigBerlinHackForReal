@@ -1,4 +1,5 @@
 // The Kesch-Trek example as the companion reads it. Pure, so tests use it too.
+import { KESCH_PEAKS } from './kesch-peaks.ts';
 
 interface KeschPlace {
   id?: string;
@@ -44,6 +45,12 @@ export interface KeschDocument {
 
 type Text = { de: string; en: string };
 
+/** One entry per name (two OSM nodes can share one, e.g. a fore-summit): the higher wins, the list is sorted by height. */
+function viewPeaks(): { id: string; kind: 'peak'; label: string; position: [number, number]; elevationM: number | null; evidenceId: string }[] {
+  const seen = new Set<string>();
+  return KESCH_PEAKS.filter((peak) => !seen.has(peak.label) && Boolean(seen.add(peak.label))).map(({ osm: _, ...peak }) => peak);
+}
+
 /**
  * Hut facts for the staffed season, summarised from each hut's own pages
  * (retrieved 29.11.2026; see council intents_v2, section 2.2). Facts not on
@@ -52,7 +59,7 @@ type Text = { de: string; en: string };
 const HUT_FACTS: Record<string, { facts: Record<string, Text | string | null>; winterRoom?: { places: number; confirmed: boolean } }> = {
   Grialetschhütte: {
     facts: {
-      season: { de: 'wieder bewartet 27.12.–02.01. und 13.02.–18.04.2027', en: 'staffed again 27.12.–02.01. and 13.02.–18.04.2027' },
+      season: { de: 'wieder bewartet 27.12.–02.01. und 13.02.–18.04.2027', en: 'staffed again 27/12–02/01 and 13/02–18/04/2027' },
       dinner: '18:30',
       breakfast: '07:00–08:00',
       payment: { de: 'nur bar', en: 'cash only' },
@@ -64,7 +71,7 @@ const HUT_FACTS: Record<string, { facts: Record<string, Text | string | null>; w
   },
   'Chamanna digl Kesch': {
     facts: {
-      season: { de: 'ab 27.12.2026 wieder täglich offen', en: 'open daily again from 27.12.2026' },
+      season: { de: 'ab 27.12.2026 wieder täglich offen', en: 'open daily again from 27/12/2026' },
       dinner: '18:30',
       breakfast: '06:30–08:00',
       payment: { de: 'bar, Maestro, EC, PostCard', en: 'cash, Maestro, EC, PostCard' },
@@ -75,7 +82,7 @@ const HUT_FACTS: Record<string, { facts: Record<string, Text | string | null>; w
   },
   "Chamanna d'Es-cha CAS": {
     facts: {
-      season: { de: 'Sommersaison 11.06.–18.10.2026', en: 'summer season 11.06.–18.10.2026' },
+      season: { de: 'Sommersaison 11.06.–18.10.2026', en: 'summer season 11/06–18/10/2026' },
       dinner: null,
       breakfast: null,
       payment: { de: 'Karte mit 1 % Gebühr, bar in CHF oder EUR; TWINT geht nicht', en: 'card with a 1 % fee, cash in CHF or EUR; TWINT does not work' },
@@ -120,7 +127,7 @@ export function keschForCompanion(document: KeschDocument): KeschDocument & Reco
   const coverageRuns = (coverage?.runs ?? [])
     .filter((run) => run.layer === '4g')
     .map((run) => ({ stageId: run.stageId, fromM: run.fromM, toM: run.toM, value: run.value, evidenceId: 'ev-coverage' }));
-  const landmarks = other
+  const nearby = other
     .filter((place) => place.kind === 'peak' || place.kind === 'lake')
     .map((place) => ({
       id: place.id,
@@ -130,6 +137,9 @@ export function keschForCompanion(document: KeschDocument): KeschDocument & Reco
       elevationM: place.elevationM ?? null,
       evidenceId: place.evidenceId,
     }));
+  // the file keeps peaks up to about 1.5 km off the route; the summits in view up to 6 km come baked in
+  const known = new Set(nearby.map((place) => place.label));
+  const landmarks = [...nearby, ...viewPeaks().filter((peak) => !known.has(peak.label))];
   const guideposts = other
     .filter((place) => place.kind === 'guidepost')
     .map((place) => ({

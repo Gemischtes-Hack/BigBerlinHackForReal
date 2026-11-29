@@ -12,13 +12,13 @@ export function MapLocation({ onLocation }: { onLocation(position: LngLat): stri
   const locate = () => {
     if (pending) return;
     if (!navigator.geolocation) {
-      setStatus('Standort ist auf diesem Gerät nicht verfügbar.');
+      setStatus('Location is not available on this device.');
       return;
     }
 
     const id = ++request.current;
     setPending(true);
-    setStatus('Standort wird gesucht …');
+    setStatus('Finding location …');
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         if (id !== request.current) return;
@@ -28,7 +28,7 @@ export function MapLocation({ onLocation }: { onLocation(position: LngLat): stri
       ({ code }) => {
         if (id !== request.current) return;
         setPending(false);
-        setStatus(code === 1 ? 'Standortfreigabe fehlt.' : 'Standort konnte nicht ermittelt werden.');
+        setStatus(code === 1 ? 'Location permission missing.' : 'Could not determine location.');
       },
       { enableHighAccuracy: true, maximumAge: 30_000, timeout: 15_000 },
     );
@@ -36,8 +36,8 @@ export function MapLocation({ onLocation }: { onLocation(position: LngLat): stri
 
   return (
     <div className="map-location">
-      <button type="button" className="panel map-location-button" aria-label="Aktuellen Standort anzeigen"
-        title="Aktuellen Standort anzeigen" aria-disabled={pending} onClick={locate}>
+      <button type="button" className="panel map-location-button" aria-label="Show current location"
+        title="Show current location" aria-disabled={pending} onClick={locate}>
         <TargetIcon size={20} />
       </button>
       <span className={status ? 'panel map-location-status' : 'visually-hidden'} role="status">{status}</span>

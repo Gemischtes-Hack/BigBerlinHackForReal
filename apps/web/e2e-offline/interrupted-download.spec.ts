@@ -27,9 +27,9 @@ async function expectOldVersionAndNamedTransfer(page: Page, oldVersion: string, 
   const card = page.getByTestId(`saved-${EXAMPLE}`);
   const notice = card.getByTestId('transfer-incomplete');
   await expect(notice).toHaveAttribute('data-reason', reason, { timeout: 45_000 });
-  await expect(notice).toContainText('Aktualisierung unvollständig');
+  await expect(notice).toContainText('Update incomplete');
   await expect(notice).toContainText(text);
-  await expect(notice).toContainText('Geöffnet wird weiterhin die vollständige Version');
+  await expect(notice).toContainText('The complete version from');
   await expect(card).toHaveAttribute('data-version', oldVersion);
   await expect(card).toHaveAttribute('data-health', 'complete');
 
@@ -38,8 +38,8 @@ async function expectOldVersionAndNamedTransfer(page: Page, oldVersion: string, 
   await expect(page.getByTestId('tour-transfer-incomplete')).toContainText(text);
   // Data of the old version: weather on stage 3 is still missing and the bulletin is the earlier one.
   await expect(page.getByTestId('tour')).toHaveAttribute('data-evidence', 'partial');
-  await expect(page.getByTestId('weather-stage-3')).toContainText('nicht geprüft');
-  await expect(page.getByTestId('bulletin')).toContainText('Gefahrenstufe 2');
+  await expect(page.getByTestId('weather-stage-3')).toContainText('not checked');
+  await expect(page.getByTestId('bulletin')).toContainText('Danger level 2');
 }
 
 const failures: Array<{ name: string; fault: Fault; breaks: (path: string) => boolean; reason: string; text: RegExp }> = [
@@ -48,21 +48,21 @@ const failures: Array<{ name: string; fault: Fault; breaks: (path: string) => bo
     fault: 'drop',
     breaks: (path) => path.endsWith('/tour.json'),
     reason: 'network',
-    text: /Verbindung unterbrochen/,
+    text: /Connection lost/,
   },
   {
     name: 'the provider answers 503 for the manifest',
     fault: 503,
     breaks: (path) => path.endsWith('/manifest.json'),
     reason: 'network',
-    text: /Server nicht erreichbar/,
+    text: /server unreachable/,
   },
   {
     name: 'a file arrives with wrong bytes',
     fault: 'corrupt',
     breaks: (path) => path.endsWith('/tour.json'),
     reason: 'integrity',
-    text: /Prüfsumme stimmt nicht/,
+    text: /checksum does not match/,
   },
 ];
 
@@ -90,7 +90,7 @@ for (const failure of failures) {
     await openSaved(page);
     await expect(page.getByTestId('tour')).toHaveAttribute('data-evidence', 'complete');
     await expect(page.getByTestId('weather-stage-3')).toContainText('°C');
-    await expect(page.getByTestId('bulletin')).toContainText('Gefahrenstufe 1');
+    await expect(page.getByTestId('bulletin')).toContainText('Danger level 1');
   });
 }
 
@@ -103,7 +103,7 @@ test('the app is closed while an update downloads: on relaunch the old version o
   await phone.kill();
   await phone.server.stop();
   page = await phone.launch({ airplane: true });
-  await expectOldVersionAndNamedTransfer(page, oldVersion, 'interrupted', /durch Schließen der App unterbrochen/);
+  await expectOldVersionAndNamedTransfer(page, oldVersion, 'interrupted', /interrupted because the app was closed/);
 });
 
 test('a first download that fails leaves nothing half-open and can be discarded', async ({ phone }) => {
@@ -113,8 +113,8 @@ test('a first download that fails leaves nothing half-open and can be discarded'
   await page.getByTestId(`catalog-${EXAMPLE}`).getByTestId('save').click();
 
   const card = page.getByTestId(`saved-${EXAMPLE}`);
-  await expect(card.getByTestId('transfer-incomplete')).toContainText('Download unvollständig');
-  await expect(card.getByTestId('transfer-incomplete')).toContainText('noch nicht offline verfügbar');
+  await expect(card.getByTestId('transfer-incomplete')).toContainText('Download incomplete');
+  await expect(card.getByTestId('transfer-incomplete')).toContainText('not available offline yet');
   await expect(card.getByTestId('open')).toHaveCount(0);
   await page.goto(`${phone.server.url}/#/tour/${EXAMPLE}`);
   await expect(page.getByTestId('tour-missing')).toBeVisible();
@@ -137,10 +137,10 @@ test('too little reported space is found before the download starts', async ({ p
   });
   const before = phone.server.requests.length;
   await page.getByTestId(`saved-${EXAMPLE}`).getByTestId('refresh').click();
-  await expect(page.getByTestId('transfer-incomplete')).toContainText('frei laut Gerät: 100 B');
+  await expect(page.getByTestId('transfer-incomplete')).toContainText('free per device: 100 B');
   // Only the manifest was requested; no asset download was attempted.
   expect(phone.server.requests.slice(before).filter((path) => /\/packs\/.+\/.+\/(?!manifest\.json)/.test(path))).toEqual([]);
-  await expectOldVersionAndNamedTransfer(page, oldVersion, 'quota', /Zu wenig Speicherplatz/);
+  await expectOldVersionAndNamedTransfer(page, oldVersion, 'quota', /Not enough storage/);
 });
 
 test.describe('storage exhausted while writing', () => {
@@ -154,7 +154,7 @@ test.describe('storage exhausted while writing', () => {
     const { usage } = await session.send('Storage.getUsageAndQuota', { origin: phone.server.url });
     await session.send('Storage.overrideQuotaForOrigin', { origin: phone.server.url, quotaSize: Math.ceil(usage) + 100 });
     await page.getByTestId(`saved-${EXAMPLE}`).getByTestId('refresh').click();
-    await expectOldVersionAndNamedTransfer(page, oldVersion, 'quota', /Zu wenig Speicherplatz/);
+    await expectOldVersionAndNamedTransfer(page, oldVersion, 'quota', /Not enough storage/);
 
     // With the limit lifted, the retry completes.
     await session.send('Storage.overrideQuotaForOrigin', { origin: phone.server.url });

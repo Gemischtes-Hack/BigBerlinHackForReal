@@ -25,7 +25,7 @@ test('emergency rules override the model in German and English', async () => {
     const result = await understand(sentence, fake(water), { timeoutMs: 500 });
     assert.deepEqual(result.command, { befehl: 'notfall' }, sentence);
     assert.deepEqual(result.overridden, { befehl: 'finde', was: 'wasser', richtung: 'egal' });
-    assert.match(result.note ?? '', /Notruf geht vor/);
+    assert.match(result.note ?? '', /emergency call comes first/);
   }
 });
 
@@ -65,28 +65,28 @@ test('invalid output, errors, timeouts and a missing model fall back to the rule
   assert.equal(invalid.raw, 'ich weiss nicht');
   assert.match(
     (await understand('Wie weit noch?', fake(new Error('oom')), { timeoutMs: 500 })).note ?? '',
-    /fehlgeschlagen/,
+    /failed/,
   );
   const slow = await understand('Wie weit noch?', fake('{"befehl":"stellen"}', 200), { timeoutMs: 20 });
   assert.equal(slow.source, 'regeln');
-  assert.match(slow.note ?? '', /zu langsam/);
+  assert.match(slow.note ?? '', /too slow/);
   assert.deepEqual(slow.command, { befehl: 'rest', was: 'strecke' });
   assert.equal((await understand('Hilfe', null)).command.befehl, 'notfall');
   const loading: Engine = { ready: () => false, generate: () => Promise.reject(new Error('unused')) };
-  assert.match((await understand('Wie weit noch?', loading)).note ?? '', /noch nicht geladen/);
+  assert.match((await understand('Wie weit noch?', loading)).note ?? '', /not loaded yet/);
 });
 
-test('a hanging load is given up with a German message', async () => {
+test('a hanging load is given up with a plain message', async () => {
   let fired = false;
   await assert.rejects(
     withTimeout(new Promise<void>(() => {}), 20, () => (fired = true)),
     LoadTimeoutError,
   );
   assert.equal(fired, true);
-  assert.match(describeError(new LoadTimeoutError(60_000)), /nach 60 s nicht geladen/);
+  assert.match(describeError(new LoadTimeoutError(60_000)), /not loaded after 60 s/);
   assert.equal(await withTimeout(Promise.resolve(3), 50), 3);
-  assert.match(describeError(new Error('RuntimeError: memory access out of bounds')), /Speicher/);
-  assert.match(describeError(new TypeError('Failed to fetch')), /nicht geladen/);
+  assert.match(describeError(new Error('RuntimeError: memory access out of bounds')), /memory/);
+  assert.match(describeError(new TypeError('Failed to fetch')), /could not be loaded/);
 });
 
 const unsure = (text: string, worstRank: number): Engine => ({
