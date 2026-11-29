@@ -201,6 +201,21 @@ function sun(c: Context): { rise: number | null; set: number | null; gaps: strin
 }
 
 const remainingMin = (t: Trail, h: Here): number => Math.max(0, lastPoint(t).min - h.p.min);
+
+/**
+ * Walking time from here to the end at the planned pace. A night between two
+ * stages is not walking; breaks between stages on the same day stay in.
+ */
+function walkingMin(t: Trail, h: Here): number {
+  let total = 0;
+  for (let i = h.i + 1; i < t.points.length; i++) {
+    const prev = t.points[i - 1]!;
+    const next = t.points[i]!;
+    const overnight = next.stageIndex !== prev.stageIndex && Math.floor(next.min / 1440) !== Math.floor(prev.min / 1440);
+    if (!overnight) total += Math.max(0, next.min - prev.min);
+  }
+  return total;
+}
 const elapsedMin = (t: Trail, h: Here): number => Math.max(0, h.p.min - firstPoint(t).min);
 
 /** Arrival at the end from here and now at the planned pace; before the start, as planned. */
@@ -381,7 +396,7 @@ function ways(c: Context): Way[] {
       km: t.totalKm - h.p.km,
       up: forward.up,
       down: forward.down,
-      minutes: remainingMin(t, h),
+      minutes: walkingMin(t, h),
       fromKm: h.p.km,
       toKm: t.totalKm,
     },
@@ -657,7 +672,7 @@ function namedStopElsewhere(c: Context, target: string): Partial<Answer> | null 
     return {
       title: one,
       lines: [
-        m.onNextStage(target, t.endName, m.dist(lastPoint(t).km - h.p.km + stop.km), m.dur(remainingMin(t, h)), m.dur(there.min - firstPoint(t2).min)),
+        m.onNextStage(target, t.endName, m.dist(lastPoint(t).km - h.p.km + stop.km), m.dur(walkingMin(t, h)), m.dur(there.min - firstPoint(t2).min)),
         ...(departures ? [departures] : []),
       ],
       gaps: [...h.gaps, paceNote(c), m.nextStageOvernight],
@@ -690,7 +705,7 @@ function laterArrival(c: Context, target: string): Partial<Answer> | null {
         target,
         t.endName,
         m.dist(lastPoint(t).km - h.p.km + place.km),
-        m.dur(remainingMin(t, h)),
+        m.dur(walkingMin(t, h)),
         m.dur(there.min - firstPoint(t2).min),
       ),
     ],
@@ -787,9 +802,9 @@ function rest(c: Context, command: CommandOf<'rest'>): Partial<Answer> {
   const lines = {
     strecke: [
       m.restDist(m.dist(t.totalKm - h.p.km), t.endName),
-      m.restExtra(m.dur(remainingMin(t, h)), left.up, left.down),
+      m.restExtra(m.dur(walkingMin(t, h)), left.up, left.down),
     ],
-    zeit: [m.restTime(m.dur(remainingMin(t, h)), t.endName)],
+    zeit: [m.restTime(m.dur(walkingMin(t, h)), t.endName)],
     aufstieg: [m.restUp(left.up, t.endName), ...climbLines(c, 'up')],
     abstieg: [m.restDown(left.down, t.endName), ...climbLines(c, 'down')],
   }[command.was];

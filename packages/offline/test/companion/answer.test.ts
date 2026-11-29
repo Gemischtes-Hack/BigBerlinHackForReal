@@ -258,3 +258,29 @@ test('an English answer reads the stored German templates in English, names stay
   // unknown text stays as stored rather than being guessed
   assert.equal(storedInEnglish('Brunnen Furi (Beispiel)'), 'Brunnen Furi (Beispiel)');
 });
+
+test('the time left on a multi-day tour counts walking, not the night between the days', () => {
+  const day = 24 * 60 * 60_000;
+  const later = (iso: string) => new Date(Date.parse(iso) + day).toISOString();
+  // The same walk, with stages 2 and 3 on the next day.
+  const twoDays: Tour = {
+    ...exampleTour,
+    stages: exampleTour.stages.map((stage, index) => index === 0 ? stage : {
+      ...stage,
+      departureAt: later(stage.departureAt),
+      arrivalAt: later(stage.arrivalAt),
+      profile: stage.profile.map((sample) => ({ ...sample, at: later(sample.at) })),
+    }),
+  };
+  const minutes = (result: Answer) => {
+    const found = /Noch (?:(\d+) h)?\s*(?:(\d+) min)? bis/.exec(result.lines[0] ?? '');
+    assert.ok(found, result.lines[0]);
+    return Number(found[1] ?? 0) * 60 + Number(found[2] ?? 0);
+  };
+  const before = { now: '2026-10-10T05:00:00Z', location: null };
+  const oneDay = minutes(answer({ befehl: 'rest', was: 'zeit' }, exampleTour, before));
+  const split = minutes(answer({ befehl: 'rest', was: 'zeit' }, twoDays, before));
+  const break1 = (Date.parse(exampleTour.stages[1]!.departureAt) - Date.parse(exampleTour.stages[0]!.arrivalAt)) / 60_000;
+  assert.ok(split < 12 * 60, `${split} min`);
+  assert.ok(Math.abs(split - (oneDay - break1)) <= 1, `${split} vs ${oneDay} - ${break1}`);
+});
