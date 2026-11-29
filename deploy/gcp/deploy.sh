@@ -17,7 +17,7 @@ WANDER_ACCESS="${WANDER_ACCESS:-open}"     # open | costly | gate   (see README:
 MIN_INSTANCES="${MIN_INSTANCES:-0}"        # 1 during judging (no cold start), back to 0 afterwards
 MAX_INSTANCES="${MAX_INSTANCES:-3}"        # hard cap on parallel instances = cap on spend and on abuse
 CONCURRENCY="${CONCURRENCY:-40}"
-MEMORY="${MEMORY:-1Gi}"
+MEMORY="${MEMORY:-2Gi}"                  # with accounts on, two app instances + PGlite in the in-memory /tmp need ~1.1 GiB
 GIT_REF="${GIT_REF:-HEAD}"                 # what gets built, exported with `git archive` (repo stays untouched)
 BUILD_SA_MODE="${BUILD_SA_MODE:-dedicated}" # dedicated | default (Cloud Build's default SA)
 export PROJECT_ID REGION SERVICE WANDER_ACCESS GIT_REF

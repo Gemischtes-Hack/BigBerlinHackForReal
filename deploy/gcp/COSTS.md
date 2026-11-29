@@ -5,7 +5,7 @@ A billing account in **EUR** is charged Google's EUR SKU prices, which roughly m
 exchange rate. All amounts below are USD.
 
 Setup: Cloud Run in `europe-west3` (Frankfurt, a Tier-2 region; `europe-west6` Zürich and
-`europe-west10` Berlin have the same Tier-2 price). 1 vCPU, 1 GiB, request-based billing,
+`europe-west10` Berlin have the same Tier-2 price). 1 vCPU, 2 GiB (with accounts on, about 1.1 GiB at startup), request-based billing,
 max 3 instances. Bucket in `europe-west3`, Standard class, about 338 MB of model files.
 
 ## Unit prices
@@ -44,8 +44,8 @@ The paid Cloud Build and Artifact Registry rates could not be read from the page
 |---|---|---|---|
 | 50 phones load everything | 15.7 GiB × $0.12 = **$1.89** | free tier | **about $2** |
 | 300 phones load everything | 94.4 GiB × $0.12 = **$11.33** | about $0.20 transfer, compute in free tier | **about $12** |
-| `min-instances=1` for one 10 h judging day | n/a | 36,000 s × ($0.0000035 + $0.0000035) = **$0.25** | in the free tier |
-| `min-instances=1` forgotten for a month | n/a | **about $18 per month** (free tier offsets about $5) | about $13 |
+| `min-instances=1` for one 10 h judging day | n/a | 36,000 s × ($0.0000035 + 2 × $0.0000035) = **$0.38** | in the free tier |
+| `min-instances=1` forgotten for a month | n/a | **about $27 per month** (free tier offsets about $5) | about $22 |
 | Storage (338 MB for a month) + operations | $0.01 | n/a | under $0.05 |
 | Secrets (7 versions) | n/a | n/a | about $0.06 per month |
 
@@ -56,7 +56,7 @@ inside the free tier.
 ## Recommendation
 
 - **`MIN_INSTANCES=1` from just before judging until the end of the day**, then back to 0. This
-  removes the 2 to 4 s cold start on the first scan and costs about $0.25 per day:
+  removes the cold start on the first scan (about 6 s, measured) and costs about $0.38 per day:
   `gcloud run services update wander --region=europe-west3 --min-instances=1 --project=$PROJECT_ID`
   (and `--min-instances=0` afterwards).
 - Keep `MAX_INSTANCES=3`. That caps compute, and it also caps how fast someone holding the URL can
