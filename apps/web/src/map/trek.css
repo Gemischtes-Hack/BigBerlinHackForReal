@@ -1,0 +1,117 @@
+/* The whole trek on the maps: hut pins between stages, peak triangles, hazard callouts. */
+.trek-pin-anchor,
+.trek-peak-anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.trek-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 1.4rem;
+  height: 1.4rem;
+  padding: 0 0.3rem;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--color-inspector);
+  border-radius: 999px;
+  background: var(--color-text-secondary);
+  color: var(--color-inspector);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  justify-content: center;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  opacity: 0.9;
+}
+
+.trek-pin[data-active] {
+  background: var(--color-route);
+  opacity: 1;
+}
+
+.trek-pin[data-kind='end'] {
+  background: var(--color-text-primary);
+}
+
+.trek-peak {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-50%, -7px);
+  color: var(--color-text-primary);
+  text-shadow:
+    0 0 2px var(--color-inspector),
+    0 0 3px var(--color-inspector),
+    0 0 4px var(--color-inspector);
+  white-space: nowrap;
+}
+
+.trek-peak-mark {
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--color-text-secondary);
+}
+
+.trek-peak-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 92px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 10.5px;
+  font-style: italic;
+  line-height: 1.15;
+}
+
+.trek-peak-label small {
+  font-size: 9.5px;
+  font-style: normal;
+  color: var(--color-text-secondary);
+}
+
+.trek-hazard p {
+  margin: 0;
+}
+
+.trek-hazard {
+  display: grid;
+  gap: 2px;
+  max-width: 260px;
+  padding-right: 1.6rem;
+  font-size: 0.82rem;
+}
+
+.trek-hazard-kind {
+  font-weight: 700;
+}
+
+.trek-hazard-dot {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 2px;
+  background: var(--color-caution);
+}
+
+.trek-hazard[data-severity='hazard'] .trek-hazard-dot {
+  background: var(--color-hazard);
+}
+
+.trek-hazard-where,
+.trek-hazard-detail {
+  color: var(--color-text-secondary);
+}
+
+/* the hazard explanation sits over the map's own buttons */
+.trek-overlay .map-callout {
+  z-index: 20;
+}
+
+.trek-overlay {
+  z-index: 3;
+}

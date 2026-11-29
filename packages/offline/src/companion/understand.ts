@@ -1,4 +1,5 @@
 import { parseCommand, type Command } from './command.ts';
+import { isPeakSideQuestion } from './peak-sector.ts';
 import { checkEmergency, ruleParser, type EmergencyCheck } from './rules.ts';
 import { ANSWER_TIMEOUT_MS, type Engine } from './runtime.ts';
 
@@ -106,6 +107,11 @@ export async function understand(
     // "the last train from Preda": the stops with their last departures, wherever they are
     const ruled = fromRules('Fixed rule for this question.');
     return { ...ruled, command: { befehl: 'finde', was: 'haltestelle', richtung: 'egal' } };
+  }
+  if (!emergency.emergency && isPeakSideQuestion(sentence)) {
+    // "that peak on my left": answered from the stored peaks and the direction of travel, never guessed by the model
+    const ruled = fromRules('Fixed rule for this question.');
+    return { ...ruled, command: { befehl: 'position', was: 'gipfel' } };
   }
   if (!emergency.emergency && rulesFirst(ruleParser(sentence), sentence)) return fromRules('Fixed rule for this question.');
   if (engine === null) return fromRules('No language model, fixed rules.');
