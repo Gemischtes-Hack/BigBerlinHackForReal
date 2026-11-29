@@ -7,6 +7,7 @@ import { rememberPlannedTrip } from '../tour/planned.ts';
 import { prepareDownloadMap } from './map-download.ts';
 import { openTour, removeTour, saveBuiltTour, type LibraryRow } from './client.ts';
 import { useStartNotice } from '../ui/Notifications.tsx';
+import { prepareCompanionOffline } from '../companion/ui/offline-ready.ts';
 import { useOfflineValue, useOnline } from './ui/useOffline.ts';
 
 export const offlineMapHash = (id: string) => `#karte/${encodeURIComponent(id)}/offline`;
@@ -79,6 +80,14 @@ export function DownloadAction({ tourId, snapshot, ready = true }: {
       }
       row.reload();
       finish(action === 'remove' ? 'Download entfernt' : action === 'update' ? 'Download aktualisiert' : 'Download abgeschlossen');
+      // field-companion: the same step readies the companion for this tour (model and offline voice, once per device)
+      if (action !== 'remove') {
+        const ready = startNotice('Begleiter wird offline bereit gemacht …');
+        void prepareCompanionOffline().then(
+          () => ready('Begleiter offline bereit'),
+          (error: unknown) => ready(`Begleiter nicht offline bereit: ${error instanceof Error ? error.message : 'unbekannter Fehler'}`, 'error'),
+        );
+      }
     } catch (error) {
       finish(error instanceof Error ? error.message : 'Offline-Aktion fehlgeschlagen.', 'error');
     } finally {

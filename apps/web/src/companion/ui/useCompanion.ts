@@ -10,45 +10,16 @@ import {
   type ActiveTour,
   type AnswerFocus,
   type Command,
-  type CompanionEngine,
   type Exchange,
   type LoadState,
   type TourSource,
 } from '@wander/offline/companion';
-import wasmUrl from '@wllama/wllama/esm/single-thread/wllama.wasm?url';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { readCompanionConfig } from '../config.ts';
+import { companionConfig, shared } from './offline-ready.ts';
 import { watchLocation, type LocationReading } from '../position.ts';
-import { createWllamaEngine } from '../wllama-engine.ts';
 import { savedTourSource, type SavedTourOrigin } from './saved-tour.ts';
 
-const config = readCompanionConfig(import.meta.env as Record<string, string | undefined>, wasmUrl);
-
-/**
- * One model for the whole visit: leaving Unterwegs and coming back keeps it
- * loaded instead of reading 229 MB again. Screens subscribe to its state.
- */
-const shared = {
-  engine: null as CompanionEngine | null,
-  state: { state: 'idle' } as LoadState,
-  cached: null as boolean | null,
-  listeners: new Set<() => void>(),
-  set(next: Partial<{ state: LoadState; cached: boolean | null }>) {
-    if (next.state) shared.state = next.state;
-    if (next.cached !== undefined) shared.cached = next.cached;
-    for (const listener of shared.listeners) listener();
-  },
-  get(): CompanionEngine {
-    shared.engine ??= createWllamaEngine(config);
-    return shared.engine;
-  },
-  load() {
-    void shared
-      .get()
-      .load((state) => shared.set({ state, ...(state.state === 'ready' ? { cached: true } : {}) }))
-      .catch(() => {});
-  },
-};
+const config = companionConfig;
 
 /** Stage of a trek walked by day, 0-based: `?stage=2`, else VITE_COMPANION_DEFAULT_STAGE, else the first. */
 function readStage(): number {
@@ -229,6 +200,8 @@ export function useCompanion(tourId?: string, live?: Tour) {
     baseFocus,
     notes,
     tourId,
+    /** The whole saved tour (all stages), for saving it with its map. */
+    whole: full?.state === 'ready' ? full.tour : null,
     manualKm,
     setManualKm,
     /** Set for a trek walked by day: its stages, the one being walked and whether the clock is a demo clock. */
