@@ -4,6 +4,8 @@ import type { Fetch } from '../providers/open-meteo.ts';
 import { assemble, fetchRaw, readRecorded } from './evidence.ts';
 import type { RawRegional, SourceMode } from './evidence.ts';
 import { PRESETS } from './presets.ts';
+import { SLF_BULLETIN_URL } from '../providers/slf.ts';
+import { bulletinsForRegions, REGION_ID } from './slf-regions.ts';
 
 export interface RegionalDeps {
   fetch: Fetch;
@@ -19,6 +21,43 @@ const allFailed = (raw: RawRegional): boolean => raw.warning.slf === null && raw
 export function registerRegionalRoutes(app: FastifyInstance, deps: RegionalDeps): void {
   const cache = new Map<string, { atMs: number; raw: RawRegional }>();
   app.get('/regional/presets', async () => Object.values(PRESETS).map(({ id, label, synthetic }) => ({ id, label, synthetic })));
+
+  // The current SLF bulletin for named warning regions (the field companion refreshes its stored one with it).
+  let slf: { atMs: number; body: unknown } | null = null;
+  app.get<{ Querystring: { regions: string } }>(
+    '/regional/slf',
+    {
+      schema: {
+        querystring: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['regions'],
+          properties: { regions: { type: 'string', maxLength: 200 } },
+        },
+      },
+    },
+    async (request, reply) => {
+      const ids = [...new Set(request.query.regions.split(','))].filter((id) => REGION_ID.test(id)).slice(0, 12);
+      if (ids.length === 0) return reply.code(400).send({ error: 'no_regions' });
+      const nowMs = deps.now();
+      try {
+        if (slf === null || nowMs - slf.atMs >= LIVE_CACHE_MS) {
+          const response = await deps.fetch(SLF_BULLETIN_URL, { signal: AbortSignal.timeout(20_000) });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          slf = { atMs: nowMs, body: await response.json() };
+        }
+        const bulletins = bulletinsForRegions(slf.body, ids);
+        return reply.header('cache-control', 'no-store').send({
+          providerName: 'WSL-Institut für Schnee- und Lawinenforschung SLF',
+          sourceUrl: SLF_BULLETIN_URL,
+          checkedAt: new Date(slf.atMs).toISOString(),
+          bulletins,
+        });
+      } catch {
+        return reply.code(502).header('cache-control', 'no-store').send({ error: 'slf_unreachable' });
+      }
+    },
+  );
 
   app.get<{ Params: { preset: string }; Querystring: { source: SourceMode } }>(
     '/regional/:preset',
