@@ -76,18 +76,18 @@ export function spokenText(answer: Answer): string {
 }
 
 function micLabel(phase: VoicePhase, thinking: boolean): string {
-  if (phase === 'recording') return 'Stop & send';
-  if (phase === 'requesting') return 'Microphone …';
-  if (phase === 'transcribing') return 'Listening back …';
-  if (thinking) return 'Thinking …';
-  if (phase === 'speaking') return 'Speaking … tap to ask again';
-  return 'Tap to speak';
+  if (phase === 'recording') return 'Stopp & senden';
+  if (phase === 'requesting') return 'Mikrofon …';
+  if (phase === 'transcribing') return 'Wird erkannt …';
+  if (thinking) return 'Denkt nach …';
+  if (phase === 'speaking') return 'Spricht … tippen für neue Frage';
+  return 'Tippen zum Sprechen';
 }
 
 const day = (instant: string, timeZone: string): string =>
-  new Date(instant).toLocaleDateString('en-GB', { timeZone, weekday: 'short', day: 'numeric', month: 'short' });
+  new Date(instant).toLocaleDateString('de-CH', { timeZone, weekday: 'short', day: 'numeric', month: 'short' });
 const time = (instant: string, timeZone: string): string =>
-  new Date(instant).toLocaleTimeString('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' });
+  new Date(instant).toLocaleTimeString('de-CH', { timeZone, hour: '2-digit', minute: '2-digit' });
 
 const clock = (min: number): string => {
   const m = ((Math.round(min) % 1440) + 1440) % 1440;
@@ -162,7 +162,7 @@ function AnswerCard({
     <article className="panel companion-answer" aria-live="polite">
       {asked && (
         <p className="companion-answer-asked" data-testid="companion-asked">
-          {asked.spoken ? 'You said:' : 'You asked:'} “{asked.text}”
+          {de ? (asked.spoken ? 'Du hast gesagt:' : 'Du hast gefragt:') : asked.spoken ? 'You said:' : 'You asked:'} “{asked.text}”
         </p>
       )}
       <header className="companion-answer-head">
@@ -348,6 +348,25 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
     bundled && companion.stages
       ? (CHIPS_BY_STAGE[companion.stages.index + 1] ?? []).map((chip) => chip.label)
       : CHIPS;
+  // On a phone the map credits start folded (the ⓘ opens them), so they do not cover the route.
+  const mapcard = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const card = mapcard.current;
+    if (!card) return;
+    const folded = new WeakSet<Element>();
+    const fold = () => {
+      for (const credits of card.querySelectorAll('.maplibregl-ctrl-attrib.maplibregl-compact-show')) {
+        if (folded.has(credits)) continue;
+        folded.add(credits);
+        credits.classList.remove('maplibregl-compact-show');
+        credits.removeAttribute('open');
+      }
+    };
+    const observer = new MutationObserver(fold);
+    observer.observe(card, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+    fold();
+    return () => observer.disconnect();
+  }, []);
   const shownFocus = useMemo(() => mapFocus(focus, tour), [focus, tour]);
   const bundledOverlay = useMemo(() => (bundled && tour ? toGeoJson(tour) : undefined), [bundled, tour]);
   const position = location?.position.slice(0, 2) as [number, number] | undefined;
@@ -389,7 +408,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
             {localMap?.descriptor && <span className="badge">Heruntergeladen</span>}
             {online && !useDeviceMap && companion.origin?.kind === 'online' && <span className="badge">Live</span>}
             {companion.origin?.kind === 'bundled' && <span className="badge">Beispiel</span>}{' '}
-            <span className="companion-net">{offline ? 'Offline now' : 'Works offline'}</span>
+            <span className="companion-net">{offline ? 'Ohne Netz' : 'Geht auch offline'}</span>
           </p>
           {companion.stages && (
             <>
@@ -398,15 +417,15 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
                 <select value={companion.stages.index} onChange={(event) => companion.stages?.set(Number(event.target.value))}>
                   {companion.stages.names.map((name, index) => (
                     <option key={name} value={index}>
-                      Stage {index + 1} of {companion.stages!.names.length} · {name}
+                      Etappe {index + 1} von {companion.stages!.names.length} · {name}
                     </option>
                   ))}
                 </select>
               </label>
               <p className="companion-clock">
-                Planned {day(companion.stages.departureAt, companion.stages.timeZone)}, start{' '}
+                Geplant {day(companion.stages.departureAt, companion.stages.timeZone)}, Start{' '}
                 {time(companion.stages.departureAt, companion.stages.timeZone)}
-                {companion.stages.demoClock && <> · demo clock {time(companion.stages.now(), companion.stages.timeZone)}</>}
+                {companion.stages.demoClock && <> · Demo-Uhr {time(companion.stages.now(), companion.stages.timeZone)}</>}
               </p>
             </>
           )}
@@ -430,7 +449,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
       )}
 
       <section className="companion-map" aria-label="Tourkarte">
-        <div className="companion-mapcard">
+        <div className="companion-mapcard" ref={mapcard}>
           {useDeviceMap && localMap
             ? <MapPanel key={`${tourId}-${localMap.version}`} {...localMap} online={online} marker={undefined} location={position} focus={shownFocus} />
             : activeLive && currentOverlay
@@ -447,7 +466,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
               {focus.profile && focus.profile.length > 1 && <Profile points={focus.profile} hereKm={hereKm} />}
             </div>
           )}
-          {focus?.exits.length ? <p className="companion-maplegend">– – estimated, not walked</p> : null}
+          {focus?.exits.length ? <p className="companion-maplegend">– – geschätzt, nicht begangen</p> : null}
         </div>
         <p className="companion-position" role="status">
           {location ? `Standort vor ${Math.max(0, Math.round((now.getTime() - Date.parse(location.measuredAt ?? now.toISOString())) / 60_000))} min gemessen${location.accuracyM === null ? '' : ` · Genauigkeit ±${Math.round(location.accuracyM)} m`}`
@@ -459,14 +478,14 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
       <div className="companion-scroll" ref={scroller}>
         {asked && !(exchange && !companion.busy) && (
           <p className="panel companion-asked" data-testid="companion-asked">
-            <strong>{asked.spoken ? 'You said:' : 'You asked:'}</strong> “{asked.text}”
+            <strong>{asked.spoken ? 'Du hast gesagt:' : 'Du hast gefragt:'}</strong> “{asked.text}”
           </p>
         )}
 
         {thinking && (
           <p className="panel companion-thinking" role="status" aria-live="polite">
             <span className="companion-pulse" aria-hidden="true" />
-            {voice.phase === 'transcribing' ? 'Transcribing your question …' : 'Thinking – the model on this phone reads your question …'}
+            {voice.phase === 'transcribing' ? 'Frage wird erkannt …' : 'Das Modell auf diesem Telefon liest die Frage …'}
           </p>
         )}
 
@@ -516,7 +535,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
               className="companion-input"
               value={text}
               onChange={(event) => setText(event.target.value)}
-              placeholder="Or type a question"
+              placeholder="Oder Frage tippen"
               disabled={!questionsReady}
               enterKeyHint="send"
               autoComplete="off"
@@ -526,7 +545,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
             </button>
           </div>
           <button type="button" className="companion-more-toggle" aria-expanded={more} onClick={() => setMore(!more)}>
-            {more ? 'Less' : 'More'}
+            {more ? 'Weniger' : 'Mehr'}
           </button>
         </form>
 
@@ -535,8 +554,8 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
             {tour && (
               <div className="companion-demo">
                 <label htmlFor="companion-km">
-                  Demo position: km {hereKm.toFixed(1)} of {totalKm.toFixed(1)}
-                  {companion.manualKm === null ? ' (plan or GPS)' : ''}
+                  Demo-Position: km {hereKm.toFixed(1)} von {totalKm.toFixed(1)}
+                  {companion.manualKm === null ? ' (Plan oder GPS)' : ''}
                 </label>
                 <input
                   id="companion-km"
@@ -549,7 +568,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
                 />
                 {companion.manualKm !== null && (
                   <button type="button" className="segment" onClick={() => companion.setManualKm(null)}>
-                    Back to plan
+                    Zurück zum Plan
                   </button>
                 )}
               </div>
@@ -577,15 +596,15 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
           {recording ? <span className="companion-pulse" aria-hidden="true" /> : <MicIcon size={28} />}
           {micLabel(voice.phase, thinking)}
         </button>
-        <p className="companion-hint" role="status" aria-live="polite">
+        <p className="companion-hint" role="status" aria-live="polite" data-note={recording || voice.note ? '' : undefined}>
           {recording
-            ? 'Recording – ask your question, then tap “Stop & send”.'
+            ? 'Aufnahme läuft – stell deine Frage, dann „Stopp & senden“.'
             : (voice.note ??
               (offline && !voice.local
                 ? OFFLINE_VOICE_NOTE
                 : voice.local
                   ? 'Ohne Netz: Sprache läuft auf diesem Telefon (Englisch). Tippen geht immer.'
-                  : 'Online: Gradium hears and speaks; the model answers on this phone. Typing always works.'))}
+                  : 'Mit Netz hört und spricht Gradium; das Modell antwortet auf diesem Telefon. Tippen geht immer.'))}
         </p>
       </footer>
 

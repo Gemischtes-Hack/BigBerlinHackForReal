@@ -15,7 +15,7 @@ import { loadWhisper, transcribeLocally, unloadWhisper, WHISPER_RATE } from '../
 export type VoicePhase = 'idle' | 'requesting' | 'recording' | 'transcribing' | 'speaking';
 
 export const OFFLINE_VOICE_NOTE = 'Sprechen ohne Netz braucht einmal Netz zum Speichern. Tippe die Frage, das geht immer.';
-export const MUTED_NOTE = 'Silent switch on? Sound may be muted.';
+export const MUTED_NOTE = 'Kein Ton? Prüfe den Stummschalter am iPhone.';
 
 /** Recorded at 16 kHz: whisper needs it and Gradium takes it, so a failed upload can still be heard locally. */
 const RATE = WHISPER_RATE;

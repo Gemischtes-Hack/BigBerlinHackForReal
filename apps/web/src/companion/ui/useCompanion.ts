@@ -153,7 +153,7 @@ export function useCompanion(tourId?: string, live?: Tour) {
   /** What the saved tour holds on or just ahead, without a question. */
   const notes = useMemo((): HeadsUp[] => {
     if (active?.state !== 'ready') return [];
-    const lang = exchange?.answer.lang ?? 'en';
+    const lang = exchange?.answer.lang ?? 'de';
     return headsUp(active.tour, { ...situation(), lang, savedAt: active.savedAt }, active.extras);
   }, [active, situation, exchange?.answer.lang]);
 

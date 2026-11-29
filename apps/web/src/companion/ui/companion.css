@@ -628,3 +628,46 @@
   color: var(--color-text-secondary);
   font-size: var(--font-size-caption);
 }
+
+/* long names wrap inside the card instead of pushing it past the screen edge */
+.companion-answer {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.companion-clock {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* short phones (iPhone SE, 8): the answer keeps its room; the standing hint gives way, a note stays */
+@media (max-height: 740px) {
+  .companion-field > .companion-header {
+    padding-block: var(--space-xs);
+  }
+
+  .companion-mapcard {
+    height: 24dvh;
+    min-height: 150px;
+  }
+
+  .companion-field .companion-headline {
+    font-size: var(--font-size-metric);
+  }
+
+  .companion-micbar .companion-mic {
+    min-height: 52px;
+    font-size: var(--font-size-label);
+  }
+
+  .companion-micbar .companion-hint:not([data-note]) {
+    display: none;
+  }
+
+  /* the small map shows the route; the profile would cover most of it */
+  .companion-mapinfo .companion-profile {
+    display: none;
+  }
+}
+
