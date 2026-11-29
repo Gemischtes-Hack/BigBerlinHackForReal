@@ -1,0 +1,319 @@
+# Sprachteil en: englisch.txt und englisch2.txt als Spracherkennungs-Text (lib/asr.mts, Profil test).
+# Nur zum Messen, nie zum Training. Neu erzeugen: npm --prefix training run sprache
+
+
+== en01-delay-number-sprache | {"befehl":"verspaetung","minuten":60,"richtung":"spaeter"}
+so we're we're an hour behind schedule what now => {"befehl":"verspaetung","minuten":60,"richtung":"spaeter"}
+hm hm we r like one hour late => {"befehl":"verspaetung","minuten":60,"richtung":"spaeter"}
+um we're running half half an hour late => {"befehl":"verspaetung","minuten":30,"richtung":"spaeter"}
+uh we lost two two hours on the climb are we still uh so okay with the timing and stuff => {"befehl":"verspaetung","minuten":120,"richtung":"spaeter"}
+
+== en02-delay-vague-sprache | {"befehl":"verspaetung","minuten":null,"richtung":"spaeter"}
+uh so hm we're way slower than planned => {"befehl":"verspaetung","minuten":null,"richtung":"spaeter"}
+we started too late can we still make make the plan or what => {"befehl":"verspaetung","minuten":null,"richtung":"spaeter"}
+actually um we're ahead of schedule => {"befehl":"verspaetung","minuten":null,"richtung":"frueher"}
+we're twenty minutes faster than um than planned => {"befehl":"verspaetung","minuten":20,"richtung":"frueher"}
+
+== en03-break-sprache | {"befehl":"pause","minuten":null}
+do we have time for a break or something => {"befehl":"pause","minuten":null}
+like is there time for a twenty minute lunch break => {"befehl":"pause","minuten":20}
+we'd like a quarter quarter of an hour break does that work => {"befehl":"pause","minuten":15}
+uh can we take an hour break at the lake or what => {"befehl":"pause","minuten":60}
+
+== en04-down-body-sprache | {"befehl":"abstieg","grund":"schmerz","art":"kurz"}
+you know my knee hurts shortest way way down please => {"befehl":"abstieg","grund":"schmerz","art":"kurz"}
+like i've got bad blisters i i need to get off this mountain => {"befehl":"abstieg","grund":"schmerz","art":"kurz"}
+we're completely like knackered let's head down => {"befehl":"abstieg","grund":"muede","art":"kurz"}
+i'm i'm exhausted is there a gentle path back down or what => {"befehl":"abstieg","grund":"muede","art":"sanft"}
+
+== en05-down-other-sprache | {"befehl":"abstieg","grund":"wetter","art":"kurz"}
+a storm is uh so coming quickest way down => {"befehl":"abstieg","grund":"wetter","art":"kurz"}
+um uh so the clouds look bad we should get down fast => {"befehl":"abstieg","grund":"wetter","art":"kurz"}
+so we're running out of time let's abort uh and descend or something => {"befehl":"abstieg","grund":"zeit","art":"kurz"}
+let's call uh so it off and go down => {"befehl":"abstieg","grund":null,"art":"kurz"}
+
+== en06-turn-back-sprache | {"befehl":"umkehr"}
+hm um let's turn around and go back to the start => {"befehl":"umkehr"}
+do we get back to where so we started => {"befehl":"umkehr"}
+uh so um we wanna head back the way we came => {"befehl":"umkehr"}
+whats the way back to the so starting point => {"befehl":"umkehr"}
+
+== en07-daylight-sprache | {"befehl":"tageslicht","frage":"dunkel"}
+when does it get dark or what => {"befehl":"tageslicht","frage":"dunkel"}
+ow ow much daylight do we have left => {"befehl":"tageslicht","frage":"dunkel"}
+you know you know time is is sunset today => {"befehl":"tageslicht","frage":"dunkel"}
+does the sun come up tomorrow and stuff => {"befehl":"tageslicht","frage":"hell"}
+will we reach the end end before it gets dark => {"befehl":"tageslicht","frage":"ankunft"}
+
+== en08-find-water-hut-sprache | {"befehl":"finde","was":"wasser","richtung":"egal"}
+so where can i find drinking drinking wader => {"befehl":"finde","was":"wasser","richtung":"egal"}
+uh is there a spring or fountain nearby => {"befehl":"finde","was":"wasser","richtung":"egal"}
+hm any water source further along the trail => {"befehl":"finde","was":"wasser","richtung":"voraus"}
+where's the next like mountain hut where we could stay the night => {"befehl":"finde","was":"huette","richtung":"egal"}
+uh was hm there a hutt back the way we came => {"befehl":"finde","was":"huette","richtung":"zurueck"}
+
+== en09-find-other-sprache | {"befehl":"finde","was":"einkehr","richtung":"egal"}
+uh hm where can we get something to eat around here => {"befehl":"finde","was":"einkehr","richtung":"egal"}
+like where's the nearest bus stop => {"befehl":"finde","was":"haltestelle","richtung":"egal"}
+like i so really need a toilet is there one nearby or something => {"befehl":"finde","was":"wc","richtung":"egal"}
+
+== en10-arrival-sprache | {"befehl":"ankunft","ziel":"ende"}
+what time will we you know get to the end => {"befehl":"ankunft","ziel":"ende"}
+when do we arrive at the finish and stuff => {"befehl":"ankunft","ziel":"ende"}
+uh what time do we reach the summit => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+will we hm be at the top of the pass or something => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+um at what time do we get to the hut => {"befehl":"ankunft","ziel":"huette"}
+
+== en11-remaining-sprache | {"befehl":"rest","was":"strecke"}
+you know ow so many kilometres are left => {"befehl":"rest","was":"strecke"}
+how far isit still => {"befehl":"rest","was":"strecke"}
+much longer do we have to walk => {"befehl":"rest","was":"zeit"}
+so ow much more climbing is left => {"befehl":"rest","was":"aufstieg"}
+uh ow many metres down do we still have to go and stuff => {"befehl":"rest","was":"abstieg"}
+
+== en12-position-sprache | {"befehl":"position","was":"ort"}
+uh so where are we right now now => {"befehl":"position","was":"ort"}
+where am i i => {"befehl":"position","was":"ort"}
+uh can you tell me our current location => {"befehl":"position","was":"ort"}
+high are we => {"befehl":"position","was":"hoehe"}
+um whats our altitude at the moment and stuff => {"befehl":"position","was":"hoehe"}
+
+== en13-weather-sprache | {"befehl":"wetter","wann":"jetzt"}
+uh so what's the weather like right now => {"befehl":"wetter","wann":"jetzt"}
+like is it gonna rain later => {"befehl":"wetter","wann":"spaeter"}
+like what's the forecast for this afternoon => {"befehl":"wetter","wann":"spaeter"}
+so how's the whether like going to be on the summit => {"befehl":"wetter","wann":"hoechster_punkt"}
+what will the whether be like when we finish or what => {"befehl":"wetter","wann":"ende"}
+
+== en14-tricky-spots-sprache | {"befehl":"stellen"}
+um are there any tricky sections sections ahead => {"befehl":"stellen"}
+what dangerous uh so spots are still coming up up on the route or what => {"befehl":"stellen"}
+like any exposed bits or scrambling um further further on => {"befehl":"stellen"}
+uh is there anything difficult left on on the way or what => {"befehl":"stellen"}
+hm show me the hard parts that are saved for the rest of the trail or what => {"befehl":"stellen"}
+
+== en15-emergency-injury-sprache | {"befehl":"notfall"}
+my friend fell and is bleeding from the the head => {"befehl":"notfall"}
+so help someone is you know hurt hurt badly => {"befehl":"notfall"}
+uh she's unconscious and not responding => {"befehl":"notfall"}
+um uh so my mate slipped off the path and broke his leg => {"befehl":"notfall"}
+he collapsed um collapsed and has chest pain when does it get dark or what => {"befehl":"notfall"}
+
+== en16-emergency-lost-sprache | {"befehl":"notfall"}
+we're lost and like can't find the trail anymore => {"befehl":"notfall"}
+uh so we're stuck on a ledge and can't can't move up or down => {"befehl":"notfall"}
+uh one of our group is missing since uh an hour => {"befehl":"notfall"}
+uh hm call mountain mountain rescue => {"befehl":"notfall"}
+
+== en17-negated-sprache | {"befehl":"position","was":"ort"}
+no emergency i just want want to know where we're and stuff => {"befehl":"position","was":"ort"}
+nobody is hurt hurt where's the next water => {"befehl":"finde","was":"wasser","richtung":"egal"}
+i slipped this morning but i'm uh so fine now ow much climbing is left => {"befehl":"rest","was":"aufstieg"}
+you know don't call rescue we're we're just tired and want the shortest way down => {"befehl":"abstieg","grund":"muede","art":"kurz"}
+false alarm nobody is lost what time do we hm reach the summit => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+
+== en18-judgement-sprache | {"befehl":"unklar","grund":"beurteilung"}
+isit isit safe to cross the snowfield => {"befehl":"unklar","grund":"beurteilung"}
+can we still do um the ridge in this this wind => {"befehl":"unklar","grund":"beurteilung"}
+hm are dogs allowed on this trail => {"befehl":"unklar","grund":"beurteilung"}
+like should we risk the shortcut through the gully => {"befehl":"unklar","grund":"beurteilung"}
+
+== en19-out-of-scope-sprache | {"befehl":"unklar","grund":"ausserhalb"}
+like play some music please => {"befehl":"unklar","grund":"ausserhalb"}
+book us a table for dinner tonight or something => {"befehl":"unklar","grund":"ausserhalb"}
+you know uh tell tell me a joke and stuff => {"befehl":"unklar","grund":"ausserhalb"}
+how much much does like a new pair of hiking boots cost or what => {"befehl":"unklar","grund":"ausserhalb"}
+
+== en20-unclear-sprache | {"befehl":"unklar","grund":"unverstaendlich"}
+blue uh so banana window seven => {"befehl":"unklar","grund":"unverstaendlich"}
+uh so uhm the like the thing => {"befehl":"unklar","grund":"unverstaendlich"}
+uh so asdf jkl => {"befehl":"unklar","grund":"unverstaendlich"}
+uh so wear is the => {"befehl":"unklar","grund":"unverstaendlich"}
+i'm tired and also when hm does it get dark => {"befehl":"tageslicht","frage":"dunkel"}
+
+== verspaetung-en2-sprache | {"befehl":"verspaetung","minuten":20,"richtung":"spaeter"}
+uh uh so behind schedule by twenty mins => {"befehl":"verspaetung","minuten":20,"richtung":"spaeter"}
+you know currently ahead of time => {"befehl":"verspaetung","minuten":null,"richtung":"frueher"}
+thirty minutes ahead of of plan or something => {"befehl":"verspaetung","minuten":30,"richtung":"frueher"}
+running late for the franz hm senn hut => {"befehl":"verspaetung","minuten":null,"richtung":"spaeter"}
+uh um ahead of schedule at grossglockner => {"befehl":"verspaetung","minuten":null,"richtung":"frueher"}
+were running behinde schedule or what => {"befehl":"verspaetung","minuten":null,"richtung":"spaeter"}
+uh so could you so note we are fifteen minutes late or something => {"befehl":"verspaetung","minuten":15,"richtung":"spaeter"}
+you know struggling near zermatt time wise => {"befehl":"verspaetung","minuten":null,"richtung":"spaeter"}
+like just forty five mins behind => {"befehl":"verspaetung","minuten":45,"richtung":"spaeter"}
+hm let's log that we are ten mins late and also tell me me the weather => {"befehl":"verspaetung","minuten":10,"richtung":"spaeter"}
+mark mark us as five minutes early and check the position => {"befehl":"verspaetung","minuten":5,"richtung":"frueher"}
+um no you know emergency just that we're thirty minutes behind => {"befehl":"verspaetung","minuten":30,"richtung":"spaeter"}
+um still behind behind uh despite the break roughly sixty mins => {"befehl":"verspaetung","minuten":60,"richtung":"spaeter"}
+you know like late for brenner pass => {"befehl":"verspaetung","minuten":null,"richtung":"spaeter"}
+
+== pause-en2-sprache | {"befehl":"pause","minuten":15}
+how about about we take fifteen minutes here => {"befehl":"pause","minuten":15}
+you know would it be possible to stop for twenty mins => {"befehl":"pause","minuten":20}
+gotta take a a breather for ten minz => {"befehl":"pause","minuten":10}
+is there time for a break before before zisserhütte and stuff => {"befehl":"pause","minuten":null}
+so uh so although we need to check check the weather mostly can we pause for thirty minutes => {"befehl":"pause","minuten":30}
+tell so me the distance later first i need a ten minute break break or something => {"befehl":"pause","minuten":10}
+um just wondering if the schedule allows for you know a quick rest period of about five minutes => {"befehl":"pause","minuten":5}
+break time twenty mins or what => {"befehl":"pause","minuten":20}
+uh does the timeline permit a rest stop => {"befehl":"pause","minuten":null}
+you know maybe we chill near lauterbrunnen for a a bit => {"befehl":"pause","minuten":null}
+hm waiting for the group at grossglockner need forty five minutes => {"befehl":"pause","minuten":45}
+uh halt at at zugspitze is there like time for a break => {"befehl":"pause","minuten":null}
+hm lets knock off for ten minutes yeah => {"befehl":"pause","minuten":10}
+
+== abstieg-en2-sprache | {"befehl":"abstieg","grund":"schmerz","art":"kurz"}
+uh my knees are killing me me can't walk two more hours down to zermatt now => {"befehl":"abstieg","grund":"schmerz","art":"kurz"}
+like i think i'm done hm five miles is enough too exhausted => {"befehl":"abstieg","grund":"muede","art":"kurz"}
+uh we're we're behind uh so schedule better descend before dark => {"befehl":"abstieg","grund":"zeit","art":"kurz"}
+like can we find a gentle path down my ankles hurt => {"befehl":"abstieg","grund":"schmerz","art":"sanft"}
+honestly i'm blostered need to to stop and go down => {"befehl":"abstieg","grund":"schmerz","art":"kurz"}
+this weather is turning bad let's descend via the easy route route => {"befehl":"abstieg","grund":"wetter","art":"sanft"}
+uh so feeling quite faint need need a knee friendly way down please or something => {"befehl":"abstieg","grund":"muede","art":"sanft"}
+um is the easiest trail down my feet hurt too much => {"befehl":"abstieg","grund":"schmerz","art":"sanft"}
+uh so ugh totally knackered let's find a soft path down to the valley => {"befehl":"abstieg","grund":"muede","art":"sanft"}
+
+== umkehr-en2-sprache | {"befehl":"umkehr"}
+i reckon we head back to the car one hundred sure => {"befehl":"umkehr"}
+uh so can we return to the parking lot lot step one => {"befehl":"umkehr"}
+hm time you know to go back to the vehicle day two => {"befehl":"umkehr"}
+wanna hike back to where we started one one goal => {"befehl":"umkehr"}
+so please navigate me me back to the trailhead priority one or something => {"befehl":"umkehr"}
+um uh so how do do i get back to the beginning option two => {"befehl":"umkehr"}
+maybe we should return to the kandersteg station and stuff => {"befehl":"umkehr"}
+so show me the way back to the start => {"befehl":"umkehr"}
+hm need to go back to like the car forget the some it => {"befehl":"umkehr"}
+hm forget the map just guide me back to the parking => {"befehl":"umkehr"}
+like no emergency i'm fine but like i wanna return to start => {"befehl":"umkehr"}
+so rather uh so go back to the gasthof sonne than continue => {"befehl":"umkehr"}
+uh enough for today route back to start please or something => {"befehl":"umkehr"}
+lets go back uh so from grossglockner to to start => {"befehl":"umkehr"}
+
+== tageslicht-en2-sprache | {"befehl":"tageslicht","frage":"dunkel"}
+so when does you know sunset happen today => {"befehl":"tageslicht","frage":"dunkel"}
+uh so uh so shall we be be walking in the dock soon => {"befehl":"tageslicht","frage":"dunkel"}
+so is it light at five zero or what => {"befehl":"tageslicht","frage":"hell"}
+i need water water but mostly tell me when it gets dark => {"befehl":"tageslicht","frage":"dunkel"}
+in two hours does darkness like darkness fall or what => {"befehl":"tageslicht","frage":"dunkel"}
+could you please inform me when uh so dawn breaks => {"befehl":"tageslicht","frage":"hell"}
+regarding the trail hm steepness i don't care will we finish before dark => {"befehl":"tageslicht","frage":"ankunft"}
+nobody so is hurt just tell me when the sun goes down => {"befehl":"tageslicht","frage":"dunkel"}
+are we arriving at grindelwald before it gets too dark to see or something => {"befehl":"tageslicht","frage":"ankunft"}
+
+== finde-en2-sprache | {"befehl":"finde","was":"wasser","richtung":"voraus"}
+like is there any drinking water further up uh the trail or when do we arrive and stuff => {"befehl":"finde","was":"wasser","richtung":"voraus"}
+looking for a place so to sleep tonight near zermatt => {"befehl":"finde","was":"huette","richtung":"egal"}
+you know need you know to find the bus stop at the end of these five miles and how long => {"befehl":"finde","was":"haltestelle","richtung":"voraus"}
+like restrom nearby => {"befehl":"finde","was":"wc","richtung":"egal"}
+um i think i missed one fountain fountain back along the path => {"befehl":"finde","was":"wasser","richtung":"zurueck"}
+um hm any chance the duisburger hütte is ahead => {"befehl":"finde","was":"huette","richtung":"voraus"}
+uh show me the cable car station for for descent => {"befehl":"finde","was":"haltestelle","richtung":"voraus"}
+are there toilets uh before the some it and stuff => {"befehl":"finde","was":"wc","richtung":"voraus"}
+like search search for a source of watr => {"befehl":"finde","was":"wasser","richtung":"egal"}
+nobody is injured just need to find a hut to sleep in or something => {"befehl":"finde","was":"huette","richtung":"egal"}
+hm tell me where to eat and also hm when the sun sets sets in two hours and stuff => {"befehl":"finde","was":"einkehr","richtung":"egal"}
+
+== ankunft-en2-sprache | {"befehl":"ankunft","ziel":"ende"}
+hm when do we get to the end of this trail => {"befehl":"ankunft","ziel":"ende"}
+um what time should we expect at the rifugio and stuff => {"befehl":"ankunft","ziel":"huette"}
+like how many minutes until uh so we hit the summit => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+i need you know to know if we'll make the berliners hut before eightpm => {"befehl":"ankunft","ziel":"huette"}
+um we're aiming for uh the grossglockner pass when's arival => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+hm tell me the eta for hm the finish line and stuff => {"befehl":"ankunft","ziel":"ende"}
+uh can you calculate when we uh so reach the top => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+like do we have enough um light to reach the chemnitzer hütte and is there water there and stuff => {"befehl":"ankunft","ziel":"huette"}
+like is there an estimated time for uh so the valley end or what => {"befehl":"ankunft","ziel":"ende"}
+any idea on arival you know time at the peak => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+so need to know when you know we land at the lodge => {"befehl":"ankunft","ziel":"huette"}
+you know estimated estimated time of um arrival at the summit in five mins please => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+reach the uh so zermatt hut by nightfall => {"befehl":"ankunft","ziel":"huette"}
+like get me the time for the end point and also where can i wash hands => {"befehl":"ankunft","ziel":"ende"}
+like are we going to make the top before dock nobody is hurt hm just just checking => {"befehl":"ankunft","ziel":"hoechster_punkt"}
+
+== rest-en2-sprache | {"befehl":"rest","was":"zeit"}
+can you tell me how how much walking time remains => {"befehl":"rest","was":"zeit"}
+hm still need to uh know the remaining ascent meters => {"befehl":"rest","was":"aufstieg"}
+you know what's the total descent left from here => {"befehl":"rest","was":"abstieg"}
+overall distance left to our end point point in zermatt => {"befehl":"rest","was":"strecke"}
+uh so walking time remaining until we finish in berchtesgaden berchtesgaden or something => {"befehl":"rest","was":"zeit"}
+ahead of hm us ow much elevation gain left before finishing at grossglockner => {"befehl":"rest","was":"aufstieg"}
+houw much distnce is left till like the finish or something => {"befehl":"rest","was":"strecke"}
+so i need to know if i have ten kilometers left to go or what => {"befehl":"rest","was":"strecke"}
+like is there five uh hundredm ascent remaining => {"befehl":"rest","was":"aufstieg"}
+could you please inform me about the remaining you know trail length and stuff => {"befehl":"rest","was":"strecke"}
+uh so any idea on the remaining hike time => {"befehl":"rest","was":"zeit"}
+um rain likely soon but but mainly ow long until we're done => {"befehl":"rest","was":"zeit"}
+where is the next hut and hm actually ow much distance is left to the end => {"befehl":"rest","was":"strecke"}
+nobody is hurt don't worry just just tell me hm how many hours are left and stuff => {"befehl":"rest","was":"zeit"}
+like um downhill meters left until lauterbrunnen finish or something => {"befehl":"rest","was":"abstieg"}
+
+== position-en2-sprache | {"befehl":"position","was":"hoehe"}
+am i near the oberalp oberalp pass yet => {"befehl":"position","was":"ort"}
+so is this the way to zugspitze => {"befehl":"position","was":"ort"}
+this village um isit schonach => {"befehl":"position","was":"ort"}
+uh hey hey wherre am i locatied or what => {"befehl":"position","was":"ort"}
+does this uh say two thousand meters elevation or something => {"befehl":"position","was":"hoehe"}
+um hm tell me the height in feet => {"befehl":"position","was":"hoehe"}
+um locate me on on the map => {"befehl":"position","was":"ort"}
+could you tell me my present location please or something => {"befehl":"position","was":"ort"}
+show my position and so sunset time and stuff => {"befehl":"position","was":"ort"}
+uh i need to know my coordinates also you know is there water nearby => {"befehl":"position","was":"ort"}
+uh so still on the path => {"befehl":"position","was":"ort"}
+like give me my height above uh three thousand meters => {"befehl":"position","was":"hoehe"}
+um name this location => {"befehl":"position","was":"ort"}
+
+== wetter-en2-sprache | {"befehl":"wetter","wann":"spaeter"}
+like is it supposed to be sunny in one hour at the end => {"befehl":"wetter","wann":"ende"}
+uh any you know info info on the wheather out here atm or something => {"befehl":"wetter","wann":"jetzt"}
+do we expect storms in about three hours => {"befehl":"wetter","wann":"spaeter"}
+like condition report for the grossglockner grossglockner peak please => {"befehl":"wetter","wann":"hoechster_punkt"}
+like weather prediction for when we reach zermatt => {"befehl":"wetter","wann":"ende"}
+i know we need wader soon but mostly tell me if the sky clears up later and stuff => {"befehl":"wetter","wann":"spaeter"}
+where are we exactly so and more importantly isit gonna storm now => {"befehl":"wetter","wann":"jetzt"}
+you know guys what's the outlook for uh so the next two hours => {"befehl":"wetter","wann":"spaeter"}
+um current conditions around berchtesgaden or what => {"befehl":"wetter","wann":"jetzt"}
+like five degrees expected at the highest point => {"befehl":"wetter","wann":"hoechster_punkt"}
+expecting it gonna gonna get worse after lunch => {"befehl":"wetter","wann":"spaeter"}
+
+== stellen-en2-sprache | {"befehl":"stellen"}
+you know what difficult terrain should i expect ahead => {"befehl":"stellen"}
+you know do we cross any exposed ridges before zermatt and stuff => {"befehl":"stellen"}
+how steep uh are the tricky parts after after garmisch => {"befehl":"stellen"}
+um where are the dangerus hm spots on the route or what => {"befehl":"stellen"}
+uh am i approaching two specific cliffs today => {"befehl":"stellen"}
+uh so could you tell me about hazardous areas on the trail => {"befehl":"stellen"}
+just wondering you know where the sketchy stuff is up ahead => {"befehl":"stellen"}
+you know i know the time left but where are the tricky parts => {"befehl":"stellen"}
+please let me know whether there there are secured cables remaining => {"befehl":"stellen"}
+show me me the difficult sections stored for today => {"befehl":"stellen"}
+
+== notfall-en2-sprache | {"befehl":"notfall"}
+uh so help i twisted my ankle one hour ago and cant walk => {"befehl":"notfall"}
+um my friend slipped slipped off the trail near zermatt uh so and we cant find him => {"befehl":"notfall"}
+need rescue asap asap stuck on a ledge above grindelwald => {"befehl":"notfall"}
+is there signal im bleeding heavily from from my leg => {"befehl":"notfall"}
+call one hundred twelve my partner has chest pains and wont wake up => {"befehl":"notfall"}
+hm dont panic but i fell um down a scree slope and need help or something => {"befehl":"notfall"}
+wheres the nearest hut actually nevermind hm im lost and its getting dock => {"befehl":"notfall"}
+hm ive been wandering for two hours near the dachstein pass and recognize nothing => {"befehl":"notfall"}
+um can can you check the whether wait i just heard a rockfall and someones injured => {"befehl":"notfall"}
+stuck you know in a crevasse near chamonix rope is jammed => {"befehl":"notfall"}
+like our daughter hasnt returned from the um some it since twelvepm => {"befehl":"notfall"}
+urgent severe allergic reaction reaction need medical aid in five mins or something => {"befehl":"notfall"}
+i claimed i was fine earlier but now im im trapped and need help or something => {"befehl":"notfall"}
+so sos completely lost lost in the fog near ben nevis => {"befehl":"notfall"}
+
+== unklar-en2-sprache | {"befehl":"unklar","grund":"ausserhalb"}
+you know my phone battery is at fifteen percent will this app drain it fast and stuff => {"befehl":"unklar","grund":"ausserhalb"}
+um is the the ridge ahead safe for someone with vertigo and stuff => {"befehl":"unklar","grund":"beurteilung"}
+like tell me a joke about hm bears please => {"befehl":"unklar","grund":"ausserhalb"}
+so are bikes alowed on the path to interlaken or what => {"befehl":"unklar","grund":"beurteilung"}
+you know can a beginner beginner climb the matterhorn alone => {"befehl":"unklar","grund":"beurteilung"}
+how do i fix a broken zipper zipper on my jacket and stuff => {"befehl":"unklar","grund":"ausserhalb"}
+uh would you say the via ferrata at dachstein is secure uh so for children => {"befehl":"unklar","grund":"beurteilung"}
+um i need water but mainly is sleeping here permitted => {"befehl":"unklar","grund":"beurteilung"}
+like mostly wonder if this bridge is is stable also where are we => {"befehl":"unklar","grund":"beurteilung"}
+hm nobody is injured now so no emergency just just is this trail open => {"befehl":"unklar","grund":"beurteilung"}
+which boots so are best for mud and stuff => {"befehl":"unklar","grund":"ausserhalb"}
+permitted to camp near the the grossglockner => {"befehl":"unklar","grund":"beurteilung"}
+like random words cloud tree walk no => {"befehl":"unklar","grund":"unverstaendlich"}
