@@ -1,8 +1,8 @@
 {
   "name": "Wander",
   "short_name": "Wander",
-  "description": "Wandertouren planen und ohne Empfang wieder öffnen.",
-  "lang": "de",
+  "description": "Plan hikes and reopen them without signal.",
+  "lang": "en",
   "start_url": "/#/",
   "scope": "/",
   "display": "standalone",

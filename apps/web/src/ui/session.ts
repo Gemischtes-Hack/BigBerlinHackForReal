@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 export const SESSION_EXPIRED = 'wander:session-expired';
 
 /** The text for an API status in messages; a 401 is an ended sign-in, not a technical fault. */
-export const apiStatusText = (status: number): string => (status === 401 ? 'Anmeldung abgelaufen' : `API ${status}`);
+export const apiStatusText = (status: number): string => (status === 401 ? 'Session expired' : `API ${status}`);
 
 const isApi = (url: URL) => url.origin === location.origin && url.pathname.startsWith('/api/') && !url.pathname.startsWith('/api/auth/');
 
