@@ -78,7 +78,9 @@ public func emergencyInfo(_ s: Situation, _ t: StoredTour? = nil) -> EmergencyIn
 
 private func emergency(_ s: Situation, _ m: Msg, _ t: StoredTour? = nil) -> Answer {
     let e = emergencyInfo(s, t)
-    return Answer(title: m.emergencyTitle, lines: [m.call112, e.coords.map { m.yourPosition($0, e.coordsNote) } ?? e.coordsNote], gaps: [m.noSignal], emergency: e)
+    // never before "Call 112 now": what the tour knows about this spot
+    let extras = t.map { emergencyExtras($0, locate($0, s, m).p, m) } ?? []
+    return Answer(title: m.emergencyTitle, lines: [m.call112, e.coords.map { m.yourPosition($0, e.coordsNote) } ?? e.coordsNote] + extras, gaps: [m.noSignal], emergency: e)
 }
 
 // MARK: - where and when
@@ -246,6 +248,33 @@ private func wayLines(_ c: Ctx, _ kind: String) -> (lines: [String], gaps: [Stri
     return (lines, [c.t.waysDown == nil ? c.m.waysNotSaved : c.m.waysMeasured])
 }
 
+/** The position notes (planned spot, set by hand, off the route) come first in the gaps. */
+private func withHere(_ a: Answer, _ c: Ctx) -> Answer { var a = a; a.gaps = uniq(c.h.gaps + a.gaps); return a }
+/** GPS when there is one (and not set by hand), else the point on the route. */
+private func here(_ c: Ctx) -> (lat: Double, lon: Double) {
+    c.s.position != nil && c.s.manualKm == nil ? (c.s.position!.lat, c.s.position!.lon) : (c.h.p.lat, c.h.p.lon)
+}
+
+// MARK: - names on the way
+
+/** The next pass or lake ahead, before the end of the tour (stage). */
+private func nextMark(_ c: Ctx) -> String? {
+    let (t, h, m) = (c.t, c.h, c.m)
+    let pts = t.route.points
+    guard let l = (t.landmarks ?? []).first(where: { $0.km > h.p.km + 0.05 && $0.km < last(t).km - 0.2 }) else { return nil }
+    let j = nearestIndex(pts, l.km)
+    return m.nextMark(l.name, l.ele.map { Int($0.rounded()) }, m.dist(l.km - h.p.km), dur(max(1, pts[j].t - h.p.t)))
+}
+
+/** The train or bus at the end of the tour (stage): departures and whether the last one is reached. */
+private func endDepartures(_ c: Ctx, _ arrive: Double) -> [String] {
+    let (t, m) = (c.t, c.m)
+    guard let stop = (t.pois ?? []).filter({ $0.kind == "stop" && abs($0.km - last(t).km) < 0.3 && $0.offRouteM < 300 && $0.lastMin != nil })
+        .min(by: { $0.offRouteM < $1.offRouteM }), let note = stop.note, let lastDep = stop.lastMin else { return [] }
+    let spare = lastDep - arrive
+    return [m.departures(stop.name, note), spare >= 0 ? m.lastDeparture(m.clock(lastDep), dur(spare)) : m.lastGone(m.clock(lastDep))]
+}
+
 // MARK: - commands
 
 private func delay(_ cmd: Command, _ c: Ctx) -> Answer {
@@ -323,7 +352,8 @@ private func daylight(_ cmd: Command, _ c: Ctx) -> Answer {
     guard let set = s.set else { return Answer(title: m.daylightTitle, lines: [m.sunUnknown], gaps: uniq(gaps)) }
     if cmd["frage"] == "ankunft" {
         let arrive = arrivalAtEnd(t, h)
-        return Answer(title: m.beforeDarkTitle, lines: [m.atPace(m.clock(arrive), t.endName), versusSunset(t, arrive, m).line ?? m.sunUnknown], gaps: uniq(gaps + [m.plannedPace, m.horizon]))
+        return Answer(title: m.beforeDarkTitle, lines: [m.atPace(m.clock(arrive), t.endName), versusSunset(t, arrive, m).line ?? m.sunUnknown] + endDepartures(c, arrive),
+                      gaps: uniq(gaps + [m.plannedPace, m.horizon]))
     }
     let left = set - h.nowMin
     return Answer(title: m.daylightTitle, lines: [left > 0 ? m.sunsetIn(m.clock(set), dur(left)) : m.sunsetAgo(m.clock(set), dur(-left))], gaps: uniq(gaps + [m.horizon]))
@@ -339,10 +369,15 @@ private func find(_ cmd: Command, _ c: Ctx) -> Answer {
     guard let pois = t.pois else { return Answer(title: w.one, lines: [m.poisNotSaved(w.many)], gaps: h.gaps) }
     let from: (lat: Double, lon: Double) = s.position != nil && s.manualKm == nil ? (s.position!.lat, s.position!.lon) : (h.p.lat, h.p.lon)
     // an inn or hut also answers "where can we eat"
-    let hits = pois.filter { $0.kind == kind || (kind == "food" && $0.kind == "hut") }
-        .filter { dir == "voraus" ? $0.km >= h.p.km : dir == "zurueck" ? $0.km <= h.p.km : true }
-        .sorted { abs($0.km - h.p.km) + $0.offRouteM / 1000 < abs($1.km - h.p.km) + $1.offRouteM / 1000 }
-        .prefix(3)
+    // a stop where nothing leaves today counts as 5 km further
+    func cost(_ p: Poi) -> Double {
+        abs(p.km - h.p.km) + p.offRouteM / 1000 + (p.kind == "stop" && p.lastMin == nil ? 5 : 0)
+    }
+    let all = pois.filter { $0.kind == kind || (kind == "food" && $0.kind == "hut") }
+    var hits = all.filter { dir == "voraus" ? $0.km >= h.p.km : dir == "zurueck" ? $0.km <= h.p.km : true }
+    // no stop with departures that way: show the ones the other way too
+    if kind == "stop", !hits.contains(where: { $0.lastMin != nil }) { hits = all }
+    hits = Array(hits.sorted { cost($0) < cost($1) }.prefix(3))
     if hits.isEmpty { return Answer(title: w.one, lines: [m.noneSaved(w.many, dir)], gaps: h.gaps + [m.absenceIsNotProof]) }
     let caveat = kind == "water" ? m.waterUnknown : kind == "hut" || kind == "food" ? m.openUnknown : m.mapState
     let lines = hits.map { p -> String in
@@ -353,7 +388,12 @@ private func find(_ cmd: Command, _ c: Ctx) -> Answer {
         return m.poiLine(p.name, m.dist(abs(p.km - h.p.km)), ahead, dur(abs(mins)), p.offRouteM >= 30 ? m.dist(p.offRouteM / 1000) : nil,
                          crow >= 30 ? m.dist(crow / 1000) : nil, compass(from.lat, from.lon, p.lat, p.lon, m), p.note.map { " \($0)" } ?? "", p.source)
     }
-    return Answer(title: w.one, lines: lines, gaps: uniq(h.gaps + [caveat]))
+    var out = lines
+    // the hut card: the winter room next to the first hut
+    if kind == "hut" || kind == "food", let first = hits.first, first.kind == "hut" {
+        for r in pois where r.kind == "shelter" && abs(r.km - first.km) < 0.1 && r.offRouteM < 300 { out.insert(m.winterRoom(r.name, r.note ?? ""), at: 1) }
+    }
+    return Answer(title: w.one, lines: out, gaps: uniq(h.gaps + [caveat]))
 }
 
 private func highestIndex(_ pts: [TourPoint]) -> Int {
@@ -368,25 +408,34 @@ private func arrival(_ cmd: Command, _ c: Ctx) -> Answer {
     if cmd["ziel"] == "ende" {
         let a = arrivalAtEnd(t, h)
         let v = versusSunset(t, a, m)
-        return Answer(title: m.arrivalTitle, lines: [m.arriveAt(t.endName, m.clock(a))] + (v.line.map { [$0] } ?? []), gaps: uniq(h.gaps + [m.plannedPace] + v.gaps))
+        return Answer(title: m.arrivalTitle, lines: [m.arriveAt(t.endName, m.clock(a))] + (v.line.map { [$0] } ?? []) + endDepartures(c, a),
+                      gaps: uniq(h.gaps + [m.plannedPace] + v.gaps))
     }
+    var notes: [String] = []
     let j: Int
     let name: String
     if cmd["ziel"] == "hoechster_punkt" {
         j = highestIndex(pts)
-        name = m.highest(Int(pts[j].ele.rounded()), pts[j].km)
+        let mark = (t.landmarks ?? []).first { abs($0.km - pts[j].km) < 0.4 }
+        name = m.highest(Int(pts[j].ele.rounded()), pts[j].km) + (mark.map { m.near($0.name) } ?? "")
     } else {
-        guard let hut = (t.pois ?? []).filter({ $0.kind == "hut" && $0.km >= h.p.km }).min(by: { $0.km < $1.km }) else {
+        // a hut on the way first; one far off the route only if there is none
+        // not the one you are standing at (the stage start)
+        let ahead = (t.pois ?? []).filter { $0.kind == "hut" && $0.km > h.p.km + 0.3 }
+        guard let hut = (ahead.filter { $0.offRouteM < 300 }.min(by: { $0.km < $1.km }) ?? ahead.min(by: { $0.km < $1.km })) else {
             return Answer(title: m.arrivalTitle, lines: [t.pois == nil ? m.hutsNotSaved : m.noHutAhead], gaps: h.gaps)
         }
         j = nearestIndex(pts, hut.km)
         name = hut.name
+        // whether it is open, and the winter room next to it
+        notes = [hut.note].compactMap { $0 } + (t.pois ?? []).filter { $0.kind == "shelter" && abs($0.km - hut.km) < 0.1 && $0.offRouteM < 300 }.map { "\($0.name): \($0.note ?? "")" }
     }
     if j < h.i { return Answer(title: m.arrivalTitle, lines: [m.behind(name)], gaps: h.gaps) }
     let start = !h.measured && h.nowMin < t.startMin ? t.startMin : h.nowMin
     let a = start + pts[j].t - h.p.t
     let v = versusSunset(t, a, m)
-    return Answer(title: m.arrivalTitle, lines: [m.arriveIn(name, dur(pts[j].t - h.p.t), m.clock(a))] + (v.line.map { [$0] } ?? []), gaps: uniq(h.gaps + [m.plannedPace] + v.gaps))
+    return Answer(title: m.arrivalTitle, lines: [m.arriveIn(name, dur(pts[j].t - h.p.t), m.clock(a))] + (v.line.map { [$0] } ?? []) + notes,
+                  gaps: uniq(h.gaps + [m.plannedPace] + v.gaps))
 }
 
 private func rest(_ cmd: Command, _ c: Ctx) -> Answer {
@@ -401,7 +450,13 @@ private func rest(_ cmd: Command, _ c: Ctx) -> Answer {
     case "abstieg": line = m.restDown(c2.down, t.endName)
     default: line = m.restDist(m.dist(last(t).km - h.p.km), t.endName)
     }
-    return Answer(title: m.restTitle, lines: [line] + (was == "strecke" ? [m.restExtra(left, c2.up, c2.down)] : []), gaps: h.gaps)
+    var lines = [line] + (was == "strecke" ? [m.restExtra(left, c2.up, c2.down)] : [])
+    if was == "aufstieg" || was == "abstieg" { lines += climbToPass(t, h.i, m, up: was == "aufstieg") }
+    if was == "strecke" || was == "zeit" {
+        if let n = nextMark(c) { lines.append(n) }
+        lines += endDepartures(c, arrivalAtEnd(t, h))
+    }
+    return Answer(title: m.restTitle, lines: lines, gaps: h.gaps)
 }
 
 private func position(_ cmd: Command, _ c: Ctx) -> Answer {
@@ -409,6 +464,10 @@ private func position(_ cmd: Command, _ c: Ctx) -> Answer {
     var lines: [String] = []
     if cmd["was"] == "hoehe" { lines.append(m.heightHere(Int(h.p.ele.rounded()))) }
     lines.append(m.kmOf(h.p.km, last(t).km, t.startName, t.endName))
+    let marks = t.landmarks ?? []
+    let before = marks.last { $0.km <= h.p.km }?.name ?? t.startName
+    let after = marks.first { $0.km > h.p.km }?.name ?? t.endName
+    if before != t.startName || after != t.endName { lines.append(m.between(before, after)) }
     if s.position != nil {
         let e = emergencyInfo(s)
         lines.append(m.measured(e.coords!, e.coordsNote))
@@ -417,6 +476,7 @@ private func position(_ cmd: Command, _ c: Ctx) -> Answer {
     if let near = (t.pois ?? []).map({ ($0, distanceM(from.lat, from.lon, $0.lat, $0.lon)) }).min(by: { $0.1 < $1.1 }), near.1 < 3000 {
         lines.append(m.nearest(near.0.name, m.dist(near.1 / 1000), compass(from.lat, from.lon, near.0.lat, near.0.lon, m)))
     }
+    if cmd["was"] != "hoehe" { lines += orientation(t, h.i, s, m) }
     return Answer(title: m.positionTitle, lines: lines, gaps: uniq(h.gaps + (cmd["was"] == "hoehe" ? [m.heightFromDem] : [])))
 }
 
@@ -490,9 +550,17 @@ public func answer(_ cmd: Command, tour t: StoredTour?, _ s: Situation) -> Answe
     case "tageslicht": return daylight(cmd, c)
     case "finde": return find(cmd, c)
     case "ankunft": return arrival(cmd, c)
-    case "rest": return rest(cmd, c)
-    case "position": return position(cmd, c)
-    case "wetter": return weather(cmd, c)
+    case "rest": return cmd["was"] == "morgen" ? tomorrow(c.t, c.m) : rest(cmd, c)
+    case "position":
+        if cmd["was"] == "empfang" { return withHere(reception(c.t, c.h.p, c.m), c) }
+        if cmd["was"] == "gipfel" { return withHere(peaks(c.t, c.h.p, from: here(c), c.m), c) }
+        return position(cmd, c)
+    case "wetter":
+        if cmd["wann"] == "lawinen" { return withHere(avalancheAnswer(c.t, c.s.now, c.h.p, c.m), c) }
+        // every weather answer also carries the bulletin line (E10)
+        var w = weather(cmd, c)
+        if let b = bulletinLine(c.t, c.s.now, c.h.p, c.m) { w.lines.append(b) }
+        return w
     case "stellen": return spots(c)
     default: return judgement(c, m)
     }

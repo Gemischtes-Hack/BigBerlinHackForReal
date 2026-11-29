@@ -130,6 +130,7 @@ struct Msg {
     var arrivalTitle: String { de ? "Ankunft" : "Arrival" }
     func arriveAt(_ name: String, _ at: String) -> String { de ? "\(name): gegen \(at)." : "\(name): around \(at)." }
     func arriveIn(_ name: String, _ d: String, _ at: String) -> String { de ? "\(name): in \(d), gegen \(at)." : "\(name): in \(d), around \(at)." }
+    func near(_ name: String) -> String { de ? " bei \(name)" : " near \(name)" }
     func highest(_ ele: Int, _ km: Double) -> String { de ? "Höchster Punkt (\(ele) m, km \(n(km)))" : "Highest point (\(ele) m, km \(n(km)))" }
     var hutsNotSaved: String { de ? "Hütten wurden für diese Tour nicht gespeichert." : "Huts were not saved for this tour." }
     var noHutAhead: String { de ? "Auf dem weiteren Weg ist keine Hütte gespeichert." : "No hut is saved on the way ahead." }
@@ -165,6 +166,14 @@ struct Msg {
     func restTime(_ d: String, _ end: String, _ breaks: Bool) -> String { de ? "Noch \(d) bis \(end)\(breaks ? ", Pausen eingerechnet" : ", ohne Pausen")." : "\(d) left to \(end)\(breaks ? ", breaks included" : ", without breaks")." }
     func restUp(_ m: Int, _ end: String) -> String { de ? "Noch \(m) m hinauf bis \(end)." : "\(m) m of climbing left to \(end)." }
     func restDown(_ m: Int, _ end: String) -> String { de ? "Noch \(m) m hinunter bis \(end)." : "\(m) m of descent left to \(end)." }
+    func nextMark(_ name: String, _ ele: Int?, _ d: String, _ t: String) -> String {
+        let h = ele.map { " (\($0) m)" } ?? ""
+        return de ? "Als Nächstes: \(name)\(h) in \(d), etwa \(t)." : "Next: \(name)\(h) in \(d), about \(t)."
+    }
+    func between(_ a: String, _ b: String) -> String { de ? "Zwischen \(a) und \(b)." : "Between \(a) and \(b)." }
+    func departures(_ stop: String, _ note: String) -> String { de ? "Ab \(stop): \(note)" : "From \(stop): \(note)" }
+    func lastDeparture(_ at: String, _ spare: String) -> String { de ? "Die ersten letzten Abfahrten sind um \(at), \(spare) nach eurer Ankunft." : "The last trains start leaving at \(at), \(spare) after you arrive." }
+    func lastGone(_ at: String) -> String { de ? "Die letzte Abfahrt um \(at) ist bei diesem Tempo nicht zu schaffen." : "At this pace you miss the last departure at \(at)." }
     func restExtra(_ t: String, _ up: Int, _ down: Int) -> String { de ? "Etwa \(t), \(up) m hinauf, \(down) m hinunter." : "About \(t), \(up) m up, \(down) m down." }
     var positionTitle: String { de ? "Standort" : "Position" }
     func heightHere(_ m: Int) -> String { de ? "Die Route liegt hier auf etwa \(m) m." : "The route is at about \(m) m here." }
