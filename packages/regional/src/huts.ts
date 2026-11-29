@@ -20,7 +20,7 @@ export interface HutCard {
   distanceM: number;
   /** Out and back along the straight line; a lower bound for the walked detour. */
   detourM: number;
-  detourBasis: 'Luftlinie hin und zurück';
+  detourBasis: 'straight line, there and back';
   opening: { status: 'unbekannt' } | { status: 'laut Quelle'; value: string; source: string };
   contact: { phone: string | null; email: string | null; website: string | null };
   links: { label: string; url: string }[];
@@ -41,14 +41,14 @@ export function hutCards(line: RouteLine, huts: readonly HutFeature[], maxDistan
       const elevation = Number(tags['ele']);
       return {
         osmId: hut.osmId,
-        name: tags['name'] ?? 'Hütte ohne Namen',
+        name: tags['name'] ?? 'Unnamed hut',
         kind: KINDS.has(tags['tourism'] ?? '') ? (tags['tourism'] as HutCard['kind']) : 'other',
         position: hut.position,
         stageId: near.stageId,
         alongM: Math.round(near.alongM),
         distanceM: Math.round(near.distanceM),
         detourM: Math.round(2 * near.distanceM),
-        detourBasis: 'Luftlinie hin und zurück',
+        detourBasis: 'straight line, there and back',
         opening:
           tags['opening_hours'] === undefined
             ? { status: 'unbekannt' }

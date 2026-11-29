@@ -80,8 +80,8 @@ test('wrong password and unknown e-mail get the same answer, never call Vonage, 
   const unknown = await postLogin(app, 'niemand@example.org', PASSWORD);
   assert.equal(wrong.statusCode, 401);
   assert.equal(unknown.statusCode, 401);
-  assert.match(wrong.body, /E-Mail oder Passwort falsch/);
-  assert.match(unknown.body, /E-Mail oder Passwort falsch/);
+  assert.match(wrong.body, /Wrong email or password/);
+  assert.match(unknown.body, /Wrong email or password/);
   for (let i = 0; i < 3; i += 1) assert.equal((await postLogin(app, EMAIL, 'nope')).statusCode, 401);
   assert.equal((await postLogin(app)).statusCode, 429);
   assert.equal(calls.length, 0);
@@ -131,7 +131,7 @@ test('sign-up rejects bad input and taken e-mails without sending a code', async
   assert.equal((await postRegister(app, { email: 'c@example.org', password: 'zehn-zeichen', phone: '123' })).statusCode, 400);
   const taken = await postRegister(app, { email: 'ANNA@example.org', password: 'zehn-zeichen', phone: '491512345678' });
   assert.equal(taken.statusCode, 409);
-  assert.match(taken.body, /schon ein Konto/);
+  assert.match(taken.body, /account already exists/);
   assert.equal(calls.length, 0);
 });
 
@@ -166,7 +166,7 @@ test('expired code: local expiry denies without asking Vonage', async () => {
   advance(5 * 60_000 + 1);
   const r = await submit(app, challenge);
   assert.equal(r.statusCode, 410);
-  assert.match(r.body, /abgelaufen/);
+  assert.match(r.body, /expired/);
   assert.equal(calls.length, 1);
 });
 
@@ -174,7 +174,7 @@ test('expired code reported by Vonage (410) is denied with a retry link', async 
   const { app } = setup([410]);
   const r = await submit(app, await login(app));
   assert.equal(r.statusCode, 410);
-  assert.match(r.body, /Von vorn beginnen/);
+  assert.match(r.body, /Start over/);
 });
 
 test('attempt limit: three wrong codes end the challenge', async () => {
@@ -206,7 +206,7 @@ test('test mode: seeded test account signs in with the fixed code, no provider i
   const { app, users, calls } = setup([], 202, { verifier: devVerifier((line) => lines.push(line)), devHint: `Code ${DEV_CODE}` });
   seedTestUser(users);
   seedTestUser(users);
-  assert.match((await app.inject({ url: '/api/auth/login' })).body, /Testmodus/);
+  assert.match((await app.inject({ url: '/api/auth/login' })).body, /Test mode/);
   const started = await postLogin(app, TEST_USER.email, TEST_USER.password);
   assert.equal(started.statusCode, 200);
   assert.match(lines[0]!, /Code: 000000/);

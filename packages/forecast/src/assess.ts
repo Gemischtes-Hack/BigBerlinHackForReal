@@ -156,7 +156,7 @@ function evaluateModel(model: ModelInput, timeline: Timeline, timeZone: string):
   };
 
   if (evidence.status !== 'ok') {
-    base.reason = evidence.detail ?? (evidence.status === 'stale' ? 'Vorhersage veraltet.' : 'Nicht abgefragt.');
+    base.reason = evidence.detail ?? (evidence.status === 'stale' ? 'Forecast out of date.' : 'Not queried.');
     return { result: base, reads: null };
   }
 
@@ -164,7 +164,7 @@ function evaluateModel(model: ModelInput, timeline: Timeline, timeZone: string):
   const reads: ModelReads = { evidenceId: evidence.id, modelName: base.modelName, perPoint };
   if (model.experimental === true) {
     return {
-      result: { ...base, outcome: 'experimental', reason: 'Experimentelle Langfristprognose, nicht Teil der Startregel.' },
+      result: { ...base, outcome: 'experimental', reason: 'Experimental long-range forecast, not part of the start rule.' },
       reads: null,
     };
   }
@@ -179,8 +179,8 @@ function evaluateModel(model: ModelInput, timeline: Timeline, timeZone: string):
         outcome: 'not_reaching',
         firstGap: { stageId: gap.stageId, distanceM: gap.distanceM, at: toInstant(gap.atMs) },
         reason: reached
-          ? `Reicht nicht bis zum Ende der Tour (keine vollständigen Werte ab ${localClock(gap.atMs, timeZone)} Uhr am ${localDate(gap.atMs, timeZone)}).`
-          : 'Keine vollständigen Werte für diese Tour (Vorhersagehorizont, Region oder fehlende Grösse).',
+          ? `Does not reach the end of the tour (no complete values from ${localClock(gap.atMs, timeZone)} on ${localDate(gap.atMs, timeZone)}).`
+          : 'No complete values for this tour (forecast horizon, region or missing variable).',
       },
       reads,
     };
@@ -217,7 +217,7 @@ function evaluateModel(model: ModelInput, timeline: Timeline, timeZone: string):
       result: {
         ...base,
         outcome: 'not_reaching',
-        reason: 'Vereisung nicht beurteilbar: Werte der 12 Stunden vor dem Durchgang fehlen.',
+        reason: 'Icing cannot be judged: values for the 12 hours before the passage are missing.',
       },
       reads,
     };
@@ -232,7 +232,7 @@ function evaluateModel(model: ModelInput, timeline: Timeline, timeZone: string):
       sharePercent: Math.floor((okRuns * 100) / runs),
       meetsShare: passes,
       failures,
-      reason: passes ? null : `${okRuns} von ${runs} Läufen innerhalb der Grenzen, nötig sind ${LIMITS.sharePercent} %.`,
+      reason: passes ? null : `${okRuns} of ${runs} runs within limits, ${LIMITS.sharePercent} % needed.`,
     },
     reads,
   };
@@ -259,7 +259,7 @@ function noWeatherEvidence(tour: Tour, checkedAtMs: number): MissingEvidence {
     status: 'not_checked',
     issuedAt: null,
     valid: null,
-    detail: 'Es wurde kein Wettermodell abgefragt.',
+    detail: 'No weather model was queried.',
   };
 }
 
@@ -314,11 +314,11 @@ function compareShare(a: { okRuns: number; runs: number }, b: { okRuns: number; 
   return a.okRuns * b.runs - b.okRuns * a.runs;
 }
 
-/** " an Tag N" when a multi-day tour's tightest day is not obvious. */
+/** " on day N" when a multi-day tour's tightest day is not obvious. */
 function dayLabel(daylight: DaylightCheck): string {
   if (daylight.days.length < 2) return '';
   const index = daylight.days.findIndex((day) => day.sunsetMs === daylight.sunsetMs && day.reserveMin === daylight.reserveMin);
-  return index >= 0 ? ` an Tag ${index + 1}` : '';
+  return index >= 0 ? ` on day ${index + 1}` : '';
 }
 
 /** Judges one start of the tour against every model, the bulletin, daylight and timed hazards. */
@@ -356,7 +356,7 @@ export function assessStart(input: AssessInput, options: AssessOptions = {}): St
   if (counted.length === 0) {
     reasons.push({
       code: 'no_reaching_ensemble',
-      text: 'Kein Ensemble deckt die ganze Tour zu dieser Zeit ab.',
+      text: 'No ensemble covers the whole tour at this time.',
       evidenceIds: results.map((result) => result.evidenceId),
     });
   }
@@ -372,7 +372,7 @@ export function assessStart(input: AssessInput, options: AssessOptions = {}): St
   if (daylight.startsBeforeSunrise) {
     reasons.push({
       code: 'before_sunrise',
-      text: `Start vor Sonnenaufgang (${localClock(daylight.sunriseMs, tz)} Uhr).`,
+      text: `Start before sunrise (${localClock(daylight.sunriseMs, tz)}).`,
       evidenceIds: [daylight.evidenceId],
     });
   }
@@ -381,8 +381,8 @@ export function assessStart(input: AssessInput, options: AssessOptions = {}): St
       code: 'daylight_reserve',
       text:
         daylight.reserveMin < 0
-          ? `Ankunft nach Sonnenuntergang (${localClock(daylight.sunsetMs, tz)} Uhr)${dayLabel(daylight)}.`
-          : `Nur ${daylight.reserveMin} Minuten Tageslicht nach der Ankunft${dayLabel(daylight)}, nötig sind ${LIMITS.daylightReserveMin}.`,
+          ? `Arrival after sunset (${localClock(daylight.sunsetMs, tz)})${dayLabel(daylight)}.`
+          : `Only ${daylight.reserveMin} minutes of daylight after arrival${dayLabel(daylight)}, ${LIMITS.daylightReserveMin} needed.`,
       evidenceIds: [daylight.evidenceId],
     });
   }
@@ -392,7 +392,7 @@ export function assessStart(input: AssessInput, options: AssessOptions = {}): St
     if (!passages[index]?.active) return;
     reasons.push({
       code: 'timed_hazard',
-      text: `${hazard.title} auf ${tour.stages.find((stage) => stage.id === hazard.stageId)?.name ?? hazard.stageId}.`,
+      text: `${hazard.title} on ${tour.stages.find((stage) => stage.id === hazard.stageId)?.name ?? hazard.stageId}.`,
       evidenceIds: hazard.evidenceIds,
     });
   });
@@ -434,7 +434,7 @@ export function assessStart(input: AssessInput, options: AssessOptions = {}): St
       timeline,
       horizonGaps,
       missingModel?.evidenceId ?? weatherEvidenceId,
-      'Kein Wettermodell liefert vollständige Werte für diese Zeit und Stelle.',
+      'No weather model provides complete values for this time and place.',
     ),
     ...tour.stages.map((stage) => ({
       categories: [...NEVER_ASSESSED],
@@ -442,7 +442,7 @@ export function assessStart(input: AssessInput, options: AssessOptions = {}): St
       fromM: 0,
       toM: stage.distanceM,
       evidenceId: weatherEvidenceId,
-      reason: 'Kein Modell liefert Sichtweite oder Schneedecke. Nebel und Regen auf Schnee sind nicht geprüft.',
+      reason: 'No model provides visibility or snow cover. Fog and rain on snow are not checked.',
     })),
   ];
 
@@ -452,14 +452,14 @@ export function assessStart(input: AssessInput, options: AssessOptions = {}): St
   if (avalanche.notChecked.length > 0) {
     notChecked.push({
       evidenceId: input.bulletins?.[0]?.evidence.id ?? null,
-      label: 'Lawinenbulletin',
+      label: 'Avalanche bulletin',
       reason:
         (input.bulletins?.length ?? 0) === 0
-          ? 'Kein Lawinenbulletin abgefragt.'
-          : 'Für Teile der Tour gilt zur Durchgangszeit kein Lawinenbulletin.',
+          ? 'No avalanche bulletin queried.'
+          : 'No avalanche bulletin applies to parts of the tour at the time of passage.',
     });
   }
-  notChecked.push({ evidenceId: null, label: 'Nebel, Regen auf Schnee', reason: 'Keine Quelle verfügbar.' });
+  notChecked.push({ evidenceId: null, label: 'Fog, rain on snow', reason: 'No source available.' });
 
   const evidence: Evidence[] = [
     ...tour.evidence,
@@ -510,8 +510,8 @@ export function assessStart(input: AssessInput, options: AssessOptions = {}): St
   const startLocal = `${localDate(timeline.departureMs, tz)} ${localClock(timeline.departureMs, tz)}`;
   const notCheckedText = notChecked.map((entry) => entry.label).join(', ');
   const summary = suggested
-    ? `Startvorschlag ${startLocal} Uhr. Schwächstes Ensemble: ${weakest?.modelName ?? '–'} mit ${weakest?.okRuns ?? 0} von ${weakest?.runs ?? 0} Läufen innerhalb der Grenzen. Das ist ein Anteil von Modellläufen, keine Wahrscheinlichkeit. Nicht geprüft: ${notCheckedText}.`
-    : `Kein Startvorschlag für ${startLocal} Uhr: ${uniqueReasons.map((reason) => reason.text).join(' ')}`;
+    ? `Suggested start ${startLocal}. Weakest ensemble: ${weakest?.modelName ?? '–'} with ${weakest?.okRuns ?? 0} of ${weakest?.runs ?? 0} runs within limits. This is a share of model runs, not a probability. Not checked: ${notCheckedText}.`
+    : `No suggested start for ${startLocal}: ${uniqueReasons.map((reason) => reason.text).join(' ')}`;
 
   return {
     suggested,

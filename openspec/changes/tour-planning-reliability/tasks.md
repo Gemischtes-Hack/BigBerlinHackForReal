@@ -33,3 +33,4 @@ The account migration and two independent authenticated Fastify instances were v
 - [ ] 5.5 Verify MapTiler imagery and shared terrain controls. Local Chrome passed with the browser key. Hosted verification with a site-restricted key remains open.
 - [x] 5.6 Verify the real tile download in Chrome with and without service worker control, the stored POI popup, and the offline companion’s dated weather sample.
 - [ ] 5.7 Compare the live global ensemble against an independent provider trial across representative regions. Verify variable coverage, access limits and the permission to retain forecast snapshots.
+- [x] 5.8 Store the start shift and stage with the account tour (`PATCH /api/tours/:id/settings`), serve the tour with the shift applied, and refresh an older downloaded copy online. Verified with two browser contexts on one account.

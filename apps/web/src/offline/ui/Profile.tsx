@@ -35,14 +35,14 @@ export function Profile({ tour, distanceM, onDistance }: Props) {
   const here = locate(tour, distanceM);
   const nearPoi = (tour.pois ?? []).find((poi) => Math.abs((offsetOf.get(poi.stageId) ?? 0) + poi.distanceM - distanceM) <= 150);
   const weather = here.sample.weather.values;
-  const place = `${formatKm(distanceM)} · ${formatMetres(here.elevationM)} · ca. ${formatClock(here.at, tour.timeZone)} ${zoneAbbreviation(here.at, tour.timeZone)} · ${here.stage.name}`;
+  const place = `${formatKm(distanceM)} · ${formatMetres(here.elevationM)} · approx. ${formatClock(here.at, tour.timeZone)} ${zoneAbbreviation(here.at, tour.timeZone)} · ${here.stage.name}`;
   const conditions = weather
-    ? `${formatNumber(weather.temperatureC)} °C · Wind ${formatNumber(weather.windSpeedKmh)} km/h${weather.windGustKmh === null ? '' : `, Böen ${formatNumber(weather.windGustKmh)} km/h`} · Niederschlag ${formatNumber(weather.precipitationMmPerH)} mm/h`
-    : 'Wetter an dieser Stelle nicht geprüft';
+    ? `${formatNumber(weather.temperatureC)} °C · Wind ${formatNumber(weather.windSpeedKmh)} km/h${weather.windGustKmh === null ? '' : `, gusts ${formatNumber(weather.windGustKmh)} km/h`} · precipitation ${formatNumber(weather.precipitationMmPerH)} mm/h`
+    : 'Weather not checked at this point';
 
   return (
     <div className="offline-profile" data-testid="profile">
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`Höhenprofil, ${formatMetres(low)} bis ${formatMetres(high)} über ${formatKm(total)}`}>
+      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`Elevation profile, ${formatMetres(low)} to ${formatMetres(high)} over ${formatKm(total)}`}>
         <path d={area} className="offline-profile__area" />
         {tour.hazards.map((hazard) => {
           const offsetM = offsetOf.get(hazard.stageId) ?? 0;
@@ -88,8 +88,8 @@ export function Profile({ tour, distanceM, onDistance }: Props) {
         step={10}
         value={distanceM}
         onChange={(event) => onDistance(Number(event.target.value))}
-        aria-label="Position auf der Route"
-        aria-valuetext={`${place}. ${conditions}${nearPoi ? `. Hier: ${poiTitle(nearPoi)}` : ''}`}
+        aria-label="Position on the route"
+        aria-valuetext={`${place}. ${conditions}${nearPoi ? `. Here: ${poiTitle(nearPoi)}` : ''}`}
         data-testid="profile-scrubber"
       />
       <p className="offline-profile__readout" aria-live="polite" data-testid="profile-readout">
@@ -99,7 +99,7 @@ export function Profile({ tour, distanceM, onDistance }: Props) {
         {nearPoi ? (
           <>
             <br />
-            <span data-testid="profile-poi">Hier: {poiTitle(nearPoi)}{nearPoi.name ? ` (${POI_LABEL[nearPoi.kind]})` : ''}</span>
+            <span data-testid="profile-poi">Here: {poiTitle(nearPoi)}{nearPoi.name ? ` (${POI_LABEL[nearPoi.kind]})` : ''}</span>
           </>
         ) : null}
       </p>

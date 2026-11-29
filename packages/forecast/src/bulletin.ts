@@ -7,12 +7,12 @@ import type { Evidence, Instant, Position, StageInterval } from '@wander/contrac
 /** Level from which the bulletin raises a finding (design.md, Avalanche bulletin). */
 export const AVALANCHE_FINDING_LEVEL = 3;
 
-export const DANGER_LEVEL_DE: Record<number, string> = {
-  1: 'gering',
-  2: 'mässig',
-  3: 'erheblich',
-  4: 'gross',
-  5: 'sehr gross',
+export const DANGER_LEVEL_EN: Record<number, string> = {
+  1: 'low',
+  2: 'moderate',
+  3: 'considerable',
+  4: 'high',
+  5: 'very high',
 };
 
 /**
@@ -141,10 +141,10 @@ function classify(point: TimedPoint, bulletins: readonly BulletinInput[]): Class
 }
 
 function bandText(band: Band | null): string {
-  if (band === null) return 'in allen Höhenlagen';
-  if (band.lowerM !== null && band.upperM !== null) return `zwischen ${band.lowerM} und ${band.upperM} m`;
-  if (band.lowerM !== null) return `oberhalb von ${band.lowerM} m`;
-  return `unterhalb von ${band.upperM ?? 0} m`;
+  if (band === null) return 'at all elevations';
+  if (band.lowerM !== null && band.upperM !== null) return `between ${band.lowerM} and ${band.upperM} m`;
+  if (band.lowerM !== null) return `above ${band.lowerM} m`;
+  return `below ${band.upperM ?? 0} m`;
 }
 
 function key(item: Classified): string {
@@ -176,7 +176,7 @@ export function assessBulletins(timeline: Timeline, bulletins: readonly Bulletin
     if (item.kind === 'none') {
       result.notChecked.push(interval);
     } else {
-      const label = DANGER_LEVEL_DE[item.level] ?? String(item.level);
+      const label = DANGER_LEVEL_EN[item.level] ?? String(item.level);
       const problems = item.entry.problems.map((problem) => problem.type);
       const validFrom = toInstant(item.entry.validFromMs);
       const validUntil = toInstant(item.entry.validUntilMs);
@@ -186,8 +186,8 @@ export function assessBulletins(timeline: Timeline, bulletins: readonly Bulletin
           id: `fc-avalanche-${start.stageId}-${Math.round(fromM)}`,
           category: 'avalanche',
           severity: 'hazard',
-          title: `Lawinengefahr Stufe ${item.level} (${label})`,
-          detail: `Lawinenbulletin: Stufe ${item.level} ${where}. Exposition wird nicht berücksichtigt.`,
+          title: `Avalanche danger level ${item.level} (${label})`,
+          detail: `Avalanche bulletin: level ${item.level} ${where}. Aspect is not taken into account.`,
           window: { from: validFrom, until: validUntil },
           evidenceIds: [item.evidence.id],
           level: item.level,
@@ -197,8 +197,8 @@ export function assessBulletins(timeline: Timeline, bulletins: readonly Bulletin
         });
       } else {
         const text = item.insideBand
-          ? `Lawinenbulletin: Stufe ${item.level} (${label}), ${where}.`
-          : `Lawinenbulletin: Stufe ${item.level} (${label}) ${bandText(item.band)} in ${item.region.name}; dieser Abschnitt liegt ausserhalb.`;
+          ? `Avalanche bulletin: level ${item.level} (${label}), ${where}.`
+          : `Avalanche bulletin: level ${item.level} (${label}) ${bandText(item.band)} in ${item.region.name}; this section lies outside.`;
         result.context.push({
           evidenceId: item.evidence.id,
           regionId: item.region.id,

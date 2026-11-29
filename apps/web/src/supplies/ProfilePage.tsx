@@ -12,11 +12,11 @@ import {
 } from '@wander/supplies';
 import { SuppliesError, loadProfile, saveGear, saveProfile } from './client.ts';
 import { SAMPLE_TRIP } from './sample.ts';
-import { TripSupplies } from './TripSupplies.tsx';
+import { CATEGORY_LABEL, TripSupplies } from './TripSupplies.tsx';
 import { ContactCard } from '../share/ContactCard.tsx';
 import './supplies.css';
 
-const num = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
+const num = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
 
 type Load = { state: 'loading' } | { state: 'error'; error: SuppliesError } | { state: 'ready' };
 
@@ -104,15 +104,15 @@ function ProfileForm({ initial }: { initial: Profile }) {
       <div className="pro-save">
         <span className="sup-muted" aria-live="polite">
           {status.kind === 'saved'
-            ? 'Gespeichert.'
+            ? 'Saved.'
             : status.kind === 'error'
               ? status.message
               : outOfRange.length
-                ? `Bitte prüfen: ${outOfRange.map((q) => q.label).join(', ')} (wird sonst nicht gespeichert).`
-                : `${answeredCount(profile)} von ${QUESTIONS.length} Fragen beantwortet`}
+                ? `Please check: ${outOfRange.map((q) => q.label).join(', ')} (not saved otherwise).`
+                : `${answeredCount(profile)} of ${QUESTIONS.length} questions answered`}
         </span>
         <button type="submit" className="sup-button" disabled={status.kind === 'saving'}>
-          {status.kind === 'saving' ? 'Speichert …' : 'Profil speichern'}
+          {status.kind === 'saving' ? 'Saving …' : 'Save profile'}
         </button>
       </div>
     </form>
@@ -137,32 +137,32 @@ function GearForm({ draft, setDraft, onSubmit, onCancel, submitLabel, idPrefix }
       }}
     >
       <div className="pro-field gear-form-name">
-        <label htmlFor={`${idPrefix}-name`}>Was</label>
-        <input id={`${idPrefix}-name`} type="text" placeholder="z. B. Daunenjacke Rab Microlight" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} required />
+        <label htmlFor={`${idPrefix}-name`}>Item</label>
+        <input id={`${idPrefix}-name`} type="text" placeholder="e.g. Rab Microlight down jacket" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} required />
       </div>
       <div className="pro-field">
-        <label htmlFor={`${idPrefix}-cat`}>Kategorie</label>
+        <label htmlFor={`${idPrefix}-cat`}>Category</label>
         <select id={`${idPrefix}-cat`} value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value as GearCategory })}>
           {GEAR_CATEGORIES.map((c) => (
-            <option key={c}>{c}</option>
+            <option key={c} value={c}>{CATEGORY_LABEL[c] ?? c}</option>
           ))}
         </select>
       </div>
       <div className="pro-field">
-        <label htmlFor={`${idPrefix}-weight`}>Gewicht</label>
+        <label htmlFor={`${idPrefix}-weight`}>Weight</label>
         <div className="pro-unit">
-          <input id={`${idPrefix}-weight`} type="number" inputMode="numeric" min={1} placeholder="z. B. 350" value={draft.weight} onChange={(e) => setDraft({ ...draft, weight: e.target.value })} />
+          <input id={`${idPrefix}-weight`} type="number" inputMode="numeric" min={1} placeholder="e.g. 350" value={draft.weight} onChange={(e) => setDraft({ ...draft, weight: e.target.value })} />
           <span aria-hidden="true">g</span>
         </div>
       </div>
       <div className="pro-field gear-form-note">
-        <label htmlFor={`${idPrefix}-note`}>Notiz</label>
-        <input id={`${idPrefix}-note`} type="text" placeholder="optional, z. B. Größe M" value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} />
+        <label htmlFor={`${idPrefix}-note`}>Note</label>
+        <input id={`${idPrefix}-note`} type="text" placeholder="optional, e.g. size M" value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} />
       </div>
       <div className="gear-form-actions">
         {onCancel && (
           <button type="button" className="sup-button sup-button-quiet" onClick={onCancel}>
-            Abbrechen
+            Cancel
           </button>
         )}
         <button type="submit" className="sup-button" disabled={!draft.name.trim()}>
@@ -204,22 +204,22 @@ function GearList({ initial }: { initial: MyGearItem[] }) {
       <div className="sup-stats">
         <div>
           <strong>{items.length}</strong>
-          <span>{items.length === 1 ? 'Teil' : 'Teile'}</span>
+          <span>{items.length === 1 ? 'item' : 'items'}</span>
         </div>
         <div>
           <strong>{num.format(total / 1000)} kg</strong>
-          <span>Gesamtgewicht{items.some((i) => !i.weightG) ? ' (ohne Teile ohne Gewicht)' : ''}</span>
+          <span>total weight{items.some((i) => !i.weightG) ? ' (excl. items without weight)' : ''}</span>
         </div>
       </div>
 
       {byCategory.length === 0 ? (
-        <p className="sup-empty">Noch nichts eingetragen. Was du hier einträgst, hakt Wander bei jeder Tour als vorhanden ab.</p>
+        <p className="sup-empty">Nothing added yet. Whatever you add here, Wander ticks off as owned on every tour.</p>
       ) : (
         <div className="gear-groups">
           {byCategory.map(({ category, list }) => (
-            <section key={category} className="gear-group" aria-label={category}>
+            <section key={category} className="gear-group" aria-label={CATEGORY_LABEL[category] ?? category}>
               <h3>
-                {category}
+                {CATEGORY_LABEL[category] ?? category}
                 <span className="sup-muted"> · {num.format(gearWeightG(list) / 1000)} kg</span>
               </h3>
               <ul>
@@ -230,7 +230,7 @@ function GearList({ initial }: { initial: MyGearItem[] }) {
                         idPrefix={`edit-${item.id}`}
                         draft={editing.draft}
                         setDraft={(d) => setEditing({ id: item.id, draft: d })}
-                        submitLabel="Übernehmen"
+                        submitLabel="Apply"
                         onCancel={() => setEditing(null)}
                         onSubmit={async () => {
                           if (await persist(items.map((i) => (i.id === item.id ? fromDraft(editing.draft, item.id) : i)))) setEditing(null);
@@ -245,12 +245,12 @@ function GearList({ initial }: { initial: MyGearItem[] }) {
                       </span>
                       <span className="gear-item-weight">{item.weightG ? `${num.format(item.weightG)} g` : '–'}</span>
                       <span className="gear-item-actions">
-                        <button type="button" className="sup-icon-button" onClick={() => setEditing({ id: item.id, draft: toDraft(item) })} aria-label={`${item.name} bearbeiten`}>
+                        <button type="button" className="sup-icon-button" onClick={() => setEditing({ id: item.id, draft: toDraft(item) })} aria-label={`Edit ${item.name}`}>
                           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" />
                           </svg>
                         </button>
-                        <button type="button" className="sup-icon-button" disabled={saving} onClick={() => void persist(items.filter((i) => i.id !== item.id))} aria-label={`${item.name} löschen`}>
+                        <button type="button" className="sup-icon-button" disabled={saving} onClick={() => void persist(items.filter((i) => i.id !== item.id))} aria-label={`Delete ${item.name}`}>
                           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" />
                           </svg>
@@ -266,12 +266,12 @@ function GearList({ initial }: { initial: MyGearItem[] }) {
       )}
 
       <div className="gear-add">
-        <h3 className="sup-h4">Teil hinzufügen</h3>
+        <h3 className="sup-h4">Add item</h3>
         <GearForm
           idPrefix="add"
           draft={draft}
           setDraft={setDraft}
-          submitLabel={saving ? 'Speichert …' : 'Hinzufügen'}
+          submitLabel={saving ? 'Saving …' : 'Add'}
           onSubmit={async () => {
             if (await persist([...items, fromDraft(draft, `neu-${Date.now().toString(36)}`)])) setDraft({ ...emptyDraft, category: draft.category });
           }}
@@ -297,7 +297,7 @@ export function ProfilePage() {
         setDoc({ profile: d.profile, gear: d.gear });
         setLoad({ state: 'ready' });
       },
-      (error: unknown) => setLoad({ state: 'error', error: error instanceof SuppliesError ? error : new SuppliesError('failed', 'Profil konnte nicht geladen werden.') }),
+      (error: unknown) => setLoad({ state: 'error', error: error instanceof SuppliesError ? error : new SuppliesError('failed', 'Could not load profile.') }),
     );
   };
   useEffect(fetchDoc, []);
@@ -305,20 +305,20 @@ export function ProfilePage() {
   return (
     <main className="pro-page">
       <header className="pro-hero">
-        <h1>Profil &amp; Gear</h1>
-        <p>Deine Angaben machen Ausrüstungs- und Verpflegungsvorschläge persönlich. Sie bleiben in deinem Konto.</p>
-        <nav className="pro-jump" aria-label="Abschnitte">
+        <h1>Profile &amp; gear</h1>
+        <p>Your details make gear and food suggestions personal. They stay in your account.</p>
+        <nav className="pro-jump" aria-label="Sections">
           <a href="#profil" onClick={(e) => (e.preventDefault(), document.getElementById('pro-profil')?.scrollIntoView({ behavior: 'smooth' }))}>
-            Profil
+            Profile
           </a>
           <a href="#profil" onClick={(e) => (e.preventDefault(), document.getElementById('pro-gear')?.scrollIntoView({ behavior: 'smooth' }))}>
-            Mein Gear
+            My gear
           </a>
           <a href="#profil" onClick={(e) => (e.preventDefault(), document.getElementById('pro-kontakt')?.scrollIntoView({ behavior: 'smooth' }))}>
-            Notfallkontakt
+            Emergency contact
           </a>
           <a href="#profil" onClick={(e) => (e.preventDefault(), document.getElementById('pro-probe')?.scrollIntoView({ behavior: 'smooth' }))}>
-            Probelauf
+            Trial run
           </a>
         </nav>
       </header>
@@ -327,7 +327,7 @@ export function ProfilePage() {
         <div className="sup-progress" role="status">
           <div className="sup-progress-head">
             <span className="sup-spinner" aria-hidden="true" />
-            <span>Profil wird geladen …</span>
+            <span>Loading profile …</span>
           </div>
         </div>
       )}
@@ -336,11 +336,11 @@ export function ProfilePage() {
           <p>{load.error.message}</p>
           {load.error.code === 'unauthenticated' ? (
             <a className="sup-button sup-button-quiet" href="/api/auth/login">
-              Anmelden
+              Sign in
             </a>
           ) : (
             <button type="button" className="sup-button sup-button-quiet" onClick={fetchDoc}>
-              Erneut versuchen
+              Try again
             </button>
           )}
         </div>
@@ -349,32 +349,32 @@ export function ProfilePage() {
         <>
           <section className="pro-card" id="pro-profil" aria-labelledby="pro-profil-h">
             <div className="pro-card-head">
-              <h2 id="pro-profil-h">Profil</h2>
-              <p className="sup-muted">Alle Angaben sind freiwillig. Für den Energiebedarf braucht es Gewicht und Größe.</p>
+              <h2 id="pro-profil-h">Profile</h2>
+              <p className="sup-muted">All fields are optional. Energy needs require weight and height.</p>
             </div>
             <ProfileForm initial={doc.profile} />
           </section>
 
           <section className="pro-card" id="pro-gear" aria-labelledby="pro-gear-h">
             <div className="pro-card-head">
-              <h2 id="pro-gear-h">Mein Gear</h2>
-              <p className="sup-muted">Was du schon besitzt. Änderungen werden sofort gespeichert.</p>
+              <h2 id="pro-gear-h">My gear</h2>
+              <p className="sup-muted">What you already own. Changes save right away.</p>
             </div>
             <GearList initial={doc.gear} />
           </section>
 
           <section className="pro-card" id="pro-kontakt" aria-labelledby="pro-kontakt-h">
             <div className="pro-card-head">
-              <h2 id="pro-kontakt-h">Notfallkontakt</h2>
-              <p className="sup-muted">Bekommt beim Teilen deinen Tourplan und deine Ankunft per SMS. Freiwillig und nur mit Zustimmung der Person.</p>
+              <h2 id="pro-kontakt-h">Emergency contact</h2>
+              <p className="sup-muted">Gets your tour plan and arrival by SMS when you share. Optional, and only with their consent.</p>
             </div>
             <ContactCard />
           </section>
 
           <section className="pro-card" id="pro-probe" aria-labelledby="pro-probe-h">
             <div className="pro-card-head">
-              <h2 id="pro-probe-h">Probelauf</h2>
-              <p className="sup-muted">Beispieltour zum Ausprobieren. Später erscheint dieser Bereich direkt bei jeder geplanten Tour.</p>
+              <h2 id="pro-probe-h">Trial run</h2>
+              <p className="sup-muted">A sample tour to try it out. Later this appears with every planned tour.</p>
             </div>
             <TripSupplies trip={SAMPLE_TRIP} />
           </section>

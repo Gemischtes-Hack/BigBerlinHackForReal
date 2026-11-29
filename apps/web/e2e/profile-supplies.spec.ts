@@ -47,55 +47,55 @@ test('profile page saves answers and gear, checks gear for the sample trip and a
   );
 
   await page.goto('/#profil');
-  await expect(page.getByRole('heading', { name: 'Profil & Gear', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Profile & gear', level: 1 })).toBeVisible();
   await expect(page.locator('.shell-nav a[aria-current="page"]')).toHaveCount(0);
 
   // Questionnaire
   await expect(page.getByRole('radio', { name: 'Vegan' })).toBeChecked();
-  await page.getByRole('radio', { name: /Fortgeschritten/ }).check({ force: true });
-  await page.getByLabel('Körpergewicht').fill('68');
-  await page.getByRole('button', { name: 'Profil speichern' }).click();
-  await expect(page.getByText('Gespeichert.', { exact: true })).toBeVisible();
+  await page.getByRole('radio', { name: /Intermediate/ }).check({ force: true });
+  await page.getByLabel('Body weight').fill('68');
+  await page.getByRole('button', { name: 'Save profile' }).click();
+  await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
   expect(doc.profile).toEqual({ diet: 'vegan', experience: 'intermediate', weightKg: 68 });
 
   // Mein Gear: add, then delete
-  await page.getByLabel('Was').fill('Hüttenschlafsack Seide');
-  await page.getByLabel('Kategorie').selectOption('Schlafen');
-  await page.getByLabel('Gewicht', { exact: true }).fill('130');
-  await page.getByRole('button', { name: 'Hinzufügen' }).click();
-  await expect(page.getByText('0,55 kg')).toBeVisible();
-  await page.getByRole('button', { name: 'Hüttenschlafsack Seide löschen' }).click();
+  await page.getByLabel('Item', { exact: true }).fill('Hüttenschlafsack Seide');
+  await page.getByLabel('Category').selectOption('Schlafen');
+  await page.getByLabel('Weight', { exact: true }).fill('130');
+  await page.getByRole('button', { name: 'Add' }).click();
+  await expect(page.getByText('0.55 kg')).toBeVisible();
+  await page.getByRole('button', { name: 'Delete Hüttenschlafsack Seide' }).click();
   await expect(page.getByText('Hüttenschlafsack Seide')).toHaveCount(0);
 
   // Probelauf: gear tiers with sources, owned item ticked
-  await page.getByRole('button', { name: 'Ausrüstung prüfen' }).click();
-  const tiers = page.getByRole('list', { name: 'Produktvorschläge für Hüttenschlafsack' });
+  await page.getByRole('button', { name: 'Check gear' }).click();
+  const tiers = page.getByRole('list', { name: 'Product suggestions for Hüttenschlafsack' });
   await expect(tiers.getByRole('listitem')).toHaveCount(2);
-  await expect(tiers).toContainText('27,00 €');
-  await expect(tiers).toContainText('Preis nicht gefunden');
+  await expect(tiers).toContainText('€27.00');
+  await expect(tiers).toContainText('Price not found');
   await expect(tiers.getByRole('link', { name: /shop\.example/ })).toHaveAttribute('href', 'https://shop.example/cocoon');
-  await expect(page.getByText('dein Vaude Regenjacke')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Ebenfalls sinnvoll' })).toBeVisible();
+  await expect(page.getByText('your Vaude Regenjacke')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Also worth having' })).toBeVisible();
 
   // Meals need weight and height: height is missing
-  await page.getByRole('tab', { name: 'Verpflegung' }).click();
-  await expect(page.getByText('Für den Energiebedarf fehlen im Profil: Körpergröße.')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Profil ergänzen' })).toHaveAttribute('href', '#profil');
+  await page.getByRole('tab', { name: 'Food' }).click();
+  await expect(page.getByText('To estimate energy needs, your profile is missing: height.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Complete profile' })).toHaveAttribute('href', '#profil');
 });
 
-test('the account menu links to Profil & Gear', async ({ page }) => {
+test('the account menu links to Profile & gear', async ({ page }) => {
   test.skip(test.info().project.name !== 'desktop-light', 'Menu is the same on every project.');
   await signIn(page);
   await page.route('**/api/profile', (route) => route.fulfill({ json: { profile: {}, gear: [] } }));
   // The offline library needs no API, so the menu is tested from there.
   await page.goto('/#/');
   await page.locator('.shell-account summary').click();
-  await page.getByRole('menuitem', { name: 'Profil & Gear' }).click();
+  await page.getByRole('menuitem', { name: 'Profile & gear' }).click();
   await expect(page).toHaveURL(/#profil$/);
-  await expect(page.getByRole('heading', { name: 'Profil & Gear', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Profile & gear', level: 1 })).toBeVisible();
 });
 
-test('saved tour plans reopen from Meine Touren and can be revised with comments', async ({ page }) => {
+test('saved tour plans reopen from My tours and can be revised with comments', async ({ page }) => {
   const id = 'a3012917-8ed4-4da2-a72a-31cbfb87bf98';
   const tour = { ...exampleTour, id };
   const generatedAt = tour.generatedAt;
@@ -127,34 +127,34 @@ test('saved tour plans reopen from Meine Touren and can be revised with comments
   });
 
   await page.goto('/#/');
-  const open = page.getByRole('button', { name: 'Ausrüstung & Essen' });
+  const open = page.getByRole('button', { name: 'Gear & food' });
   await open.click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByText('dein Vaude Regenjacke')).toBeVisible();
-  await dialog.getByLabel('Änderungswunsch für Ausrüstung').fill('Leichtere Regenjacke');
-  await dialog.getByRole('button', { name: 'Ausrüstung anpassen' }).click();
+  await expect(dialog.getByText('your Vaude Regenjacke')).toBeVisible();
+  await dialog.getByLabel('Changes to gear').fill('Leichtere Regenjacke');
+  await dialog.getByRole('button', { name: 'Adjust gear' }).click();
   await expect(dialog.getByText('Testweise nicht verfügbar.')).toBeVisible();
-  await expect(dialog.getByText('dein Vaude Regenjacke')).toBeVisible();
-  await dialog.getByRole('tab', { name: 'Verpflegung' }).click();
+  await expect(dialog.getByText('your Vaude Regenjacke')).toBeVisible();
+  await dialog.getByRole('tab', { name: 'Food' }).click();
   await expect(dialog.getByText('Gespeicherter Verpflegungsplan')).toBeVisible();
-  await dialog.getByLabel('Änderungswunsch für Verpflegung').fill('Mehr Haferflocken');
-  await dialog.getByRole('button', { name: 'Verpflegung anpassen' }).click();
+  await dialog.getByLabel('Changes to food').fill('Mehr Haferflocken');
+  await dialog.getByRole('button', { name: 'Adjust food' }).click();
   await expect(dialog.getByText('Aktualisierter Verpflegungsplan')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Schließen' }).click();
+  await dialog.getByRole('button', { name: 'Close' }).click();
 
   await page.reload();
   await open.click();
-  await expect(dialog.getByText('dein Vaude Regenjacke')).toBeVisible();
-  await dialog.getByRole('tab', { name: 'Verpflegung' }).click();
+  await expect(dialog.getByText('your Vaude Regenjacke')).toBeVisible();
+  await dialog.getByRole('tab', { name: 'Food' }).click();
   await expect(dialog.getByText('Aktualisierter Verpflegungsplan')).toBeVisible();
   expect(revisions).toEqual(['Leichtere Regenjacke', 'Mehr Haferflocken']);
 
-  await dialog.getByRole('button', { name: 'Schließen' }).click();
+  await dialog.getByRole('button', { name: 'Close' }).click();
   delete stored.meals;
   await page.emulateMedia({ colorScheme: 'dark' });
   await open.click();
-  await dialog.getByRole('tab', { name: 'Verpflegung' }).click();
-  const profile = dialog.getByRole('link', { name: 'Profil ergänzen' });
+  await dialog.getByRole('tab', { name: 'Food' }).click();
+  const profile = dialog.getByRole('link', { name: 'Complete profile' });
   await expect(profile).toBeVisible();
   expect(await profile.evaluate((link) => {
     const { color, backgroundColor } = getComputedStyle(link);

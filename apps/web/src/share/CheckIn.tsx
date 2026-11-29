@@ -21,17 +21,17 @@ export function CheckIn({ tourId, online }: { tourId: string | undefined; online
   const plan = share.plan;
   const near = (instant: string) => timeNear(instant, plan.plannedStartAt, plan.timeZone);
   return (
-    <section className="panel share-checkin" aria-label="Geteilter Tourplan" data-testid="checkin">
+    <section className="panel share-checkin" aria-label="Shared tour plan" data-testid="checkin">
       {share.checkedInAt ? (
-        <p><strong>Angekommen um {near(share.checkedInAt)}.</strong> Dein Kontakt sieht das im geteilten Plan.</p>
+        <p><strong>Arrived at {near(share.checkedInAt)}.</strong> Your contact sees this in the shared plan.</p>
       ) : (
         <>
-          <p><strong>Tourplan geteilt.</strong> Meldung bis {near(plan.alarmAt)}.</p>
+          <p><strong>Tour plan shared.</strong> Check in by {near(plan.alarmAt)}.</p>
           <button type="button" className="save-offline share-primary" disabled={busy} onClick={() => {
             setBusy(true);
             setError('');
             void checkIn(tourId).then(setShare, (failure: Error) => setError(failure.message)).finally(() => setBusy(false));
-          }}>Bin angekommen</button>
+          }}>I've arrived</button>
         </>
       )}
       {error && <p role="alert" className="share-error">{error}</p>}

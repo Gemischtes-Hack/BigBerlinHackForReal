@@ -154,13 +154,13 @@ export function createWllamaEngine(config: CompanionConfig, deps: WllamaEngineDe
         const t0 = deps.now();
         try {
           if (!(await isCached())) {
-            if (!deps.online()) throw new Error('Modell nicht gespeichert und kein Netz');
+            if (!deps.online()) throw new Error('Model not saved and no connection');
             set({ state: 'downloading', fraction: 0 });
             await deps.store.download(model.url, (fraction) => set({ state: 'downloading', fraction }));
           }
           set({ state: 'loading' });
           const blob = await deps.store.open(model.url);
-          if (blob === null) throw new Error('Modelldatei nicht lesbar');
+          if (blob === null) throw new Error('Model file not readable');
           const w = await deps.createWllama(config.wasmUrl);
           instance = w;
           pieces.clear();
@@ -197,7 +197,7 @@ export function createWllamaEngine(config: CompanionConfig, deps: WllamaEngineDe
     async generate(sentence, signal) {
       const w = instance;
       const pre = prefix;
-      if (w === null || pre === null || current.state !== 'ready') throw new Error('Modell nicht geladen');
+      if (w === null || pre === null || current.state !== 'ready') throw new Error('Model not loaded');
       return run(w, pre, sentence, signal);
     },
   };

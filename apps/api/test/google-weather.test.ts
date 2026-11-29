@@ -79,14 +79,14 @@ test('the daily budget and a 429 turn into an unavailable model instead of more 
   const limited = googleWeather(googleFake(calls), { apiKey: () => 'k', dailyLimit: 3 });
   const result = await limited(tour, { nowMs: NOW });
   assert.equal(result?.input.evidence.status, 'unavailable');
-  assert.match(result?.input.evidence.detail ?? '', /Tagesbudget/);
+  assert.match(result?.input.evidence.detail ?? '', /Daily budget/);
   assert.ok(calls.length <= 3);
 
   let requests = 0;
   const busy = googleWeather(async () => { requests++; return { ok: false, status: 429, json: async () => ({}) }; }, { apiKey: () => 'k' });
   assert.match((await busy(tour, { nowMs: NOW }))?.input.evidence.detail ?? '', /429/);
   const before = requests;
-  assert.match((await busy(tour, { nowMs: NOW + 60_000 }))?.input.evidence.detail ?? '', /pausiert/);
+  assert.match((await busy(tour, { nowMs: NOW + 60_000 }))?.input.evidence.detail ?? '', /paused/);
   assert.equal(requests, before);
 });
 

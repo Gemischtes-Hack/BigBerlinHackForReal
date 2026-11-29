@@ -30,7 +30,7 @@ export function overpassQuery(line: RouteLine): string {
 /** Tries each mirror in turn; the first usable answer wins. */
 export async function fetchOverpass(fetch: Fetch, line: RouteLine): Promise<unknown> {
   const query = encodeURIComponent(overpassQuery(line));
-  let last: unknown = new ProviderError('Overpass nicht erreichbar');
+  let last: unknown = new ProviderError('Overpass unreachable');
   for (const base of OVERPASS_MIRRORS) {
     try {
       const response = await fetch(`${base}?data=${query}`, { signal: AbortSignal.timeout(30_000) });

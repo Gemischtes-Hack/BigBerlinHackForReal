@@ -58,9 +58,9 @@ export async function requestBriefing(tour: Tour, lang: BriefingLang, options: {
     });
   } catch (error) {
     if (options.signal?.aborted) throw error;
-    throw new Error('Keine Verbindung zum Server. Das Briefing braucht für die Erstellung Netz.');
+    throw new Error('No connection to the server. Creating the briefing needs a network.');
   }
-  if (!response.ok) throw new Error(response.status === 422 ? 'Die Tour lässt sich nicht lesen.' : `Der Server antwortet mit Fehler ${response.status}.`);
+  if (!response.ok) throw new Error(response.status === 422 ? 'The tour cannot be read.' : `The server replied with error ${response.status}.`);
   let briefing: TourBriefing | undefined;
   if (response.headers.get('content-type')?.includes('ndjson') && response.body) {
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -78,7 +78,7 @@ export async function requestBriefing(tour: Tour, lang: BriefingLang, options: {
       if (done) break;
     }
   } else briefing = ((await response.json()) as { briefing: TourBriefing }).briefing;
-  if (!briefing) throw new Error('Die Antwort kam unvollständig an. Bitte erneut versuchen.');
+  if (!briefing) throw new Error('The response was incomplete. Please try again.');
   rememberBriefing(briefing);
   return briefing;
 }
@@ -87,7 +87,7 @@ export async function requestBriefing(tour: Tour, lang: BriefingLang, options: {
 export async function accountBriefings(tourId: string, signal?: AbortSignal): Promise<Briefings> {
   if (!isAccountRoute(tourId)) return {};
   const response = await fetch(`${API}/tours/${encodeURIComponent(tourId)}/briefing`, { credentials: 'same-origin', cache: 'no-store', signal: signal ?? AbortSignal.timeout(8_000) });
-  if (!response.ok) throw new Error(`Briefings nicht verfügbar (${response.status})`);
+  if (!response.ok) throw new Error(`Briefings unavailable (${response.status})`);
   return ((await response.json()) as { briefings: Briefings }).briefings;
 }
 
@@ -98,7 +98,7 @@ export async function speakChunk(text: string, lang: BriefingLang, signal: Abort
     body: JSON.stringify({ text, lang }),
     signal,
   });
-  if (!response.ok) throw new Error(response.status === 503 ? 'Die Sprachausgabe ist nicht eingerichtet.' : 'Die Sprachausgabe ist gerade nicht erreichbar.');
+  if (!response.ok) throw new Error(response.status === 503 ? 'Speech output is not set up.' : 'Speech output is unreachable right now.');
   return response.blob();
 }
 
@@ -109,7 +109,7 @@ async function speechStream(text: string, lang: BriefingLang, signal: AbortSigna
     body: JSON.stringify({ text, lang }),
     signal,
   });
-  if (!response.ok) throw new Error(response.status === 503 ? 'Die Sprachausgabe ist nicht eingerichtet.' : 'Die Sprachausgabe ist gerade nicht erreichbar.');
+  if (!response.ok) throw new Error(response.status === 503 ? 'Speech output is not set up.' : 'Speech output is unreachable right now.');
   return response;
 }
 
@@ -153,10 +153,10 @@ export async function readAloud(briefing: TourBriefing, online: boolean, signal:
   if (speech === 'device') {
     const speaker = offlineSpeaker(briefing.lang)!;
     signal.addEventListener('abort', () => speaker.stop(), { once: true });
-    if (!await speaker.speak(briefing.text)) throw new Error('Die Stimme auf dem Gerät konnte nicht starten.');
+    if (!await speaker.speak(briefing.text)) throw new Error('The device voice could not start.');
     return;
   }
-  if (speech === null) throw new Error('Vorlesen braucht eine Verbindung. Der Text bleibt auf dem Gerät lesbar.');
+  if (speech === null) throw new Error('Reading aloud needs a connection. The text stays readable on the device.');
   // Sentence by sentence as PCM streams: playback starts with the first audio message,
   // the next sentence loads while the queue plays. The first sentence of a new briefing is prepared on the server.
   if (hasAudioContext()) {

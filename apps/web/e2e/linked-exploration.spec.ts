@@ -100,7 +100,7 @@ test.describe('Requirement: Linked exploration', () => {
     const moved = await expectSameReadout(page);
     const scrubbedM = Number(moved.distance!.replace('km ', '').replace(',', '.')) * 1000;
     expect(Math.abs(scrubbedM - icy.stage.distanceM * outsideShare)).toBeLessThanOrEqual(100);
-    expect(moved.interval).toBe('Kein Hinweis für diese Stelle erfasst');
+    expect(moved.interval).toBe('No hazard recorded at this point');
 
     // The place on the map followed the cursor.
     const dotAfter = centre(await box(page.getByTestId('position-dot')));
@@ -131,7 +131,7 @@ test.describe('Requirement: Linked exploration', () => {
     await marker.click();
     await expect(row).toHaveAttribute('aria-pressed', 'true');
     await expect(marker).toHaveAccessibleName(
-      `Hinweis 1 ${icing.title} , ${format.severityLabel[icing.severity]}, ${format.kmRange(icing.fromM, icing.toM)}`,
+      `Hazard 1 ${icing.title} , ${format.severityLabel[icing.severity]}, ${format.kmRange(icing.fromM, icing.toM)}`,
     );
     await expect(page.getByTestId('profile-selected-interval')).toHaveAttribute('data-to', String(icing.toM));
     // Pressing the row again releases it; the callout may cover the marker on a small map.
@@ -142,7 +142,7 @@ test.describe('Requirement: Linked exploration', () => {
 
   test('playback follows the route clock on map and profile and can be paused', async ({ page }) => {
     const play = page.getByTestId('playback');
-    await expect(play).toHaveAccessibleName('Etappe abspielen');
+    await expect(play).toHaveAccessibleName('Play stage');
     await play.click();
     await expect(play).toHaveAccessibleName('Wiedergabe anhalten');
     await expect.poll(async () => Number(await page.getByTestId('profile-cursor').getAttribute('aria-valuenow')), { timeout: 8000 }).toBeGreaterThan(150);
@@ -152,13 +152,13 @@ test.describe('Requirement: Linked exploration', () => {
     const paused = await expectSameReadout(page);
     await page.waitForTimeout(500);
     expect(await readout(page, 'profile')).toEqual(paused);
-    expect(paused.time! > `${format.clock(first.departureAt, tour.timeZone)} Uhr`).toBe(true);
+    expect(paused.time! > `${format.clock(first.departureAt, tour.timeZone)}`).toBe(true);
 
     // Scrubbing takes over from a running playback.
     await play.click();
     await scrubTo(page, 2000);
     await expect(play).toHaveAttribute('aria-pressed', 'false');
-    expect((await expectSameReadout(page)).distance).toBe('km 2,0');
+    expect((await expectSameReadout(page)).distance).toBe('km 2.0');
   });
 
   test('weather that was not checked stays visible as such in both views', async ({ page }) => {
@@ -166,7 +166,7 @@ test.describe('Requirement: Linked exploration', () => {
     await expect(page.getByTestId('position-dot')).toHaveCount(0);
     await scrubTo(page, 1000);
     const missing = await expectSameReadout(page);
-    expect(missing.weather).toBe('Wetter nicht geprüft');
+    expect(missing.weather).toBe('Weather not checked');
     expect(missing.temperature).toBeUndefined();
     expect(missing['freezing-level']).toBeUndefined();
     // Place and time are still known: they come from the route, not from the weather.
@@ -175,7 +175,7 @@ test.describe('Requirement: Linked exploration', () => {
     if (isCompact(page)) await setSheet(page, 'detail');
     const gap = unchecked.stage.unassessed[0]!;
     const list = page.getByTestId('unassessed');
-    await expect(list).toContainText(`Nicht geprüft · ${format.kmRange(gap.fromM, gap.toM)}`);
+    await expect(list).toContainText(`Not checked · ${format.kmRange(gap.fromM, gap.toM)}`);
     await expect(list).toContainText(format.unassessedCategories(gap));
     await expect(list).toContainText(gap.reason);
 
@@ -189,9 +189,9 @@ test.describe('Requirement: Linked exploration', () => {
   });
 
   test('example data is labelled and never called safe', async ({ page }) => {
-    await expect(page.getByTestId('synthetic-badge')).toHaveText('Beispieldaten');
+    await expect(page.getByTestId('synthetic-badge')).toHaveText('Sample data');
     if (isCompact(page)) await setSheet(page, 'detail');
-    await expect(page.getByTestId('weather-evidence')).toContainText('Erzeugte Beispieldaten');
+    await expect(page.getByTestId('weather-evidence')).toContainText('Generated sample data');
     await expect(page.locator('body')).not.toContainText(/\bsicher\b/i);
   });
 });
@@ -203,12 +203,12 @@ test.describe('Evidence over time and unreadable documents', () => {
     await scrubTo(page, 1000);
     const stale = await expectSameReadout(page);
     const source = tour.evidence[first.profile[0]!.weather.evidenceId]!;
-    expect(stale['weather-age']).toBe(`Wetter veraltet · Stand ${format.stamp(source.issuedAt!, tour.timeZone)}`);
+    expect(stale['weather-age']).toBe(`Weather out of date · as of ${format.stamp(source.issuedAt!, tour.timeZone)}`);
     expect(stale.temperature).toBeTruthy();
 
     if (isCompact(page)) await setSheet(page, 'detail');
     await expect(page.getByTestId(`evidence-${source.id}`)).toHaveAttribute('data-status', 'stale');
-    await expect(page.getByTestId(`evidence-${source.id}`)).toContainText('veraltet');
+    await expect(page.getByTestId(`evidence-${source.id}`)).toContainText('out of date');
     await expect(page.getByTestId(`evidence-${source.id}`)).toContainText(source.model!.name);
   });
 
@@ -217,8 +217,8 @@ test.describe('Evidence over time and unreadable documents', () => {
     await page.goto('/?example=incompatible');
     const problem = page.getByTestId('tour-problem');
     await expect(problem).toHaveAttribute('data-kind', 'incompatible');
-    await expect(problem.getByRole('alert')).toContainText('Diese Tour kann nicht geöffnet werden');
-    await expect(problem).toContainText(`Unterstützt: wander.tour ${TOUR_SCHEMA_VERSION}`);
+    await expect(problem.getByRole('alert')).toContainText('This tour cannot be opened');
+    await expect(problem).toContainText(`Supported: wander.tour ${TOUR_SCHEMA_VERSION}`);
     await expect(page.locator('.map')).toHaveCount(0);
   });
 });

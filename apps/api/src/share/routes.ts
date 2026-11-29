@@ -56,7 +56,7 @@ export function registerShareRoutes(app: FastifyInstance, deps: ShareDeps): void
     const at = deps.now();
     const recent = (sent.get(accountId) ?? []).filter((time) => at - time < 60 * 60_000);
     const base = { kind, to: maskPhone(contact.phone), text, segments: smsSegments(text), mode: deps.sms.mode, at: toInstant(at) };
-    if (recent.length >= maxSms) return { ...base, status: 'failed', error: 'Zu viele SMS in der letzten Stunde.' };
+    if (recent.length >= maxSms) return { ...base, status: 'failed', error: 'Too many SMS in the last hour.' };
     sent.set(accountId, [...recent, at]);
     const result = await deps.sms.send(contact.phone, text);
     return { ...base, status: result.status, ...(result.error ? { error: result.error } : {}) };
@@ -108,13 +108,13 @@ export function registerShareRoutes(app: FastifyInstance, deps: ShareDeps): void
     { bodyLimit: 8 * 1024 * 1024 },
     async (request, reply) => {
       if (!request.account) return unauthenticated(reply);
-      if (!await ownedTour(request)) return reply.code(404).send({ error: 'Tour nicht gefunden' });
+      if (!await ownedTour(request)) return reply.code(404).send({ error: 'Tour not found' });
       const parsed = parseTour(request.body?.tour);
       if ((parsed.outcome !== 'complete' && parsed.outcome !== 'partial') || parsed.tour.id !== request.params.id) {
-        return reply.code(422).send({ error: 'Tour nicht lesbar' });
+        return reply.code(422).send({ error: 'Tour not readable' });
       }
       const contact = request.body?.notify ? await contactOf(request.account.id) : null;
-      if (request.body?.notify && !contact) return reply.code(409).send({ error: 'no_contact', message: 'Im Profil ist kein Notfallkontakt gespeichert.' });
+      if (request.body?.notify && !contact) return reply.code(409).send({ error: 'no_contact', message: 'No emergency contact is saved in the profile.' });
       const plan = sharedPlan(parsed.tour, { alarmAfterMin: Number(request.body?.alarmAfterMin) });
       const token = randomBytes(24).toString('base64url');
       const link = `${origin(request)}/api/share/${token}`;
@@ -137,7 +137,7 @@ export function registerShareRoutes(app: FastifyInstance, deps: ShareDeps): void
 
   app.get<{ Params: { id: string } }>('/tours/:id/share', async (request, reply) => {
     if (!request.account) return unauthenticated(reply);
-    if (!isRouteId(request.params.id)) return reply.code(404).send({ error: 'Kein geteilter Plan' });
+    if (!isRouteId(request.params.id)) return reply.code(404).send({ error: 'No shared plan' });
     const record = await deps.store.active(request.account.id, request.params.id, nowIso());
     // No active share is a normal state, not an error.
     if (!record) return reply.code(204).header('cache-control', 'no-store').send();
@@ -146,9 +146,9 @@ export function registerShareRoutes(app: FastifyInstance, deps: ShareDeps): void
 
   app.post<{ Params: { id: string } }>('/tours/:id/share/checkin', async (request, reply) => {
     if (!request.account) return unauthenticated(reply);
-    if (!isRouteId(request.params.id)) return reply.code(404).send({ error: 'Kein geteilter Plan' });
+    if (!isRouteId(request.params.id)) return reply.code(404).send({ error: 'No shared plan' });
     const record = await deps.store.active(request.account.id, request.params.id, nowIso());
-    if (!record) return reply.code(404).send({ error: 'Kein geteilter Plan' });
+    if (!record) return reply.code(404).send({ error: 'No shared plan' });
     if (record.checkedInAt) return reply.header('cache-control', 'no-store').send(view(record));
     record.checkedInAt = nowIso();
     const told = record.messages.some((entry) => entry.kind === 'start' && entry.status !== 'failed');
@@ -162,7 +162,7 @@ export function registerShareRoutes(app: FastifyInstance, deps: ShareDeps): void
 
   app.delete<{ Params: { id: string } }>('/tours/:id/share', async (request, reply) => {
     if (!request.account) return unauthenticated(reply);
-    if (!isRouteId(request.params.id)) return reply.code(404).send({ error: 'Kein geteilter Plan' });
+    if (!isRouteId(request.params.id)) return reply.code(404).send({ error: 'No shared plan' });
     const record = await deps.store.active(request.account.id, request.params.id, nowIso());
     if (record) await deps.store.update(record.tokenHash, { revokedAt: nowIso() });
     return reply.code(204).send();

@@ -45,14 +45,14 @@ function providers() {
       const system = String(body.systemInstruction?.parts?.[0]?.text ?? '');
       assert.equal(body.generationConfig.responseMimeType, 'application/json');
       assert.ok(body.generationConfig.responseSchema);
-      if (system.includes('Bergführer')) {
+      if (system.includes('mountain guide')) {
         calls.gear += 1;
         return gemini({
           extra: [{ id: 'x1', name: 'Hüttenschuhe', category: 'Schuhe', why: 'Hüttenpflicht', optional: true, query: 'Hüttenschuhe leicht 2027 Test Preis' }],
           matches: [{ needId: 'isojacke', ownedId: 'fleece' }, { needId: 'schuhe', ownedId: 'nicht-da' }],
         });
       }
-      if (system.includes('ausschließlich anhand')) {
+      if (system.includes('based solely on')) {
         calls.tiers += 1;
         const url = body.contents[0].parts[0].text.match(/URL: (\S+)/)[1];
         return gemini({
@@ -175,16 +175,16 @@ test('gear without Gemini falls back to the rules and says so', async () => {
   const { app, cookie } = await signedIn(new MemoryProfileStore(), failing);
   const result = lines((await app.inject({ method: 'POST', url: '/api/supplies/gear', headers: { cookie }, payload: { trip } })).body).at(-1).result as GearResult;
   assert.equal(result.aiAvailable, false);
-  assert.ok(result.notes.some((n) => n.includes('KI nicht erreichbar')));
+  assert.ok(result.notes.some((n) => n.includes('AI unavailable')));
   assert.ok(result.lines.every((l) => l.from === 'regel'));
   assert.ok(result.lines.filter((l) => l.research).every((l) => l.research!.status !== 'ok'));
 });
 
-test('meals: incomplete profile is a German 400; otherwise need vs plan is recomputed and sources checked', async () => {
+test('meals: incomplete profile is a 400; otherwise need vs plan is recomputed and sources checked', async () => {
   const { app, cookie } = await signedIn();
   const bad = await app.inject({ method: 'POST', url: '/api/supplies/meals', headers: { cookie }, payload: { trip } });
   assert.equal(bad.statusCode, 400);
-  assert.match(bad.json().message, /Körpergewicht und Körpergröße/);
+  assert.match(bad.json().message, /body weight and height/);
   const invalid = await app.inject({ method: 'POST', url: '/api/supplies/meals', headers: { cookie }, payload: { trip: { ...trip, days: [] } } });
   assert.equal(invalid.statusCode, 400);
 
@@ -204,5 +204,5 @@ test('meals: incomplete profile is a German 400; otherwise need vs plan is recom
   assert.equal(nuss!.priceFrom, 'schätzung');
   assert.deepEqual(result.totals, { carriedWeightG: 944, totalEur: 7.79, confirmedEur: 1.79 });
   assert.equal(result.sources.length, 1);
-  assert.ok(result.assumptions.some((a) => a.includes('2 Personen')));
+  assert.ok(result.assumptions.some((a) => a.includes('2 people')));
 });

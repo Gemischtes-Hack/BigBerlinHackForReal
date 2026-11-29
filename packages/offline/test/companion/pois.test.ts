@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { exampleTour } from '@wander/contracts/fixtures';
 import type { Poi, Tour } from '@wander/contracts';
-import { answer, type Situation } from '../../src/companion/index.ts';
+import { answer, ruleParser, type Situation } from '../../src/companion/index.ts';
 
 const poi = (id: string, kind: Poi['kind'], name: string | null, stageId: string, distanceM: number, lon: number): Poi => ({
   id,
@@ -36,4 +36,33 @@ test("a planned tour's places (contract 1.1) answer where water is and name the 
   assert.ok(!water.lines.join(' ').includes('Gipfel'));
   const top = answer({ befehl: 'ankunft', ziel: 'hoechster_punkt' }, planned, situation);
   assert.match(top.lines[0] ?? '', /^Furggsattel \(2120 m, km/);
+});
+
+// QA-61: a planned tour carries no timetable and no coverage map; the answers say so and point to what is stored
+const withStop: Tour = {
+  ...planned,
+  pois: [...planned.pois!, poi('poi-stop', 'transport', 'Schwarzsee Station', 'stage-2', 1500, 7.7)],
+};
+
+test('a planned tour without a timetable names its stops and says no timetable is stored', () => {
+  for (const [sentence, lang] of [['Wann fährt der letzte Zug ab Preda?', 'de'], ['When is the last train from Preda?', 'en']] as const) {
+    const command = ruleParser(sentence);
+    const reply = answer(command, withStop, { ...situation, lang });
+    const text = reply.lines.join('\n');
+    assert.ok(reply.lines.length > 0);
+    assert.match(text, lang === 'de' ? /kein Fahrplan gespeichert/ : /No timetable is stored for this tour/, text);
+  }
+  const none = answer({ befehl: 'finde', was: 'haltestelle', richtung: 'egal' }, planned, situation);
+  assert.match(none.lines.join('\n'), /No timetable is stored/);
+});
+
+test('a planned tour without a coverage map answers the signal question from its stored places', () => {
+  const reply = answer(ruleParser('Do we have signal here?'), withStop, situation);
+  const text = reply.lines.join('\n');
+  assert.match(text, /No coverage map is stored for this tour/);
+  assert.match(text, /Nearest stored place with people on the route: Schwarzsee Station \(Stop\)/);
+  assert.match(text, /not stored/);
+  assert.match(text, /112/);
+  const bare = answer({ befehl: 'position', was: 'empfang' }, planned, { ...situation, lang: 'de' });
+  assert.ok(bare.lines.length >= 3, bare.lines.join('\n'));
 });

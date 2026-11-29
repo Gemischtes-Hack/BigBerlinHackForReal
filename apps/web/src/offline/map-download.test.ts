@@ -36,7 +36,7 @@ describe('map tile download', () => {
       }
       return png();
     });
-    await expect(downloadMapFiles(map, new AbortController().signal)).rejects.toThrow('Eine benötigte Kartenkachel war nicht verfügbar');
+    await expect(downloadMapFiles(map, new AbortController().signal)).rejects.toThrow('A required map tile was unavailable');
     expect(tries).toBe(TILE_RETRY_MS.length + 1);
   });
 
@@ -49,7 +49,7 @@ describe('map tile download', () => {
       }
       return png();
     });
-    await expect(downloadMapFiles(map, new AbortController().signal)).rejects.toThrow('Eine benötigte Kartenkachel');
+    await expect(downloadMapFiles(map, new AbortController().signal)).rejects.toThrow('A required map tile');
     expect(tries).toBe(1);
   });
 });

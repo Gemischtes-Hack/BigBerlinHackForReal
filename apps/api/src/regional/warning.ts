@@ -14,8 +14,8 @@ export const ALBINA_REGION_FILES: Record<string, string> = {
   'IT-32-BZ': 'https://regions.avalanches.org/micro-regions/IT-32-BZ_micro-regions.geojson.json',
   'IT-32-TN': 'https://regions.avalanches.org/micro-regions/IT-32-TN_micro-regions.geojson.json',
 };
-export const ALBINA_NAME = 'Lawinenwarndienst Euregio (avalanche.report)';
-export const SLF_NAME = 'WSL-Institut für Schnee- und Lawinenforschung SLF';
+export const ALBINA_NAME = 'Euregio avalanche warning service (avalanche.report)';
+export const SLF_NAME = 'WSL Institute for Snow and Avalanche Research SLF';
 
 const LEVELS: Record<string, number> = { low: 1, moderate: 2, considerable: 3, high: 4, very_high: 5 };
 
@@ -146,7 +146,7 @@ async function getJson(fetch: Fetch, url: string): Promise<unknown> {
   return response.json();
 }
 
-const reason = (error: unknown): string => (error instanceof ProviderError ? error.message : 'nicht erreichbar');
+const reason = (error: unknown): string => (error instanceof ProviderError ? error.message : 'unreachable');
 
 /** Fetches both services; each keeps its own failure. Outlines are trimmed to the line. */
 export async function fetchWarning(fetch: Fetch, line: RouteLine): Promise<RawWarning> {
