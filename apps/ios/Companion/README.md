@@ -14,6 +14,7 @@ It sits next to the spike in `apps/ios` (`WanderField`, rules only, no model, no
 - The 13 commands, plus the schema v2 values: mobile reception along the route (the next stretch without it, what the hut says, 112 still possible), named peaks and lakes with bearing and height, the stored SLF avalanche bulletin (expired first, levels per region ahead, problems, the way above their bound) and tomorrow's stage (length, top, latest start to arrive an hour before sunset).
 - Hut card (state, winter room, dinner, payment, reception, phone), climbing to the next pass, orientation (way on, next signpost, off-route distance).
 - Banners from the stored tour, most urgent first with `+n` for the rest: a hazard stretch now or within 90 min, a coverage gap ahead, a thin daylight reserve, a missed last train.
+- Daylight words before the model: a question with dark, sunset, daylight or before night and no other subject (way down, hut, weather …) gets the daylight answer; "before dark" or "make it … sunset" asks about arriving in daylight (`daylightFirst`; r13s7 sent "are we gonna make it before sunset" to the arrival).
 - Emergency rules before the model, in German and English: hurt, lost, someone missing, "man down", "can't go on". Asking about the avalanche danger is not an emergency.
 - Chips per stage and per model: only questions the loaded GGUF maps in all three phrasings (`V2_CHIPS_BY_MODEL`, `CHIPS_OFF_BY_MODEL` in `Chips.swift`; r13s7 shows signal, peak, tomorrow and avalanche, and leaves out "before dark").
 
@@ -53,12 +54,12 @@ Other models: `scripts/fetch-models.sh --small` or `scripts/use-model.sh --short
 ## Listening
 
 - Push to talk is the default. Tap the mic: it listens until 1.2 s of silence (2.2 s when the sentence stops on a word like "is", "the", "make" or on "my friend", or is a single word) or the next tap. Hold the mic: it listens until you let go. The recognizer's final text is awaited (up to 1.5 s) before anything is answered.
-- Hands-free is opt-in for the presenter: the "Hands-free" chip in the presenter bar, or launch with `-handsfree`. It listens again after every answer and does not read answers aloud (it would hear itself).
+- Hands-free is opt-in for the presenter: the "Hands-free" chip in the presenter bar, or launch with `-handsfree`. It listens again after every answer, also after an unclear one, nothing heard or a recognizer error, and does not read answers aloud (it would hear itself).
 - Before an answer (`WanderCore/Utterance.swift`, `screen`): emergency words first, as always, with the negation guard. A sentence that stops on how an emergency starts ("My friend", "please help", "she's", "we're") is not answered as something else: "Did you mean: emergency?" with a big 112 button, and it keeps listening; the rest is joined to it. Emergency words in the partial text show the same 112 offer while you are still speaking; the end of the sentence decides. Then talk that is no question for the tour is left unanswered ("Display LinkedIn", "Cash tag"): too short, low recognizer confidence, or no question word and no word of the trail. Hands-free is stricter (three words or more, confidence 0.5).
 
 ## Presenter scenes
 
-For the live demo and the video. Hidden: long press on the tour or stage title, or launch with `-presenter`; `-scene <n>` jumps to one. Each scene only sets position and demo clock on Kesch-Trek stage 2 (Mon 30 Nov 2026); then ask by voice. `KeschScenarioTests` checks what each one shows.
+For the live demo and the video. Hidden: long press on the tour or stage title, or launch with `-presenter`; `-scene <n>` jumps to one. The bar shows the scenes as numbers 1–5 (the title of the active one below) and the hands-free chip. Each scene only sets position and demo clock on Kesch-Trek stage 2 (Mon 30 Nov 2026); then ask by voice. `KeschScenarioTests` checks what each one shows.
 
 | Scene | Where, when | What to ask, what it shows |
 |---|---|---|
