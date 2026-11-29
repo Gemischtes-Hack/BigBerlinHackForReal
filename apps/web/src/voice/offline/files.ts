@@ -1,7 +1,8 @@
 // Offline voice: whisper.cpp tiny.en for speech-to-text, Gradium Phonon for
 // text-to-speech, both as WebAssembly in a worker. The runtimes are served
 // under /voice/, the weights (not in git) under /models/voice/. The page stores
-// all of them in one cache while online; the service worker serves them from it.
+// all of them in one cache while online (the weights fetched from the asset base,
+// VITE_COMPANION_ASSET_BASE); the service worker serves them from it.
 
 export const VOICE_CACHE = 'wander-voice-v1';
 
