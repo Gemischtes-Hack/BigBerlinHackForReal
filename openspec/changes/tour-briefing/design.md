@@ -35,7 +35,15 @@ A briefing document carries `schema: "wander.briefing/1"`, tour id, language, `g
 
 ## Speech
 
-`POST /voice/speak` (Gradium TTS, 600 characters, WAV) matches the companion voice branch so both merge to one route. The client splits the text at sentence ends into chunks within the limit, requests them one after another and plays them in order. Offline, a registered offline speaker (Phonon from field-companion offline voice, English only) reads the text; without one the screen says that speech needs a connection and the text remains readable.
+Speech starts with the first audio, not after a whole clip:
+
+- `POST /voice/speak/stream` asks Gradium for PCM (`output_format: "pcm"`, mono 16-bit, 48 kHz) and forwards each audio message as it arrives (`audio/L16`). The browser queues every network chunk as an AudioBuffer on one Web Audio timeline (`PcmStreamPlayer`), sentence by sentence; the next sentence loads while the queue plays.
+- The first sentence is prepared before the tap: `POST /briefing` warms it for a new briefing, and the dialog calls `POST /voice/speak/prepare` when it shows a stored one. A per-process cache (30 min, 64 entries) replays prepared speech, also while Gradium is still producing it.
+- `POST /briefing` answers NDJSON to clients that accept it: the template as `draft` at once, then the rephrased `result`.
+- Without Web Audio the client falls back to `POST /voice/speak` (WAV per chunk, as in the companion voice branch).
+- Offline, a registered offline speaker (Phonon from field-companion offline voice, English only) reads the text; without one the screen says that speech needs a connection and the text remains readable.
+
+Measured on 29.11. (local API, WebKit, playback muted): first audio 12–13 ms after the tap with prepared speech, 136–346 ms for an unprepared sentence with Gradium warm, about 3.4 s on a cold Gradium request. The template text shows 45–50 ms after **Neu erstellen**, the Gemini text after about 6–7 s.
 
 ## Integration
 
