@@ -146,7 +146,7 @@ function TransferNotice({ row, catalogTour }: { row: LibraryRow; catalogTour: Ca
   );
 }
 
-function SavedTour({ row, catalogTour, online, account, deleteAccount }: { row: LibraryRow; catalogTour: CatalogTour | undefined; online: boolean; account: boolean; deleteAccount: () => void }) {
+function SavedTour({ row, catalogTour, online, account, changedAt, deleteAccount }: { row: LibraryRow; catalogTour: CatalogTour | undefined; online: boolean; account: boolean; changedAt?: string | null | undefined; deleteAccount: () => void }) {
   const install = useInstallCatalogTour();
   const { entry, health } = row;
   const active = entry.active;
@@ -195,7 +195,7 @@ function SavedTour({ row, catalogTour, online, account, deleteAccount }: { row: 
           <button type="button" className="download-icon" data-testid="refresh" aria-label="Update download" title="Update download"
             onClick={() => void install(catalogTour, entry.origin, true)}><ActionIcon kind="update" /></button>
         ) : null}
-        {accountRoute ? <DownloadAction tourId={entry.tourId} /> : active && !busy ? (
+        {accountRoute ? <DownloadAction tourId={entry.tourId} accountChangedAt={changedAt} /> : active && !busy ? (
           <ConfirmButton label="Remove download" confirmLabel="Delete from device" onConfirm={() => void removeTour(entry.tourId)} testId="delete" />
         ) : null}
       </div>
@@ -254,7 +254,7 @@ export function Library() {
         ) : null}
         <ul className="cards" data-testid="library">
           {merged.map(({ id, title, account, pack }) => pack
-            ? <SavedTour key={id} row={pack} catalogTour={catalogById.get(id)} online={online} account={Boolean(account)} deleteAccount={() => deleteSaved(id)} />
+            ? <SavedTour key={id} row={pack} catalogTour={catalogById.get(id)} online={online} account={Boolean(account)} changedAt={account?.settingsUpdatedAt} deleteAccount={() => deleteSaved(id)} />
             : <li className="card" key={id}>
                 <h3>{title}</h3>
                 {online ? <>

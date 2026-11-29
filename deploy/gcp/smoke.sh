@@ -42,6 +42,49 @@ check "/api/forecast -> 200 (or 401 behind gate)" '[[ $code == 200 || $code == 4
 acao="$(curl -s -D - -o /dev/null -X OPTIONS "$URL/api/planning/plan" | grep -ci '^access-control-allow-origin' || true)"
 check "no wildcard CORS on the API" '[[ $acao == 0 ]]'
 
+# 2b. accounts and guests (WANDER_ACCOUNTS, WANDER_GUEST_MODE): sign-in page, demo account, database
+code="$(curl -s -o /dev/null -w '%{http_code}' "$URL/api/auth/session")"
+case "$code" in
+  404) ok "accounts off (/api/auth/session 404, app runs anonymously)" ;;
+  401|200)
+    if [[ $code == 200 ]]; then
+      guest="$(curl -s "$URL/api/auth/session")"
+      check "guest mode: a visitor without a cookie gets a guest session" '[[ $guest == *"\"guest\":true"* ]]'
+      code="$(curl -s -o /dev/null -w '%{http_code}' "$URL/try")"
+      check "guest mode: /try -> 302 to the Kesch-Trek" '[[ $code == 302 ]]'
+    else
+      ok "accounts on (/api/auth/session 401 without cookie)"
+    fi
+    login_page="$(curl -s "$URL/api/auth/login")"
+    check "login page names no account, password or code" '! grep -qiE "testkonto|testmodus|wander-test|000000|@wander\.local" <<<"$login_page"'
+    demo_pw="$(gc secrets versions access latest --secret=wander-demo-password 2>/dev/null || true)"
+    if [[ -n "$demo_pw" ]]; then
+      jar="$TMP/demo-jar"
+      curl -s -o /dev/null -c "$jar" -X POST --data-urlencode "email=${DEMO_EMAIL:-jury@wander.local}" --data-urlencode "password=$demo_pw" "$URL/api/auth/login"
+      session="$(curl -s -b "$jar" "$URL/api/auth/session")"
+      check "demo account signs in without a code" '[[ $session == *"\"authenticated\":true"* ]]'
+      code="$(curl -s -o /dev/null -w '%{http_code}' -b "$jar" "$URL/api/tours")"
+      check "account route /api/tours -> 200 (database reachable)" '[[ $code == 200 ]]'
+    fi
+    unset demo_pw
+    # With Vonage keys a registration sends a paid SMS code: only on request (SMOKE_REGISTER=1).
+    if [[ "${SMOKE_REGISTER:-0}" == 1 || -z "$(gc secrets versions list wander-vonage-api-key --filter='state=ENABLED' --limit=1 --format='value(name)' 2>/dev/null)" ]]; then
+      code="$(curl -s -o "$TMP/register.html" -w '%{http_code}' -X POST --data-urlencode "email=smoke-$RANDOM@example.invalid" --data-urlencode "password=smoke-$RANDOM-$RANDOM" --data-urlencode "phone=+49 170 0000000" "$URL/api/auth/register")"
+      check "registration answers, no crash ($code)" '[[ $code == 200 || $code == 400 || $code == 429 || $code == 503 ]]'
+    else
+      ok "registration not tried (Vonage keys set, each try sends a paid SMS)"
+    fi
+    if [[ "${SMOKE_ACCOUNT:-none}" == test ]]; then
+      jar="$TMP/jar"
+      curl -s -o /dev/null -c "$jar" -X POST --data-urlencode email=test@wander.local --data-urlencode password=wander-test "$URL/api/auth/login"
+      session="$(curl -s -b "$jar" "$URL/api/auth/session")"
+      check "test account signs in" '[[ $session == *"test@wander.local"* ]]'
+      code="$(curl -s -o /dev/null -w '%{http_code}' -b "$jar" "$URL/api/tours")"
+      check "account route /api/tours -> 200 (database reachable)" '[[ $code == 200 ]]'
+    fi ;;
+  *) bad "/api/auth/session -> $code" ;;
+esac
+
 # 3. models: same-origin redirect, bucket CORS + Range
 gguf="$MODEL_FILE"
 loc="$(curl -s -o /dev/null -w '%{redirect_url}' "$URL/models/$gguf")"

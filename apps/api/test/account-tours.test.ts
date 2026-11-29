@@ -44,6 +44,14 @@ async function exerciseTours(store: TourStore, owner: string, other: string) {
   assert.equal(await store.save(owner, id), true);
   assert.equal((await store.list(owner, 0, true))[0]?.id, id);
   assert.ok((await store.get(owner, id))?.savedAt);
+  assert.deepEqual((await store.get(owner, id))?.settings, { departureShiftMin: 0, stage: null, updatedAt: null });
+  assert.equal(await store.updateSettings(other, id, { departureShiftMin: 60 }), undefined);
+  assert.equal((await store.updateSettings(owner, id, { departureShiftMin: 60 }))?.departureShiftMin, 60);
+  const both = await store.updateSettings(owner, id, { stage: 2 });
+  assert.equal(both?.departureShiftMin, 60, 'a stage change keeps the start shift');
+  assert.equal(both?.stage, 2);
+  assert.equal((await store.get(owner, id))?.settings.stage, 2);
+  assert.equal((await store.list(owner, 0, true))[0]?.settingsUpdatedAt, both?.updatedAt);
   const old = await store.beginSupply(owner, id);
   const latest = await store.beginSupply(owner, id);
   assert.ok(old && latest);
@@ -191,5 +199,53 @@ test('PostgreSQL accounts, profile patches and private tours survive another API
   } finally {
     await first.query('DELETE FROM wander_accounts WHERE id = $1', [owner]);
     await Promise.all([first.end(), second.end()]);
+  }
+});
+
+test('start time and stage changed on one device reach the other through the account and survive a restart', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'wander-settings-db-'));
+  const owner = randomUUID();
+  const other = randomUUID();
+  const sessionSecret = 'tour-settings-test';
+  const headers = (id = owner) => ({ cookie: `${SESSION_COOKIE}=${signSession(sessionSecret, id, Date.now() + 60_000).token}` });
+  const makeApp = (pool: Awaited<ReturnType<typeof connectEmbeddedPostgres>>) =>
+    buildApp({}, { tours: new PostgresTourStore(pool), auth: { users: new PostgresUserStore(pool), sessionSecret, verifier: devVerifier(() => {}) } });
+  try {
+    let db = await connectEmbeddedPostgres(directory);
+    let app = makeApp(db);
+    let id = '';
+    try {
+      const users = new PostgresUserStore(db);
+      await users.add({ id: owner, email: `${owner}@wander.test`, passwordHash: 'fixture', phone: '490000000001', createdAt: now });
+      await users.add({ id: other, email: `${other}@wander.test`, passwordHash: 'fixture', phone: '490000000002', createdAt: now });
+      id = (await app.inject({ method: 'POST', url: '/api/tours/import', headers: headers(), payload: { tour: exampleTour } })).json<{ id: string }>().id;
+      const url = `/api/tours/${id}/settings`;
+      assert.equal((await app.inject({ method: 'PATCH', url, headers: headers(), payload: { departureShiftMin: 'x' } })).statusCode, 400);
+      assert.equal((await app.inject({ method: 'PATCH', url, headers: headers(), payload: { title: 'x' } })).statusCode, 400);
+      assert.equal((await app.inject({ method: 'PATCH', url, headers: headers(other), payload: { departureShiftMin: 60 } })).statusCode, 404);
+      assert.equal((await app.inject({ method: 'PATCH', url, payload: { departureShiftMin: 60 } })).statusCode, 401);
+      const patched = await app.inject({ method: 'PATCH', url, headers: headers(), payload: { departureShiftMin: 60, stage: 1 } });
+      assert.equal(patched.statusCode, 200, patched.body);
+      assert.equal(patched.json().settings.departureShiftMin, 60);
+    } finally {
+      await app.close();
+      await db.end();
+    }
+    db = await connectEmbeddedPostgres(directory);
+    app = makeApp(db);
+    try {
+      const opened = await app.inject({ url: `/api/tours/${id}`, headers: headers() });
+      assert.equal(opened.statusCode, 200, opened.body);
+      const body = opened.json<{ tour: typeof exampleTour; settings: { departureShiftMin: number; stage: number; updatedAt: string } }>();
+      assert.equal(Date.parse(body.tour.stages[0]!.departureAt) - Date.parse(exampleTour.stages[0]!.departureAt), 3_600_000);
+      assert.equal(body.settings.stage, 1);
+      const listed = await app.inject({ url: '/api/tours?saved=true', headers: headers() });
+      assert.equal(listed.json().tours[0]?.settingsUpdatedAt, body.settings.updatedAt);
+    } finally {
+      await app.close();
+      await db.end();
+    }
+  } finally {
+    await rm(directory, { recursive: true, force: true });
   }
 });

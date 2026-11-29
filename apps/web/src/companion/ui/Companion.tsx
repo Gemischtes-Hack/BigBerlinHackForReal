@@ -14,11 +14,12 @@ import type { VoiceStore } from '../../voice/offline/offline.ts';
 import { thinkingChime } from '../../voice/player.ts';
 import { CHIPS_BY_STAGE } from '../kesch-chips.ts';
 import { mapFocus } from './map-focus.ts';
-import { DownloadAction } from '../../offline/SaveOffline.tsx';
+import { DownloadAction, useAccountCopyRefresh } from '../../offline/SaveOffline.tsx';
 import { defaultFieldTour, KESCH_DOCUMENT_ID, KESCH_LABEL, KESCH_TOUR_ID } from './saved-tour.ts';
 import { useCompanion } from './useCompanion.ts';
 import { OFFLINE_VOICE_NOTE, useVoice, type VoicePhase } from './useVoice.ts';
 import { CheckIn } from '../../share/CheckIn.tsx';
+import { TryBanner } from '../../handoff/TryBanner.tsx';
 import './companion.css';
 
 /** Suggested questions with the command they stand for; they show their part of the tour on the map. */
@@ -384,6 +385,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
     }).catch(() => { if (!controller.signal.aborted) setLoadFailed(true); });
     return () => controller.abort();
   }, [tourId, bundled, map.loading, useDeviceMap, online]);
+  useAccountCopyRefresh(bundled ? undefined : tourId, online);
   const companion = useCompanion(tourId, useDeviceMap ? undefined : activeLive);
   const now = useNow();
   const location = companion.reading.location;
@@ -622,6 +624,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
           />
         )}
 
+        <TryBanner onStart={companion.loadModel} />
         <ModelNotice companion={companion} online={online} />
         {/* the line stands from the first frame, so the questions below do not jump when the route has loaded */}
         {bundled && (
