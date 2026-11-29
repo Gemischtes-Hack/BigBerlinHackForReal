@@ -104,7 +104,10 @@ html {
 
 .install-hint p {
   flex: 1;
+  /* a flex item shrinks below its longest line only with min-width 0; long words wrap inside the box */
+  min-width: 0;
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .install-hint strong {

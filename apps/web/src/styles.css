@@ -1085,6 +1085,11 @@ button {
   transition: bottom var(--motion);
 }
 
+/* the floating "Ask the companion" button sits in the same corner; the credits move above it */
+body:has(.map-ask) .map .maplibregl-ctrl-bottom-right {
+  bottom: calc(var(--inset-bottom) + var(--space-md) + var(--touch-target) + var(--space-sm));
+}
+
 .map .maplibregl-ctrl-bottom-left {
   bottom: var(--inset-bottom);
   left: var(--inset-left);
