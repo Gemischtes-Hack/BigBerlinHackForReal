@@ -19,6 +19,7 @@ import { defaultFieldTour, KESCH_DOCUMENT_ID, KESCH_LABEL, KESCH_TOUR_ID } from 
 import { useCompanion } from './useCompanion.ts';
 import { OFFLINE_VOICE_NOTE, useVoice, type VoicePhase } from './useVoice.ts';
 import { CheckIn } from '../../share/CheckIn.tsx';
+import { TryBanner } from '../../handoff/TryBanner.tsx';
 import './companion.css';
 
 /** Suggested questions with the command they stand for; they show their part of the tour on the map. */
@@ -623,6 +624,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
           />
         )}
 
+        <TryBanner onStart={companion.loadModel} />
         <ModelNotice companion={companion} online={online} />
         {/* the line stands from the first frame, so the questions below do not jump when the route has loaded */}
         {bundled && (

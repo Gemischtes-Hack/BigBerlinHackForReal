@@ -1,6 +1,7 @@
 import { AppearanceMenu } from '../panels/DisplayControls.tsx';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { clearLocalAccount, useAccount } from '../account.ts';
+import { PhoneHandoff } from '../handoff/PhoneHandoff.tsx';
 import { useSessionExpired } from '../ui/session.ts';
 import './shell.css';
 
@@ -64,7 +65,10 @@ function AccountMenu({ current }: { current: boolean }) {
       </summary>
       <div className="shell-menu" role="menu">
         <p className="shell-menu-label">Angemeldet als</p>
-        <p className="shell-menu-email">{account.email}</p>
+        <p className="shell-menu-email">{account.guest ? 'Guest' : account.email}</p>
+        {/* guest-mode: move this account to a phone; a guest can still sign in to a real account */}
+        <PhoneHandoff />
+        {account.guest && <a className="shell-menu-link" href="/api/auth/login" role="menuitem">Sign in</a>}
         {/* trip-supplies: profile questionnaire and "Mein Gear" */}
         <a className="shell-menu-link" href="#profil" role="menuitem" aria-current={current ? 'page' : undefined} onClick={(e) => e.currentTarget.closest('details')?.removeAttribute('open')}>
           Profil &amp; Gear
