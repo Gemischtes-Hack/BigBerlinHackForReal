@@ -587,7 +587,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
       ? OFFLINE_VOICE_NOTE
       : voice.local
         ? 'Offline: voice runs on this phone (English). Typing always works.'
-        : 'Online, Gradium listens and speaks; the model answers on this phone. Typing always works.';
+        : 'Speak your question — works offline too.';
 
   const status = (
     <p className="companion-status">

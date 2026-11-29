@@ -109,7 +109,7 @@ export function PlanMap({ plan, itineraries, selected, theme }: { plan: PlanResu
   useEffect(() => {
     if (!container.current) return;
     const c = colors[theme];
-    const m = new maplibregl.Map({ container: container.current, style: buildStyle({ theme, basemap: DEFAULT_BASEMAP, route: EMPTY_ROUTE, contours: null }), center: [11.75, 47.7], zoom: 10, attributionControl: { compact: true } });
+    const m = new maplibregl.Map({ container: container.current, style: buildStyle({ theme, basemap: DEFAULT_BASEMAP, route: EMPTY_ROUTE, contours: null }), center: [9.85, 46.65], zoom: 8, attributionControl: { compact: true } });
     map.current = m;
     trackMap(m);
     startCreditsClosed(m, container.current);
