@@ -132,7 +132,12 @@ if (ACCOUNTS !== 'off') {
     auth.guest = { handoffs: new PostgresHandoffStore(database), removeGuestsBefore: (cutoff) => users.removeGuestsBefore(cutoff) };
   }
   const { PostgresShareStore } = await load('apps/api/src/persistence/shares.ts');
-  accountApi = buildApp({}, { auth, tours, shares: new PostgresShareStore(database) }, {}, { store: profiles });
+  // partner-integration: late-return alerts live in the database, so they survive restarts and every instance sees them
+  const { PostgresAlertStore } = await load('apps/api/src/alerts/store.ts');
+  accountApi = buildApp({}, {
+    auth, tours, shares: new PostgresShareStore(database), alerts: new PostgresAlertStore(database),
+    probeDatabase: async () => (await database.query('SELECT 1')).rows.length === 1,
+  }, {}, { store: profiles });
   await accountApi.ready();
   // Signature and expiry only: picks the instance; the account instance checks the account itself.
   sessionOf = (req) => readSession(process.env.SESSION_SECRET, parseCookies(req.headers.cookie)[SESSION_COOKIE], Date.now());

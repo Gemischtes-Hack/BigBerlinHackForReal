@@ -23,6 +23,7 @@ import { useCompanion } from './useCompanion.ts';
 import { OFFLINE_VOICE_NOTE, useVoice, type VoicePhase } from './useVoice.ts';
 import { CheckIn } from '../../share/CheckIn.tsx';
 import { TryBanner } from '../../handoff/TryBanner.tsx';
+import { OnlineAssist } from './OnlineAssist.tsx';
 import './companion.css';
 
 /** Suggested questions with the command they stand for; they show their part of the tour on the map. */
@@ -687,6 +688,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
             : {})}
         />
       )}
+      {exchange && !companion.busy && <OnlineAssist exchange={exchange} online={online} tour={tour} tourId={tourId} onEmergency={() => setEmergency(true)} />}
 
       <form className="companion-ask" onSubmit={submit}>
         <div className="companion-typed">

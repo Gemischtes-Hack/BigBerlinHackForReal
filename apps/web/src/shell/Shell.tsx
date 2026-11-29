@@ -4,6 +4,7 @@ import { clearLocalAccount, useAccount } from '../account.ts';
 import { PhoneHandoff } from '../handoff/PhoneHandoff.tsx';
 import { useGuestLimit } from '../handoff/guest-session.ts';
 import { useSessionExpired } from '../ui/session.ts';
+import { PoweredBy } from '../partners/PoweredBy.tsx';
 import './shell.css';
 
 export type Section = 'plan' | 'map' | 'library' | 'companion';
@@ -74,6 +75,7 @@ function AccountMenu({ current }: { current: boolean }) {
         <a className="shell-menu-link" href="#profil" role="menuitem" aria-current={current ? 'page' : undefined} onClick={(e) => e.currentTarget.closest('details')?.removeAttribute('open')}>
           Profile &amp; gear
         </a>
+        <PoweredBy />
         <form method="post" action="/api/auth/logout" onSubmit={clearLocalAccount}>
           <button type="submit" role="menuitem">
             Sign out
