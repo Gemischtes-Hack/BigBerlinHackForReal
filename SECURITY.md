@@ -32,4 +32,6 @@ Supported: the `main` branch and the hosted demo built from it.
 
 - `GAESA` cookie without `Secure`/`HttpOnly`: set by Google's front end for Cloud Run session affinity, not by our code. It carries no session or personal data; our own cookies are `HttpOnly`, `SameSite=Strict` and `Secure`.
 - Aikido "open redirect" in `apps/api/src/auth/beta.ts`: `next` passes through `destination()`, which accepts only a same-origin path (leading `/`, no `//`, no backslash or control characters) and rebuilds it from `pathname + search + hash` on a fixed base. An external URL always becomes `/`.
+- Aikido "file inclusion via reading file" in `apps/api/src/auth/users.ts` and `apps/api/src/persistence/tours.ts`: the JSON stores read a path set by the server (`apps/api/data/…` or an env variable), never a path from a request. Hosted accounts and tours live in PostgreSQL.
+- Aikido "document write can lead to XSS" in the streaming routes (planning, supplies, briefing, voice): they write NDJSON or raw audio with an explicit non-HTML content type, and every response, streamed ones included, carries `X-Content-Type-Options: nosniff` and the CSP.
 - gitleaks `generic-api-key` in `apps/web/src/tour/planned.ts`: localStorage key names (`wander.planned-…`), not credentials.
