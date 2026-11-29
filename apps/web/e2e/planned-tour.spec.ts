@@ -127,6 +127,7 @@ test('a planned variant opens on the map, is saved for offline use and reopens f
   await expect(notices.getByRole('status')).toHaveText('Offline-Karte wird geladen …');
   downloadReady.resolve();
   await expect(notices.getByRole('status')).toHaveText('Download abgeschlossen');
+  await expect(notices.getByRole('status')).toHaveCount(0, { timeout: 3000 });
   await page.goto('/#karte/plan-e2e-1');
   const saved = page.locator('.tour-header').getByTestId('saved-offline');
   await expect(saved).toHaveText('Heruntergeladen');

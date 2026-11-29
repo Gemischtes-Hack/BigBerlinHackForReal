@@ -1534,30 +1534,24 @@ button {
 .action-toasts {
   position: fixed;
   z-index: 60;
-  inset-inline-end: max(0.75rem, env(safe-area-inset-right));
-  top: calc(var(--shell-height) + env(safe-area-inset-top, 0px) + 0.75rem);
+  inset-inline-end: max(0.625rem, env(safe-area-inset-right));
+  top: calc(var(--shell-height) + env(safe-area-inset-top, 0px) + 0.5rem);
   display: grid;
-  gap: 0.5rem;
-  max-width: min(24rem, calc(100vw - 1.5rem));
+  justify-items: end;
+  gap: 0.25rem;
+  max-width: min(19rem, calc(100vw - 1.25rem));
   pointer-events: none;
 }
 
 .action-toast {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  justify-content: space-between;
-  min-height: 44px;
-  padding: 0.5rem 0.65rem 0.5rem 0.9rem;
-  border: 1px solid var(--color-contour);
-  border-inline-start: 3px solid var(--color-route);
-  border-radius: var(--radius-control);
+  padding: 0.25rem 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--color-contour) 60%, transparent);
+  border-radius: var(--radius-pill);
   background: var(--color-inspector);
-  color: var(--color-text-primary);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
-  pointer-events: auto;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
-.action-toast[data-state='error'] { border-inline-start-color: var(--color-caution); }
-.action-toast > p { overflow-wrap: anywhere; }
-.action-toast > button { flex: none; }
+.action-toast[data-state='error'] { color: var(--color-caution); }

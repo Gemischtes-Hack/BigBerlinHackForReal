@@ -1,5 +1,4 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { CloseIcon } from './icons.tsx';
 
 type Outcome = 'success' | 'error';
 type FinishNotice = (text: string, outcome?: Outcome) => void;
@@ -23,8 +22,8 @@ export function LoadingIndicator() {
 function Toast({ notice, dismiss }: { notice: Notice; dismiss(id: number): void }) {
   const { id, text, state } = notice;
   useEffect(() => {
-    if (state !== 'success') return;
-    const timeout = window.setTimeout(() => dismiss(id), 6000);
+    if (state === 'pending') return;
+    const timeout = window.setTimeout(() => dismiss(id), state === 'error' ? 2800 : 1400);
     return () => window.clearTimeout(timeout);
   }, [dismiss, id, state]);
 
@@ -34,7 +33,6 @@ function Toast({ notice, dismiss }: { notice: Notice; dismiss(id: number): void 
         {state === 'pending' && <LoadingIndicator />}
         {text}
       </p>
-      {state !== 'pending' && <button type="button" className="icon-button" aria-label="Meldung schließen" onClick={() => dismiss(id)}><CloseIcon size={16} /></button>}
     </div>
   );
 }
