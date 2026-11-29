@@ -313,15 +313,63 @@ interface OverpassElement {
   tags?: Record<string, string>;
 }
 
-async function overpass(cfg: PlanningConfig, f: Fetch, query: string, abort: AbortSignal): Promise<{ elements?: OverpassElement[] }> {
-  const res = await f(cfg.overpassUrl, {
-    method: 'POST',
-    headers: { ...UA, 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ data: query }).toString(),
-    signal: signal(abort, 30000),
+/** Further public Overpass servers, asked when the configured one is slow or fails. */
+const OVERPASS_MIRRORS = ['https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+/** Serves Switzerland only, but fast. */
+const SWISS_OVERPASS = 'https://overpass.osm.ch/api/interpreter';
+const OVERPASS_HEDGE_MS = 4000;
+
+const inSwitzerland = ({ lat, lon }: { lat: number; lon: number }) => lon > 5.9 && lon < 10.5 && lat > 45.8 && lat < 47.85;
+
+/**
+ * Hedged like the terrain check: the next server is asked when the earlier
+ * ones have not answered within a few seconds, or at once when they failed.
+ * The public main server often runs into its time limit.
+ */
+async function overpass(cfg: PlanningConfig, f: Fetch, query: string, abort: AbortSignal, near?: { lat: number; lon: number }): Promise<{ elements?: OverpassElement[] }> {
+  const servers = [...new Set([cfg.overpassUrl, ...(near && inSwitzerland(near) ? [SWISS_OVERPASS] : []), ...OVERPASS_MIRRORS])];
+  const won = new AbortController();
+  const budget = AbortSignal.any([signal(abort, 30000), won.signal]);
+  let failures = 0;
+  const waiting: (() => void)[] = [];
+  const wake = () => waiting.splice(0).forEach((resume) => resume());
+  budget.addEventListener('abort', wake);
+  const turn = (i: number) => new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, i * OVERPASS_HEDGE_MS);
+    const check = () => {
+      if (failures >= i || budget.aborted) {
+        clearTimeout(timer);
+        resolve();
+      } else waiting.push(check);
+    };
+    check();
   });
-  if (!res.ok) throw new Error(`Overpass HTTP ${res.status}`);
-  return (await res.json()) as { elements?: OverpassElement[] };
+  const attempts = servers.map(async (server, i) => {
+    await turn(i);
+    budget.throwIfAborted();
+    try {
+      const res = await f(server, {
+        method: 'POST',
+        headers: { ...UA, 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ data: query }).toString(),
+        signal: budget,
+      });
+      if (!res.ok) throw new Error(`Overpass HTTP ${res.status}`);
+      const body = (await res.json()) as { elements?: OverpassElement[] };
+      won.abort();
+      return body;
+    } catch (error) {
+      failures += 1;
+      wake();
+      throw error;
+    }
+  });
+  try {
+    return await Promise.any(attempts);
+  } catch (error) {
+    abort.throwIfAborted();
+    throw (error as AggregateError).errors?.[0] ?? error;
+  }
 }
 
 export interface Trail {
@@ -346,7 +394,7 @@ export async function findLongTrails(
   const dLon = half(box.west, box.east);
   const bbox = [midLat - dLat, midLon - dLon, midLat + dLat, midLon + dLon].map((n) => n.toFixed(4)).join(',');
   const q = `[out:json][timeout:25];relation["route"="hiking"]["name"]["network"~"^(iwn|nwn|rwn)$"](${bbox});out tags 40;`;
-  const body = await overpass(cfg, f, q, abort);
+  const body = await overpass(cfg, f, q, abort, { lat: midLat, lon: midLon });
   const seen = new Set<string>();
   return (body.elements ?? []).flatMap((e): Trail[] => {
     const t = e.tags ?? {};
@@ -394,7 +442,7 @@ export async function findLodging(
   const wanted = LODGING_KINDS.filter((k) => kinds.includes(k));
   const radius = Math.round(Math.min(Math.max(radiusKm, 0.5), 15) * 1000);
   const q = `[out:json][timeout:25];nwr["tourism"~"^(${(wanted.length ? wanted : LODGING_KINDS).join('|')})$"]["name"](around:${radius},${at.lat},${at.lon});out center tags 60;`;
-  const body = await overpass(cfg, f, q, abort);
+  const body = await overpass(cfg, f, q, abort, at);
   return (body.elements ?? [])
     .flatMap((e): Lodging[] => {
       const lat = e.lat ?? e.center?.lat;
