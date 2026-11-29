@@ -13,7 +13,8 @@ import { BETA_ACCESS_PATH, registerBetaAccess, type BetaOptions } from './auth/b
 import { registerAuth, type AuthOptions } from './auth/routes.ts';
 import { serveWeb } from './auth/static.ts';
 // voice-input: Gradium speech-to-text proxy.
-import { registerVoiceRoutes, type VoiceDeps } from './voice/routes.ts';
+import { registerVoiceRoutes, warmSpeech, type VoiceDeps } from './voice/routes.ts';
+import { SpeechCache } from './voice/stream.ts';
 import { registerRegionalRoutes } from './regional/routes.ts';
 // community-routes
 import { registerCommunityRoutes } from './community/routes.ts';
@@ -23,6 +24,8 @@ import { JsonFileStore } from './community/store.ts';
 import { registerSuppliesRoutes, type SuppliesDeps } from './supplies/routes.ts';
 import { JsonProfileStore } from './supplies/store.ts';
 import type { TourStore } from './persistence/tours.ts';
+// tour-briefing: Gemini rephrases stored facts; the template answers otherwise.
+import { registerBriefingRoutes, type BriefingDeps } from './briefing/routes.ts';
 
 /** The shared synthetic example from tour-contract. */
 export function loadExampleTour(): Tour {
@@ -36,7 +39,7 @@ export const COMMUNITY_STORE_PATH = process.env['COMMUNITY_STORE_PATH'] ?? new U
 export const PROFILE_STORE_PATH = process.env['PROFILE_STORE_PATH'] ?? new URL('../data/profiles.json', import.meta.url).pathname;
 
 export function buildApp(
-  deps: Partial<ForecastDeps> & { voice?: Partial<VoiceDeps> } = {},
+  deps: Partial<ForecastDeps> & { voice?: Partial<VoiceDeps>; briefing?: Partial<Pick<BriefingDeps, 'config' | 'fetch'>> } = {},
   access: { auth?: AuthOptions; beta?: BetaOptions; webDist?: string; tours?: TourStore } = {},
   community: Partial<CommunityDeps> = {},
   supplies: Partial<SuppliesDeps> = {},
@@ -63,7 +66,19 @@ export function buildApp(
   });
   // route-planning
   registerPlanningRoutes(app, { config: configFromEnv(), fetch: (url, init) => fetch(url, init), now: deps.now ?? Date.now }, access.tours);
-  registerVoiceRoutes(app, { apiKey: deps.voice?.apiKey ?? (() => process.env['GRADIUM_API_KEY']), fetch: deps.voice?.fetch ?? ((url, init) => fetch(url, init)) });
+  const voice: VoiceDeps = {
+    apiKey: deps.voice?.apiKey ?? (() => process.env['GRADIUM_API_KEY']),
+    fetch: deps.voice?.fetch ?? ((url, init) => fetch(url, init)),
+    cache: deps.voice?.cache ?? new SpeechCache(deps.now ?? Date.now),
+  };
+  registerBriefingRoutes(app, {
+    config: deps.briefing?.config ?? configFromEnv(),
+    fetch: deps.briefing?.fetch ?? ((url, init) => fetch(url, init)),
+    now: deps.now ?? Date.now,
+    tours: access.tours,
+    warmSpeech: (text, lang) => warmSpeech(voice, text, lang),
+  });
+  registerVoiceRoutes(app, voice);
   registerRegionalRoutes(app, {
     // Overpass answers 406 without a User-Agent.
     fetch: deps.fetch ?? ((url, init) => fetch(url, { ...init, headers: { 'User-Agent': 'wander-prototype/0.0' } })),

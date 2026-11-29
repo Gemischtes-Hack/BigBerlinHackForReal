@@ -266,6 +266,7 @@ function AnswerCard({
           </p>
         ))}
         <p className="companion-timing">
+          {model && <span className="badge companion-on-device" data-testid="on-device">Läuft auf dem Gerät</span>}{' '}
           {model ? 'Sprachmodell auf dem Gerät' : provisional ? 'feste Regeln, vorläufig: das Sprachmodell lädt noch' : 'feste Regeln'} · {(ms / 1000).toFixed(2)} s
         </p>
       </footer>
@@ -697,7 +698,10 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
                 )}
               </div>
             )}
-            <p>{modelLine(companion.model, companion.modelName, companion.modelBytes)}</p>
+            <p>
+              {companion.model.state === 'ready' && <span className="badge companion-on-device">Läuft auf dem Gerät</span>}{' '}
+              {modelLine(companion.model, companion.modelName, companion.modelBytes)}
+            </p>
             {(companion.model.state === 'idle' || companion.model.state === 'error') && (
               <button type="button" className="segment" onClick={companion.loadModel}>
                 Sprachmodell laden

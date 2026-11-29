@@ -4,6 +4,7 @@ import { dirname } from 'node:path';
 import type { Tour } from '@wander/contracts';
 import type { AccountTourSummary, TripMeta } from '@wander/planning';
 import type { GearResult, MealsResult, TourSupplyResults } from '@wander/supplies';
+import type { BriefingLang, TourBriefing } from '@wander/briefing';
 import type { PlanResult } from '../planning/plan.ts';
 import { transaction, type Database } from './postgres.ts';
 
@@ -37,7 +38,12 @@ export interface TourStore {
   supplies(owner: string, id: string): Promise<TourSupplyResults>;
   beginSupply(owner: string, id: string): Promise<string | undefined>;
   putSupply(owner: string, id: string, kind: Kind, generation: string, result: SupplyResult): Promise<SupplyResult>;
+  /** Latest briefing per language; removed with the tour. */
+  briefings(owner: string, id: string): Promise<TourBriefings>;
+  putBriefing(owner: string, id: string, briefing: TourBriefing): Promise<boolean>;
 }
+
+export type TourBriefings = Partial<Record<BriefingLang, TourBriefing>>;
 
 export const TOUR_PAGE_SIZE = 50;
 
@@ -167,6 +173,24 @@ export class PostgresTourStore implements TourStore {
     );
     return rows[0]?.result ?? (await this.supplies(owner, id))[kind]?.result ?? result;
   }
+
+  async briefings(owner: string, id: string): Promise<TourBriefings> {
+    const { rows } = await this.pool.query<{ lang: BriefingLang; document: TourBriefing }>(
+      'SELECT lang, document FROM wander_tour_briefings WHERE account_id = $1 AND tour_id = $2', [owner, id],
+    );
+    return Object.fromEntries(rows.map(({ lang, document }) => [lang, document]));
+  }
+
+  async putBriefing(owner: string, id: string, briefing: TourBriefing): Promise<boolean> {
+    // Only for an existing tour of this account; the foreign key would reject it anyway.
+    const result = await this.pool.query(
+      `INSERT INTO wander_tour_briefings (account_id, tour_id, lang, document)
+       SELECT account_id, id, $3, $4 FROM wander_tours WHERE account_id = $1 AND id = $2
+       ON CONFLICT (account_id, tour_id, lang) DO UPDATE SET document = EXCLUDED.document, generated_at = now()`,
+      [owner, id, briefing.lang, briefing],
+    );
+    return Boolean(result.rowCount);
+  }
 }
 
 interface DevTour extends AccountTour {
@@ -174,6 +198,7 @@ interface DevTour extends AccountTour {
   planId: string;
   results: TourSupplyResults;
   generation: Partial<Record<Kind, number>>;
+  briefings?: TourBriefings;
 }
 
 /** Local single-process mode for the credential-free development workflow. */
@@ -265,5 +290,17 @@ export class LocalTourStore implements TourStore {
     const updated = { ...row, results: { ...row.results, [kind]: { result, generatedAt: new Date().toISOString() } }, generation: { ...row.generation, [kind]: token } };
     this.flush(this.rows.map((candidate) => candidate === row ? updated : candidate));
     return result;
+  }
+
+  async briefings(owner: string, id: string): Promise<TourBriefings> {
+    return (await this.get(owner, id))?.briefings ?? {};
+  }
+
+  async putBriefing(owner: string, id: string, briefing: TourBriefing): Promise<boolean> {
+    const row = this.rows.find((candidate) => candidate.owner === owner && candidate.id === id);
+    if (!row) return false;
+    const updated = { ...row, briefings: { ...row.briefings, [briefing.lang]: briefing } };
+    this.flush(this.rows.map((candidate) => candidate === row ? updated : candidate));
+    return true;
   }
 }

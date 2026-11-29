@@ -9,6 +9,7 @@ import { isAccountRoute } from '../planning/client.ts';
 import { plannedTrip } from '../tour/planned.ts';
 import { tripFromTour } from '../supplies/trip.ts';
 import { loadTourSupplies } from '../supplies/client.ts';
+import { accountBriefings, deviceBriefings, newestBriefings, type Briefings } from '../briefing/client.ts';
 import { downloadMapFiles, type DownloadMap } from './map-download.ts';
 import { toGeoJson, type SourcePermission, type Tour as ContractTour } from '@wander/contracts';
 import {
@@ -257,6 +258,20 @@ const SUPPLY_PERMISSION: SourcePermission = {
   license: 'Private device copy', offlineUse: 'permitted', termsUrl: null,
 };
 
+const BRIEFING_PERMISSION: SourcePermission = {
+  providerId: 'wander-briefing', providerName: 'Wander', attribution: 'Wander · Briefing aus den gespeicherten Tourdaten',
+  license: 'Private device copy', offlineUse: 'permitted', termsUrl: null,
+};
+
+/** Newest briefing text per language from the account, this device and the previous download. */
+async function packBriefings(tourId: string, account: boolean): Promise<Briefings> {
+  const [remote, cached] = await Promise.all([
+    account ? accountBriefings(tourId).catch(() => ({})) : {},
+    readPackJson(tourId, PACK_PATHS.briefing).then((raw) => (raw as { briefings?: Briefings } | undefined)?.briefings).catch(() => undefined),
+  ]);
+  return newestBriefings(remote, deviceBriefings(tourId), cached);
+}
+
 const encodeJson = (value: unknown) => new TextEncoder().encode(`${JSON.stringify(value, null, 2)}\n`);
 
 /**
@@ -276,12 +291,13 @@ export async function saveBuiltTour(tour: ContractTour, map?: DownloadMap, seaso
     const previous = (await listLibrary(deps)).find((entry) => entry.tourId === tour.id)?.active?.manifest.packVersion ?? 0;
     await requestPersistence();
     const signal = state.controller.signal;
-    const [mapFiles, supplies] = await Promise.all([
+    const [mapFiles, supplies, briefings] = await Promise.all([
       map ? downloadMapFiles(map, signal) : [],
       account ? loadTourSupplies(tour.id).catch(async () => {
         const cached = await readPackJson(tour.id, PACK_PATHS.supplies).catch(() => undefined);
         return (cached as { results?: Awaited<ReturnType<typeof loadTourSupplies>> } | undefined)?.results ?? {};
       }) : {},
+      packBriefings(tour.id, Boolean(account)),
     ]);
     const providers = new Set(tour.evidence.map((evidence) => evidence.provider.id));
     const sources = [...PLANNED_SOURCES, ...[SLF_PERMISSION, MET_PERMISSION, GOOGLE_WEATHER_PERMISSION].filter((permission) => providers.has(permission.providerId))];
@@ -295,6 +311,7 @@ export async function saveBuiltTour(tour: ContractTour, map?: DownloadMap, seaso
         { path: PACK_PATHS.route, data: encodeJson(toGeoJson(tour)), kind: 'route_overlay', mediaType: 'application/geo+json', permissions: sources },
         ...mapFiles,
         ...(Object.keys(supplies).length ? [{ path: PACK_PATHS.supplies, data: encodeJson({ results: supplies, trip: tripFromTour(tour, plannedTrip(tour.id)) }), kind: 'other' as const, mediaType: 'application/json', permissions: [SUPPLY_PERMISSION] }] : []),
+        ...(Object.keys(briefings).length ? [{ path: PACK_PATHS.briefing, data: encodeJson({ briefings }), kind: 'other' as const, mediaType: 'application/json', permissions: [BRIEFING_PERMISSION] }] : []),
         ...(seasonal ? [{ path: PACK_PATHS.seasonal, data: encodeJson(seasonal), kind: 'other' as const, mediaType: 'application/json', permissions: [PLANNED_SOURCES[1]!] }] : []),
       ],
     });

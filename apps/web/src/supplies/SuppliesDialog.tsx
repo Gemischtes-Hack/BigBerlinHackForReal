@@ -6,8 +6,12 @@ import { openAccountTour } from '../planning/client.ts';
 import { TripSupplies } from './TripSupplies.tsx';
 import { tripFromTour } from './trip.ts';
 
-/** A native dialog traps focus and handles Escape from both entry points. */
-function SuppliesDialog({ className, description, children }: { className: string; description: ReactNode; children: ReactNode }) {
+const BAG_ICON = <path d="M8 7V5a4 4 0 018 0v2M5 7h14l-1 13H6z" />;
+
+/** A native dialog traps focus and handles Escape from both entry points. Briefing reuses it with its own label and icon. */
+export function SuppliesDialog({ className, description, children, label = 'Ausrüstung & Essen', heading = 'Ausrüstung & Verpflegung', icon = BAG_ICON }: {
+  className: string; description: ReactNode; children: ReactNode; label?: string; heading?: string; icon?: ReactNode;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [open, setOpen] = useState(false);
@@ -23,14 +27,14 @@ function SuppliesDialog({ className, description, children }: { className: strin
     <>
       <button type="button" className={className} onClick={() => setOpen(true)}>
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M8 7V5a4 4 0 018 0v2M5 7h14l-1 13H6z" />
+          {icon}
         </svg>
-        <span>Ausrüstung &amp; Essen</span>
+        <span>{label}</span>
       </button>
       <dialog ref={dialog} className="supplies-dialog" aria-labelledby={titleId} onClose={() => setOpen(false)} onClick={(event) => event.target === event.currentTarget && setOpen(false)}>
         <div className="supplies-dialog-head">
           <div>
-            <h2 id={titleId}>Ausrüstung &amp; Verpflegung</h2>
+            <h2 id={titleId}>{heading}</h2>
             <p>{description}</p>
           </div>
           <button type="button" className="supplies-dialog-close" aria-label="Schließen" onClick={() => setOpen(false)}>

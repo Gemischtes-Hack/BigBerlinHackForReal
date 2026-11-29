@@ -1015,3 +1015,9 @@
     min-height: 320px;
   }
 }
+
+/* The answer was understood by the model on this phone, not by a server. */
+.badge.companion-on-device {
+  border-color: var(--color-route);
+  color: var(--color-route);
+}
