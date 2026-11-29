@@ -17,7 +17,7 @@ export interface Scenario {
 
 export const SCENARIOS: Scenario[] = [
   // stage 1: Chantsura → Grialetschhütte, afternoon start
-  { question: 'How far is it to the Grialetsch hut?', stage: 1, km: 2, command: { befehl: 'ankunft', ziel: 'huette' }, facts: ["Grialetschhütte: 3\\.2 km, in 1 h 47 min, around 15:37", "Winter room open according to the source", "less than the planned 60 min reserve"] },
+  { question: 'How far is it to the Grialetsch hut?', stage: 1, km: 2, command: { befehl: 'ankunft', ziel: 'huette' }, facts: ["Grialetschhütte: 3\\.2 km, in 1 h 47 min, around 15:37", "Winter room \\(13 places\\) open according to the source", "less than the planned 60 min reserve"] },
   { question: 'Will we make it before dark?', stage: 1, km: 0, command: { befehl: 'tageslicht', frage: 'ankunft' }, facts: ["Grialetschhütte SAC around 15:37", "Sunset 16:35, so 58 min to spare", "less than the planned 60 min reserve"] },
   { question: 'Where is the next toilet?', stage: 1, km: 1, command: { befehl: 'finde', was: 'wc', richtung: 'egal' }, facts: ["No toilets are saved"] },
   { question: 'Is there a train station nearby?', stage: 1, km: 3, command: { befehl: 'finde', was: 'haltestelle', richtung: 'egal' }, facts: ["Zernez \\(Bahnhof\\)", "last at 23:13 towards St\\. Moritz"] },
