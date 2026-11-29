@@ -137,7 +137,9 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/packs/')) return;
   if (request.mode === 'navigate') {
     // Honor server access checks when online. Only a transport failure opens the cached app.
-    event.respondWith(fetch(request).catch(() => serveShell('/index.html', request)));
+    // The model page is its own entry; every other route, the Home Screen start included, is the app.
+    const page = /^\/(model|benchmark)(\.html)?\/?$/.test(url.pathname) ? '/model.html' : '/index.html';
+    event.respondWith(fetch(request).catch(() => serveShell(page, request)));
     return;
   }
   if (SHELL_PATHS.has(url.pathname)) {
