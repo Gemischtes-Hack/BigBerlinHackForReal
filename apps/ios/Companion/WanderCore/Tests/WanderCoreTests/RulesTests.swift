@@ -8,7 +8,12 @@ final class RulesTests: XCTestCase {
                   "Mein Freund ist umgeknickt und kann nicht mehr auftreten", "Wir haben uns verlaufen und es wird dunkel",
                   "Was ist die Notrufnummer?", "Keiner hat Netz und er blutet stark", "kein Notfall, aber Anna blutet am Kopf",
                   "wir sitzen hier fest", "Lawine! Tom ist verschüttet", "letztes Jahr war es leicht, aber jetzt ist er abgestürzt",
-                  "My friend fell and is bleeding", "We need help", "she is unconscious", "we are lost"] {
+                  "My friend fell and is bleeding", "We need help", "she is unconscious", "we are lost",
+                  "terrible knee pain Preda cant continue hiking", "I can't continue", "he can not continue", "we cannot continue",
+                  "caught in small avalanche at Scalettapass need rescue", "avalanche risk high Porchabella glacier man down",
+                  "an avalanche buried my friend", "eine Lawine hat ihn mitgerissen",
+                  "Ive been wandering for 2 hours and recognize nothing", "we don't know where we are", "my friend is lost near the hut",
+                  "lost in fog near Bergün", "we can't find him", "our daughter hasn't returned", "Wir wissen nicht mehr wo wir sind"] {
             XCTAssertTrue(isEmergency(s), s)
         }
     }
@@ -17,7 +22,10 @@ final class RulesTests: XCTestCase {
         for s in ["nein, keiner verletzt, nur müde", "Niemand ist verletzt, wir sind nur langsam", "verletzt hat sich zum Glück niemand",
                   "Wir brauchen keine Hilfe, nur den Weg", "Wo ist das Notfallset im Rucksack?", "Letztes Jahr ist hier einer abgestürzt",
                   "Wie weit ist es noch?", "Wir sind nicht verletzt", "alles gut, kein Notfall",
-                  "nobody is hurt, how far is it?", "no emergency, all good"] {
+                  "nobody is hurt, how far is it?", "no emergency, all good",
+                  "what's the avalanche danger at scaletta", "lawinengefahr heute", "Is there avalanche danger ahead?",
+                  "we lost two hours on the climb", "we lost the trail for a minute but found it again", "nobody is lost, when do we arrive",
+                  "No emergency, I just want to know where we are", "we're not lost, just slow", "I can't find my sunglasses"] {
             XCTAssertFalse(isEmergency(s), s)
         }
         XCTAssertEqual(checkEmergency("keiner verletzt").negated, ["verletzt"])
@@ -92,5 +100,19 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(String(decoding: m.forced(Array(#"{"befehl":"res"#.utf8)), as: UTF8.self), #"t","was":""#)
         XCTAssertEqual(m.valid(Array(#"{"befehl":"pause","minuten":45}"#.utf8)), 2)
         XCTAssertEqual(m.valid(Array(#"{"befehl":"pause","minuten":045"#.utf8)), 0)
+    }
+
+    func testSchemaV2Rules() {
+        let cases: [(String, String)] = [
+            ("Do we have phone signal here?", #"{"befehl":"position","was":"empfang"}"#),
+            ("Haben wir hier Netz?", #"{"befehl":"position","was":"empfang"}"#),
+            ("What's that big mountain over there?", #"{"befehl":"position","was":"gipfel"}"#),
+            ("Welcher Gipfel ist das?", #"{"befehl":"position","was":"gipfel"}"#),
+            ("What's the avalanche danger today?", #"{"befehl":"wetter","wann":"lawinen"}"#),
+            ("Wie ist die Lawinengefahr?", #"{"befehl":"wetter","wann":"lawinen"}"#),
+            ("How long is tomorrow's stage?", #"{"befehl":"rest","was":"morgen"}"#),
+            ("Wie lang ist die Etappe morgen?", #"{"befehl":"rest","was":"morgen"}"#),
+        ]
+        for (q, c) in cases { XCTAssertEqual(ruleParser(q).line, c, q) }
     }
 }

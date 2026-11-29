@@ -68,6 +68,7 @@ private let EMERGENCY: [Re] = [
     #"\b(brustschmerz\w*|schmerzen in der brust|herzinfarkt|schlaganfall|krampfanfall)\b"#,
     #"\b(lawine|verschuettet)\b"#,
     #"\b(verirrt|verlaufen|vermisst|vermissen)\b"#,
+    #"\b(wissen|weiss) (nicht|nimmer) (mehr )?wo (wir|ich) (sind|bin)\b"#,
     #"\b(sitzen|sitze|sitzt|stecken|stecke|steckt|haengen|haenge|haengt) \w* ?\w* ?fest\b"#,
     #"\bblitz\w* \w* ?getroffen\b"#,
     #"\b(unterkuehlt|unterkuehlung|erfroren|erfrierung\w*)\b"#,
@@ -80,17 +81,22 @@ private let EMERGENCY: [Re] = [
     #"\b(fell|fallen|has fallen|slipped and fell)\b"#,
     #"\b(bleeding|bleeds|blood everywhere)\b"#,
     #"\b(unconscious|passed out|collapsed|not breathing|cant breathe|unresponsive)\b"#,
-    #"\b(cant|cannot|can not) (move|walk|stand|get up|go on)\b"#,
+    #"\b(cant|cannot|can not) (move|walk|stand|get up|go on|continue)\b"#,
     #"\bbroken (leg|arm|ankle|wrist|bone)\b|\bbroke (his|her|my) \w+"#,
-    #"\b(heart attack|stroke|chest pain|seizure|hypothermia|frostbite|avalanche|buried)\b"#,
+    #"\b(heart attack|stroke|chest pain|seizure|hypothermia|frostbite|buried)\b"#,
+    // asking about the avalanche danger is planning, as "Lawinengefahr" in German; "avalanche" itself stays an emergency
+    #"\bavalanche\b(?! (danger|risk|bulletin|forecast|report|level|warnings?|situation|terrain|conditions|rating|beacon|transceiver|gear))"#,
+    #"\b(man|person|someone|somebody|hiker) down\b"#,
     #"\b(we are|were|i am|im) (lost|stuck)\b|\bgot lost\b|\bmissing\b"#,
-    // a lost person (as in packages/offline): someone is lost, no idea where, nothing familiar for hours
-    #"\b(friend|partner|wife|husband|son|daughter|child|kid|he|she|they|someone|somebody) (is|are|got|has got) lost\b"#,
-    #"\blost in (the )?(fog|whiteout|snow|storm|dark|darkness)\b"#,
-    #"\b(dont|do not|no longer) know where (we|i) (are|am)\b|\brecogni[sz]e nothing\b|\bnothing looks familiar\b"#,
-    #"\b(cant|cannot|can not) find (him|her|them|my \w+|our \w+)\b|\b(hasnt|has not|havent|have not) (returned|come back)\b"#,
-    #"\b(wissen|weiss) (nicht|nicht mehr) wo (wir|ich) (sind|bin)\b|\berkennen? nichts\b|\b(irren|irre|laufen) seit \w+ stunden\b"#,
-    #"\bfinden (ihn|sie|unseren \w+|unsere \w+|meinen \w+|meine \w+) nicht\b|\bnicht zurueckgekommen\b"#,
+    // a lost person (as in packages/offline): someone is lost, lost in fog, no idea where, nothing familiar for hours;
+    // not "lost two hours" or "lost the trail for a minute"
+    #"\b(friend|partner|wife|husband|son|daughter|child|kid|he|she|they|someone|somebody) (is|are|got|has got) lost\b|\b(completely|totally|getting) lost\b"#,
+    #"\blost in (the )?(fog|whiteout|snow|storm|dark|darkness|mist|clouds?)\b"#,
+    #"\b(dont|do not|no longer|no idea) (know )?where (we|i) (are|am)\b|\brecogni[sz]e nothing\b|\bnothing looks familiar\b"#,
+    // a person, not "my sunglasses"
+    #"\b(cant|cannot|can not) find (him|her|them|(my|our) (friend|partner|wife|husband|son|daughter|kid|kids|child|children|dad|mum|mom|father|mother|brother|sister|group|buddy))\b|\b(hasnt|has not|havent|have not) (returned|come back)\b"#,
+    #"\berkennen? nichts\b|\b(irren|irre|laufen) seit \w+ stunden\b"#,
+    #"\bfinden (ihn|sie|(unseren|unsere|meinen|meine) (freund\w*|partner\w*|frau|mann|sohn|tochter|kind\w*|vater|mutter|bruder|schwester|gruppe)) nicht\b|\bnicht zurueckgekommen\b"#,
     // weather: lightning, crevasse, swept away
     #"\b(struck|hit) by lightning\b|\blightning (struck|hit)\b|\bblitz\w* (eingeschlagen|getroffen)\b|\bvom blitz\b"#,
     #"\b(in|into) a crevasse\b|\b(in|in eine|in die|in der) gletscherspalte\b|\bswept away\b|\bmitgerissen\b"#,
@@ -220,6 +226,13 @@ private func direction(_ s: String) -> String {
 private func englishParser(_ s: String) -> Command {
     func h(_ p: String) -> Bool { has(s, p) }
     if h(#"\b(is (it|this|the \w+) safe|should we|can we (still )?(go|make|cross|continue)|is it dangerous)\b"#) { return Command("unklar", ["grund": .s("beurteilung")]) }
+    // schema v2: bulletin, reception, which peak, tomorrow (before the older, broader words)
+    if h(#"\b(avalanche|slf|wind slab|snowpack|snow situation)\b"#) { return Command("wetter", ["wann": .s("lawinen")]) }
+    if h(#"\b(signal|reception|coverage|network|bars|mobile data|dead zone|phone work)\b"#) { return Command("position", ["was": .s("empfang")]) }
+    if h(#"\b(which|what|whats) (is )?(that |this |the )?(big |pointy |high |tall )?(peak|mountain|glacier|lake)s?\b|\bthat (big |pointy |high |tall )?(peak|mountain|glacier)\b|\bname of (the|that) (peak|mountain|glacier|lake)\b|\bis that piz\b"#) {
+        return Command("position", ["was": .s("gipfel")])
+    }
+    if h(#"\b(tomorrow\w*|next stage|in the morning)\b"#) { return Command("rest", ["was": .s("morgen")]) }
     if h(#"\b(way down|get down|descend|bail out|abort|quickest way)\b"#) {
         let grund: Value = h(#"\b(pain|hurts|knee|ankle|blister)\b"#) ? .s("schmerz") : h(#"\b(tired|exhausted)\b"#) ? .s("muede") : .null
         return Command("abstieg", ["grund": grund, "art": .s(h(#"\b(gentle|easy|flat)\b"#) ? "sanft" : "kurz")])
@@ -265,6 +278,12 @@ public func ruleParser(_ sentence: String) -> Command {
     if has(s, #"\b(ist|wird) (das|es|der weg|die stelle|der hang)\b.*\b(sicher|gefaehrlich|machbar|erlaubt|ok)\b|\b(sollen|duerfen) wir\b|\bkoennen wir\b.*\b(noch|weiter|ueber|rueber|gehen|auf)\b|\b(gefaehrlich|gfaehrlich)\b.*\b(drueber|rueber|da|do)\b|\bhaelt (das|die)\b|\b(trauen|riskieren)\b"#) {
         return Command("unklar", ["grund": .s("beurteilung")])
     }
+
+    // schema v2
+    if has(s, #"\b(lawinen\w*|slf|triebschnee|schneedecke|schneelage)\b"#) { return Command("wetter", ["wann": .s("lawinen")]) }
+    if has(s, #"\b(empfang|netz|funkloch|handy ?netz|mobilfunk|balken)\b"#) { return Command("position", ["was": .s("empfang")]) }
+    if has(s, #"\b(welche\w*|was fuer ein\w*|wie heisst) (der |die |das |dieser |diese )?(berg|gipfel|gletscher|see|spitze)\b"#) { return Command("position", ["was": .s("gipfel")]) }
+    if has(s, #"\b(morgen|naechste etappe|morgige\w*)\b"#) { return Command("rest", ["was": .s("morgen")]) }
 
     if (DOWN.test(s) || PAIN.test(s)) && !HOW_MUCH.test(s) && !has(s, #"\b(pause|rast)\b"#) {
         let grund: Value = PAIN.test(s) ? .s("schmerz") : TIRED.test(s) ? .s("muede") : WEATHER_REASON.test(s) ? .s("wetter")
