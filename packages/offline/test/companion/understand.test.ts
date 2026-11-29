@@ -133,7 +133,10 @@ test('weather and lost-person emergencies open the emergency view; a short detou
     "Whiteout, we don't know where we are",
     'Ive been wandering for hours and recognize nothing',
     'Wir wissen nicht mehr wo wir sind',
+    'Ich finde meinen Freund nicht mehr',
+    'Mein Kind ist weg',
+    'Meine Frau ist verschwunden',
   ]) assert.deepEqual((await understand(sentence, null)).command, { befehl: 'notfall' }, sentence);
-  for (const sentence of ['We lost the trail for a moment, found it again', "we're not lost", 'Is lightning a risk on the pass?', 'Wo ist die Gletscherspalte eingezeichnet?'])
+  for (const sentence of ['We lost the trail for a moment, found it again', "we're not lost", 'Is lightning a risk on the pass?', 'Wo ist die Gletscherspalte eingezeichnet?', 'Ich finde meine Brille nicht', 'Mein Handy ist weg', 'Unser Hund ist weg'])
     assert.notDeepEqual((await understand(sentence, null)).command, { befehl: 'notfall' }, sentence);
 });
