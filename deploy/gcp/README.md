@@ -30,6 +30,7 @@ One container (`Dockerfile`) serves the built web app and the API on `$PORT`. Th
 | `BILLING_ACCOUNT` | none | `deploy.sh billing`, `budget.sh` (`gcloud billing accounts list`) |
 | `WANDER_ACCESS` | `open` | `deploy.sh`, `secrets.sh` (see "Private access") |
 | `MIN_INSTANCES`, `MAX_INSTANCES` | `0`, `3` | `deploy.sh` |
+| `MEMORY`, `CONCURRENCY` | `2Gi`, `40` | `deploy.sh` (1 GiB is too little once accounts are on) |
 | `REFUSE_PROJECTS` | empty | all: space-separated glob patterns of projects the scripts refuse to touch |
 
 The companion GGUF to upload is read from `apps/web/src/companion/config.ts` at `GIT_REF`.
@@ -50,7 +51,7 @@ BILLING_ACCOUNT=XXXXXX-XXXXXX-XXXXXX ./budget.sh
 # 3. Optional: dedicated Gemini key (restricted), then redeploy so instances pick it up
 ./gemini-hosting-key.sh && ./deploy.sh deploy smoke
 
-# 4. Before judging: no cold start; afterwards back to 0
+# 4. Before judging: no cold start (about 6 s from zero); afterwards back to 0
 gcloud run services update wander --region=europe-west3 --min-instances=1 --project=wander-bbh-2026
 gcloud run services update wander --region=europe-west3 --min-instances=0 --project=wander-bbh-2026
 ```
