@@ -229,10 +229,10 @@ async function serveStatic(req, res, urlPath) {
 
 // ---------------------------------------------------------------- request routing
 /**
- * Open without a session in every mode: the jury-facing model page (/model, its own entry model.html),
+ * Open without a session in every mode: the jury-facing benchmark page (/benchmark, alias /model; its own entry model.html),
  * the hashed build files it loads, its icon and the bundled Kesch-Trek it answers from.
  */
-const PUBLIC_PAGES = new Map([['/model', '/model.html'], ['/model/', '/model.html']]);
+const PUBLIC_PAGES = new Map(['/benchmark', '/benchmark/', '/model', '/model/'].map((page) => [page, '/model.html']));
 const PUBLIC_FILES = /^\/(model\.html$|assets\/|icons\/|examples\/kesch-trek\.tour\.json$)/;
 
 /** Pages and static files behind the sign-in (gate only); API routes are checked by the account instance. */
