@@ -10,6 +10,7 @@ import type { BulletinInput, ModelInput } from './model.ts';
 import { hourEndingAtOrAfter, nearestAnchor, readRunAt } from './sample.ts';
 import { localClock, localDate, toInstant, toMs } from './time.ts';
 import { buildTimeline, pointStretch, timeAt } from './timeline.ts';
+import { snapshotIndexes } from './snapshots.ts';
 import type { Pace, TimedPoint, Timeline, TimelineOptions } from './timeline.ts';
 import { localWeatherEvidence, winterTerrain, type LocalWeather } from './winter.ts';
 import type { Evidence, Hazard, HazardCategory, Instant, MissingEvidence, Tour, Unassessed, WeatherSnapshot } from '@wander/contracts';
@@ -109,6 +110,8 @@ export interface StartVerdict {
   /** Arrival at every profile sample, for map and profile. */
   timeline: { stageId: string; distanceM: number; at: Instant }[];
 }
+
+const round1 = (value: number): number => Math.round(value * 10) / 10;
 
 const NO_FAILURES = (): Record<Limit, number> => ({ precipitation: 0, gusts: 0, thunderstorm: 0, icing: 0 });
 
@@ -475,33 +478,26 @@ export function assessStart(input: AssessInput, options: AssessOptions = {}): St
     evidenceId: localEvidence[index]!.id, temperatureC: reading.temperatureC,
     windKmh: reading.windKmh, windType: 'mean', precipitationMmPerH: null,
   }));
-  const primary = evaluated.find(({ result }) => result.outcome === 'counted')?.reads;
   const median = (runs: RunPoint[], get: (run: RunPoint) => number) => {
     const sorted = runs.map(get).sort((a, b) => a - b);
     return (sorted[Math.floor((sorted.length - 1) / 2)]! + sorted[Math.floor(sorted.length / 2)]!) / 2;
   };
-  if (primary) for (const stage of timeline.stages) {
-    const index = Math.floor((stage.from + stage.to - 1) / 2);
-    const point = timeline.points[index];
-    const runs = primary.perPoint[index];
-    if (!point || !runs?.length) continue;
-    weatherSnapshots.push({
-      stageId: stage.stageId, distanceM: point.distanceM, at: toInstant(point.atMs), evidenceId: primary.evidenceId,
-      temperatureC: median(runs, (run) => run.temperatureC), windKmh: median(runs, (run) => run.gustKmh),
-      windType: 'gust', precipitationMmPerH: median(runs, (run) => run.precipitationMm),
-    });
-  }
-  // A deterministic model keeps its own sample, labelled with its evidence, next to the ensemble one.
+  // Forecast points along the route at the planned passing time, one entry per model (never blended):
+  // an ensemble keeps its median, a deterministic model its single run, each under its own evidence.
+  const indexes = snapshotIndexes(timeline, tour.pois);
   for (const { result, reads } of evaluated) {
-    if (result.outcome !== 'deterministic' || !reads) continue;
-    for (const stage of timeline.stages) {
-      const index = Math.floor((stage.from + stage.to - 1) / 2);
+    if ((result.outcome !== 'counted' && result.outcome !== 'deterministic') || !reads) continue;
+    for (const index of indexes) {
       const point = timeline.points[index];
-      const run = reads.perPoint[index]?.[0];
-      if (!point || !run) continue;
+      const runs = reads.perPoint[index];
+      if (!point || !runs?.length) continue;
+      const one = result.outcome === 'deterministic' ? runs[0]! : null;
       weatherSnapshots.push({
-        stageId: stage.stageId, distanceM: point.distanceM, at: toInstant(point.atMs), evidenceId: reads.evidenceId,
-        temperatureC: run.temperatureC, windKmh: Math.max(0, run.gustKmh), windType: 'gust', precipitationMmPerH: Math.max(0, run.precipitationMm),
+        stageId: point.stageId, distanceM: point.distanceM, at: toInstant(point.atMs), evidenceId: reads.evidenceId,
+        temperatureC: round1(one ? one.temperatureC : median(runs, (run) => run.temperatureC)),
+        windKmh: round1(Math.max(0, one ? one.gustKmh : median(runs, (run) => run.gustKmh))),
+        windType: 'gust',
+        precipitationMmPerH: round1(Math.max(0, one ? one.precipitationMm : median(runs, (run) => run.precipitationMm))),
       });
     }
   }
