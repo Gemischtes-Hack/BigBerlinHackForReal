@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { colors, type ThemeName } from '@wander/theme';
 import { Anchored, Callout } from '../../map/MapAnchors.tsx';
 import { MapLocation } from '../../map/MapLocation.tsx';
+import { startCreditsClosed } from '../../map/credits.ts';
 import { deviceMarker } from '../../map/deviceMarker.ts';
 import { buildStyle as buildSharedStyle } from '../../map/style.ts';
 import { createEmitter, SurfaceContext, type Surface } from '../../map/surface.ts';
@@ -234,6 +235,7 @@ export function MapPanel(props: Props) {
     map.on('resize', emitter.emit);
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
     map.addControl(new AttributionControl({ compact: true, customAttribution: attribution }), 'bottom-right');
+    startCreditsClosed(map, container.current);
     map.on('error', (event) => {
       if ('sourceId' in event) setFailedTiles((count) => count + 1);
     });

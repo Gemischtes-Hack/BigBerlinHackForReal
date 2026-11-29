@@ -720,6 +720,11 @@
     border-bottom: 0;
   }
 
+  /* The panel covers the lower part of the map; keep the credits above it. */
+  .plan-map .maplibregl-ctrl-bottom-right {
+    bottom: 62%;
+  }
+
   .plan-head p {
     display: none;
   }
