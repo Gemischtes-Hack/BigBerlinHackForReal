@@ -7,9 +7,9 @@
 #   one fails, or right away when launched with -small. Adds its size to the app.
 #   Without it any earlier fallback is removed.
 # Two variants for the iPhone, e.g.:
-#   scripts/use-model.sh --short $M/wander-lfm2.5-350m-r8-short-Q4_K_M.gguf     (~0.5 GB app)
-#   scripts/use-model.sh --short --fallback $M/wander-lfm2.5-350m-r8-short-Q4_K_M.gguf \
-#       $M/wander-lfm2.5-1.2b-r7-short-Q4_K_M.gguf                              (~1.2 GB app)
+#   scripts/use-model.sh --short $M/wander-lfm2.5-350m-r11-short-Q4_K_M.gguf    (~0.45 GB app)
+#   scripts/use-model.sh --short --fallback $M/wander-lfm2.5-350m-r11-short-Q4_K_M.gguf \
+#       $M/wander-lfm2.5-1.2b-r13s7-short-Q4_K_M.gguf                           (~1.1 GB app)
 set -eu
 PROMPT=full
 REF=
