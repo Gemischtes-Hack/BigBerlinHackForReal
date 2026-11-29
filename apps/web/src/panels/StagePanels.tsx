@@ -1,31 +1,43 @@
-import type { ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useSelection } from '../state/SelectionProvider.tsx';
 import * as format from '../tour/format.ts';
 import { evidenceFor, stageDurationS } from '../tour/model.ts';
 import { ChevronIcon, SeverityIcon } from '../ui/icons.tsx';
 
 /** Tour title with the departure in route-local time. */
-export function TourHeader({ action, status }: { action?: ReactNode; status?: ReactNode }) {
+export function TourHeader({ action, status, compact = false }: { action?: ReactNode; status?: ReactNode; compact?: boolean }) {
   const { tour, stage } = useSelection();
+  const [expanded, setExpanded] = useState(false);
+  const detailsId = useId();
+  const canCollapse = compact && Boolean(action || status);
   const date = format.shortDate(stage.departureAt, tour.timeZone);
   const time = format.clock(stage.departureAt, tour.timeZone);
   const zone = format.zoneName(stage.departureAt, tour.timeZone);
   return (
     <header className="tour-header panel" data-has-action={action ? 'true' : undefined}>
-      <h1>{tour.title}</h1>
-      <p className="tour-when">
-        <span>
-          {date} · {time} <span className="visually-hidden">Ortszeit der Route, </span>
-          {zone}
-        </span>
-        {tour.synthetic && (
-          <span className="badge" data-testid="synthetic-badge" title="Erzeugte Beispieldaten ohne Messung oder Vorhersage">
-            Beispieldaten
-          </span>
-        )}
-      </p>
-      {status}
-      {action ? <div className="tour-header-action">{action}</div> : null}
+      <div className="tour-header-summary">
+        <div className="tour-header-title">
+          <h1>{tour.title}</h1>
+          <p className="tour-when">
+            <span>
+              {date} · {time} <span className="visually-hidden">Ortszeit der Route, </span>
+              {zone}
+            </span>
+            {tour.synthetic && (
+              <span className="badge" data-testid="synthetic-badge" title="Erzeugte Beispieldaten ohne Messung oder Vorhersage">
+                Beispieldaten
+              </span>
+            )}
+          </p>
+        </div>
+        {canCollapse && <button type="button" className="icon-button tour-header-toggle" aria-expanded={expanded}
+          aria-controls={detailsId} aria-label={expanded ? 'Touraktionen einklappen' : 'Touraktionen ausklappen'}
+          onClick={() => setExpanded(!expanded)}><ChevronIcon direction={expanded ? 'up' : 'down'} /></button>}
+      </div>
+      {(action || status) && <div className="tour-header-extra" id={detailsId} hidden={canCollapse && !expanded}>
+        {status}
+        {action && <div className="tour-header-action">{action}</div>}
+      </div>}
     </header>
   );
 }

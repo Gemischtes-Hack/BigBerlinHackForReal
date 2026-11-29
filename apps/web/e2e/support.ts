@@ -132,7 +132,7 @@ export async function setSheet(page: Page, position: 'collapsed' | 'metrics' | '
     const current = (await sheet.getAttribute('data-position'))!;
     if (current === position) break;
     const up = order.indexOf(position) > order.indexOf(current);
-    await page.getByRole('button', { name: up ? 'Blatt vergrößern' : 'Blatt verkleinern' }).click();
+    await page.locator('.sheet-handle').press(up ? 'ArrowUp' : 'ArrowDown');
   }
   await expect(sheet).toHaveAttribute('data-position', position);
   await settle(page);

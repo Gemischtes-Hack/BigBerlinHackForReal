@@ -83,7 +83,9 @@ function responseGate() {
 }
 
 test('a planned variant opens on the map, is saved for offline use and reopens from the library', async ({ page }) => {
-  test.skip(test.info().project.name !== 'desktop-light', 'One run is enough: the planner map needs WebGL.');
+  test.skip(test.info().project.name === 'phone-no-webgl', 'This flow checks the live map controls.');
+  const mobile = test.info().project.name === 'phone-dark';
+  if (mobile) await page.setViewportSize({ width: 320, height: 568 });
   await signIn(page);
   await page.route('**/api/planning/plan', (route) =>
     route.fulfill({ contentType: 'application/x-ndjson', body: `${JSON.stringify({ type: 'progress', step: 'routing' })}\n${JSON.stringify({ type: 'result', plan })}\n` }),
@@ -126,7 +128,33 @@ test('a planned variant opens on the map, is saved for offline use and reopens f
   await expect(page.getByTestId('forecast-answer').locator('.loading-indicator')).toBeVisible();
   forecastReady.release();
 
-  await page.getByRole('button', { name: 'Offline-Download', exact: true }).click();
+  const download = page.getByRole('button', { name: 'Offline-Download', exact: true });
+  const expand = page.getByRole('button', { name: 'Touraktionen ausklappen' });
+  if (mobile) {
+    await expect(download).toBeHidden();
+    await expect(page.locator('.tour-when')).toBeVisible();
+    await expand.tap();
+    await expect(download).toBeVisible();
+    const tools = page.getByRole('group', { name: 'Kartenwerkzeuge' });
+    const header = (await page.locator('.tour-header').boundingBox())!;
+    const sheet = (await page.getByTestId('sheet').boundingBox())!;
+    const expected = ['Kartenebene', '3D', 'Steigung', 'Aktuellen Standort anzeigen', 'Route zentrieren'];
+    let previousRight = 0;
+    for (const label of expected) {
+      const control = tools.getByRole('button', { name: label, exact: true });
+      await expect(control).toBeInViewport({ ratio: 1 });
+      const bounds = (await control.boundingBox())!;
+      expect(bounds.y).toBeGreaterThan(header.y + header.height);
+      expect(bounds.y + bounds.height).toBeLessThan(sheet.y);
+      expect(bounds.x).toBeGreaterThanOrEqual(previousRight);
+      previousRight = bounds.x + bounds.width;
+    }
+    await page.getByRole('button', { name: 'Touraktionen einklappen' }).tap();
+    await expect(download).toBeHidden();
+    await expand.tap();
+  }
+
+  await download.click();
   const notices = page.locator('.action-toasts');
   await expect(notices.getByRole('status')).toHaveText('Offline-Karte wird geladen …');
   await page.getByRole('link', { name: 'Meine Touren' }).click();
@@ -135,12 +163,14 @@ test('a planned variant opens on the map, is saved for offline use and reopens f
   await expect(notices.getByRole('status')).toHaveText('Download abgeschlossen');
   await expect(notices.getByRole('status')).toHaveCount(0, { timeout: 3000 });
   await page.goto('/#karte/plan-e2e-1');
+  if (mobile && await expand.isVisible()) await expand.tap();
   const saved = page.locator('.tour-header').getByTestId('saved-offline');
   await expect(saved).toHaveText('Heruntergeladen');
   await expect(saved).toHaveClass(/\bbadge\b/);
 
   // Reload: the planned tour is still on the map and still known as saved.
   await page.reload();
+  if (mobile) await expand.tap();
   await expect(page.getByTestId('saved-offline')).toBeVisible();
 
   await page.getByRole('link', { name: 'Meine Touren' }).click();

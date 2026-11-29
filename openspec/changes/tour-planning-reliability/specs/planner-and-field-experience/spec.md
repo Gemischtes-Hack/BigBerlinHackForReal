@@ -48,3 +48,9 @@ The app SHALL identify additional planning inputs as optional, keep the route ti
 - **AND** an installed map is identifiable by its badge and can be refreshed
 - **AND** Tour starten opens Unterwegs, which loads live route evidence for account tours without a downloaded map
 - **AND** appearance settings sit beside the profile and section navigation sits in the navigation bar
+
+#### Scenario: Operate the map on a narrow viewport
+- **WHEN** a hiker opens a planned route on a narrow screen
+- **THEN** the header shows the title and route-local departure with a control that reveals or hides tour actions
+- **AND** map layers, terrain, location and a route recenter control occupy an accessible row below the header
+- **AND** the bottom panel can change height by tapping or dragging its grip or using the keyboard

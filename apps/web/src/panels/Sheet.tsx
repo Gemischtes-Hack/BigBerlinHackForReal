@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import { ChevronIcon } from '../ui/icons.tsx';
 
 export type SheetPosition = 'collapsed' | 'metrics' | 'detail';
 
@@ -40,8 +39,7 @@ interface SheetProps {
 }
 
 /**
- * Bottom sheet with three positions. Dragging the grip, the two buttons and
- * the arrow keys on the grip all perform the same transitions.
+ * The grip supports dragging, tapping and keyboard changes between the three positions.
  */
 export function Sheet({ position, onPositionChange, onHeight, summary, children }: SheetProps) {
   const viewportHeight = useViewportHeight();
@@ -58,17 +56,15 @@ export function Sheet({ position, onPositionChange, onHeight, summary, children 
     if (next) onPositionChange(next);
   };
 
-  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    // The two step buttons keep their own clicks; capturing the pointer here
-    // would redirect them to the grip.
-    if (event.button !== 0 || (event.target as Element).closest('[data-sheet-step]')) return;
+  const onPointerDown = (event: PointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0 || !event.isPrimary) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { startY: event.clientY, startHeight: settled, lastY: event.clientY, lastT: event.timeStamp, velocity: 0, moved: false };
   };
 
-  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+  const onPointerMove = (event: PointerEvent<HTMLButtonElement>) => {
     const state = drag.current;
-    if (!state) return;
+    if (!state || !event.isPrimary) return;
     const dy = event.clientY - state.startY;
     if (!state.moved && Math.abs(dy) < 4) return;
     state.moved = true;
@@ -118,39 +114,25 @@ export function Sheet({ position, onPositionChange, onHeight, summary, children 
       data-testid="sheet"
       style={{ height: dragHeight ?? settled }}
     >
-      <div
-        className="sheet-grip"
+      <button
+        type="button"
+        className="sheet-handle"
+        aria-label={`Blatt, Stellung ${LABEL[position]}. Pfeil auf oder ab ändert die Stellung.`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
+        onPointerUp={(event) => { if (event.isPrimary) endDrag(); }}
+        onPointerCancel={(event) => {
+          if (!event.isPrimary) return;
+          drag.current = null;
+          setDragHeight(null);
+        }}
+        onKeyDown={onGripKey}
+        onClick={(event) => {
+          if (event.detail === 0) onPositionChange(ORDER[(index + 1) % ORDER.length]!);
+        }}
       >
-        <button type="button" className="icon-button" data-sheet-step aria-label="Blatt verkleinern" disabled={index === 0} onClick={() => step(-1)}>
-          <ChevronIcon direction="down" />
-        </button>
-        <button
-          type="button"
-          className="sheet-handle"
-          aria-label={`Blatt, Stellung ${LABEL[position]}. Pfeil auf oder ab ändert die Stellung.`}
-          onKeyDown={onGripKey}
-          onClick={(event) => {
-            // Pointer taps are handled with the drag; this is Enter or Space.
-            if (event.detail === 0) onPositionChange(ORDER[(index + 1) % ORDER.length]!);
-          }}
-        >
-          <span className="sheet-handle-bar" />
-        </button>
-        <button
-          type="button"
-          className="icon-button"
-          data-sheet-step
-          aria-label="Blatt vergrößern"
-          disabled={index === ORDER.length - 1}
-          onClick={() => step(1)}
-        >
-          <ChevronIcon direction="up" />
-        </button>
-      </div>
+        <span className="sheet-handle-bar" />
+      </button>
       <div className="sheet-summary">{summary}</div>
       <div className="sheet-body" inert={position === 'collapsed'}>
         {children}

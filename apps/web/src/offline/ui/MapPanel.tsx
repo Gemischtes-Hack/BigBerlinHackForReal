@@ -7,6 +7,7 @@ import { buildStyle as buildSharedStyle } from '../../map/style.ts';
 import { createEmitter, SurfaceContext, type Surface } from '../../map/surface.ts';
 import { isPoiOverview, visiblePois } from '../../map/visiblePois.ts';
 import type { LngLat } from '../../tour/model.ts';
+import { CenterRouteIcon } from '../../ui/icons.tsx';
 import { usePreferences } from '../../ui/hooks.ts';
 
 import { addProtocol, AttributionControl, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl';
@@ -317,19 +318,21 @@ export function MapPanel(props: Props) {
     <div className="offline-map" data-testid="map" data-map-state={state} data-failed-tiles={failedTiles}>
       <div ref={container} className="offline-map__canvas" role="region" aria-label={`Karte der Tour ${tour.title}`} />
       {state === 'ready' && surface && mapRef.current && <OfflineMapPlaces tour={tour} map={mapRef.current} surface={surface} />}
-      {(descriptor?.terrain || isBeyondDownload) && (
+      {state === 'ready' && (
         <div className="offline-map__actions">
           {descriptor?.terrain && <button type="button" className="button offline-map__relief" aria-pressed={relief} onClick={toggleRelief} data-testid="relief">
             Gelände 3D
           </button>}
-          {isBeyondDownload && <button type="button" className="panel button offline-map__relief" onClick={() => {
+          <button type="button" className="icon-button panel offline-map__relief" aria-label="Route zentrieren" title="Route zentrieren" onClick={() => {
             const map = mapRef.current;
-            if (!map || !descriptor) return;
-            const [west, south, east, north] = descriptor.bounds;
-            map.setMaxBounds([[west, south], [east, north]]);
+            if (!map) return;
+            if (isBeyondDownload && descriptor) {
+              const [west, south, east, north] = descriptor.bounds;
+              map.setMaxBounds([[west, south], [east, north]]);
+              setIsBeyondDownload(false);
+            }
             map.fitBounds(routeBounds(tour), { padding: 48, duration: 0 });
-            setIsBeyondDownload(false);
-          }}>Route zeigen</button>}
+          }}><CenterRouteIcon /></button>
         </div>
       )}
       <MapLocation onLocation={([longitude, latitude]) => {

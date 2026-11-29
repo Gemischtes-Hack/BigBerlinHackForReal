@@ -207,6 +207,25 @@ button {
   padding: var(--space-sm) var(--space-lg);
 }
 
+.tour-header-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.tour-header-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.tour-header-extra {
+  display: grid;
+  gap: 5px;
+}
+
+.tour-header-extra[hidden] { display: none; }
+.tour-header-toggle { flex: none; }
+
 .tour-header h1 {
   flex: 1;
   min-width: 0;
@@ -938,18 +957,12 @@ button {
   height: 36px;
 }
 
+.map-tools { display: contents; }
+
 .show-route {
   position: absolute;
   top: var(--inset-top);
   left: calc(var(--inset-left) + var(--space-xs));
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  height: var(--touch-target);
-  padding: 0 var(--space-lg) 0 var(--space-md);
-  border-radius: var(--radius-pill);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
 }
 
 .map-notice {
@@ -1123,10 +1136,54 @@ button {
   min-width: 0;
 }
 
-.app[data-layout='compact'] .display-trigger {
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-panel);
+.app[data-layout='compact'] .tour-header {
+  padding-inline: var(--space-md) var(--space-xs);
+}
+
+.app[data-layout='compact'] .map-tools {
+  position: absolute;
+  z-index: 6;
+  top: var(--map-toolbar-top);
+  left: max(var(--edge), var(--safe-left));
+  right: max(var(--edge), var(--safe-right));
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.app[data-layout='compact'] .map-tools > * { pointer-events: auto; }
+
+.app[data-layout='compact'] .map-tools :is(.map-location, .show-route, .terrain-controls) {
+  position: static;
+}
+
+.app[data-layout='compact'] .map-tools .map-location {
+  position: relative;
+  inset: auto;
+}
+
+.app[data-layout='compact'] .map-tools .terrain-controls {
+  display: contents;
+}
+
+.app[data-layout='compact'] .terrain-buttons { flex-direction: row; }
+
+.app[data-layout='compact'] .terrain-toggle + .terrain-toggle {
+  border-top: 0;
+  border-inline-start: 1px solid var(--divider);
+}
+
+.app[data-layout='compact'] :is(.terrain-legend, .terrain-notice) {
+  position: absolute;
+  top: calc(100% + var(--space-sm));
+  right: calc(var(--touch-target) + var(--space-sm));
+  width: min(205px, calc(100% - var(--touch-target) - var(--space-sm)));
+}
+
+.app[data-layout='compact'] .map .maplibregl-ctrl-top-right {
+  right: calc(max(var(--edge), var(--safe-right)) - 10px);
 }
 
 .app[data-layout='compact'] .readout[data-view='profile'] {
@@ -1182,25 +1239,16 @@ button {
   transition: none;
 }
 
-.sheet-grip {
-  display: flex;
-  flex: none;
-  align-items: center;
-  height: var(--touch-target);
-  margin: 0 calc(var(--space-sm) * -1);
-  touch-action: none;
-  cursor: grab;
-}
-
 .sheet-handle {
   display: grid;
-  flex: 1;
+  flex: none;
   place-items: center;
   height: var(--touch-target);
   padding: 0;
   border: 0;
   border-radius: var(--radius-control);
   background: transparent;
+  touch-action: none;
   cursor: grab;
 }
 
@@ -1461,9 +1509,15 @@ button {
 }
 
 .app[data-layout='compact'] .tour-actions .supplies-open {
-  width: 36px;
+  width: var(--touch-target);
   padding: 0;
 }
+
+.app[data-layout='compact'] .tour-actions :is(.save-offline, .supplies-open, .download-icon) {
+  height: var(--touch-target);
+}
+
+.app[data-layout='compact'] .tour-actions .download-icon { width: var(--touch-target); }
 
 .app[data-layout='compact'] .tour-actions .supplies-open span {
   position: absolute;

@@ -2,7 +2,7 @@ import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, use
 import type { ThemeName } from '@wander/theme';
 import { useSelection } from '../state/SelectionProvider.tsx';
 import { nearestOnLine, type Point } from '../tour/geometry.ts';
-import { CloseIcon, TargetIcon } from '../ui/icons.tsx';
+import { CenterRouteIcon, CloseIcon } from '../ui/icons.tsx';
 import { useReducedMotion, type Basemap } from '../ui/hooks.ts';
 import { satelliteTileJson } from './basemaps.ts';
 import { FallbackMap } from './FallbackMap.tsx';
@@ -38,7 +38,7 @@ const TAP_TOLERANCE_PX = 24;
 
 type Renderer = { kind: 'webgl' } | { kind: 'fallback'; reason: 'unsupported' | 'requested' | 'failed' };
 
-export function MapView({ insets, theme, basemap }: { insets: Insets; theme: ThemeName; basemap: Basemap }) {
+export function MapView({ insets, theme, basemap, compactLayerControl }: { insets: Insets; theme: ThemeName; basemap: Basemap; compactLayerControl?: ReactNode }) {
   const { tour, stage, selection, dispatch } = useSelection();
   const reducedMotion = useReducedMotion();
   const [renderer, setRenderer] = useState<Renderer>(() =>
@@ -170,14 +170,22 @@ export function MapView({ insets, theme, basemap }: { insets: Insets; theme: The
         </SurfaceContext>
       )}
 
-      <MapLocation onLocation={(position) => {
-        setDevicePosition(position);
-        mapHandle.current?.showLocation(position);
-      }} />
-
-      {renderer.kind === 'webgl' && (
-        <TerrainControls camera={camera} slope={slope} fallbackNotice={terrainNotice} onCamera={chooseCamera} onSlope={setSlope} />
-      )}
+      <div className="map-tools" role="group" aria-label="Kartenwerkzeuge">
+        {renderer.kind === 'webgl' && compactLayerControl}
+        {renderer.kind === 'webgl' && (
+          <TerrainControls camera={camera} slope={slope} fallbackNotice={terrainNotice} onCamera={chooseCamera} onSlope={setSlope} />
+        )}
+        <MapLocation onLocation={(position) => {
+          setDevicePosition(position);
+          mapHandle.current?.showLocation(position);
+        }} />
+        {renderer.kind === 'webgl' && (userMoved || compactLayerControl) && (
+          <button type="button" className="icon-button panel show-route"
+            aria-label="Route zentrieren" title="Route zentrieren" onClick={() => mapHandle.current?.showRoute()}>
+            <CenterRouteIcon />
+          </button>
+        )}
+      </div>
 
       {renderer.kind === 'webgl' && effectiveBasemap === 'aerial' && (
         <a className="maptiler-credit" href="https://www.maptiler.com/" target="_blank" rel="noreferrer">
@@ -190,13 +198,6 @@ export function MapView({ insets, theme, basemap }: { insets: Insets; theme: The
           {imageryMissing ? 'Für Satellitenbilder fehlt der MapTiler-Schlüssel. Die Karte zeigt Einfach.'
             : 'Satellitenbilder konnten nicht geladen werden. Die Karte zeigt Einfach.'}
         </p>
-      )}
-
-      {renderer.kind === 'webgl' && userMoved && (
-        <button type="button" className="panel show-route" onClick={() => mapHandle.current?.showRoute()}>
-          <TargetIcon size={18} />
-          Route zeigen
-        </button>
       )}
 
       {renderer.kind === 'fallback' && showNotice && (

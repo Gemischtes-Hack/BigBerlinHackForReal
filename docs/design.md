@@ -6,7 +6,7 @@ The map reference shows Zermatt → Schwarzsee, a compact inspector for distance
 
 The [proposed planner and field flow](../openspec/changes/tour-planning-reliability/design.md#maps-and-field-experience) opens the app on **Planen**. The map inspector summarizes coverage and planned departure with details and editing on demand. On a download, **Unterwegs** leads with the standard map and current position, alongside the question control. Keep both controls reachable by keyboard and touch.
 
-On desktop, float the inspector at the left and layer controls at the top right. On mobile, use a draggable sheet with collapsed, metrics and detail positions. Offer buttons for the same transitions, keep current selection when resizing and leave room for attribution and device safe areas.
+On desktop, float the inspector at the left and layer controls at the top right. On mobile, keep the title and local departure visible when tour actions are collapsed. Align layer, terrain, location and route recentering controls below this header. Use one tap, drag and keyboard grip for the bottom sheet’s collapsed, metrics and detail positions. Keep the current selection when resizing and leave room for attribution and device safe areas.
 
 | Semantic role | Light | Dark |
 |---|---|---|

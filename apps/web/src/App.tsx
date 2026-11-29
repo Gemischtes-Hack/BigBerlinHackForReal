@@ -32,6 +32,7 @@ const EDGE_WIDE = 24;
 const EDGE_COMPACT = 12;
 const GAP = 12;
 const ZOOM_CONTROL_WIDTH = 52;
+const MOBILE_TOOLBAR_HEIGHT = 52;
 
 interface Box {
   width: number;
@@ -47,7 +48,7 @@ function useBox(ref: RefObject<HTMLElement | null>, active: boolean): Box {
     if (!element || !active) return;
     const measure = () => {
       const rect = element.getBoundingClientRect();
-      const next = { width: Math.round(rect.width), height: Math.round(rect.height), bottom: Math.round(rect.bottom) };
+      const next = { width: Math.round(rect.width), height: Math.round(rect.height), bottom: Math.round(rect.bottom - (element.offsetParent?.getBoundingClientRect().top ?? 0)) };
       setBox((previous) =>
         previous.width === next.width && previous.height === next.height && previous.bottom === next.bottom ? previous : next,
       );
@@ -81,18 +82,19 @@ function Workspace({ forecast, action, status }: { forecast: ReactNode; action?:
 
   // The space the panels leave free. The map fits the route into it and keeps
   // attribution and controls out from under the panels.
+  const toolbarTop = top.bottom + GAP;
   const insets = useMemo<Insets>(
     () =>
       compact
         ? // The zoom buttons sit at the right edge of the free space; keep the route beside them.
-          { top: top.bottom + GAP, right: EDGE_COMPACT + (webgl ? ZOOM_CONTROL_WIDTH : 0), bottom: sheetHeight, left: EDGE_COMPACT }
+          { top: toolbarTop + MOBILE_TOOLBAR_HEIGHT, right: EDGE_COMPACT + (webgl ? ZOOM_CONTROL_WIDTH : 0), bottom: sheetHeight, left: EDGE_COMPACT }
         : {
-            top: top.bottom + GAP,
+            top: toolbarTop,
             right: EDGE_WIDE,
             bottom: profile.height + EDGE_WIDE + GAP,
             left: inspector.width + EDGE_WIDE + GAP,
           },
-    [compact, webgl, top.bottom, sheetHeight, profile.height, inspector.width],
+    [compact, webgl, toolbarTop, sheetHeight, profile.height, inspector.width],
   );
 
   useEffect(() => {
@@ -106,6 +108,7 @@ function Workspace({ forecast, action, status }: { forecast: ReactNode; action?:
   const onSheetHeight = useCallback((height: number) => setSheetHeight(height), []);
 
   const insetStyle = {
+    '--map-toolbar-top': `${toolbarTop}px`,
     '--inset-top': `${insets.top}px`,
     '--inset-right': `${insets.right}px`,
     '--inset-bottom': `${insets.bottom}px`,
@@ -114,11 +117,12 @@ function Workspace({ forecast, action, status }: { forecast: ReactNode; action?:
 
   return (
     <div className="app" data-layout={compact ? 'compact' : 'wide'} style={insetStyle}>
-      <MapView insets={insets} theme={preferences.theme} basemap={preferences.basemap} />
+      <MapView insets={insets} theme={preferences.theme} basemap={preferences.basemap}
+        compactLayerControl={compact && webgl ? <DisplayControls preferences={preferences} mapHasLayers compact /> : undefined} />
 
       <div className="top-bar" ref={topRef}>
-        <TourHeader action={action} status={status} />
-        <DisplayControls preferences={preferences} mapHasLayers={webgl} compact={compact} />
+        <TourHeader action={action} status={status} compact={compact} />
+        {!compact && <DisplayControls preferences={preferences} mapHasLayers={webgl} compact={false} />}
       </div>
 
       {compact ? (
