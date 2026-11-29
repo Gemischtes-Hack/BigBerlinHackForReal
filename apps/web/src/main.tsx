@@ -1,19 +1,21 @@
-import { StrictMode, useEffect, useState } from 'react';
+import { lazy, StrictMode, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from './App.tsx';
 import { loadAccount } from './account.ts';
-// field-companion: companion screen under #/unterwegs.
-import { Companion } from './companion/ui/Companion.tsx';
 // offline-tours: registers the service worker and names downloads the last session left unfinished.
-import { OfflineApp, startOffline } from './offline/index.ts';
-// route-planning: the planner lives under #plan (voice input included).
-import { PlanningPanel } from './planning/PlanningPanel.tsx';
-import { openTour } from './offline/client.ts';
+import { openTour, startOffline } from './offline/client.ts';
 import { useOfflineValue, useOnline } from './offline/ui/useOffline.ts';
 import { Shell, type AccountPage, type Section } from './shell/Shell.tsx';
-// trip-supplies: profile, "Mein Gear" and the TripSupplies Probelauf under #profil.
-import { ProfilePage } from './supplies/ProfilePage.tsx';
 import { NotificationProvider } from './ui/Notifications.tsx';
+
+// Each screen is its own chunk, so the map library loads only with a screen that shows a map.
+const App = lazy(() => import('./App.tsx').then((module) => ({ default: module.App })));
+// field-companion: companion screen under #/unterwegs.
+const Companion = lazy(() => import('./companion/ui/Companion.tsx').then((module) => ({ default: module.Companion })));
+const OfflineApp = lazy(() => import('./offline/ui/OfflineApp.tsx').then((module) => ({ default: module.OfflineApp })));
+// route-planning: the planner lives under #plan (voice input included).
+const PlanningPanel = lazy(() => import('./planning/PlanningPanel.tsx').then((module) => ({ default: module.PlanningPanel })));
+// trip-supplies: profile, "Mein Gear" and the TripSupplies Probelauf under #profil.
+const ProfilePage = lazy(() => import('./supplies/ProfilePage.tsx').then((module) => ({ default: module.ProfilePage })));
 import './styles.css';
 
 const root = document.getElementById('root');
@@ -58,7 +60,11 @@ function Root() {
     return () => window.removeEventListener('hashchange', update);
   }, []);
   const { section, page } = route(hash);
-  return <Shell active={section} routeKey={hash}>{page}</Shell>;
+  return (
+    <Shell active={section} routeKey={hash}>
+      <Suspense fallback={<div className="route-loading" aria-busy="true" />}>{page}</Suspense>
+    </Shell>
+  );
 }
 
 createRoot(root).render(

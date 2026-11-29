@@ -216,3 +216,10 @@
   cursor: pointer;
 }
 .shell-appearance-popover { z-index: 60; }
+
+/* Placeholder while a screen's code loads; it fills the page, so nothing moves when the screen appears. */
+.route-loading {
+  position: absolute;
+  inset: 0;
+  background: var(--color-land);
+}

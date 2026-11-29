@@ -15,7 +15,7 @@ import { PACK_PATHS, readBulletin, readMapDescriptor } from '../pack-documents.t
 import type { MapDescriptor, PackBulletin } from '../pack-documents.ts';
 import { locate } from '../tour-distance.ts';
 import { REASON_TEXT } from './Library.tsx';
-import { MapPanel } from './MapPanel.tsx';
+import { MapPanel } from './LazyMapPanel.tsx';
 import { Profile } from './Profile.tsx';
 import { PoiSection } from './PoiSection.tsx';
 import { formatAge, formatBytes, formatClock, formatInstant, formatKm, formatMetres, formatNumber, zoneAbbreviation } from './format.ts';

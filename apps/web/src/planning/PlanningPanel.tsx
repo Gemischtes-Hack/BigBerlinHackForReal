@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   History,
   MAX_DAYS,
@@ -21,9 +21,11 @@ import { VoiceInput } from '../voice/VoiceInput.tsx';
 import '../voice/voice.css';
 import { requestPlan, requestReplan, requestRevision, requestTour, type PlanResult } from './client.ts';
 import { dayColor, OvernightIcon } from './days.tsx';
-import { PlanMap } from './PlanMap.tsx';
 import { PLANNING_SENTENCE_EVENT, type PlanningSentenceDetail } from './sentence.ts';
 import './planning.css';
+
+// The map library is the largest part of the app; the form shows before it has loaded.
+const PlanMap = lazy(() => import('./PlanMap.tsx').then((module) => ({ default: module.PlanMap })));
 
 const STEPS: Record<string, string> = {
   intent: 'Wunsch verstehen',
@@ -368,7 +370,9 @@ export function PlanningPanel({ sentence: external, autoSubmit = false, profile 
 
   return (
     <div className="plan-app">
-      <PlanMap plan={plan} itineraries={itineraries} selected={selected} theme={theme} />
+      <Suspense fallback={<div className="plan-map" />}>
+        <PlanMap plan={plan} itineraries={itineraries} selected={selected} theme={theme} />
+      </Suspense>
       <section className="plan-panel" aria-label="Tour planen">
         <header className="plan-head">
           <h1>Tour planen</h1>
