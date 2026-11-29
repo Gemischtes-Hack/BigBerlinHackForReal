@@ -228,9 +228,16 @@ async function serveStatic(req, res, urlPath) {
 }
 
 // ---------------------------------------------------------------- request routing
+/**
+ * Open without a session in every mode: the jury-facing model page (/model, its own entry model.html),
+ * the hashed build files it loads, its icon and the bundled Kesch-Trek it answers from.
+ */
+const PUBLIC_PAGES = new Map([['/model', '/model.html'], ['/model/', '/model.html']]);
+const PUBLIC_FILES = /^\/(model\.html$|assets\/|icons\/|examples\/kesch-trek\.tour\.json$)/;
+
 /** Pages and static files behind the sign-in (gate only); API routes are checked by the account instance. */
 function pageNeedsSession(path) {
-  return ACCESS === 'gate' && !path.startsWith('/api/') && !path.startsWith('/models/');
+  return ACCESS === 'gate' && !path.startsWith('/api/') && !path.startsWith('/models/') && !PUBLIC_PAGES.has(path) && !PUBLIC_FILES.test(path);
 }
 
 /** Which app instance answers an API path. */
@@ -287,7 +294,7 @@ const server = http.createServer(async (req, res) => {
       return apiFor(path).routing(req, res);
     }
 
-    return await serveStatic(req, res, path);
+    return await serveStatic(req, res, PUBLIC_PAGES.get(path) ?? path);
   } catch (error) {
     console.error(`request failed: ${error instanceof Error ? error.name : 'error'}`);
     if (!res.headersSent) json(res, 500, { error: 'internal' });
