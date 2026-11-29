@@ -179,6 +179,7 @@ function AnswerCard({
   answer,
   ms,
   model,
+  provisional = false,
   timeZone,
   details,
   asked,
@@ -189,6 +190,8 @@ function AnswerCard({
   answer: Answer;
   ms: number;
   model: boolean;
+  /** A rules answer while the model is still loading. */
+  provisional?: boolean;
   timeZone?: string;
   details: boolean;
   onSpeak?: () => void;
@@ -241,7 +244,7 @@ function AnswerCard({
           </p>
         ))}
         <p className="companion-timing">
-          {model ? 'Sprachmodell auf dem Gerät' : 'feste Regeln'} · {(ms / 1000).toFixed(2)} s
+          {model ? 'Sprachmodell auf dem Gerät' : provisional ? 'feste Regeln, vorläufig: das Sprachmodell lädt noch' : 'feste Regeln'} · {(ms / 1000).toFixed(2)} s
         </p>
       </footer>
     </article>
@@ -539,6 +542,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
             answer={exchange.answer}
             ms={exchange.ms}
             model={exchange.understood.source === 'modell'}
+            provisional={['downloading', 'loading', 'preparing'].includes(companion.model.state)}
             asked={asked}
             details={more}
             {...(timeZone ? { timeZone } : {})}
