@@ -64,7 +64,9 @@ async function modelSize(url: string): Promise<number> {
   if (f) return f.size;
   try {
     const hit = await (await caches.open(CACHE)).match(url);
-    return hit ? Number(hit.headers.get('content-length') ?? 1) : 0;
+    // an entry of the one-file form; anything small is a leftover, not a model
+    const length = hit ? Number(hit.headers.get('content-length') ?? 0) : 0;
+    return length > 1_000_000 ? length : 0;
   } catch {
     return 0;
   }
@@ -166,6 +168,9 @@ export async function downloadInParts(url: string, sink: PartSink, options: Resu
 }
 
 const partName = (name: string, index: number) => `${name}.part${String(index).padStart(3, '0')}`;
+// Cache API keys: a query, not a fragment (the Cache API ignores fragments, so every part would land on one entry)
+const partKey = (url: string, index: number) => `${new URL(url, location.href).href}?wander-part=${index}`;
+const partsKey = (url: string) => `${new URL(url, location.href).href}?wander-parts`;
 
 /** Parts as files in OPFS, else as entries in the Cache API (WebKit without createWritable). */
 async function browserSink(url: string, partBytes = PART_BYTES): Promise<PartSink> {
@@ -182,7 +187,7 @@ async function browserSink(url: string, partBytes = PART_BYTES): Promise<PartSin
     }
   }
   const cache = await caches.open(CACHE);
-  const key = (index: number) => `${new URL(url, location.href).href}#${partName('part', index)}`;
+  const key = (index: number) => partKey(url, index);
   return {
     async done() {
       let index = 0;
@@ -216,7 +221,7 @@ async function browserSink(url: string, partBytes = PART_BYTES): Promise<PartSin
         await out.write(marker);
         await out.close();
       } else {
-        await cache.put(`${new URL(url, location.href).href}#parts`, new Response(marker));
+        await cache.put(partsKey(url), new Response(marker));
       }
     },
   };
@@ -230,7 +235,7 @@ async function partsMarker(url: string): Promise<{ total: number; parts: number;
     // not in OPFS
   }
   try {
-    const hit = await (await caches.open(CACHE)).match(`${new URL(url, location.href).href}#parts`);
+    const hit = await (await caches.open(CACHE)).match(partsKey(url));
     return hit ? JSON.parse(await hit.text()) : null;
   } catch {
     return null;
@@ -248,7 +253,7 @@ async function fromParts(url: string): Promise<Blob | null> {
     try {
       if (dir) blobs.push(await (await dir.getFileHandle(partName(fileName(url), index))).getFile());
       else {
-        const hit = await cache.match(`${new URL(url, location.href).href}#${partName('part', index)}`);
+        const hit = await cache.match(partKey(url, index));
         if (!hit) return null;
         blobs.push(await hit.blob());
       }
@@ -272,7 +277,8 @@ async function openModel(url: string): Promise<Blob | null> {
   if (f) return f;
   try {
     const hit = await (await caches.open(CACHE)).match(url);
-    return hit ? await hit.blob() : null;
+    const blob = hit ? await hit.blob() : null;
+    return blob && blob.size > 1_000_000 ? blob : null;
   } catch {
     return null;
   }
@@ -283,10 +289,10 @@ async function deleteModel(url: string): Promise<void> {
   const marker = await partsMarker(url);
   for (let index = 0; index < (marker?.parts ?? 64); index += 1) {
     await dir?.removeEntry(partName(fileName(url), index)).catch(() => {});
-    await (await caches.open(CACHE)).delete(`${new URL(url, location.href).href}#${partName('part', index)}`).catch(() => false);
+    await (await caches.open(CACHE)).delete(partKey(url, index)).catch(() => false);
   }
   await dir?.removeEntry(`${fileName(url)}.parts`).catch(() => {});
-  await (await caches.open(CACHE)).delete(`${new URL(url, location.href).href}#parts`).catch(() => false);
+  await (await caches.open(CACHE)).delete(partsKey(url)).catch(() => false);
   await dir?.removeEntry(`${fileName(url)}.ok`).catch(() => {});
   await dir?.removeEntry(fileName(url)).catch(() => {});
   await (await caches.open(CACHE)).delete(url).catch(() => false);
