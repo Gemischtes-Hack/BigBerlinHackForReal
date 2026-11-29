@@ -1,6 +1,6 @@
 # Security
 
-Wander plans mountain tours online and keeps working on the trail without a network. This page is the short threat model and how to report a problem. Hosting details (Secret Manager, service accounts, deploy scans) are in [deploy/gcp/SECURITY.md](deploy/gcp/SECURITY.md).
+Wander plans mountain tours online and keeps working on the trail without a network. This page is the short threat model and how to report a problem. Hosting details (Secret Manager, service accounts, deploy scans) are in [deploy/gcp/SECURITY.md](deploy/gcp/SECURITY.md); the jury summary with all rate limits is [docs/submission/security.md](docs/submission/security.md).
 
 ## Reporting a vulnerability
 
@@ -25,6 +25,7 @@ Supported: the `main` branch and the hosted demo built from it.
 ## Known limits
 
 - `style-src` allows `'unsafe-inline'`: the theme tokens are an inline `<style>` and React sets style attributes. Scripts stay restricted to our origin.
+- zod (schema validation) probes once whether `new Function` is allowed. The CSP blocks it, zod catches the error and validates without code generation; the browser console shows one `script-src` report for it.
 - Rate limit counters live per instance and reset on restart; the instance cap bounds the total.
 
 ## Scanner findings we accept
