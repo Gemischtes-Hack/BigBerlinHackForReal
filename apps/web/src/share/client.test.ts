@@ -24,6 +24,15 @@ describe('share client', () => {
     expect((await loadShare(exampleTour.id))?.link).toBe(view.link);
   });
 
+  it('sends DELETE without a JSON content type', async () => {
+    const fetch = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetch);
+    const { endShare, removeContact } = await import('./client.ts');
+    await endShare(exampleTour.id);
+    await removeContact();
+    for (const call of fetch.mock.calls as unknown as [string, RequestInit][]) expect(call[1].headers).toBeUndefined();
+  });
+
   it('reads a missing share as none', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 204 })));
     expect(await loadShare(exampleTour.id)).toBeNull();

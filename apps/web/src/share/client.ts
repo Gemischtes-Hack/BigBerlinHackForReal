@@ -37,7 +37,9 @@ export interface ShareView {
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${API}${path}`, { credentials: 'same-origin', cache: 'no-store', ...init, headers: { 'content-type': 'application/json', ...init.headers } });
+    // a JSON content type without a body is refused by the API, so DELETE goes without one
+    const headers = init.body === undefined ? init.headers : { 'content-type': 'application/json', ...init.headers };
+    response = await fetch(`${API}${path}`, { credentials: 'same-origin', cache: 'no-store', ...init, ...(headers ? { headers } : {}) });
   } catch {
     throw new Error('Keine Verbindung. Teilen und Melden brauchen Netz.');
   }
