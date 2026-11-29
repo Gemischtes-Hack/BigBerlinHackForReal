@@ -163,8 +163,8 @@ export function useCompanion(tourId?: string, live?: Tour) {
   /** Far from the route the answers use the demo position along the stage, unless the hiker asks for the real GPS. */
   const [realGps, setRealGps] = useState(false);
   const routeLines = useMemo(
-    () => (active?.state === 'ready' ? active.tour.stages.map((entry) => entry.geometry.coordinates) : null),
-    [active],
+    () => (tourId && active?.state === 'ready' ? active.tour.stages.map((entry) => entry.geometry.coordinates) : null),
+    [tourId, active],
   );
   const field = useMemo(() => fieldPosition(reading, routeLines, realGps), [reading, routeLines, realGps]);
   const demoAwayM = field.demo?.reason === 'far' ? Math.round(field.demo.awayM / 1000) * 1000 : null;
