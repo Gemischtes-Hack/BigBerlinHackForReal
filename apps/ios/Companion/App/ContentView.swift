@@ -176,18 +176,21 @@ struct ContentView: View {
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
-    /** Presenter: one tap per demo scene (position + clock on stage 2), then ask by voice. */
+    /** Presenter: one tap per demo scene (position + clock on stage 2), then ask by voice. Numbers only, so all fit on the phone. */
     private var presenterBar: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 ForEach(PRESENTER_SCENES.indices, id: \.self) { k in
-                    Button(PRESENTER_SCENES[k].title) { model.play(k) }
-                        .font(.caption.bold())
-                        .padding(.horizontal, 10).padding(.vertical, 6)
+                    Button("\(k + 1)") { model.play(k) }
+                        .font(.subheadline.bold().monospacedDigit())
+                        .frame(width: 34, height: 34)
                         .foregroundStyle(model.presenterScene == k ? .white : Color.ink)
-                        .background(model.presenterScene == k ? Color.ink : Color.panel, in: Capsule())
+                        .background(model.presenterScene == k ? Color.ink : Color.panel, in: Circle())
+                        .accessibilityLabel("Scene \(PRESENTER_SCENES[k].title)")
                         .accessibilityHint(PRESENTER_SCENES[k].shows)
+                        .accessibilityIdentifier("scene\(k + 1)")
                 }
+                Spacer(minLength: 4)
                 Button { model.handsFree.toggle() } label: {
                     Label("Hands-free", systemImage: model.handsFree ? "ear.fill" : "ear")
                 }
@@ -200,6 +203,7 @@ struct ContentView: View {
                 Button { model.presenter = false } label: { Image(systemName: "xmark") }.font(.caption.bold()).foregroundStyle(Color.inkSoft)
                     .accessibilityLabel("Hide presenter scenes")
             }
+            if let k = model.presenterScene { Text("Scene \(PRESENTER_SCENES[k].title)").font(.caption2).foregroundStyle(Color.inkSoft).lineLimit(1) }
         }
     }
 
