@@ -696,3 +696,63 @@
   font-size: var(--font-size-caption);
 }
 
+/* the companion on the map screen: a floating button above the sheet, a panel like the app's */
+.map-ask {
+  position: fixed;
+  right: max(var(--space-md), var(--safe-right));
+  bottom: calc(var(--inset-bottom, 0px) + var(--space-md));
+  /* above the map controls, below the app bar and dialogs */
+  z-index: 30;
+  display: grid;
+  justify-items: end;
+  max-width: min(24rem, calc(100% - 2 * var(--space-md)));
+}
+
+.map-ask-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: var(--touch-target);
+  padding-inline: var(--space-md);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-route);
+  color: var(--color-inspector);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--color-route) 35%, transparent);
+  cursor: pointer;
+}
+
+.map-ask .map-ask-panel {
+  display: grid;
+  gap: var(--space-sm);
+  width: 100%;
+  max-height: min(32rem, calc(100dvh - var(--inset-bottom, 0px) - var(--inset-top, 0px) - 2 * var(--space-md)));
+  overflow-y: auto;
+  padding: var(--space-md);
+  background: var(--color-inspector);
+  backdrop-filter: none;
+  box-shadow: 0 4px 24px color-mix(in srgb, var(--color-text-primary) 18%, transparent);
+}
+
+.map-ask-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.map-ask-title {
+  color: var(--color-route);
+  font-weight: var(--font-weight-bold);
+}
+
+.map-ask-headline {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-bold);
+}
+
+.map-ask-more {
+  font-size: var(--font-size-caption);
+}
+

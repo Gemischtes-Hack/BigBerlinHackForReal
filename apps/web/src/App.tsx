@@ -1,3 +1,5 @@
+// field-companion: the floating ask on the map
+import { MapAsk } from './companion/ui/MapAsk.tsx';
 import type { RouteBulletinSummary } from '@wander/regional';
 import { FORECAST_HORIZON_DAYS, type SeasonalOutlook } from '@wander/forecast';
 import { SeasonalCard } from './forecast/SeasonalCard.tsx';
@@ -65,7 +67,7 @@ function useBox(ref: RefObject<HTMLElement | null>, active: boolean): Box {
   return box;
 }
 
-function Workspace({ forecast, action, status }: { forecast: ReactNode; action?: ReactNode; status?: ReactNode }) {
+function Workspace({ forecast, action, status, ask }: { forecast: ReactNode; action?: ReactNode; status?: ReactNode; ask?: ReactNode }) {
   const preferences = usePreferences();
   const compact = useMediaQuery(COMPACT_QUERY);
   const { dispatch } = useSelection();
@@ -149,6 +151,7 @@ function Workspace({ forecast, action, status }: { forecast: ReactNode; action?:
           </div>
         </>
       )}
+      {ask}
     </div>
   );
 }
@@ -300,6 +303,7 @@ export function App({ tourId }: { tourId?: string | undefined }) {
     <SelectionProvider tour={forecastTour ?? loaded.tour}>
       <Workspace
         status={toSave && <DownloadedMapBadge tourId={toSave.id} />}
+        ask={<MapAsk tour={toSave ?? undefined} />}
         forecast={withForecast ? <>
           <ForecastPanel state={forecast} shiftMin={shiftMin} onShift={setShiftMin} farOut={farOut} />
           {checkingTerrain && <p role="status"><LoadingIndicator /> Gelände und Orte entlang der Route werden geprüft …</p>}
