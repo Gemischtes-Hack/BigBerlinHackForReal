@@ -41,14 +41,18 @@ interface SheetProps {
   /** Always visible, also when collapsed. */
   summary: ReactNode;
   children: ReactNode;
+  /** Heights of the three positions for the available height; the stage sheet's by default. */
+  heights?: (availableHeight: number) => Record<SheetPosition, number>;
+  /** Accessible name of the sheet. */
+  label?: string;
 }
 
 /**
  * The grip supports dragging, tapping and keyboard changes between the three positions.
  */
-export function Sheet({ position, onPositionChange, onHeight, summary, children }: SheetProps) {
+export function Sheet({ position, onPositionChange, onHeight, summary, children, heights: heightsFor = sheetHeights, label = 'Stage' }: SheetProps) {
   const section = useRef<HTMLElement>(null);
-  const heights = sheetHeights(useAvailableHeight(section));
+  const heights = heightsFor(useAvailableHeight(section));
   const [dragHeight, setDragHeight] = useState<number | null>(null);
   const drag = useRef<{ startY: number; startHeight: number; lastY: number; lastT: number; velocity: number; moved: boolean } | null>(null);
 
@@ -114,7 +118,7 @@ export function Sheet({ position, onPositionChange, onHeight, summary, children 
     <section
       ref={section}
       className="sheet panel"
-      aria-label="Stage"
+      aria-label={label}
       data-position={position}
       data-dragging={dragHeight !== null || undefined}
       data-testid="sheet"
