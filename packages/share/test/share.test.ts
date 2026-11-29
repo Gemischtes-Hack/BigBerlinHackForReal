@@ -49,21 +49,21 @@ test('the link lives a day past the deadline, within one hour and two weeks', ()
 test('the start message carries route, times, deadline, numbers and link in GSM-7', () => {
   const text = startMessage(plan, { senderName: 'Lukas', link: 'https://wander.example/api/share/abc' });
   assert.equal(text,
-    'Wander-Tourplan von Lukas: Zermatt - Schwarzsee, Zermatt - Schwarzsee, 3 Etappen, 6,8 km. Start Sa 10.10. 08:00, Ankunft spätestens 12:40. '
-    + 'Ohne Meldung bis 14:40: Notruf 112 oder Rega 1414 anrufen. Plan: https://wander.example/api/share/abc');
+    'Wander tour plan from Lukas: Zermatt - Schwarzsee, Zermatt - Schwarzsee, 3 stages, 6.8 km. Start Sat 10 Oct 08:00, arrival by 12:40 at the latest. '
+    + 'No word by 14:40: call Emergency 112 or Rega 1414. Plan: https://wander.example/api/share/abc');
   assert.equal(toGsm7(text), text);
   assert.equal(smsSegments(text), 2);
 });
 
 test('the arrival message is short and names the time', () => {
   const text = arrivalMessage(plan, { senderName: 'Lukas', arrivedAt: '2026-10-10T10:20:00Z' });
-  assert.equal(text, 'Wander: Lukas ist angekommen (Zermatt - Schwarzsee, 12:20). Die Meldefrist entfällt.');
+  assert.equal(text, 'Wander: Lukas has arrived (Zermatt - Schwarzsee, 12:20). No need to raise the alarm.');
   assert.equal(smsSegments(text), 1);
-  assert.match(arrivalMessage(plan, { senderName: 'Lukas', arrivedAt: '2026-10-11T07:00:00Z' }), /So 11\.10\. 09:00/);
+  assert.match(arrivalMessage(plan, { senderName: 'Lukas', arrivedAt: '2026-10-11T07:00:00Z' }), /Sun 11 Oct 09:00/);
 });
 
 test('GSM-7 keeps umlauts and replaces what would switch to Unicode', () => {
-  assert.equal(toGsm7('Grüße → Hütte „Süd“ – 3°'), 'Grüße - Hütte "Süd" - 3 Grad');
+  assert.equal(toGsm7('Grüße → Hütte „Süd“ – 3°'), 'Grüße - Hütte "Süd" - 3 deg');
   assert.equal(smsSegments('x'.repeat(160)), 1);
   assert.equal(smsSegments('x'.repeat(161)), 2);
   assert.equal(smsSegments('€'.repeat(81)), 2);
@@ -75,13 +75,13 @@ test('a contact needs a name, an international number and consent', () => {
   const good = sanitizeContact({ name: ' Anna  Muster ', phone: '+41 79 123 45 67', senderName: 'Lukas', consent: true }, now);
   assert.deepEqual(good, { ok: true, contact: { name: 'Anna Muster', phone: '41791234567', senderName: 'Lukas', consent: { text: CONSENT_TEXT, at: now } } });
   assert.equal(sanitizeContact({ name: 'Anna', phone: '0041 79 123 45 67', senderName: 'L', consent: true }, now).ok, true);
-  assert.match((sanitizeContact({ name: 'Anna', phone: '079 123 45 67', senderName: 'L', consent: true }, now) as { message: string }).message, /Ländervorwahl/);
-  assert.match((sanitizeContact({ name: 'Anna', phone: '+41 79', senderName: 'L', consent: true }, now) as { message: string }).message, /nicht gültig/);
-  assert.match((sanitizeContact({ name: 'Anna', phone: '+41791234567', senderName: 'L' }, now) as { message: string }).message, /Zustimmung/);
+  assert.match((sanitizeContact({ name: 'Anna', phone: '079 123 45 67', senderName: 'L', consent: true }, now) as { message: string }).message, /country code/);
+  assert.match((sanitizeContact({ name: 'Anna', phone: '+41 79', senderName: 'L', consent: true }, now) as { message: string }).message, /not valid/);
+  assert.match((sanitizeContact({ name: 'Anna', phone: '+41791234567', senderName: 'L' }, now) as { message: string }).message, /consent/);
   assert.equal(sanitizeContact(null, now).ok, false);
 });
 
 test('a round trip is named as one', () => {
   const loop = { ...plan, end: { ...plan.end, name: plan.start.name } };
-  assert.match(startMessage(loop, { senderName: 'Lukas', link: 'x' }), /: Zermatt - Schwarzsee, Rundtour ab Zermatt, 3 Etappen/);
+  assert.match(startMessage(loop, { senderName: 'Lukas', link: 'x' }), /: Zermatt - Schwarzsee, Loop from Zermatt, 3 stages/);
 });
