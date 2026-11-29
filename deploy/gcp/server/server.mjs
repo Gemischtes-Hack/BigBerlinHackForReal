@@ -136,7 +136,7 @@ const SECURITY_HEADERS = {
   'x-frame-options': 'DENY',
   // Only directives that cannot break MapLibre workers, WASM or inline theme styles.
   'content-security-policy': "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
-  'permissions-policy': 'camera=(), microphone=(self), geolocation=(self), payment=(), usb=(), interest-cohort=()',
+  'permissions-policy': 'camera=(), microphone=(self), geolocation=(self), payment=(), usb=()',
   // No COEP: wllama, whisper and phonon all run single-threaded, so the page needs no SharedArrayBuffer,
   // and COEP would force CORP/CORS on every map tile and the bucket.
   'cross-origin-opener-policy': 'same-origin',
