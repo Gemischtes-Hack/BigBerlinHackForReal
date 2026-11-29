@@ -384,6 +384,10 @@ function make(lang: Lang) {
       : 'Ask about distance left, arrival, daylight, ways down, turning back, water, food, weather or saved spots.',
     outsideTitle: de ? 'Dafür bin ich nicht da' : 'That is not what I am for',
     notUnderstoodTitle: de ? 'Nicht verstanden' : 'Not understood',
+    rephraseTitle: de ? 'Bitte anders fragen' : 'Please rephrase',
+    rephrase: de
+      ? 'Ich weiß nicht genau, was gemeint ist. Frag bitte noch einmal mit anderen Worten, zum Beispiel „Wie weit ist es noch?“'
+      : 'I am not sure what you mean. Please ask again in other words, for example "How far is it still?"',
     noTourTitle: de ? 'Keine Tour gespeichert' : 'No tour saved',
     noTourLine: de
       ? 'Ohne gespeicherte Tour kann ich das nicht ausrechnen.'

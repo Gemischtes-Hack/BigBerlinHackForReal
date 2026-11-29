@@ -153,3 +153,10 @@ test('the language is guessed from common words, German by default', () => {
   ];
   for (const [sentence, lang] of cases) assert.equal(detectLang(sentence), lang, sentence);
 });
+
+test('"can\'t continue" counts like "can\'t go on", as in the native app', () => {
+  for (const sentence of ["My friend can't continue", 'she cant continue anymore', 'He can not continue, his ankle', 'I cannot continue'])
+    assert.equal(isEmergency(sentence), true, sentence);
+  for (const sentence of ['Is it safe to continue?', 'Should we continue to the hut?', "Nobody here can't continue"])
+    assert.equal(isEmergency(sentence), false, sentence);
+});

@@ -184,7 +184,13 @@ export function createWllamaEngine(config: CompanionConfig, deps: WllamaEngineDe
         matcher,
         { signal },
       );
-      return { text: result.text, tokens: result.steps, prefillMs, decodeMs: deps.now() - t0 - prefillMs };
+      return {
+        text: result.text,
+        tokens: result.steps,
+        prefillMs,
+        decodeMs: deps.now() - t0 - prefillMs,
+        worstRank: result.worstRank,
+      };
     },
   };
 }

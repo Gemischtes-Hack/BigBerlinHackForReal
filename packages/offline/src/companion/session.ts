@@ -1,6 +1,7 @@
 import { answer, type Answer } from './answer.ts';
 import { emergencyInfo, type EmergencyInfo, type Situation } from './emergency.ts';
 import { detectLang, type Lang } from './lang.ts';
+import { MESSAGES } from './messages.ts';
 import type { Engine } from './runtime.ts';
 import type { ActiveTour, TourSource } from './source.ts';
 import { understand, type Understood } from './understand.ts';
@@ -52,6 +53,11 @@ export function createCompanion(options: CompanionOptions): Companion {
         stored?.extras,
       );
       if (tour.state === 'unreadable' && understood.command.befehl !== 'notfall') result.gaps.unshift(tour.explanation);
+      if (understood.lowConfidence) {
+        const m = MESSAGES[lang];
+        result.title = m.rephraseTitle;
+        result.lines = [m.rephrase, m.help];
+      }
       return { sentence, understood, answer: result, tour, ms: now() - t0 };
     },
     emergency: (situation) => emergencyInfo(situation),

@@ -77,3 +77,25 @@ test('a hanging load is given up with a German message', async () => {
   assert.match(describeError(new Error('RuntimeError: memory access out of bounds')), /Speicher/);
   assert.match(describeError(new TypeError('Failed to fetch')), /nicht geladen/);
 });
+
+const unsure = (text: string, worstRank: number): Engine => ({
+  ready: () => true,
+  generate: async () => ({ text, worstRank }),
+});
+
+test('an unsure model the rules disagree with asks to rephrase; agreement or emergencies stand', async () => {
+  const doubtful = await understand('Wo gibt es eine Seilbahn?', unsure(water, 40), { timeoutMs: 500 });
+  assert.deepEqual(doubtful.command, { befehl: 'unklar', grund: 'unverstaendlich' });
+  assert.equal(doubtful.lowConfidence, true);
+  assert.deepEqual(doubtful.overridden, { befehl: 'finde', was: 'wasser', richtung: 'egal' });
+
+  const agreed = await understand("Wo gibt's Wasser?", unsure(water, 40), { timeoutMs: 500 });
+  assert.deepEqual(agreed.command, { befehl: 'finde', was: 'wasser', richtung: 'egal' });
+  assert.equal(agreed.lowConfidence, undefined);
+
+  const sure = await understand('Wo gibt es eine Seilbahn?', unsure(water, 0), { timeoutMs: 500 });
+  assert.equal(sure.command.befehl, 'finde');
+
+  const fall = await understand('Er ist abgestürzt', unsure(water, 40), { timeoutMs: 500 });
+  assert.deepEqual(fall.command, { befehl: 'notfall' });
+});

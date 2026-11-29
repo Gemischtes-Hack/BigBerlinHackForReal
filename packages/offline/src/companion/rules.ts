@@ -52,7 +52,7 @@ const EMERGENCY = [
   /\b(fell|fallen|has fallen|slipped and fell)\b/,
   /\b(bleeding|bleeds|blood everywhere)\b/,
   /\b(unconscious|passed out|collapsed|not breathing|cant breathe|unresponsive)\b/,
-  /\b(cant|cannot|can not) (move|walk|stand|get up|go on)\b/,
+  /\b(cant|cannot|can not) (move|walk|stand|get up|go on|continue)\b/,
   /\bbroken (leg|arm|ankle|wrist|bone)\b|\bbroke (his|her|my) \w+/,
   /\b(heart attack|stroke|chest pain|seizure|hypothermia|frostbite|avalanche|buried)\b/,
   /\b(we are|were|i am|im) (lost|stuck)\b|\bgot lost\b|\bmissing\b/,
