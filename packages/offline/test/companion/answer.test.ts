@@ -224,3 +224,25 @@ test('the focus lays out what each answer talks about for the map, never a verdi
   assert.ok(spots.focus?.hazards.every((hazard) => hazard.coordinates.length > 0));
   assert.equal(ask('Notfall, jemand ist abgestürzt').focus, undefined);
 });
+
+test("the profile's pace stretches the walking times and says so; without one the plan stands", () => {
+  const minutes = (result: Answer): number => {
+    const match = /Etwa (?:(\d+) h)? ?(?:(\d+) min)?/.exec(text(result));
+    assert.ok(match, text(result));
+    return Number(match[1] ?? 0) * 60 + Number(match[2] ?? 0);
+  };
+  const at = { ...atFuri, manualKm: 4 };
+  const planned = ask('Wie weit noch?', at);
+  const leisurely = ask('Wie weit noch?', { ...at, pace: { factor: 1.25, kind: 'leisurely' } });
+  // walking time × 1.25; a planned break between stages of the day stays as long as it was
+  assert.ok(minutes(leisurely) > minutes(planned) * 1.2 && minutes(leisurely) <= minutes(planned) * 1.25 + 1, `${minutes(planned)} → ${minutes(leisurely)}`);
+  assert.match(text(leisurely), /Gerechnet mit deinem Tempo aus dem Profil \(gemütlich: Gehzeiten × 1,25\)/);
+  assert.doesNotMatch(text(leisurely), /geplanten Tempo|gespeicherten Zeitplan/);
+  assert.doesNotMatch(text(planned), /Profil/);
+  // the arrival moves later by the same stretch
+  const arrive = (result: Answer) => /gegen (\d\d):(\d\d)/.exec(text(result));
+  const a = arrive(ask('Wann sind wir da?', at));
+  const b = arrive(ask('Wann sind wir da?', { ...at, pace: { factor: 1.5, kind: 'child' } }));
+  assert.ok(a && b);
+  assert.ok(Number(b[1]) * 60 + Number(b[2]) > Number(a[1]) * 60 + Number(a[2]));
+});

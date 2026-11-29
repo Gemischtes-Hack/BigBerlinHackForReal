@@ -128,6 +128,10 @@ function make(lang: Lang) {
         ? `Stand beim Speichern (${when}). Was sich seither geändert hat, ist nicht bekannt.`
         : `As saved (${when}). Anything that changed since is not known.`,
     plannedPace: de ? 'Gerechnet mit dem geplanten Tempo ab hier.' : 'Computed at the planned pace from here.',
+    profilePace: (kind: 'leisurely' | 'child', factor: string) =>
+      de
+        ? `Gerechnet mit deinem Tempo aus dem Profil (${kind === 'child' ? 'mit Kindern' : 'gemütlich'}: Gehzeiten × ${factor}) ab hier.`
+        : `Computed at your pace from your profile (${kind === 'child' ? 'with children' : 'leisurely'}: walking times × ${factor}) from here.`,
     plannedTimes: de ? 'Zeiten nach dem gespeicherten Zeitplan der Tour.' : "Times follow the tour's saved schedule.",
 
     // daylight

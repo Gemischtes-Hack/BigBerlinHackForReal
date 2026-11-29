@@ -7,7 +7,15 @@ import type { Lang } from './lang.ts';
 import { MESSAGES, type Messages, type PlaceKind } from './messages.ts';
 import { sunTimes } from './sun.ts';
 import { MESSAGES_V2 } from './messages-v2.ts';
-import { minutesOfDay, trailOf, type Trail, type TrailPlace, type TrailPoint } from './trail.ts';
+import { atPace, minutesOfDay, trailOf, type Trail, type TrailPlace, type TrailPoint } from './trail.ts';
+
+/** The trail at the hiker's pace when their profile states one, else at the planned times. */
+const trailFor = (tour: Tour, extras: TourExtras, s: Situation): Trail =>
+  s.pace ? atPace(trailOf(tour, extras), s.pace.factor) : trailOf(tour, extras);
+
+/** Which pace the times are computed at: the profile's, said with its factor, or the plan's. */
+const paceNote = (c: { s: Situation; m: Messages }): string =>
+  c.s.pace ? c.m.profilePace(c.s.pace.kind, c.m.n(c.s.pace.factor, 2)) : c.m.plannedPace;
 
 // Answers from the stored tour. No network, no model. Never judges a danger.
 
@@ -516,7 +524,7 @@ function daylight(c: Context, command: CommandOf<'tageslicht'>): Partial<Answer>
     return {
       title: m.beforeDarkTitle,
       lines: [m.atPace(m.clock(arrive), t.endName), ...(vs.line ? [vs.line] : [])],
-      gaps: [...gaps, m.plannedPace, ...vs.gaps],
+      gaps: [...gaps, paceNote(c), ...vs.gaps],
     };
   }
   const left = s.set - h.nowMin;
@@ -608,7 +616,7 @@ function namedStopElsewhere(c: Context, target: string): Partial<Answer> | null 
   const { t, h, m, s } = c;
   const [one] = m.place.haltestelle;
   if (s.targetLater && t.nextStage) {
-    const t2 = trailOf(t.nextStage.tour, t.nextStage.extras);
+    const t2 = trailFor(t.nextStage.tour, t.nextStage.extras, c.s);
     const stop = t2.places.find((entry) => entry.label === target);
     if (!stop) return null;
     cite(c, stop.evidenceId);
@@ -621,7 +629,7 @@ function namedStopElsewhere(c: Context, target: string): Partial<Answer> | null 
         m.onNextStage(target, t.endName, m.dist(lastPoint(t).km - h.p.km + stop.km), m.dur(remainingMin(t, h)), m.dur(there.min - firstPoint(t2).min)),
         ...(departures ? [departures] : []),
       ],
-      gaps: [...h.gaps, m.plannedPace, m.nextStageOvernight],
+      gaps: [...h.gaps, paceNote(c), m.nextStageOvernight],
     };
   }
   if (s.targetStage) {
@@ -638,7 +646,7 @@ function namedStopElsewhere(c: Context, target: string): Partial<Answer> | null 
 function laterArrival(c: Context, target: string): Partial<Answer> | null {
   const { t, h, m } = c;
   if (!t.nextStage) return null;
-  const t2 = trailOf(t.nextStage.tour, t.nextStage.extras);
+  const t2 = trailFor(t.nextStage.tour, t.nextStage.extras, c.s);
   const place = t2.places.find((entry) => entry.label === target);
   if (!place) return null;
   cite(c, place.evidenceId);
@@ -655,7 +663,7 @@ function laterArrival(c: Context, target: string): Partial<Answer> | null {
         m.dur(there.min - firstPoint(t2).min),
       ),
     ],
-    gaps: [...h.gaps, m.plannedPace, m.nextStageOvernight],
+    gaps: [...h.gaps, paceNote(c), m.nextStageOvernight],
   };
 }
 
@@ -675,7 +683,7 @@ function arrival(c: Context, command: CommandOf<'ankunft'>): Partial<Answer> {
     return {
       title: m.arrivalTitle,
       lines: [m.arriveAt(t.endName, m.clock(arrive)), ...(vs.line ? [vs.line] : [])],
-      gaps: [...h.gaps, m.plannedPace, ...vs.gaps],
+      gaps: [...h.gaps, paceNote(c), ...vs.gaps],
     };
   }
   let j: number;
@@ -725,7 +733,7 @@ function arrival(c: Context, command: CommandOf<'ankunft'>): Partial<Answer> {
       ...card.lines,
       ...(vs.line ? [vs.line] : []),
     ],
-    gaps: [...h.gaps, m.plannedPace, ...vs.gaps, ...card.gaps],
+    gaps: [...h.gaps, paceNote(c), ...vs.gaps, ...card.gaps],
   };
 }
 
@@ -1238,7 +1246,7 @@ function tomorrow(c: Context): Partial<Answer> {
   const v = v2(c);
   const next = t.nextStage;
   if (!next) return { title: v.tomorrowTitle, lines: [v.noNextStage(t.endName)], gaps: h.gaps };
-  const t2 = trailOf(next.tour, next.extras);
+  const t2 = trailFor(next.tour, next.extras, c.s);
   const stage = next.tour.stages[0]!;
   const zone = next.tour.timeZone;
   const n = t2.points.length - 1;
@@ -1380,7 +1388,7 @@ const SOON_MIN = 90;
 /** The heads-ups for where the hiker is now, most pressing first. */
 export function headsUp(tour: Tour, situation: Situation, extras: TourExtras = NO_EXTRAS): HeadsUp[] {
   const m = MESSAGES[situation.lang ?? 'de'];
-  const t = trailOf(tour, extras);
+  const t = trailFor(tour, extras, situation);
   const c: Context = { t, s: situation, m, h: locate(t, situation, m), cited: new Set() };
   const { h } = c;
   const base = (): AnswerFocus => focusOf(c, { befehl: 'position', was: 'ort' });
@@ -1446,12 +1454,23 @@ export function answer(
 ): Answer {
   const lang = situation.lang ?? 'de';
   const m = MESSAGES[lang];
+  // with the profile's pace the wording follows: "in deinem Tempo" instead of "im geplanten Tempo"
+  const paced = (text: string): string =>
+    situation.pace
+      ? text
+          .replace(/\bIm geplanten Tempo\b/g, 'In deinem Tempo')
+          .replace(/\bim geplanten Tempo\b/g, 'in deinem Tempo')
+          .replace(/\bat the planned pace\b/g, 'at your pace')
+          .replace(/\bAt the planned pace\b/g, 'At your pace')
+          .replace(/\bat planned pace\b/g, 'at your pace')
+          .replace(m.plannedTimes, m.profilePace(situation.pace.kind, m.n(situation.pace.factor, 2)))
+      : text;
   const done = (part: Partial<Answer>, sources: AnswerSource[] = [], gaps: string[] = []): Answer => ({
     command: command.befehl,
     lang,
     title: part.title ?? '',
-    lines: part.lines ?? [],
-    gaps: uniq([...(part.gaps ?? []), ...gaps]),
+    lines: (part.lines ?? []).map(paced),
+    gaps: uniq([...(part.gaps ?? []), ...gaps].map(paced)),
     sources,
     savedAt: tour === null ? null : (situation.savedAt ?? tour.generatedAt),
     ...(part.emergency ? { emergency: part.emergency } : {}),
@@ -1479,7 +1498,7 @@ export function answer(
     return done({ title: m.noTourTitle, lines: [m.noTourLine] });
   }
 
-  const t = trailOf(tour, extras);
+  const t = trailFor(tour, extras, situation);
   const c: Context = { t, s: situation, m, h: locate(t, situation, m), cited: new Set() };
   const part = ((): Partial<Answer> => {
     switch (command.befehl) {

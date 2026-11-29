@@ -30,6 +30,11 @@ export interface Situation {
   question?: string;
   /** When the tour was stored on the device; defaults to the tour's generatedAt. */
   savedAt?: Instant;
+  /**
+   * The hiker's pace from their profile, as one of the app's pace classes (walking times × factor);
+   * absent means the planned times. Never guessed: only what the profile states.
+   */
+  pace?: { factor: number; kind: 'leisurely' | 'child' } | null;
 }
 
 export interface EmergencyNumber {

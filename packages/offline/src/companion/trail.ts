@@ -292,3 +292,27 @@ export function trailOf(tour: Tour, extras: TourExtras = NO_EXTRAS): Trail {
     stageStartKm,
   };
 }
+
+/** A planned gap between stages this long is a night: the next day starts at its planned departure. */
+const NIGHT_MIN = 6 * 60;
+
+/**
+ * The trail walked at another pace: walking time is stretched, a break between
+ * stages of one day stays as long as planned, and after a night the next stage
+ * starts at its planned departure. Ways down are stretched too.
+ */
+export function atPace(t: Trail, factor: number): Trail {
+  if (!(factor > 0) || factor === 1) return t;
+  const points: TrailPoint[] = [];
+  let previous: TrailPoint | undefined;
+  let shifted = 0;
+  for (const point of t.points) {
+    if (!previous) shifted = point.min;
+    else if (point.stageIndex === previous.stageIndex) shifted += (point.min - previous.min) * factor;
+    else if (point.min - previous.min >= NIGHT_MIN) shifted = point.min;
+    else shifted += point.min - previous.min;
+    points.push({ ...point, min: shifted });
+    previous = point;
+  }
+  return { ...t, points, exits: t.exits.map((exit) => ({ ...exit, durationMin: exit.durationMin * factor })) };
+}

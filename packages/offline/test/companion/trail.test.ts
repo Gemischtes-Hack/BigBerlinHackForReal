@@ -46,3 +46,14 @@ test('sun times on the device are close to the stored ones', () => {
   assert.ok(Math.abs(sun.sunsetMin - (18 * 60 + 53)) <= 5);
   assert.equal(sunTimes(78.2, 15.6, '2026-12-21', 'Arctic/Longyearbyen'), null);
 });
+
+test('a slower pace stretches walking, keeps breaks and starts the next day at its planned time', async () => {
+  const { atPace } = await import('../../src/companion/trail.ts');
+  const point = (stageIndex: number, min: number) => ({ km: 0, position: [0, 0, 0] as never, elevationM: 0, min, stageIndex, weather: { evidenceId: 'w', values: null } });
+  // stage 0: 480 → 540, 15 min break, stage 1: 555 → 615; night; stage 2 starts the next day at 480 + 1440
+  const t = { points: [point(0, 480), point(0, 540), point(1, 555), point(1, 615), point(2, 1920), point(2, 1980)], exits: [{ durationMin: 40 }] } as never;
+  const slow = atPace(t, 1.5) as { points: { min: number }[]; exits: { durationMin: number }[] };
+  assert.deepEqual(slow.points.map((p) => p.min), [480, 570, 585, 675, 1920, 2010]);
+  assert.equal(slow.exits[0]!.durationMin, 60);
+  assert.equal(atPace(t, 1), t);
+});
