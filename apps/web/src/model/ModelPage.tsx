@@ -2,8 +2,8 @@ import { lazy, Suspense, useMemo, useState } from 'react';
 import { COMPARE, EXPLORER, SETS, type SetKey } from './benchmark-data.ts';
 import { BIGGER, ROUNDS } from './facts.ts';
 
-// The playground pulls in the companion runtime; it loads after the page is on screen.
-const Playground = lazy(() => import('./Playground.tsx').then((module) => ({ default: module.Playground })));
+// The live comparison pulls in the model runtime; it loads after the page is on screen.
+const Benchmark = lazy(() => import('./Benchmark.tsx').then((module) => ({ default: module.Benchmark })));
 
 const SHORT: Record<SetKey, string> = {
   englisch: 'English',
@@ -25,8 +25,8 @@ function Bars() {
   return (
     <figure className="mp-chart" aria-labelledby="mp-chart-caption">
       <div className="mp-legend" aria-hidden="true">
-        <span><i className="mp-swatch is-base" /> Base LFM2.5-350M</span>
-        <span><i className="mp-swatch is-trained" /> Trained with Distil Labs (r11)</span>
+        <span><i className="mp-swatch is-base" /> UNTRAINED BASE</span>
+        <span><i className="mp-swatch is-trained" /> TRAINED WITH DISTIL LABS</span>
       </div>
       {shown.map((set) => (
         <div className="mp-bar-row" key={set.key}>
@@ -109,42 +109,33 @@ export function ModelPage() {
       </header>
 
       <section className="mp-hero">
-        <p className="mp-kicker">The model behind Wander&apos;s trail companion</p>
-        <h1>A 229 MB model that runs on your phone, offline</h1>
+        <p className="mp-kicker">We took &quot;Going Offline&quot; literally.</p>
+        <h1>Benchmark: base model vs. trained model — try it yourself</h1>
         <p className="mp-lead">
-          A hiker asks a question out loud. The model turns it into <strong>one JSON command</strong>, and the app computes the
-          answer from the tour stored on the phone. Emergency rules run first, the model never judges safety.
+          Same 350M model, same prompt, same decoder, both running in this browser.{' '}
+          <strong>Left: untrained</strong> (LFM2.5-350M base). <strong>Right: after Distil Labs training</strong> (r11).
         </p>
-        <ol className="mp-flow" aria-label="How a question is answered">
-          <li><span>1</span>Spoken question</li>
-          <li className="is-hazard"><span>2</span>Emergency rules</li>
-          <li className="is-model"><span>3</span>Trained model → command JSON</li>
-          <li><span>4</span>Answer from the stored tour</li>
-        </ol>
-        <dl className="mp-facts">
-          <div><dt>Student, browser</dt><dd>LFM2.5-350M, 229 MB</dd></div>
-          <div><dt>Student, native iPhone</dt><dd>LFM2.5-1.2B, 731 MB</dd></div>
-          <div><dt>Teacher</dt><dd>Kimi K3.1 Pro, open weights</dd></div>
-          <div><dt>Training</dt><dd>Distil Labs, 8,546 synthetic rows</dd></div>
-        </dl>
-        <a className="mp-button mp-primary" href="#try">Try it in this browser</a>
+        <div className="bm-pair bm-heads" aria-hidden="true">
+          <div className="bm-model is-base"><span className="bm-label">Untrained base</span><span className="bm-sub">229 MB · 4-bit</span></div>
+          <div className="bm-model is-trained"><span className="bm-label">Trained with Distil Labs</span><span className="bm-sub">229 MB · 4-bit</span></div>
+        </div>
+        <p className="mp-muted">
+          The task: a hiker&apos;s question → one JSON command; Wander then answers from the tour stored on the phone. Emergency rules
+          run first in the app, the model never judges safety.
+        </p>
       </section>
 
       <section id="try" className="mp-section">
         <h2>Try it yourself</h2>
-        <p>
-          This is the trained 350M model (run r11) running <strong>inside this page</strong> with WebAssembly: the same runtime,
-          constrained decoder and command schema as the app. Load it once, then switch on airplane mode.
-        </p>
-        <Suspense fallback={<p role="status" className="mp-card">Opening the playground …</p>}>
-          <Playground />
+        <Suspense fallback={<p role="status" className="mp-card">Opening the benchmark …</p>}>
+          <Benchmark />
         </Suspense>
       </section>
 
       <section className="mp-section">
-        <h2>Base vs trained</h2>
+        <h2>Recorded: base vs trained</h2>
         <p>
-          Twelve sentences from the held-out test sets. <strong>Recorded with the same decoder</strong> (llama.cpp, Q4_K_M, the
+          Twelve sentences from the held-out test sets, recorded on a laptop. <strong>Recorded with the same decoder</strong> (llama.cpp, Q4_K_M, the
           phone&apos;s constrained decoding); the base model got the full task description, the trained one only
           &quot;Befehl als JSON.&quot;
         </p>
@@ -176,7 +167,7 @@ export function ModelPage() {
       </section>
 
       <section className="mp-section">
-        <h2>Results</h2>
+        <h2>Full recorded results</h2>
         <Bars />
 
         <div className="mp-tiles">
@@ -255,7 +246,8 @@ export function ModelPage() {
         </ol>
 
         <p className="mp-footnote">
-          <strong>Honest footnotes.</strong> German is our weakest language: on a locked German set the 350M model reaches{' '}
+          <strong>Honest footnotes.</strong> In the live benchmark both models get the same short prompt (&quot;Befehl als
+          JSON.&quot;); in the recorded runs the base model got the full task description instead, which helps it. German is our weakest language: on a locked German set the 350M model reaches{' '}
           {pct(german.trained)} and the 1.2B {pct(BIGGER.results['gesperrt']!)} (base {pct(german.base)}, which got the short
           prompt there); with the rules, 9 of 10 locked German emergencies are caught (a typo, &quot;hilffe schnell&quot;, is
           missed). All training and test sentences are synthetic, written by open-weight models; &quot;spoken&quot; means an

@@ -44,12 +44,12 @@ function localModels(): Plugin {
 
 /**
  * The jury-facing model page is its own entry (model.html), so the app's start
- * bundle does not grow. Dev and preview answer `/model` with it, as the host does.
+ * bundle does not grow. Dev and preview answer `/benchmark` and `/model` with it, as the host does.
  */
 function modelPage(): Plugin {
   const rewrite = (server: ViteDevServer | PreviewServer): void => {
     server.middlewares.use((req, _res, next) => {
-      if (req.url && /^\/model\/?(\?|$)/.test(req.url)) req.url = req.url.replace(/^\/model\/?/, '/model.html');
+      if (req.url && /^\/(benchmark|model)\/?(\?|$)/.test(req.url)) req.url = req.url.replace(/^\/(benchmark|model)\/?/, '/model.html');
       next();
     });
   };
