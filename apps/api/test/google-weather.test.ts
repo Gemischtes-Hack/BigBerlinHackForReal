@@ -110,7 +110,9 @@ test('start check: Google is its own row, never counted, its findings and sample
   const lightning = verdict.hazards.find(({ category }: { category: string }) => category === 'lightning');
   assert.deepEqual(lightning?.evidenceIds, ['ev-google-weather']);
   const samples = verdict.weatherSnapshots.filter(({ evidenceId }: { evidenceId: string }) => evidenceId === 'ev-google-weather');
-  assert.equal(samples.length, tour.stages.length);
+  // one sample per forecast point along the route (stage ends, every 2 km), not one per stage
+  assert.ok(samples.length > tour.stages.length);
+  for (const stage of tour.stages) assert.ok(samples.some(({ stageId }: { stageId: string }) => stageId === stage.id));
   const saved = parseTour(applyVerdict(tour, verdict));
   assert.ok(saved.outcome === 'complete' || saved.outcome === 'partial');
   assert.ok(saved.tour.evidence.some(({ provider }) => provider.id === 'google-weather'));

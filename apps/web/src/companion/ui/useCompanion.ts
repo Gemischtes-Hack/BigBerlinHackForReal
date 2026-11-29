@@ -39,7 +39,7 @@ function readStage(tourId: string | undefined): number | null {
   });
 }
 
-export function useCompanion(tourId?: string, live?: Tour) {
+export function useCompanion(tourId?: string, live?: Tour, revision?: string) {
   const [origin, setOrigin] = useState<SavedTourOrigin | null>(null);
   const [reading, setReading] = useState<LocationReading>({ location: null, status: 'pending' });
   const [model, setModel] = useState<LoadState>(shared.state);
@@ -60,7 +60,8 @@ export function useCompanion(tourId?: string, live?: Tour) {
   /** Set once the hiker picks a stage here; a choice arriving from another device then no longer moves it. */
   const picked = useRef(false);
   const opened = useRef(Date.now());
-  const saved = useMemo(() => savedTourSource(setOrigin, tourId, live), [tourId, live]);
+  // a new revision re-reads the saved tour
+  const saved = useMemo(() => savedTourSource(setOrigin, tourId, live), [tourId, live, revision]);
   const source = useMemo<TourSource>(
     () => ({
       async active() {

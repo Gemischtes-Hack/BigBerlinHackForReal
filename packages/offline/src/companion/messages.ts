@@ -407,7 +407,25 @@ function make(lang: Lang) {
 
     // weather
     weatherTitle: de ? 'Wetter' : 'Weather',
-    noForecast: de ? 'Für diese Tour ist keine Vorhersage gespeichert.' : 'No forecast is saved for this tour.',
+    noForecast: de
+      ? 'Keine Vorhersage gespeichert – speichere die Tour, solange du online bist.'
+      : 'No forecast saved — save the tour while online.',
+    pointWeather: (where: string, at: string, values: string, model: string, issued: string | null) =>
+      de
+        ? `${where} (~${at}): ${values} · ${model}${issued ? ` · ausgegeben ${issued}` : ''}`
+        : `At ${where} (~${at}): ${values} · ${model}${issued ? ` · issued ${issued}` : ''}`,
+    pointModel: (model: string, values: string, issued: string | null) =>
+      de ? `${model}: ${values}${issued ? ` · ausgegeben ${issued}` : ''}` : `${model}: ${values}${issued ? ` · issued ${issued}` : ''}`,
+    pointValues: (temp: string, wind: string, kind: 'mean' | 'gust' | 'median', rain: string | null) =>
+      de
+        ? `${temp}, ${kind === 'mean' ? 'Wind' : 'Böen'} ${wind}${kind === 'median' ? ' (Ensemble-Median)' : ''}${rain ? `, ${rain}` : ''}`
+        : `${temp}, ${kind === 'mean' ? 'wind' : 'wind gusts'} ${wind}${kind === 'median' ? ' (ensemble median)' : ''}${rain ? `, ${rain}` : ''}`,
+    strongestGustsAhead: (wind: string, where: string, model: string) =>
+      de ? `Stärkste Böen auf dem weiteren Weg: ${wind} (${where}, ${model}).` : `Strongest gusts ahead: ${wind} (${where}, ${model}).`,
+    savedForecastAt: (fetched: string) =>
+      de
+        ? `Vorhersage mit der Tour gespeichert, abgerufen ${fetched}. Ohne Netz wird sie nicht neuer.`
+        : `Forecast saved with the tour, fetched ${fetched}. Without network it is not updated.`,
     forecastSource: (model: string, issued: string, until: string | null, status: string) =>
       de
         ? `Vorhersage ${model}, ausgegeben ${issued}${until ? `, gültig bis ${until}` : ''}: ${status}. Neuere Warnungen sind nicht bekannt.`
@@ -431,8 +449,8 @@ function make(lang: Lang) {
     here: de ? 'Hier' : 'Here',
     highestPoint: de ? 'Höchster Punkt' : 'Highest point',
     noForecastAhead: de
-      ? 'Für den weiteren Weg ist keine Vorhersage gespeichert.'
-      : 'No forecast is saved for the way ahead.',
+      ? 'Für den weiteren Weg ist keine Vorhersage gespeichert – speichere die Tour, solange du online bist.'
+      : 'No forecast saved for the way ahead — save the tour while online.',
     kmPlanned: (km: number, at: string) => (de ? `km ${n(km)}, geplant ${at}` : `km ${n(km)}, planned ${at}`),
     strongestWind: (v: string, w: string) => (de ? `Stärkster Wind: ${v} (${w}).` : `Strongest wind: ${v} (${w}).`),
     heaviestRain: (v: string, w: string) =>

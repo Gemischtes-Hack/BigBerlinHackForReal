@@ -9,6 +9,7 @@ import { RouteBoundary } from './shell/RouteBoundary.tsx';
 import { Shell, type AccountPage, type Section } from './shell/Shell.tsx';
 import { latestPlannedTour } from './tour/planned.ts';
 import { NotificationProvider } from './ui/Notifications.tsx';
+import { startStandalone } from './shell/standalone.ts';
 import { watchSession } from './ui/session.ts';
 
 // Each screen is its own chunk, so the map library loads only with a screen that shows a map.
@@ -25,6 +26,8 @@ import './styles.css';
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root');
 
+// Home Screen app: external links open in Safari, an offline start opens the saved tours.
+startStandalone();
 void startOffline();
 // user-accounts: an ended sign-in shows a prompt to sign in again instead of raw errors.
 watchSession();

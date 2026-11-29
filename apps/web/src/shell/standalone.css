@@ -1,0 +1,155 @@
+/* Home Screen app: the page reaches under the status bar (black-translucent) and the home indicator,
+   so every edge element keeps clear of the safe areas. env() is 0 where there is no notch.
+   :root raises these over the screens' own rules, which load later. */
+
+:root .plan-panel {
+  left: max(16px, env(safe-area-inset-left, 0px));
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+}
+
+:root :is(.offline-app, .companion) .offline-map__warning {
+  left: max(0.6rem, env(safe-area-inset-left, 0px));
+  bottom: max(0.6rem, env(safe-area-inset-bottom, 0px));
+}
+
+:root .companion-field[data-shape='side']:not([data-side='right']) .companion-top {
+  bottom: max(var(--space-md), var(--safe-bottom));
+}
+
+:root .pro-save {
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
+:root .action-toasts {
+  inset-inline-end: max(0.625rem, env(safe-area-inset-right, 0px));
+  max-width: min(19rem, calc(100vw - 1.25rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+}
+
+:root .shell-session {
+  max-width: calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+}
+
+@media (max-width: 760px) {
+  :root .plan-panel {
+    left: 0;
+    bottom: 0;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+}
+
+/* No rubber band: the document itself never scrolls, only the page area under the header,
+   and on the map screen that area does not bounce either, so a drag always moves the map. */
+html {
+  height: 100%;
+  overscroll-behavior: none;
+  background: var(--color-inspector);
+}
+
+:root .shell-main {
+  overscroll-behavior: contain;
+}
+
+:root .shell-main[data-route='map'] {
+  overscroll-behavior: none;
+}
+
+@media (display-mode: standalone) {
+  body {
+    position: fixed;
+    inset: 0;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+  }
+
+  /* Text that people read or copy stays selectable. */
+  :is(input, textarea, [contenteditable], p, li, dd, td, pre, code, .sheet-body, .plan-panel) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
+
+:root[data-standalone] body {
+  position: fixed;
+  inset: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ───────────── Install hint (iOS Safari only) ───────────── */
+
+.install-hint {
+  position: fixed;
+  z-index: 70;
+  left: max(12px, env(safe-area-inset-left, 0px));
+  right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) + 8px));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 420px;
+  margin-inline: auto;
+  padding: 12px 8px 12px 12px;
+  border: 1px solid rgb(232 235 222 / 0.12);
+  border-radius: 18px;
+  background: #17221e;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+  color: #e8ebde;
+  font-family: var(--font-family);
+  font-size: 15px;
+  line-height: 1.35;
+  color-scheme: dark;
+}
+
+.install-hint p {
+  flex: 1;
+  margin: 0;
+}
+
+.install-hint strong {
+  color: #fafbf6;
+  font-weight: var(--font-weight-bold);
+}
+
+.install-hint-icon {
+  flex: none;
+  border-radius: 9px;
+}
+
+.install-hint-share {
+  display: inline-block;
+  margin: 0 2px;
+  color: #77d7ae;
+  vertical-align: -3px;
+}
+
+.install-hint-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgb(232 235 222 / 0.7);
+  cursor: pointer;
+}
+
+.install-hint-close:hover,
+.install-hint-close:focus-visible {
+  background: rgb(232 235 222 / 0.08);
+  color: #fafbf6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .install-hint {
+    animation: install-hint-in 260ms ease-out;
+  }
+}
+
+@keyframes install-hint-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
