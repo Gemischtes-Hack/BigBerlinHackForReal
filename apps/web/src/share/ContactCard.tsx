@@ -53,9 +53,9 @@ export function ContactCard() {
   return (
     <form className="pro-form share-contact" onSubmit={(event) => void submit(event)} noValidate data-testid="contact-form">
       <div className="pro-grid">
-        {field('name', 'Name des Kontakts', { autoComplete: 'off', placeholder: 'z. B. Anna Muster' })}
+        {field('name', 'Name des Kontakts', { type: 'text', autoComplete: 'off', placeholder: 'z. B. Anna Muster' })}
         {field('phone', 'Handynummer mit Ländervorwahl', { type: 'tel', inputMode: 'tel', autoComplete: 'off', placeholder: '+41 79 123 45 67' })}
-        {field('senderName', 'Dein Name in der SMS', { autoComplete: 'given-name', placeholder: 'z. B. Lukas' })}
+        {field('senderName', 'Dein Name in der SMS', { type: 'text', autoComplete: 'given-name', placeholder: 'z. B. Lukas' })}
       </div>
       <label className="share-check">
         <input type="checkbox" checked={form.consent} onChange={(event) => setForm({ ...form, consent: event.currentTarget.checked })} />
