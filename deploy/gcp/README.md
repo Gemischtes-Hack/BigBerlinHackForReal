@@ -101,7 +101,12 @@ with #45's accounts for the sign-in flow and the routes that need an account:
 
 Accounts, profiles and saved tours use apps/api's PostgreSQL stores. Without `DATABASE_URL` they sit in an
 embedded PGlite database under `WANDER_DB_DIR` (`/tmp/wander-pg` in the image): per instance and gone after a
-restart or scale-in. Fine for a demo; a shared store needs `DATABASE_URL` (e.g. Cloud SQL, at extra cost).
+restart or scale-in. Fine for a demo; a shared store needs `DATABASE_URL`. With Cloud SQL (smallest:
+PostgreSQL, `db-f1-micro`, 10 GB SSD, about $0.37 per day in europe-west3), create the instance `wander-pg` with a
+public IP but no authorized networks and `--connector-enforcement=REQUIRED`, store
+`postgresql://USER:PASSWORD@/DB?host=/cloudsql/PROJECT:REGION:wander-pg` as `wander-database-url`, and give the
+runtime account `roles/cloudsql.client`; `deploy.sh` then attaches the instance and mounts the URL. The API creates
+its schema on the first start.
 
 Switch it like this:
 

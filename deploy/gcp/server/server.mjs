@@ -85,7 +85,12 @@ const LIMITS = [
   { name: 'planning', match: (p, m) => m === 'POST' && p.startsWith('/api/planning/'), perIp: 12, ipWindowMs: 10 * 60_000, global: 200, globalWindowMs: 60 * 60_000 },
   { name: 'supplies', match: (p, m) => m === 'POST' && p.startsWith('/api/supplies/'), perIp: 12, ipWindowMs: 10 * 60_000, global: 200, globalWindowMs: 60 * 60_000 },
   { name: 'voice', match: (p, m) => m === 'POST' && p.startsWith('/api/voice/'), perIp: 60, ipWindowMs: 10 * 60_000, global: 800, globalWindowMs: 60 * 60_000 },
-  { name: 'signin', match: (p, m) => m === 'POST' && p.startsWith('/api/auth/'), perIp: 6, ipWindowMs: 15 * 60_000, global: 40, globalWindowMs: 60 * 60_000 },
+  // Each password sign-in and each registration sends an SMS code, so those stay strict; entering the code
+  // and the other auth posts (logout) get their own budget, so typos do not block a later sign-in.
+  { name: 'signin', match: (p, m) => m === 'POST' && p === '/api/auth/login', perIp: 6, ipWindowMs: 15 * 60_000, global: 40, globalWindowMs: 60 * 60_000 },
+  { name: 'register', match: (p, m) => m === 'POST' && p === '/api/auth/register', perIp: 5, ipWindowMs: 15 * 60_000, global: 40, globalWindowMs: 60 * 60_000 },
+  { name: 'signin-code', match: (p, m) => m === 'POST' && p === '/api/auth/code', perIp: 10, ipWindowMs: 15 * 60_000, global: 200, globalWindowMs: 60 * 60_000 },
+  { name: 'auth', match: (p, m) => m === 'POST' && p.startsWith('/api/auth/'), perIp: 30, ipWindowMs: 15 * 60_000, global: 600, globalWindowMs: 60 * 60_000 },
   { name: 'community-write', match: (p, m) => m === 'POST' && p.startsWith('/api/community/'), perIp: 20, ipWindowMs: 10 * 60_000, global: 300, globalWindowMs: 60 * 60_000 },
   { name: 'api', match: (p) => p.startsWith('/api/'), perIp: 300, ipWindowMs: 60_000, global: 20_000, globalWindowMs: 60 * 60_000 },
 ];
@@ -227,6 +232,21 @@ async function serveStatic(req, res, urlPath) {
   createReadStream(body).on('error', () => res.destroy()).pipe(res);
 }
 
+// ---------------------------------------------------------------- friendly limit page
+/** Form posts and page loads get HTML; fetch() calls keep JSON. */
+const wantsHtml = (req) =>
+  String(req.headers.accept ?? '').includes('text/html') || String(req.headers['content-type'] ?? '').startsWith('application/x-www-form-urlencoded');
+
+function tooManyPage(retryAfter) {
+  const minutes = Math.max(1, Math.ceil(retryAfter / 60));
+  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zu viele Versuche · Wander</title><style>body{font:16px/1.5 system-ui,sans-serif;margin:0;background:#f6f5f0;color:#1d2b24}
+main{max-width:26rem;margin:15vh auto;padding:1.5rem;background:#fff;border-radius:1rem;box-shadow:0 1px 4px #0002}
+a{display:inline-block;margin-top:1rem;padding:.7rem 1.1rem;border-radius:.7rem;background:#1f6b4f;color:#fff;text-decoration:none}</style></head>
+<body><main><h1>Zu viele Versuche</h1><p>Von diesem Netz kamen gerade sehr viele Anmeldeversuche. Bitte in ${minutes} ${minutes === 1 ? 'Minute' : 'Minuten'} erneut versuchen.</p>
+<a href="/api/auth/login">Zur Anmeldung</a></main></body></html>`;
+}
+
 // ---------------------------------------------------------------- request routing
 /** Pages and static files behind the sign-in (gate only); API routes are checked by the account instance. */
 function pageNeedsSession(path) {
@@ -272,6 +292,7 @@ const server = http.createServer(async (req, res) => {
       const limited = rateLimit(path, req.method ?? 'GET', ip);
       if (limited) {
         console.warn(`rate-limited rule=${limited.rule}`);
+        if (wantsHtml(req)) return send(res, 429, tooManyPage(limited.retryAfter), { 'content-type': 'text/html; charset=utf-8', 'retry-after': String(limited.retryAfter) });
         return json(res, 429, { error: 'rate-limited', retryAfterSeconds: limited.retryAfter }, { 'retry-after': String(limited.retryAfter) });
       }
       const declared = Number(req.headers['content-length'] ?? 0);

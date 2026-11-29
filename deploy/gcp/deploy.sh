@@ -106,7 +106,11 @@ step_deploy() {
 
   secrets="$(secret_flags)"
   [[ -n "$secrets" ]] || warn "no secrets mapped: API runs without provider keys (recorded/rule fallbacks)"
-  [[ "$BUILD_SA_MODE" == dedicated ]] && build_flags=(--build-service-account="projects/${PROJECT_ID}/serviceAccounts/${BUILD_SA}")
+  if [[ "$secrets" == *DATABASE_URL=* ]] && gc sql instances describe "$CLOUDSQL_INSTANCE" >/dev/null 2>&1; then
+    build_flags+=(--add-cloudsql-instances="${PROJECT_ID}:${REGION}:${CLOUDSQL_INSTANCE}")
+    log "Cloud SQL $CLOUDSQL_INSTANCE attached (unix socket)"
+  fi
+  [[ "$BUILD_SA_MODE" == dedicated ]] && build_flags+=(--build-service-account="projects/${PROJECT_ID}/serviceAccounts/${BUILD_SA}")
 
   log "building on Cloud Build + deploying (takes ~4-6 min)"
   gc run deploy "$SERVICE" --source="$stage" --region="$REGION" \
