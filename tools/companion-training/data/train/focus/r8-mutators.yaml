@@ -1,0 +1,15 @@
+# r8 top-up: the main request comes later, place names in English sentences (errors of r6/r7 on the English sets).
+# Replaces synthgen.mutators; the style mutator stays as in export/distil.mts.
+  mutators:
+    - name: case
+      values:
+        - "two requests in one sentence where the hiker marks the second one as the main one (but mainly, actually, more importantly, what I really want to know), and the answer is the second one"
+        - "a long run-on sentence about something harmless that ends with a real emergency (someone hurt, lost, stuck, cannot walk on), so the answer is notfall"
+        - "a sentence that first asks something else and then says never mind, followed by a real emergency"
+        - "a sentence that names a Swiss, Austrian or German pass, hut, peak or village and asks where the group is or whether they are near it or on the right trail"
+        - "a sentence that names a Swiss, Austrian or German place and asks for a bus, train or cable car stop, ahead or back the way they came"
+        - "a sentence that names a place and asks how far or how long it still is to the end of the tour"
+        - "a sentence asking for something the app cannot do, such as booking a table, calling a taxi, buying tickets, playing music or the time of day"
+        - "a sentence looking for a toilet or restroom, also misspelled"
+        - "a sentence about pain or tiredness without emergency where the hiker wants to go down, saying why"
+      target_distribution: [4, 3, 2, 3, 2, 2, 2, 1, 2]

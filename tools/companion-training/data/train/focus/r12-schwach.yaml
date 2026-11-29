@@ -1,0 +1,18 @@
+# r12b top-up: the weakest classes of 350M r11 on the English sets (abstieg grund, finde richtung,
+# verspaetung, tageslicht hell/dunkel, umkehr with a reason, stellen with glacier words).
+  mutators:
+    - name: case
+      values:
+        - "a sentence about stopping and going down that clearly names the reason: pain or blisters (grund schmerz), tiredness (muede), weather (wetter) or lack of time (zeit), or no reason at all"
+        - "a sentence looking for water, a hut, food, shelter, a stop or a toilet that clearly says whether it is ahead on the way, behind where they came from, or anywhere"
+        - "a sentence saying the group is behind schedule or clearly ahead of it, with or without a duration in words or digits"
+        - "a sentence asking when it gets light in the morning, contrasted with sentences asking when it gets dark tonight"
+        - "a sentence saying they turn back to the start or the last hut and giving a reason such as fog, an unsafe glacier or a closed hut"
+        - "a sentence asking which crevasses, glacier crossings, snow fields, cliffs or exposed bits are stored on the route ahead"
+        - "a sentence asking how much ascent or descent is left until the end of the tour"
+      target_distribution: [3, 3, 2, 2, 2, 2, 1]
+    - name: places
+      values:
+        - "mentioning a hut, pass, glacier or village of the Kesch-Trek"
+        - "without any place name"
+      target_distribution: [1, 1]

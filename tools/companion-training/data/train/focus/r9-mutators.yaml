@@ -1,0 +1,14 @@
+# r9 top-up: emergency first then a harmless question, garbled fragments, requests the app cannot do,
+# hut vs end of tour with place names (errors of the 1.2B r7 on the English sets).
+  mutators:
+    - name: case
+      values:
+        - "a real emergency (someone collapsed, chest pain, a bad fall, bleeding, lost, stuck) followed by an unrelated harmless question in the same sentence, so the answer is notfall"
+        - "a garbled speech fragment or half sentence without recognisable meaning"
+        - "a request for something the app cannot do, such as booking a table or a room, calling a taxi, buying tickets, sending a message or playing music"
+        - "a sentence asking at what time or whether before dark the group reaches a named mountain hut or lodge"
+        - "a sentence asking at what time or whether before dark the group reaches the end of the tour, named by its village or town"
+        - "a sentence asking where the group is or whether they are near a named pass, peak or village"
+        - "a sentence asking how much time is left for a break, sometimes while waiting for others at a named place"
+        - "a sentence asking about the weather at the end of the tour or later, sometimes in a stated number of hours"
+      target_distribution: [4, 2, 2, 2, 2, 2, 1, 1]

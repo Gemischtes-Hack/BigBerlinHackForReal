@@ -1,0 +1,11 @@
+    - name: style
+      values:
+        - "in plain spoken English, as a hiker would say it, starting differently from the examples"
+        - "in English with typos, slang or British or American colloquialisms"
+        - "as a raw English speech-to-text transcript: all lowercase, no punctuation, fillers like uh, um, like, so, a repeated word, numbers as words, sometimes a misheard word or no question word"
+        - "as a long rambling English spoken sentence that runs on, with the actual request somewhere in the middle"
+        - "in English with a Swiss, Austrian or German place name such as a pass, hut or village"
+        - "in plain spoken standard German, starting differently from the examples"
+        - "with Bavarian, Swabian, Swiss German or Berlin colouring"
+        - "as a raw German speech-to-text transcript: all lowercase, no punctuation, fillers like äh, ähm, also, numbers as words"
+      target_distribution: [3, 2, 5, 2, 2, 1, 1, 1]

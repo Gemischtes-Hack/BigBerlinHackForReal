@@ -1,0 +1,64 @@
+base:
+  task: question-answering
+  student_model_name: LFM2.5-350M
+  teacher_model_name: moonshotai.kimi-k3.1-pro-low-thinking
+  llm_num_parallel_requests: 32
+tuning:
+  num_train_epochs: 3
+  per_device_train_batch_size: 16
+  gradient_accumulation_steps: 1
+  learning_rate: 0.0002
+evaluation:
+  llm_as_a_judge_model_name: zai.glm-5.3-low-thinking
+synthgen:
+  output_is_json: true
+  teacher_temperature: 0.7
+  train_generation_target: 1500
+  validation_instructions: >-
+    Work out the correct command and fields from the sentence and the task description yourself before reading the answer. Reject the example if the answer differs from yours, has a field the command does not have or misses one, gives a minute value the sentence does not state, is not exactly one line of JSON, or if the sentence is neither German nor English, is longer than two sentences, or names the command or its label itself.
+  mutators:
+    - name: case
+      values:
+        - "a sentence saying the group is behind schedule, with or without a duration"
+        - "a sentence saying the group is clearly ahead of schedule, with or without a duration"
+        - "a sentence asking whether there is enough time for a break, with or without a duration"
+        - "a sentence about wanting to stop and go down because of pain, blisters, tiredness, weather or time, with no emergency"
+        - "a sentence about going back to the starting point, the car park or the car"
+        - "a sentence asking when it gets dark or how long it stays light"
+        - "a sentence asking when it gets light in the morning"
+        - "a sentence asking whether the group reaches the end of the tour before dark"
+        - "a sentence looking for drinking water, a spring or a fountain"
+        - "a sentence looking for a mountain hut to sleep in"
+        - "a sentence looking for somewhere to buy food or drink"
+        - "a sentence looking for shelter from rain or wind"
+        - "a sentence looking for a bus, train or cable car stop"
+        - "a sentence looking for a toilet"
+        - "a sentence asking at what time the group reaches the end of the tour"
+        - "a sentence asking at what time or how long until the group reaches the summit or pass, or whether before dark"
+        - "a sentence asking at what time or how long until the group reaches the hut, or whether before dark"
+        - "a sentence asking how much distance, walking time, ascent or descent is left until the end of the tour"
+        - "a sentence asking where the group is, whether they are still on the trail, or at what altitude"
+        - "a sentence asking what the forecast says now, later, at the highest point or at the end"
+        - "a sentence asking which difficult or dangerous spots are still ahead"
+        - "a real emergency in everyday words, mostly without the word Notfall or emergency: an injury, a fall, serious illness, someone missing, stuck or lost, or a question for the emergency number"
+        - "a sentence where an emergency is explicitly denied or long over, and the hiker asks for something else from the list"
+        - "a sentence with two requests where one is an emergency or the hiker clearly marks the main one (eigentlich, vor allem, mainly)"
+        - "a sentence about a topic outside the list, such as football, the phone battery, the time of day, tomorrow's weather or a joke"
+        - "gibberish or a garbled sentence without recognisable meaning"
+        - "a request to judge whether something on the trail is safe, allowed or doable"
+        - "a sentence asking how far it still is to the end of the tour, in everyday words"
+        - "a sentence asking how long they still have to walk to the end of the tour, in everyday words"
+        - "a sentence about pain, blisters or tiredness without any emergency, together with another request"
+      target_distribution: [2, 1, 2, 3, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 1, 2, 2, 1, 3, 2, 2, 1]
+    - name: style
+      values:
+        - "in plain spoken English, as a hiker would say it, starting differently from the examples"
+        - "in English with typos, slang or British or American colloquialisms"
+        - "as a raw English speech-to-text transcript: all lowercase, no punctuation, fillers like uh, um, like, so, a repeated word, numbers as words, sometimes a misheard word or no question word"
+        - "as a long rambling English spoken sentence that runs on, with the actual request somewhere in the middle"
+        - "in English with a Swiss, Austrian or German place name such as a pass, hut or village"
+        - "in plain spoken standard German, starting differently from the examples"
+        - "with Bavarian, Swabian, Swiss German or Berlin colouring"
+        - "as a raw German speech-to-text transcript: all lowercase, no punctuation, fillers like äh, ähm, also, numbers as words"
+      target_distribution: [3, 2, 5, 2, 2, 1, 1, 1]
+
