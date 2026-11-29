@@ -55,6 +55,7 @@ export type OnProgress = (step: string, detail?: string) => void;
 
 export const OFFLINE_MESSAGE = 'No connection. Planning needs internet; open downloaded tours under “My tours”.';
 export const UNREACHABLE_MESSAGE = 'The planning service is unreachable right now. Please try again shortly.';
+export const INCOMPLETE_MESSAGE = 'The planner stopped before the route was finished. Please try again.';
 
 /** Sends a planning request; a request that cannot reach the server fails with a message for the hiker, not the browser's. */
 async function send(url: string, init: RequestInit): Promise<Response> {
@@ -77,19 +78,33 @@ async function post(path: string, body: unknown, signal: AbortSignal, onProgress
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = '';
   for (;;) {
-    const { value, done } = await reader.read();
+    let chunk: ReadableStreamReadResult<string>;
+    try {
+      chunk = await reader.read();
+    } catch (error) {
+      if (signal.aborted) throw error;
+      throw new Error(INCOMPLETE_MESSAGE, { cause: error });
+    }
+    const { value, done } = chunk;
     if (done) break;
     buffer += value;
     let nl: number;
     while ((nl = buffer.indexOf('\n')) >= 0) {
-      const event = JSON.parse(buffer.slice(0, nl)) as StreamEvent;
+      const line = buffer.slice(0, nl);
       buffer = buffer.slice(nl + 1);
+      let event: StreamEvent;
+      try {
+        event = JSON.parse(line) as StreamEvent;
+      } catch (error) {
+        throw new Error(INCOMPLETE_MESSAGE, { cause: error });
+      }
       if (event.type === 'progress') onProgress(event.step, event.detail);
       else if (event.type === 'result') return event.plan;
       else throw new Error(event.message);
     }
   }
-  throw new Error('Incomplete response');
+  // The connection ended without a result, e.g. cut by a proxy timeout.
+  throw new Error(INCOMPLETE_MESSAGE);
 }
 
 export const requestPlan = (sentence: string, trip: TripOverrides, profile: HikerProfile | undefined, signal: AbortSignal, p: OnProgress) =>
