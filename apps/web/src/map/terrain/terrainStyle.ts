@@ -1,4 +1,4 @@
-import { colors, parseHex, type ThemeName } from '@wander/theme';
+import { colors, mix, parseHex, type ThemeName } from '@wander/theme';
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
 import { SOURCES } from '../style.ts';
 import { metresPerPixel, renderSlope, type Rgba, type SlopePalette } from './slope.ts';
@@ -9,12 +9,17 @@ export interface TerrainInput {
   camera: Camera;
   slope: boolean;
   theme: ThemeName;
-  /** The shared DEM protocol URL the contours already use; null when unavailable. */
+  /** The shared DEM protocol URL the contours already use; null when contours are unavailable. */
   demTiles: string | null;
 }
 
 export const SLOPE_PROTOCOL = 'wander-slope';
-export const TERRAIN_EXAGGERATION = 1.3;
+/** Alpine relief reads as relief on a phone-sized map only when slightly lifted. */
+export const TERRAIN_EXAGGERATION = 1.4;
+/** The source id of the 3D surface; separate from the hillshade source, as MapLibre recommends. */
+export const TERRAIN_SOURCE = 'terrain-dem';
+/** Stronger shading in 3D, where it carries the shape of the slopes the camera looks across. */
+const HILLSHADE_3D = 0.5;
 const SLOPE_ALPHA = 150;
 
 export function slopePalette(theme: ThemeName): SlopePalette {
@@ -26,19 +31,27 @@ export function slopePalette(theme: ThemeName): SlopePalette {
 export function withTerrain(style: StyleSpecification, { camera, slope, theme, demTiles }: TerrainInput): StyleSpecification {
   if (!demTiles) return style;
   const sources = { ...style.sources };
-  const layers = [...style.layers];
+  let layers = [...style.layers];
   let terrain: StyleSpecification['terrain'];
+  let sky: StyleSpecification['sky'];
 
   if (camera === '3d') {
-    // A separate source from the hillshade one, as MapLibre recommends.
-    sources['terrain-dem'] = {
+    // MapLibre loads the surface tiles itself, straight from the keyless
+    // source and in parallel. Routed through the contour plugin's shared
+    // protocol they queued behind contour work in one worker, and the tilted
+    // map stayed flat until they arrived.
+    sources[TERRAIN_SOURCE] = {
       type: 'raster-dem',
       encoding: 'terrarium',
-      tiles: [demTiles],
+      tiles: [SOURCES.elevation.tiles],
       tileSize: 256,
       maxzoom: SOURCES.elevation.maxzoom,
     };
-    terrain = { source: 'terrain-dem', exaggeration: TERRAIN_EXAGGERATION };
+    terrain = { source: TERRAIN_SOURCE, exaggeration: TERRAIN_EXAGGERATION };
+    sky = skyFor(theme);
+    layers = layers.map((layer) =>
+      layer.type === 'hillshade' ? { ...layer, paint: { ...layer.paint, 'hillshade-exaggeration': HILLSHADE_3D } } : layer,
+    );
   }
 
   if (slope) {
@@ -60,7 +73,22 @@ export function withTerrain(style: StyleSpecification, { camera, slope, theme, d
     layers.splice(before < 0 ? layers.length : before, 0, layer);
   }
 
-  return { ...style, sources, layers, ...(terrain ? { terrain } : {}) };
+  return { ...style, sources, layers, ...(terrain ? { terrain } : {}), ...(sky ? { sky } : {}) };
+}
+
+/** A sky above the horizon and haze over distant ridges, so the tilted view reads as a landscape. */
+export function skyFor(theme: ThemeName): NonNullable<StyleSpecification['sky']> {
+  const c = colors[theme];
+  const dark = theme === 'dark';
+  return {
+    'sky-color': dark ? '#16222D' : '#8DB8D8',
+    'horizon-color': dark ? mix(c.land, '#3A4B59', 0.6) : mix(c.land, '#FFFFFF', 0.55),
+    'fog-color': dark ? mix(c.land, '#3A4B59', 0.4) : mix(c.land, '#FFFFFF', 0.4),
+    'sky-horizon-blend': 0.6,
+    'horizon-fog-blend': 0.7,
+    'fog-ground-blend': 0.75,
+    'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 8, 0.8, 13, 0.35, 15, 0],
+  } as NonNullable<StyleSpecification['sky']>;
 }
 
 /** Loads a terrarium tile and returns it coloured by slope class as PNG bytes. */

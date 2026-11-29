@@ -24,7 +24,7 @@ const RULES: [RegExp, string | ((...groups: string[]) => string)][] = [
   [/\bAbstieg nach /g, 'Way down to '],
   [/(?<![\p{L}])Über die Route zurück nach /gu, 'Back along the route to '],
   [/(?<![\p{L}])Über die Route weiter nach /gu, 'On along the route to '],
-  [/Wetter wurde (?:beim Erstellen dieser Datei|in dieser Datei) nicht abgefragt; die App lädt die Prognose live\./g, 'Weather was not fetched for this file; the app loads the forecast live.'],
+  [/Wetter wurde (?:beim Erstellen dieser Datei|in dieser Datei) nicht abgefragt; die App lädt die Prognose live\./g, 'This file stores no forecast. Save the tour offline while online to store the forecast along the route.'],
   [/Das gespeicherte Lawinenbulletin gilt nur bis ([\d.]+ [\d:]+)\. Für diesen Tag ist die Lage nicht beurteilt\./g, 'The stored avalanche bulletin is valid only until $1. For this day the situation is not assessed.'],
 ];
 

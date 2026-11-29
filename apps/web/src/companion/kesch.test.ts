@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { answer, headsUp, plannedAt, readStored, ruleParser, stageView, withNamedPlace } from '@wander/offline/companion';
 import { describe, expect, it } from 'vitest';
-import { KESCH_DOCUMENT_ID, keschForCompanion, type KeschDocument } from './kesch.ts';
+import type { Evidence, Tour } from '@wander/contracts';
+import { KESCH_DOCUMENT_ID, keschForCompanion, keschKeyPois, withSavedForecast, type KeschDocument } from './kesch.ts';
 import { SCENARIOS } from './kesch-scenarios.ts';
 
 
@@ -47,6 +48,26 @@ describe('Kesch-Trek scenarios', () => {
       expect(text).not.toMatch(/after midnight|nach Mitternacht/);
     });
   }
+});
+
+describe('Kesch-Trek peaks', () => {
+  it('stores the named summits up to 6 km off the route, one per name', () => {
+    const labels = (extras.landmarks ?? []).filter((mark) => mark.kind === 'peak').map((mark) => mark.label);
+    expect(labels.length).toBeGreaterThan(120);
+    expect(new Set(labels).size).toBe(labels.length);
+    for (const name of ['Piz Kesch', 'Piz Grialetsch', 'Scalettahorn', 'Schwarzhorn', 'Piz Vadret', 'Flüela Wisshorn']) expect(labels).toContain(name);
+  });
+
+  it('names the peak on the asked side with OpenStreetMap as its source', () => {
+    const question = 'Which mountain is ahead?';
+    const { view, situation } = at(2, 10, 'en');
+    const result = answer({ befehl: 'position', was: 'gipfel' }, view.tour, { ...situation, question }, view.extras);
+    expect(result.lines[0]).toBe('Piz Kesch (3418 m), 5.3 km to the south-west.');
+    expect(result.lines.at(-1)).toBe('Walking south-west (direction of the route at km 10).');
+    expect(result.sources.map((source) => source.label).join(' ')).toMatch(/OpenStreetMap/);
+    expect(result.gaps.join(' ')).toMatch(/OpenStreetMap/);
+    expect(result.focus?.pins[0]?.label).toBe('Piz Kesch');
+  });
 });
 
 describe('Kesch-Trek heads-ups', () => {
@@ -153,5 +174,50 @@ describe('metres up and down from one source with the map (QA-29)', () => {
       const { ascentM, descentM } = tour.stages[stage - 1]!;
       expect(ruled('How far is it still?', stage, 0)).toMatch(new RegExp(`${ascentM} m up, ${descentM} m down`));
     }
+  });
+});
+
+describe('Kesch-Trek forecast saved offline', () => {
+  const pois = keschKeyPois(raw);
+  const source = (id: string, name: string, product: 'ensemble' | 'deterministic'): Evidence => ({
+    id, kind: 'weather', provider: { id: 'meteoswiss', name: 'MeteoSwiss' }, model: { id, name }, product, synthetic: false,
+    checkedAt: '2026-11-29T10:05:00Z', coverage: { extent: 'full', intervals: tour.stages.map((stage) => ({ stageId: stage.id, fromM: 0, toM: stage.distanceM })) },
+    status: 'ok', issuedAt: '2026-11-29T10:00:00Z', valid: { from: '2026-11-29T10:00:00Z', until: '2026-12-04T00:00:00Z' }, detail: null,
+  });
+  // the copy saved while online: a forecast point at Scalettapass from two models
+  const scaletta = pois.find((poi) => poi.name === 'Scalettapass');
+  const stage2 = tour.stages[1]!;
+  const sample = stage2.profile.reduce((best, next) => Math.abs(next.distanceM - (scaletta?.distanceM ?? 0)) < Math.abs(best.distanceM - (scaletta?.distanceM ?? 0)) ? next : best);
+  const saved = {
+    ...tour,
+    evidence: [...tour.evidence, source('ev-ch1', 'ICON-CH1', 'deterministic'), source('ev-ecmwf', 'ECMWF ENS', 'ensemble')],
+    weatherSnapshots: [
+      { stageId: stage2.id, distanceM: sample.distanceM, at: sample.at, evidenceId: 'ev-ch1', temperatureC: 4, windKmh: 35, windType: 'gust' as const, precipitationMmPerH: 0 },
+      { stageId: stage2.id, distanceM: sample.distanceM, at: sample.at, evidenceId: 'ev-ecmwf', temperatureC: 3, windKmh: 30, windType: 'gust' as const, precipitationMmPerH: 0.1 },
+    ],
+  } satisfies Tour;
+
+  it('names huts and passes on the route as forecast points', () => {
+    expect(scaletta).toMatchObject({ kind: 'saddle', stageId: 'stage-2' });
+    expect(pois.every((poi) => poi.offRouteM <= 200)).toBe(true);
+  });
+
+  it('answers the weather at the next pass from the saved copy, each model with its issue time', () => {
+    const merged = readStored({ document: withSavedForecast(keschForCompanion(raw), saved), savedAt: '2026-11-29T10:06:00Z' });
+    if (merged.state !== 'ready') throw new Error('the merged Kesch copy does not read');
+    const view = stageView(merged.tour, merged.extras, 1);
+    const situation = { now: plannedAt(merged.tour, 1, 3000), location: null, lang: 'en' as const, manualKm: 3 };
+    const result = answer({ befehl: 'wetter', wann: 'spaeter' }, view.tour, situation, view.extras);
+    expect(result.lines[0]).toMatch(/^At Scalettapass \(~\d\d\/\d\d, \d\d:\d\d|^At Scalettapass \(~\d\d:\d\d/);
+    expect(result.lines[0]).toMatch(/4 °C, wind gusts 35 km\/h, 0 mm\/h · ICON-CH1 · issued/);
+    expect(result.lines[1]).toMatch(/^ECMWF ENS: 3 °C, wind gusts 30 km\/h \(ensemble median\)/);
+    expect(result.gaps.join('\n')).toMatch(/Forecast saved with the tour, fetched 29\/11/);
+  });
+
+  it('without a saved forecast says how to get one', () => {
+    const { view, situation } = at(2, 3, 'en');
+    const result = answer({ befehl: 'wetter', wann: 'spaeter' }, view.tour, situation, view.extras);
+    expect(result.lines.join('\n')).toMatch(/save the tour while online/);
+    expect(JSON.stringify(raw)).not.toMatch(/loads the forecast live/);
   });
 });

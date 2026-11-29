@@ -7,6 +7,7 @@ import type { Coord, Itinerary } from '@wander/planning';
 import type { PlanResult } from './client.ts';
 import { MapLocation } from '../map/MapLocation.tsx';
 import { deviceMarker } from '../map/deviceMarker.ts';
+import { disposeMap, trackMap } from '../map/registry.ts';
 import { DEFAULT_BASEMAP } from '../map/basemaps.ts';
 import { startCreditsClosed } from '../map/credits.ts';
 import { dayColor } from './days.tsx';
@@ -110,6 +111,7 @@ export function PlanMap({ plan, itineraries, selected, theme }: { plan: PlanResu
     const c = colors[theme];
     const m = new maplibregl.Map({ container: container.current, style: buildStyle({ theme, basemap: DEFAULT_BASEMAP, route: EMPTY_ROUTE, contours: null }), center: [11.75, 47.7], zoom: 10, attributionControl: { compact: true } });
     map.current = m;
+    trackMap(m);
     startCreditsClosed(m, container.current);
     m.on('load', () => {
       m.addSource('plan-lines', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
@@ -157,7 +159,7 @@ export function PlanMap({ plan, itineraries, selected, theme }: { plan: PlanResu
       ready.current = false;
       positionMarker.current = undefined;
       map.current = null;
-      m.remove();
+      disposeMap(m);
     };
   }, [theme]);
 

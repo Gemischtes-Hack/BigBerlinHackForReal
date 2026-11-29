@@ -1152,6 +1152,34 @@ button {
   }
 }
 
+/* Phones: the map credits sit small in the corner; opened, they stay a short note, not a panel over the map */
+@media (max-width: 639px) {
+  .map .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib.maplibregl-compact,
+  .companion-mapcard .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib.maplibregl-compact {
+    min-width: 30px;
+    min-height: 30px;
+    margin: 0 4px 4px 0;
+    padding: 5px 32px 5px 10px;
+    border-radius: 15px;
+    max-width: min(260px, calc(100vw - 32px));
+    font-size: 10px;
+    line-height: 1.4;
+  }
+
+  .map .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show),
+  .companion-mapcard .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) {
+    padding: 0;
+  }
+
+  .map .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib-button,
+  .companion-mapcard .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib-button {
+    width: 30px;
+    height: 30px;
+    border-radius: 15px;
+    background-size: 18px;
+  }
+}
+
 .maplibregl-canvas:focus-visible {
   outline: 3px solid var(--color-route);
   outline-offset: -3px;

@@ -179,3 +179,22 @@ test('a valid cookie never makes a second guest, and daily totals cap paid calls
   assert.equal(capped.statusCode, 429);
   assert.match(capped.json().message, /gear checks for today on this demo/);
 });
+
+test('/app opens the sign-in page and never makes a guest; registration reaches the code step', async () => {
+  const { app, users } = setup();
+  const before = [...(users as unknown as { users: Map<string, unknown> }).users.values()].length;
+  const entry = await app.inject({ method: 'GET', url: '/app', headers: { accept: 'text/html' } });
+  assert.equal(entry.statusCode, 302);
+  assert.equal(entry.headers.location, '/api/auth/login');
+  const page = await app.inject({ method: 'GET', url: '/api/auth/login', headers: { accept: 'text/html' } });
+  assert.equal(page.statusCode, 200);
+  assert.match(page.body, /action="\/api\/auth\/login"/);
+  assert.equal(page.cookies.filter((c) => c.name === 'wander_session').length, 0, 'no guest session on the sign-in page');
+  const register = await app.inject({
+    method: 'POST', url: '/api/auth/register', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    payload: new URLSearchParams({ email: 'new@example.org', password: 'ein-langes-passwort', phone: '+49 170 1234567' }).toString(),
+  });
+  assert.equal(register.statusCode, 200, 'the code page (devVerifier: no SMS)');
+  assert.ok(register.cookies.some((c) => c.name === 'wander_challenge' && c.value));
+  assert.equal([...(users as unknown as { users: Map<string, unknown> }).users.values()].length, before, 'no account and no guest before the code');
+});

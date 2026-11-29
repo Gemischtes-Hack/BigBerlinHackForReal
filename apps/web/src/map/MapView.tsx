@@ -6,12 +6,15 @@ import { CenterRouteIcon, CloseIcon } from '../ui/icons.tsx';
 import { useReducedMotion, type Basemap } from '../ui/hooks.ts';
 import { satelliteTileJson } from './basemaps.ts';
 import { FallbackMap } from './FallbackMap.tsx';
+import { MapGuard } from './MapGuard.tsx';
 import { useMapFocus } from './focus.ts';
 import type { LngLat } from '../tour/model.ts';
 import { MapLocation } from './MapLocation.tsx';
 import { MapOverlay } from './MapOverlay.tsx';
 import type { MapHandle } from './MapLibreMap.tsx';
 import { routeParts } from './routeData.ts';
+import { hitOtherStageHazard, trekBoundaries } from './trek.ts';
+import { TrekPins } from './TrekMarkers.tsx';
 import { SurfaceContext, type Insets, type Surface } from './surface.ts';
 import { canUseWebGL, fallbackRequested } from './webgl.ts';
 import { TerrainControls } from './terrain/TerrainControls.tsx';
@@ -36,6 +39,7 @@ class MapBoundary extends Component<{ onError(reason: string): void; children: R
 
 /** How close to the route a tap has to land, in pixels. Sized for a fingertip. */
 const TAP_TOLERANCE_PX = 24;
+const samePlace = (a: LngLat, b: LngLat) => Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6;
 
 type Renderer = { kind: 'webgl' } | { kind: 'fallback'; reason: 'unsupported' | 'requested' | 'failed' };
 
@@ -91,6 +95,8 @@ export function MapView({ insets, theme, basemap, layerControl }: { insets: Inse
   }, []);
 
   const lineRef = useRef(route.line);
+  const routeRef = useRef(route);
+  routeRef.current = route;
   lineRef.current = route.line;
   const surfaceRef = useRef(surface);
   surfaceRef.current = surface;
@@ -102,6 +108,14 @@ export function MapView({ insets, theme, basemap, layerControl }: { insets: Inse
       const line = lineRef.current;
       const hit = nearestOnLine(line.coordinates.map(current.project), line.at, point);
       if (hit && hit.offsetPx <= TAP_TOLERANCE_PX) dispatch({ type: 'tap', distanceM: hit.distanceM });
+      else {
+        // a hazard stretch on another stage opens that stage with the hazard selected
+        const other = routeRef.current.trek && hitOtherStageHazard(routeRef.current.trek, current.project, point, TAP_TOLERANCE_PX);
+        if (other) {
+          dispatch({ type: 'stage', stageId: other.stageId });
+          dispatch({ type: 'hazard', hazardId: other.hazardId });
+        }
+      }
     },
     [dispatch],
   );
@@ -140,6 +154,7 @@ export function MapView({ insets, theme, basemap, layerControl }: { insets: Inse
   return (
     <div className="map" data-renderer={renderer.kind} data-basemap={renderer.kind === 'webgl' ? effectiveBasemap : 'none'}>
       {renderer.kind === 'webgl' ? (
+        <MapGuard frame="map-guard-fill">
         <MapBoundary onError={onFail}>
           <Suspense fallback={plain}>
             <MapLibreMap
@@ -161,6 +176,7 @@ export function MapView({ insets, theme, basemap, layerControl }: { insets: Inse
             />
           </Suspense>
         </MapBoundary>
+        </MapGuard>
       ) : (
         plain
       )}
@@ -168,6 +184,11 @@ export function MapView({ insets, theme, basemap, layerControl }: { insets: Inse
       {surface && (
         <SurfaceContext value={surface}>
           <MapOverlay line={route.line} insets={free} devicePosition={devicePosition} />
+          {tour.stages.length > 1 && (
+            <div className="map-overlay">
+              <TrekPins boundaries={trekBoundaries({ stages: tour.stages, hazards: [] }).filter((pin) => !samePlace(pin.position, stage.from.position) && !samePlace(pin.position, stage.to.position))} />
+            </div>
+          )}
         </SurfaceContext>
       )}
 

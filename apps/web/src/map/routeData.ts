@@ -1,6 +1,7 @@
 import { sliceStageLine } from '@wander/contracts';
 import { measureLine, severityIntervals, type MeasuredLine } from '../tour/geometry.ts';
 import type { Hazard, HazardSeverity, LngLat, Stage } from '../tour/model.ts';
+import { trekGeoJson, type TrekCollection } from './trek.ts';
 
 /** Route geometry split the way both renderers draw it. */
 export interface RouteParts {
@@ -12,6 +13,8 @@ export interface RouteParts {
   intervals: readonly { severity: HazardSeverity; coordinates: readonly LngLat[] }[];
   /** The selected hazard interval, if any. */
   selected: { hazard: Hazard; coordinates: readonly LngLat[] } | null;
+  /** Every stage with its hazard stretches, the active one marked (trek.ts). */
+  trek?: TrekCollection;
 }
 
 export function routeParts(stages: readonly Stage[], stage: Stage, selectedHazardId: string | null): RouteParts {
@@ -25,5 +28,6 @@ export function routeParts(stages: readonly Stage[], stage: Stage, selectedHazar
       coordinates: sliceStageLine(stage, interval.fromM, interval.toM),
     })),
     selected: hazard ? { hazard, coordinates: sliceStageLine(stage, hazard.fromM, hazard.toM) } : null,
+    trek: trekGeoJson({ stages, hazards: stages.flatMap((entry) => entry.hazards) }, stage.id),
   };
 }
