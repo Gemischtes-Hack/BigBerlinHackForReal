@@ -18,6 +18,7 @@ import { DownloadAction } from '../../offline/SaveOffline.tsx';
 import { defaultFieldTour, KESCH_DOCUMENT_ID, KESCH_LABEL, KESCH_TOUR_ID } from './saved-tour.ts';
 import { useCompanion } from './useCompanion.ts';
 import { OFFLINE_VOICE_NOTE, useVoice, type VoicePhase } from './useVoice.ts';
+import { CheckIn } from '../../share/CheckIn.tsx';
 import './companion.css';
 
 /** Suggested questions with the command they stand for; they show their part of the tour on the map. */
@@ -556,6 +557,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
           {companion.notes.length > 1 && <span className="companion-headsup-more"> +{companion.notes.length - 1}</span>}
         </button>
       )}
+      <CheckIn tourId={tourId} online={online} />
 
       <section className="companion-map" aria-label="Tourkarte">
         <div className="companion-mapcard" ref={mapcard}>

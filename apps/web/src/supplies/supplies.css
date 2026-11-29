@@ -132,6 +132,7 @@
 }
 
 .pro-field input[type='text'],
+.pro-field input[type='tel'],
 .pro-field input[type='number'],
 .pro-field select {
   width: 100%;

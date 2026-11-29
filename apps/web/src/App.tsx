@@ -15,6 +15,7 @@ import { ActionIcon, DownloadAction, DownloadedMapBadge, SaveTourButton } from '
 import { LoadingIndicator } from './ui/Notifications.tsx';
 import { SuppliesButton } from './supplies/SuppliesDialog.tsx';
 import { BriefingButton } from './briefing/BriefingPanel.tsx';
+import { ShareButton } from './share/SharePanel.tsx';
 import { tripFromTour } from './supplies/trip.ts';
 import { ForecastPanel, type ForecastState } from './panels/ForecastPanel.tsx';
 import { MapView } from './map/MapView.tsx';
@@ -328,6 +329,7 @@ export function App({ tourId }: { tourId?: string | undefined }) {
             <div className="tour-actions">
               <SuppliesButton routeId={isAccountRoute(toSave.id) ? toSave.id : undefined} trip={tripFromTour(toSave, plannedTrip(toSave.id))} />
               <BriefingButton tourId={toSave.id} title={toSave.title} tour={forecast.status === 'loading' || checkingTerrain ? undefined : toSave} bulletin={regional} />
+              {isAccountRoute(toSave.id) && <ShareButton tour={toSave} />}
               {isAccountRoute(toSave.id) && <SaveTourButton saved={saved} onSave={async () => {
                 await saveAccountTour(toSave.id);
                 setSaved(true);

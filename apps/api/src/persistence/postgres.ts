@@ -94,6 +94,16 @@ const SCHEMA = `
           PRIMARY KEY (account_id, tour_id, lang),
           FOREIGN KEY (account_id, tour_id) REFERENCES wander_tours ON DELETE CASCADE
         );
+        CREATE TABLE IF NOT EXISTS wander_tour_shares (
+          token_hash text PRIMARY KEY,
+          account_id text NOT NULL,
+          tour_id uuid NOT NULL,
+          document jsonb NOT NULL,
+          created_at timestamptz NOT NULL,
+          expires_at timestamptz NOT NULL,
+          FOREIGN KEY (account_id, tour_id) REFERENCES wander_tours ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS wander_tour_shares_tour ON wander_tour_shares (account_id, tour_id, created_at DESC);
 `;
 
 export async function connectPostgres(connectionString: string): Promise<Database> {

@@ -5,6 +5,7 @@ import { hashPassword, verifyPassword } from './password.ts';
 import { CHALLENGE_COOKIE, SESSION_COOKIE, cookie, parseCookies, readSession, signSession } from './session.ts';
 import { newUserId, normalizeEmail, normalizePhone, type User, type UserStore } from './users.ts';
 import type { Verifier } from './vonage.ts';
+import { PUBLIC_SHARE_PATH } from '../share/public.ts';
 import { codePage, loginPage, logoutPage, maskPhone, messagePage, registerPage, type PageContext } from './pages.ts';
 
 export interface AuthOptions {
@@ -103,6 +104,7 @@ export function registerAuth(app: FastifyInstance, options: AuthOptions): void {
   app.addHook('onRequest', async (request, reply) => {
     const path = request.url.split('?')[0] ?? '/';
     if (path === BETA_ACCESS_PATH || PUBLIC.some((pattern) => pattern.test(path))) return;
+    if (request.method === 'GET' && PUBLIC_SHARE_PATH.test(path)) return; // share-tour-plan: read-only link
     const found = await sessionUser(request);
     if (found) {
       request.account = { id: found.user.id, email: found.user.email };
