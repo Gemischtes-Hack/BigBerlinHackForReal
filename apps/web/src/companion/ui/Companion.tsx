@@ -57,6 +57,46 @@ function modelLine(state: LoadState, name: string, bytes: number): string {
   }
 }
 
+/**
+ * Before the one big download: what it is for, how big, and a button; during it
+ * the progress; after a failure the reason and a retry. Hidden once the model is
+ * ready or while a stored one loads.
+ */
+function ModelNotice({ companion, online }: { companion: ReturnType<typeof useCompanion>; online: boolean }) {
+  const { model, modelBytes, modelCached } = companion;
+  const mb = Math.round(modelBytes / 1e6);
+  if (model.state === 'downloading') {
+    return (
+      <div className="notice companion-model-notice" role="status">
+        <p>Sprachmodell wird gespeichert: {Math.round(model.fraction * mb)} von {mb} MB</p>
+        <progress max={1} value={model.fraction} aria-label="Download des Sprachmodells" />
+      </div>
+    );
+  }
+  if (model.state === 'error') {
+    return (
+      <div className="notice notice--caution companion-model-notice" role="alert">
+        <p>Sprachmodell nicht geladen: {model.message.replace(/\.?$/, '.')} Bis dahin antworten feste Regeln.</p>
+        {online && <button type="button" className="button" onClick={companion.loadModel}>Erneut versuchen</button>}
+      </div>
+    );
+  }
+  if (model.state !== 'idle' || modelCached !== false) return null;
+  return (
+    <div className="notice companion-model-notice">
+      <p>
+        Für Antworten ohne Netz einmalig das Sprachmodell speichern: <strong>{mb} MB</strong>, am besten im WLAN. Bis
+        dahin antworten feste Regeln.
+      </p>
+      {online ? (
+        <button type="button" className="button" onClick={companion.loadModel}>Sprachmodell speichern</button>
+      ) : (
+        <p>Ohne Netz geht das nicht; beim nächsten Mal mit Netz.</p>
+      )}
+    </div>
+  );
+}
+
 function voiceStoreLine(store: VoiceStore): string {
   switch (store.state) {
     case 'ready':
@@ -508,6 +548,8 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
               : {})}
           />
         )}
+
+        <ModelNotice companion={companion} online={online} />
 
         <form className="companion-ask" onSubmit={submit}>
           <div className="companion-chips" role="group" aria-label="Beispielfragen">

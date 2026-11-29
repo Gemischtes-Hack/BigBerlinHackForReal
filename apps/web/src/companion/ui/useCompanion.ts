@@ -33,6 +33,8 @@ export function useCompanion(tourId?: string, live?: Tour) {
   const [origin, setOrigin] = useState<SavedTourOrigin | null>(null);
   const [reading, setReading] = useState<LocationReading>({ location: null, status: 'pending' });
   const [model, setModel] = useState<LoadState>({ state: 'idle' });
+  /** Whether the GGUF is on the device; null until checked. Without it nothing downloads unasked. */
+  const [modelCached, setModelCached] = useState<boolean | null>(null);
   const [exchange, setExchange] = useState<Exchange | null>(null);
   const [busy, setBusy] = useState(false);
   const engine = useRef<CompanionEngine | null>(null);
@@ -104,7 +106,10 @@ export function useCompanion(tourId?: string, live?: Tour) {
     const created = createWllamaEngine(config);
     engine.current = created;
     void created.isCached().then((cached) => {
-      if (current && (cached || navigator.onLine)) created.load((state) => current && setModel(state)).catch(() => {});
+      if (!current) return;
+      setModelCached(cached);
+      // a stored model loads at once; the 229 MB download waits for the hiker's tap
+      if (cached) created.load((state) => current && setModel(state)).catch(() => {});
     });
     return () => {
       current = false;
@@ -113,7 +118,12 @@ export function useCompanion(tourId?: string, live?: Tour) {
   }, []);
 
   const loadModel = useCallback(() => {
-    engine.current?.load(setModel).catch(() => {});
+    engine.current
+      ?.load((state) => {
+        setModel(state);
+        if (state.state === 'ready') setModelCached(true);
+      })
+      .catch(() => {});
   }, []);
 
   /**
@@ -183,6 +193,7 @@ export function useCompanion(tourId?: string, live?: Tour) {
     model,
     modelName: config.model.name,
     modelBytes: config.model.bytes,
+    modelCached,
     exchange,
     busy,
     ask,

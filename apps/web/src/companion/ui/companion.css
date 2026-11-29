@@ -671,3 +671,17 @@
   }
 }
 
+.companion-model-notice {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.companion-model-notice progress {
+  width: 100%;
+  accent-color: var(--color-route);
+}
+
+.companion-model-notice .button {
+  justify-self: start;
+}
+
