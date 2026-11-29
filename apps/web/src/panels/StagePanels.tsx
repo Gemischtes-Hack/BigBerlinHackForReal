@@ -14,7 +14,7 @@ export function TourHeader({ action, status, compact = false }: { action?: React
   const time = format.clock(stage.departureAt, tour.timeZone);
   const zone = format.zoneName(stage.departureAt, tour.timeZone);
   return (
-    <header className="tour-header panel" data-has-action={action ? 'true' : undefined}>
+    <div className="tour-header panel" data-has-action={action ? 'true' : undefined}>
       <div className="tour-header-summary">
         <div className="tour-header-title">
           <h1 title={tour.title}>{tour.title}</h1>
@@ -38,7 +38,7 @@ export function TourHeader({ action, status, compact = false }: { action?: React
         {status}
         {action && <div className="tour-header-action">{action}</div>}
       </div>}
-    </header>
+    </div>
   );
 }
 

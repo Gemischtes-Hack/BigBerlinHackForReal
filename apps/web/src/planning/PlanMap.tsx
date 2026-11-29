@@ -166,7 +166,7 @@ export function PlanMap({ plan, itineraries, selected, theme }: { plan: PlanResu
 
   return (
     <>
-      <div ref={container} className="plan-map" role="img" aria-label="Karte mit den gemessenen Varianten, jeder Tag in eigener Farbe" />
+      <div ref={container} className="plan-map" role="region" aria-label="Karte mit den gemessenen Varianten, jeder Tag in eigener Farbe" />
       <MapLocation onLocation={([longitude, latitude]) => {
         const current = map.current;
         if (!current) return;
