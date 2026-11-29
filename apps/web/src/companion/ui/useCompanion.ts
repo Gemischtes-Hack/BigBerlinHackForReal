@@ -13,10 +13,13 @@ import {
   type Exchange,
   type LoadState,
   type TourSource,
+  withNamedPlace,
 } from '@wander/offline/companion';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { companionConfig, shared } from './offline-ready.ts';
 import { watchLocation, type LocationReading } from '../position.ts';
+import { paceFromProfile, rememberPace, storedPace } from '../pace.ts';
+import { loadProfile, PROFILE_SAVED } from '../../supplies/client.ts';
 import { savedTourSource, type SavedTourOrigin } from './saved-tour.ts';
 
 const config = companionConfig;
@@ -99,6 +102,27 @@ export function useCompanion(tourId?: string, live?: Tour) {
 
   useEffect(() => watchLocation(setReading), []);
 
+  // the pace the profile states (with children, leisurely); kept for use without network
+  const [pace, setPace] = useState(storedPace);
+  useEffect(() => {
+    let current = true;
+    const read = () =>
+      void loadProfile()
+        .then((document) => {
+          if (!current) return;
+          const next = paceFromProfile(document.profile);
+          rememberPace(next);
+          setPace(next);
+        })
+        .catch(() => undefined);
+    read();
+    window.addEventListener(PROFILE_SAVED, read);
+    return () => {
+      current = false;
+      window.removeEventListener(PROFILE_SAVED, read);
+    };
+  }, []);
+
   // The model loads as soon as the screen opens: from device storage, or
   // downloaded once while online. Offline without a stored model the rules answer.
   useEffect(() => {
@@ -141,19 +165,35 @@ export function useCompanion(tourId?: string, live?: Tour) {
       location: reading.location,
       ...(reading.status ? { locationStatus: reading.status } : {}),
       ...(manualKm !== null ? { manualKm } : {}),
+      ...(pace ? { pace } : {}),
     }),
-    [reading, manualKm, now],
+    [reading, manualKm, now, pace],
   );
 
-  // Moving "you are here" by hand answers the last question again from there, without the model.
+  // Moving "you are here" by hand, or the profile's pace arriving, answers the last question again, without the model;
+  // a place the question named stays its target.
   useEffect(() => {
     setExchange((last) => {
-      if (!last || last.tour.state !== 'ready') return last;
+      if (!last || last.tour.state !== 'ready' || last.understood.command.befehl === 'notfall') return last;
       const { tour, savedAt, extras } = last.tour;
-      const again = answer(last.understood.command, tour, { ...situation(), lang: last.answer.lang, savedAt }, extras);
+      const named = withNamedPlace(last.understood.command, last.sentence, extras);
+      const again = answer(
+        named.command,
+        tour,
+        {
+          ...situation(),
+          lang: last.answer.lang,
+          savedAt,
+          question: last.sentence,
+          ...(named.target ? { target: named.target } : {}),
+          ...(named.later ? { targetLater: true } : {}),
+          ...(named.stage ? { targetStage: named.stage } : {}),
+        },
+        extras,
+      );
       return { ...last, answer: again };
     });
-  }, [manualKm]);
+  }, [manualKm, pace]);
 
   /** What the saved tour holds on or just ahead, without a question. */
   const notes = useMemo((): HeadsUp[] => {
