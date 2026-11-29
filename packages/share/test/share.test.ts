@@ -80,3 +80,8 @@ test('a contact needs a name, an international number and consent', () => {
   assert.match((sanitizeContact({ name: 'Anna', phone: '+41791234567', senderName: 'L' }, now) as { message: string }).message, /Zustimmung/);
   assert.equal(sanitizeContact(null, now).ok, false);
 });
+
+test('a round trip is named as one', () => {
+  const loop = { ...plan, end: { ...plan.end, name: plan.start.name } };
+  assert.match(startMessage(loop, { senderName: 'Lukas', link: 'x' }), /: Zermatt - Schwarzsee, Rundtour ab Zermatt, 3 Etappen/);
+});

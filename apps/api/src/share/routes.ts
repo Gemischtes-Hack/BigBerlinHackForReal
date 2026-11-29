@@ -44,6 +44,9 @@ export function registerShareRoutes(app: FastifyInstance, deps: ShareDeps): void
   const contactOf = async (accountId: string) => ((await deps.profiles.get(accountId)) as WithContact).emergencyContact ?? null;
   const origin = (request: FastifyRequest) => {
     if (deps.publicUrl) return deps.publicUrl.replace(/\/$/, '');
+    // The browser's Origin names the address the hiker uses, also behind the dev proxy.
+    const named = request.headers.origin;
+    if (typeof named === 'string' && /^https?:\/\/[^/\s]+$/.test(named)) return named;
     const proto = String(request.headers['x-forwarded-proto'] ?? request.protocol).split(',')[0]!.trim();
     return `${proto}://${request.headers['x-forwarded-host'] ?? request.headers.host}`;
   };
@@ -136,7 +139,8 @@ export function registerShareRoutes(app: FastifyInstance, deps: ShareDeps): void
     if (!request.account) return unauthenticated(reply);
     if (!isRouteId(request.params.id)) return reply.code(404).send({ error: 'Kein geteilter Plan' });
     const record = await deps.store.active(request.account.id, request.params.id, nowIso());
-    if (!record) return reply.code(404).send({ error: 'Kein geteilter Plan' });
+    // No active share is a normal state, not an error.
+    if (!record) return reply.code(204).header('cache-control', 'no-store').send();
     return reply.header('cache-control', 'no-store').send(view(record));
   });
 

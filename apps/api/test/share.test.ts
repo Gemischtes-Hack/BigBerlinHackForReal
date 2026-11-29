@@ -76,6 +76,8 @@ test('a shared link opens without an account and shows no account data', async (
   assert.deepEqual(Object.keys(json).sort(), ['checkedInAt', 'expiresAt', 'plan']);
   assert.equal((await app.inject({ url: '/api/share/short' })).statusCode, 401, 'only the token pattern is public');
   assert.equal((await app.inject({ url: '/api/share/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' })).statusCode, 410);
+  const behindProxy = (await app.inject({ method: 'POST', url: `/api/tours/${id}/share`, headers: { ...cookie(), origin: 'http://localhost:5173' }, payload: { tour } })).json();
+  assert.match(behindProxy.link, /^http:\/\/localhost:5173\/api\/share\//, 'the link uses the address the browser used');
 });
 
 test('sharing with the contact sends the start text in test mode, check-in sends the follow-up', async () => {
@@ -121,11 +123,11 @@ test('ending, replacing and other accounts', async () => {
   assert.equal((await app.inject({ url: new URL(first.link).pathname })).statusCode, 410, 'a new share ends the old link');
   assert.equal((await app.inject({ url: new URL(second.link).pathname })).statusCode, 200);
   assert.equal((await app.inject({ method: 'POST', url: `/api/tours/${id}/share`, headers: cookie('bob'), payload: { tour } })).statusCode, 404);
-  assert.equal((await app.inject({ url: `/api/tours/${id}/share`, headers: cookie('bob') })).statusCode, 404);
+  assert.equal((await app.inject({ url: `/api/tours/${id}/share`, headers: cookie('bob') })).statusCode, 204, 'nothing to see for another account');
   assert.equal((await app.inject({ method: 'POST', url: `/api/tours/${id}/share`, headers: cookie(), payload: { tour: { ...tour, id: randomUUID() } } })).statusCode, 422);
   assert.equal((await app.inject({ method: 'DELETE', url: `/api/tours/${id}/share`, headers: cookie() })).statusCode, 204);
   assert.equal((await app.inject({ url: new URL(second.link).pathname })).statusCode, 410);
-  assert.equal((await app.inject({ url: `/api/tours/${id}/share`, headers: cookie() })).statusCode, 404);
+  assert.equal((await app.inject({ url: `/api/tours/${id}/share`, headers: cookie() })).statusCode, 204);
 });
 
 test('messages are limited per hour, test mode included', async () => {

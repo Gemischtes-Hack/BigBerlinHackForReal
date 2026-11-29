@@ -32,7 +32,8 @@ function callLine(plan: SharedPlan): string {
 export function startMessage(plan: SharedPlan, options: { senderName: string; link: string }): string {
   const tz = plan.timeZone;
   const stages = plan.stages.length === 1 ? '1 Etappe' : `${plan.stages.length} Etappen`;
-  const text = `Wander-Tourplan von ${options.senderName}: ${plan.title}, ${plan.start.name} - ${plan.end.name}, ${stages}, ${formatKm(plan.distanceM)}. `
+  const route = plan.start.name === plan.end.name ? `Rundtour ab ${plan.start.name}` : `${plan.start.name} - ${plan.end.name}`;
+  const text = `Wander-Tourplan von ${options.senderName}: ${plan.title}, ${route}, ${stages}, ${formatKm(plan.distanceM)}. `
     + `Start ${dayAndTime(plan.plannedStartAt, tz)}, Ankunft spätestens ${timeNear(plan.latestArrivalAt, plan.plannedStartAt, tz)}. `
     + `Ohne Meldung bis ${timeNear(plan.alarmAt, plan.plannedStartAt, tz)}: ${callLine(plan)} anrufen. Plan: ${options.link}`;
   return toGsm7(text);
