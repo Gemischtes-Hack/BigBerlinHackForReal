@@ -14,7 +14,9 @@ import { CREDITS_INLINE_FROM_PX, startCreditsClosed } from './credits.ts';
 import { buildStyle, SOURCES } from './style.ts';
 import { createEmitter, type Insets, type Surface } from './surface.ts';
 import { watchFrames } from './terrain/performance.ts';
-import { loadSlopeTile, SLOPE_PROTOCOL, withTerrain, type Camera } from './terrain/terrainStyle.ts';
+import { LOADING_3D_HINT, OFFLINE_3D_HINT, routeBearing } from './terrain/camera.ts';
+import './terrain/terrain.css';
+import { loadSlopeTile, SLOPE_PROTOCOL, TERRAIN_SOURCE, withTerrain, type Camera } from './terrain/terrainStyle.ts';
 
 // The bundler moves the worker next to the app chunks, so tell MapLibre where it is.
 maplibregl.setWorkerUrl(workerUrl);
@@ -150,6 +152,8 @@ export default function MapLibreMap(props: MapLibreMapProps) {
   const metaDragRef = useRef<MetaDrag | null>(null);
   /** The turn-and-tilt hint shows in 3D until the user has turned the view once. */
   const [hint, setHint] = useState<string | null>(null);
+  /** Whether the relief is still loading, or cannot load without a connection. */
+  const [terrainHint, setTerrainHint] = useState<string | null>(null);
   const hintUsedRef = useRef(hintSeen());
   const markTurned = () => {
     if (!hintUsedRef.current) rememberHint();
@@ -256,6 +260,10 @@ export default function MapLibreMap(props: MapLibreMapProps) {
     });
     map.on('move', emitter.emit);
     map.on('resize', emitter.emit);
+    // Markers stand on the terrain: when its tiles arrive or it is switched,
+    // the same place moves on screen without the camera moving.
+    map.on('terrain', emitter.emit);
+    map.on('idle', emitter.emit);
 
     map.on('click', (event) => latest.current.onTap({ x: event.point.x, y: event.point.y }));
 
@@ -327,12 +335,81 @@ export default function MapLibreMap(props: MapLibreMapProps) {
       metaDragRef.current?.setEnabled(true);
       map.getCanvas().setAttribute('aria-label', ARIA_3D);
       if (!hintUsedRef.current) setHint(hintText());
-      map.easeTo({ pitch: PITCH_3D, duration });
+      // Look along the stage, so it runs away from the viewer and the
+      // mountains beside it rise into view.
+      const bearing = routeBearing(latest.current.route.line.coordinates);
+      let tilted = false;
+      const tilt = () => {
+        if (tilted) return;
+        tilted = true;
+        const flat = padding(map, latest.current.insets);
+        // Tilted, the near end of the stage spreads towards the bottom edge;
+        // keep it clear of the panel there.
+        const free = map.getContainer().clientHeight - flat.top - flat.bottom;
+        const room = { ...flat, bottom: flat.bottom + Math.max(0, free) * 0.2 };
+        // A view the user chose is only tilted; otherwise the stage is framed
+        // again in the space the panels leave, seen from its start.
+        if (userMovedRef.current) {
+          map.easeTo({ pitch: PITCH_3D, bearing, padding: room, duration });
+          return;
+        }
+        const [west, south, east, north] = bounds(latest.current.route.line.coordinates);
+        map.fitBounds(
+          [
+            [west, south],
+            [east, north],
+          ],
+          { padding: room, maxZoom: 15.5, pitch: PITCH_3D, bearing, duration },
+        );
+      };
+      /** True once elevation is drawn under the middle of the view. */
+      const relief = () => {
+        try {
+          if (!map.getSource(TERRAIN_SOURCE) || !map.isSourceLoaded(TERRAIN_SOURCE)) return false;
+        } catch {
+          return false;
+        }
+        return Math.abs(map.queryTerrainElevation(map.getCenter()) ?? 0) > 0.5;
+      };
+      // Online the camera tilts at once and the relief rises as its tiles
+      // come in. Offline it tilts only over relief that is really there;
+      // a tilted flat map would pretend to be 3D.
+      const check = () => {
+        if (relief()) {
+          setTerrainHint(null);
+          tilt();
+        } else if (navigator.onLine) {
+          setTerrainHint(LOADING_3D_HINT);
+          tilt();
+        } else {
+          setTerrainHint(tilted ? LOADING_3D_HINT : OFFLINE_3D_HINT);
+        }
+      };
+      const online = () => {
+        setTerrainHint(LOADING_3D_HINT);
+        tilt();
+      };
+      if (navigator.onLine) tilt();
+      setTerrainHint(LOADING_3D_HINT);
+      map.on('idle', check);
+      map.on('sourcedata', check);
+      window.addEventListener('online', online);
+      // An offline map with nothing to load may never report anything new.
+      const settle = window.setTimeout(check, 3000);
+      // Only interaction is timed: tile decoding while standing still is not
+      // what makes a weak device feel slow.
       const stop = watchFrames(
-        () => map.isMoving() || !map.areTilesLoaded(),
+        () => map.isMoving(),
         () => latest.current.onCameraFallback(),
       );
-      return stop;
+      return () => {
+        stop();
+        window.clearTimeout(settle);
+        window.removeEventListener('online', online);
+        map.off('idle', check);
+        map.off('sourcedata', check);
+        setTerrainHint(null);
+      };
     }
     setHint(null);
     metaDragRef.current?.setEnabled(false);
@@ -396,6 +473,11 @@ export default function MapLibreMap(props: MapLibreMapProps) {
       {hint && (
         <p className="camera-hint" data-testid="camera-hint" role="status">
           {hint}
+        </p>
+      )}
+      {terrainHint && (
+        <p className="panel terrain-status" data-testid="terrain-status" data-state={terrainHint === OFFLINE_3D_HINT ? 'offline' : 'loading'} role="status">
+          {terrainHint}
         </p>
       )}
     </>
