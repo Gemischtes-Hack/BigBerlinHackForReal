@@ -23,6 +23,7 @@ const PATTERNS = [
   ['gradium-key', /gsk_[0-9A-Za-z_-]{20,}/],
   ['tavily-key', /tvly-[0-9A-Za-z_-]{16,}/],
   ['private-key', /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
+  ['database-url-with-password', /postgres(ql)?:\/\/[^\s:/@'"`]+:[^\s@'"`]+@/],
   ['secret-env-name', /\b(GEMINI|GRADIUM|TAVILY|OPENROUTER)_API_KEY\b|\bVONAGE_API_SECRET\b|\bSESSION_SECRET\b|\bDEMO_PASSWORD_HASH\b/],
   ['vite-secret-var', /\bVITE_[A-Z0-9_]*(API_?KEY|SECRET|PASSWORD|_TOKEN)\b/],
 ];
