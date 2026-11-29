@@ -153,7 +153,7 @@ export function HazardList() {
 
       {stage.unassessed.length > 0 && (
         <details className="forecast-details">
-          <summary>{stage.unassessed.length} ungeprüfte Abschnitte und Themen</summary>
+          <summary>{stage.unassessed.length === 1 ? '1 ungeprüfter Abschnitt' : `${stage.unassessed.length} ungeprüfte Abschnitte und Themen`}</summary>
           <ul className="unassessed-list" aria-label="Nicht geprüfte Abschnitte" data-testid="unassessed">
           {stage.unassessed.map((entry) => (
             <li key={`${entry.evidenceId}-${entry.fromM}-${entry.categories.join(",")}`}>
