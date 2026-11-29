@@ -9,6 +9,7 @@ import { useNow, useOfflineValue, useOnline } from '../../offline/ui/useOffline.
 import { loadCompanionMap } from '../../offline/ui/companion-map.ts';
 import type { Answer, EmergencyInfo, LoadState } from '@wander/offline/companion';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useMediaQuery } from '../../ui/hooks.ts';
 import { useCompanion } from './useCompanion.ts';
 import './companion.css';
 
@@ -126,6 +127,9 @@ function EmergencyView({ info, onClose, lang }: { info: EmergencyInfo; onClose: 
 
 export function Companion({ tourId }: { tourId?: string | undefined }) {
   const online = useOnline();
+  // Dictation is a key of the on-screen keyboard; a desktop has none.
+  const touch = useMediaQuery('(pointer: coarse)');
+  const apple = /iPhone|iPad/.test(navigator.userAgent);
   const library = useOfflineValue(loadLibrary, []);
   const saved = useSavedAccountTours(online);
   const downloaded = (library.value ?? []).filter((row) => row.health.state === 'complete' && row.entry.active);
@@ -234,7 +238,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
           enterKeyHint="send"
           autoComplete="off"
         />
-        <p className="companion-hint">Zum Sprechen: Mikrofon auf der iPhone-Tastatur.</p>
+        {touch && <p className="companion-hint">Zum Sprechen: Mikrofon auf der {apple ? 'iPhone-Tastatur' : 'Bildschirmtastatur'}.</p>}
         <div className="companion-chips" role="group" aria-label="Beispielfragen">
           {CHIPS.map((chip) => (
             <button
