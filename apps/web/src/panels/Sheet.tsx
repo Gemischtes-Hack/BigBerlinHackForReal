@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 
 export type SheetPosition = 'collapsed' | 'metrics' | 'detail';
 
@@ -10,21 +10,26 @@ const LABEL: Record<SheetPosition, string> = {
   detail: 'Details',
 };
 
-/** Height of each position for a viewport height. The map keeps a visible strip at every position. */
-export function sheetHeights(viewportHeight: number): Record<SheetPosition, number> {
+/** Height of each position for the height below the app header. The map keeps a visible strip at every position. */
+export function sheetHeights(availableHeight: number): Record<SheetPosition, number> {
   const collapsed = 112;
-  const detail = Math.max(collapsed + 80, Math.min(Math.round(viewportHeight * 0.62), viewportHeight - 300));
-  const metrics = Math.max(collapsed + 40, Math.min(Math.round(viewportHeight * 0.5), 404, detail - 60));
+  const detail = Math.max(collapsed + 80, Math.min(Math.round(availableHeight * 0.62), availableHeight - 300));
+  const metrics = Math.max(collapsed + 40, Math.min(Math.round(availableHeight * 0.5), 404, detail - 60));
   return { collapsed, metrics, detail };
 }
 
-function useViewportHeight(): number {
+/** Height of the area the sheet is placed in, which sits below the app header. */
+function useAvailableHeight(ref: RefObject<HTMLElement | null>): number {
   const [height, setHeight] = useState(() => window.innerHeight);
-  useEffect(() => {
-    const update = () => setHeight(window.innerHeight);
-    window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
-  }, []);
+  useLayoutEffect(() => {
+    const area = ref.current?.parentElement;
+    if (!area) return;
+    const update = () => setHeight(area.clientHeight || window.innerHeight);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(area);
+    return () => observer.disconnect();
+  }, [ref]);
   return height;
 }
 
@@ -42,8 +47,8 @@ interface SheetProps {
  * The grip supports dragging, tapping and keyboard changes between the three positions.
  */
 export function Sheet({ position, onPositionChange, onHeight, summary, children }: SheetProps) {
-  const viewportHeight = useViewportHeight();
-  const heights = sheetHeights(viewportHeight);
+  const section = useRef<HTMLElement>(null);
+  const heights = sheetHeights(useAvailableHeight(section));
   const [dragHeight, setDragHeight] = useState<number | null>(null);
   const drag = useRef<{ startY: number; startHeight: number; lastY: number; lastT: number; velocity: number; moved: boolean } | null>(null);
 
@@ -107,6 +112,7 @@ export function Sheet({ position, onPositionChange, onHeight, summary, children 
 
   return (
     <section
+      ref={section}
       className="sheet panel"
       aria-label="Etappe"
       data-position={position}
