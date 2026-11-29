@@ -245,6 +245,13 @@ const SLF_PERMISSION: SourcePermission = {
   license: 'CC BY 4.0', offlineUse: 'permitted', termsUrl: 'https://www.slf.ch/',
 };
 
+const GOOGLE_WEATHER_PERMISSION: SourcePermission = {
+  providerId: 'google-weather', providerName: 'Google Maps Platform · Weather API',
+  attribution: 'Enthält Wetterdaten von Google Maps',
+  license: 'Google Maps Platform Terms, Zwischenspeicherung höchstens 1 Stunde', offlineUse: 'permitted',
+  termsUrl: 'https://cloud.google.com/terms/maps-platform/eea/maps-service-terms',
+};
+
 const SUPPLY_PERMISSION: SourcePermission = {
   providerId: 'wander-supplies', providerName: 'Wander', attribution: 'Wander · persönlicher Tourenplan',
   license: 'Private device copy', offlineUse: 'permitted', termsUrl: null,
@@ -277,7 +284,7 @@ export async function saveBuiltTour(tour: ContractTour, map?: DownloadMap, seaso
       }) : {},
     ]);
     const providers = new Set(tour.evidence.map((evidence) => evidence.provider.id));
-    const sources = [...PLANNED_SOURCES, ...[SLF_PERMISSION, MET_PERMISSION].filter((permission) => providers.has(permission.providerId))];
+    const sources = [...PLANNED_SOURCES, ...[SLF_PERMISSION, MET_PERMISSION, GOOGLE_WEATHER_PERMISSION].filter((permission) => providers.has(permission.providerId))];
     const pack = await createPack({
       packId: account ? `pack-${account.id}-${tour.id}` : `pack-${tour.id}`,
       tourId: tour.id,
