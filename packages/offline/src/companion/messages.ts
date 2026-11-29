@@ -52,6 +52,8 @@ function make(lang: Lang) {
     const s = value.toLocaleString(de ? 'de-DE' : 'en-GB', { maximumFractionDigits: digits });
     return /^-0([.,]0*)?$/.test(s) ? '0' : s;
   };
+  /** "km 7–7,2"; one number when both ends round the same ("km 7", not "km 7–7"). */
+  const kmRange = (from: number, to: number): string => (n(from) === n(to) ? `km ${n(from)}` : `km ${n(from)}–${n(to)}`);
   const dist = (km: number): string =>
     km < 0.005 ? '0 m' : km < 1 ? `${Math.max(10, Math.round(km * 100) * 10)} m` : `${n(km)} km`;
   const clock = (min: number): string =>
@@ -64,6 +66,7 @@ function make(lang: Lang) {
   return {
     lang,
     n,
+    kmRange,
     dist,
     dur,
     clock,
@@ -171,10 +174,10 @@ function make(lang: Lang) {
 
     // hazards
     hazard: (from: number, to: number, stage: string, title: string, severe: boolean, window: string | null) =>
-      `km ${n(from)}–${n(to)} (${stage}): ${title} (${severe ? (de ? 'Gefahr' : 'hazard') : de ? 'Vorsicht' : 'caution'}${window ? `, ${window}` : ''})`,
+      `${kmRange(from, to)} (${stage}): ${title} (${severe ? (de ? 'Gefahr' : 'hazard') : de ? 'Vorsicht' : 'caution'}${window ? `, ${window}` : ''})`,
     windowUntil: (at: string) => (de ? `bis ${at}` : `until ${at}`),
     windowFrom: (at: string) => (de ? `ab ${at}` : `from ${at}`),
-    windowBetween: (from: string, to: string) => (de ? `${from}–${to}` : `${from}–${to}`),
+    windowBetween: (from: string, to: string) => (from === to ? (de ? 'ganztägig' : 'all day') : `${from}–${to}`),
     unassessed: (stage: string, categories: string, reason: string) =>
       de ? `${stage}: ${categories} nicht beurteilt. ${reason}` : `${stage}: ${categories} not assessed. ${reason}`,
 
@@ -273,13 +276,13 @@ function make(lang: Lang) {
         : `Winter room${size}: ${confirmed ? 'opening unknown' : 'only mentioned in secondary sources, not confirmed'}.`;
     },
     headsHazardNow: (name: string, from: number, to: number) =>
-      de ? `Jetzt auf: ${name} (km ${n(from)}–${n(to)})` : `Now on: ${name} (km ${n(from)}–${n(to)})`,
+      de ? `Jetzt auf: ${name} (${kmRange(from, to)})` : `Now on: ${name} (${kmRange(from, to)})`,
     headsHazardSoon: (name: string, d: string, from: number, to: number) =>
-      de ? `${name} in etwa ${d} (km ${n(from)}–${n(to)})` : `${name} in about ${d} (km ${n(from)}–${n(to)})`,
+      de ? `${name} in etwa ${d} (${kmRange(from, to)})` : `${name} in about ${d} (${kmRange(from, to)})`,
     headsNoCoverage: (from: number, to: number, d: string | null) =>
       de
-        ? `Kein Mobilnetz km ${n(from)}–${n(to)}${d ? ` (in etwa ${d})` : ' (jetzt)'}: 112 geht nur, wo ein Netz ist.`
-        : `No mobile coverage km ${n(from)}–${n(to)}${d ? ` (in about ${d})` : ' (now)'}: 112 needs some network.`,
+        ? `Kein Mobilnetz ${kmRange(from, to)}${d ? ` (in etwa ${d})` : ' (jetzt)'}: 112 geht nur, wo ein Netz ist.`
+        : `No mobile coverage ${kmRange(from, to)}${d ? ` (in about ${d})` : ' (now)'}: 112 needs some network.`,
     headsLastTrain: (stop: string, last: string, at: string) =>
       de
         ? `Letzte Abfahrt ab ${stop} um ${last}; auf dem schnellsten Weg dorthin an um ${at}.`

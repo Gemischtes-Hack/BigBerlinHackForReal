@@ -26,7 +26,7 @@ const ASPECT_DE: Record<string, string> = { N: 'N', NE: 'NO', E: 'O', SE: 'SO', 
 
 function make(lang: Lang) {
   const de = lang === 'de';
-  const { n } = MESSAGES[lang];
+  const { n, kmRange } = MESSAGES[lang];
   const text = (value: LocalText | null | undefined): string | null =>
     value == null ? null : typeof value === 'string' ? value : de ? value.de : value.en;
   const unknown = de ? 'nicht bekannt' : 'not known';
@@ -47,8 +47,8 @@ function make(lang: Lang) {
       de ? `Hinter euch: km ${n(km)} (${d}, etwa ${t} zurück).` : `Behind you: km ${n(km)} (${d}, about ${t} back).`,
     nextGap: (from: number, to: number, m: number, t: string) =>
       de
-        ? `Nächstes Stück ohne Netz: km ${n(from)}–${n(to)}, ${m} m, in etwa ${t}.`
-        : `Next stretch without coverage: km ${n(from)}–${n(to)}, ${m} m, in about ${t}.`,
+        ? `Nächstes Stück ohne Netz: ${kmRange(from, to)}, ${m} m, in etwa ${t}.`
+        : `Next stretch without coverage: ${kmRange(from, to)}, ${m} m, in about ${t}.`,
     noGapAhead: de
       ? 'Auf dem Rest der heutigen Etappe ist kein Stück ohne Netz gespeichert.'
       : "No stretch without coverage is stored on the rest of today's stage.",
@@ -96,7 +96,7 @@ function make(lang: Lang) {
     bulletinIssued: (from: string, until: string) =>
       de ? `SLF-Lawinenbulletin, ausgegeben ${from}, gültig bis ${until}.` : `SLF avalanche bulletin, issued ${from}, valid until ${until}.`,
     levelLine: (region: string, from: number, to: number, level: keyof typeof LEVEL, sub: string | null) =>
-      `${region} (km ${n(from)}–${n(to)}): ${de ? 'Stufe' : 'level'} ${LEVEL[level][de ? 0 : 1]}${
+      `${region} (${kmRange(from, to)}): ${de ? 'Stufe' : 'level'} ${LEVEL[level][de ? 0 : 1]}${
         sub === 'minus' ? (de ? ' (unterer Bereich)' : ' (lower range)') : sub === 'plus' ? (de ? ' (oberer Bereich)' : ' (upper range)') : ''
       }.`,
     levelWord: (level: keyof typeof LEVEL) => LEVEL[level][de ? 0 : 1],

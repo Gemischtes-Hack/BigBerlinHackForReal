@@ -134,3 +134,14 @@ describe('stops and places named on the way (QA-37, QA-09)', () => {
     expect(ruled('Wo ist der Bäcker?', 2, 3)).toMatch(/Dafür bin ich nicht da/);
   });
 });
+
+describe('ranges read cleanly (QA-12)', () => {
+  it('no "km 7–7" and no "17:00–17:00" in any stage\'s hazard list', () => {
+    for (const stage of [1, 2, 3, 4])
+      for (const question of ['Gibt es gefährliche Stellen?', 'Any dangerous spots ahead?']) {
+        const text = ruled(question, stage, 0);
+        expect(text).not.toMatch(/km (\d+(?:[.,]\d)?)–\1(?![\d.,])/);
+        expect(text).not.toMatch(/(\d\d:\d\d)–\1/);
+      }
+  });
+});
