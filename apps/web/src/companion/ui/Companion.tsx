@@ -10,6 +10,7 @@ import { loadCompanionMap } from '../../offline/ui/companion-map.ts';
 import type { Answer, EmergencyInfo, LoadState } from '@wander/offline/companion';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useCompanion } from './useCompanion.ts';
+import { CheckIn } from '../../share/CheckIn.tsx';
 import './companion.css';
 
 const CHIPS = ['Wie weit ist es noch?', 'Wo ist Wasser?', 'Schaff ich es vor Dunkelheit?', 'How far is it still?'];
@@ -196,6 +197,8 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
           Notruf 112
         </button>
       </header>
+
+      <CheckIn tourId={tourId} online={online} />
 
       <section className="companion-map" aria-label="Tourkarte">
         <label className="companion-tour-picker">Gespeicherte Tour
