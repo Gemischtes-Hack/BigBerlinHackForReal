@@ -361,6 +361,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
   const tour = companion.active?.state === 'ready' ? companion.active.tour : null;
   const timeZone = tour?.timeZone;
   const offline = !online;
+  const offlineReady = Boolean(companion.modelCached && (bundled || localMap));
   const missing = Boolean(tourId && !bundled && loadFailed && !activeLive && !useDeviceMap);
   const questionsReady = Boolean(tourId && !missing && companion.origin && companion.origin.kind !== 'example');
   const [asked, setAsked] = useState<{ text: string; spoken: boolean } | null>(null);
@@ -457,10 +458,13 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
             </select>
           </label>
           <p>
-            {localMap?.descriptor && <span className="badge">Heruntergeladen</span>}
-            {online && !useDeviceMap && companion.origin?.kind === 'online' && <span className="badge">Live</span>}
-            {companion.origin?.kind === 'bundled' && <span className="badge">Beispiel</span>}{' '}
-            <span className="companion-net">{offline ? 'Ohne Netz' : 'Geht auch offline'}</span>
+            {localMap?.descriptor && <><span className="badge">Heruntergeladen</span>{' '}</>}
+            {online && !useDeviceMap && companion.origin?.kind === 'online' && <><span className="badge">Live</span>{' '}</>}
+            {companion.origin?.kind === 'bundled' && <><span className="badge">Beispiel</span>{' '}</>}
+            {/* "offline" only when the tour and the model are on this device (QA-26) */}
+            <span className="companion-net">
+              {offline ? 'Ohne Netz' : offlineReady ? 'Geht auch offline' : 'Für ohne Netz: offline speichern'}
+            </span>
           </p>
           {companion.stages && (
             <>
@@ -566,7 +570,10 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
         <ModelNotice companion={companion} online={online} />
         {bundled && companion.whole && (
           <div className="companion-save">
-            <span>{mapSaved ? 'Kesch-Trek mit Karte auf dem Gerät' : 'Kesch-Trek mit Karte und Begleiter offline speichern'}</span>
+            <span>
+              {mapSaved ? 'Kesch-Trek mit Karte auf dem Gerät' : 'Kesch-Trek mit Karte und Begleiter offline speichern'}
+              {mapSaved && (companion.modelCached ? ' · Begleiter offline bereit' : ' · Begleiter noch nicht offline')}
+            </span>
             <DownloadAction tourId={KESCH_DOCUMENT_ID} snapshot={{ tour: companion.whole }} />
           </div>
         )}
