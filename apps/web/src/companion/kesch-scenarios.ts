@@ -77,7 +77,12 @@ export const SCENARIOS: Scenario[] = [
   { question: 'uh no bars at all when do we get network again', stage: 2, km: 9.5, command: { befehl: 'position', was: 'empfang' }, facts: ["Next coverage ahead: km 10\\.3", "Behind you: km 8\\.7"] },
   // schema v2: which peak
   { question: 'is that Piz Kesch?', stage: 2, km: 13.5, command: { befehl: 'position', was: 'gipfel' }, facts: ["Piz Kesch \\(3418 m\\): 2\\.7 km to the south \\(184°\\), about 79\\d m above you"] },
-  { question: 'which peak is that in front of us', stage: 3, km: 10.4, command: { befehl: 'position', was: 'gipfel' }, facts: ["Named peaks around you: Piz Blaisun 3200 m"] },
+  { question: 'which peak is that in front of us', stage: 3, km: 10.4, command: { befehl: 'position', was: 'gipfel' }, facts: ["^Peak ahead of you", "Aguoglia d'Es-cha \\(3387 m\\), 1\\.8 km to the north-east"] },
+  // which peak, by the side of the walker (direction of travel from the route)
+  { question: 'What is that beautiful peak on my left side?', stage: 2, km: 10, command: { befehl: 'position', was: 'gipfel' }, facts: ["^Peak on your left", "Piz Kesch \\(3418 m\\), 5\\.3 km to the south-west"] },
+  { question: "what's that peak behind us", stage: 1, km: 2, command: { befehl: 'position', was: 'gipfel' }, facts: ["^Peak behind you", "Flüela Wisshorn \\(3085 m\\), 4\\.1 km to the north"] },
+  { question: 'Welcher Gipfel ist das vor uns?', stage: 2, km: 13, command: { befehl: 'position', was: 'gipfel' }, facts: ["^Gipfel vor euch", "Piz Kesch \\(3418 m\\), 3 km Richtung Süden"] },
+  { question: 'which mountain is that on my right', stage: 2, km: 10, command: { befehl: 'position', was: 'gipfel' }, facts: ["^Peak on your right", "Chüealphorn \\(3078 m\\), 2\\.3 km to the north"] },
   { question: 'Welcher Gipfel ist das?', stage: 2, km: 13.5, command: { befehl: 'position', was: 'gipfel' }, facts: ["Benannte Gipfel um euch: Piz Forun 3052 m", "Piz Kesch 3418 m"] },
   // schema v2: avalanche bulletin (the snapshot expired on 29.11. 17:00)
   { question: "What's the avalanche danger today?", stage: 2, km: 2, command: { befehl: 'wetter', wann: 'lawinen' }, facts: ["^Avalanche bulletin\\nThis avalanche bulletin expired", "Davos \\(km 2–5\\.7\\): level 3 considerable \\(lower range\\)", "Problem: wind slab above 2400 m on N, NE, E, NW slopes", "© SLF"] },

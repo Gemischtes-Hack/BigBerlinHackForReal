@@ -48,6 +48,25 @@ describe('Kesch-Trek scenarios', () => {
   }
 });
 
+describe('Kesch-Trek peaks', () => {
+  it('stores the named summits up to 6 km off the route, one per name', () => {
+    const labels = (extras.landmarks ?? []).filter((mark) => mark.kind === 'peak').map((mark) => mark.label);
+    expect(labels.length).toBeGreaterThan(120);
+    expect(new Set(labels).size).toBe(labels.length);
+    for (const name of ['Piz Kesch', 'Piz Grialetsch', 'Scalettahorn', 'Schwarzhorn', 'Piz Vadret', 'Flüela Wisshorn']) expect(labels).toContain(name);
+  });
+
+  it('names the peak on the asked side with OpenStreetMap as its source', () => {
+    const question = 'What is that beautiful peak on my left side?';
+    const { view, situation } = at(2, 10, 'en');
+    const result = answer({ befehl: 'position', was: 'gipfel' }, view.tour, { ...situation, question }, view.extras);
+    expect(result.lines[0]).toBe('Piz Kesch (3418 m), 5.3 km to the south-west.');
+    expect(result.sources.map((source) => source.label).join(' ')).toMatch(/OpenStreetMap/);
+    expect(result.gaps.join(' ')).toMatch(/OpenStreetMap/);
+    expect(result.focus?.pins[0]?.label).toBe('Piz Kesch');
+  });
+});
+
 describe('Kesch-Trek heads-ups', () => {
   it('names the stretch without coverage on stage 2 before it comes', () => {
     const { view, situation } = at(2, 7, 'en');
