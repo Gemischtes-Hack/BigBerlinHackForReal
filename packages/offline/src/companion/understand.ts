@@ -127,6 +127,9 @@ export async function understand(
     const modelMs = now() - m0;
     const parsed = parseCommand(out.text);
     if (parsed === null) return fromRules('Modell gab keinen gültigen Befehl, feste Regeln.', out.text, modelMs);
+    // "wir haben uns nicht verlaufen": every emergency word is negated, so the negation wins over the model's notfall
+    if (parsed.befehl === 'notfall' && !emergency.emergency && emergency.negated.length > 0)
+      return fromRules('Notfallwort verneint, feste Regeln.', out.text, modelMs);
     // Until a model is trained on schema v2 it files those questions as out of scope; the rules know them.
     if (parsed.befehl === 'unklar' && parsed.grund !== 'beurteilung' && !emergency.emergency && isV2(ruleParser(sentence)))
       return fromRules('Modell kennt diese Frage noch nicht, feste Regeln.', out.text, modelMs);

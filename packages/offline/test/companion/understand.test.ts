@@ -36,6 +36,17 @@ test("the model's emergency stands even when the rules see none", async () => {
   assert.equal(result.command.befehl, 'notfall');
 });
 
+test("a negated emergency word wins over the model's notfall (QA-36)", async () => {
+  for (const sentence of ['wir haben uns nicht verlaufen', 'Niemand ist verletzt, wann sind wir da?', 'no one is hurt, just tired']) {
+    const result = await understand(sentence, fake('{"befehl":"notfall"}'), { timeoutMs: 500 });
+    assert.notEqual(result.command.befehl, 'notfall', sentence);
+    assert.equal(result.source, 'regeln', sentence);
+  }
+  // a real emergency next to a negation still calls for help
+  const fall = await understand('niemand ist verletzt aber er atmet nicht', fake('{"befehl":"notfall"}'), { timeoutMs: 500 });
+  assert.equal(fall.command.befehl, 'notfall');
+});
+
 test('a denied emergency stays with the model', async () => {
   const result = await understand(
     'nein, keiner verletzt, nur müde',
