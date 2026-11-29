@@ -119,6 +119,11 @@ button {
   cursor: pointer;
 }
 
+/* map tools that are icon buttons and panels at once keep the panel surface (the reset above would clear it) */
+.icon-button.panel {
+  background: var(--panel-surface);
+}
+
 .icon-button:hover:not(:disabled) {
   background: var(--tile-surface);
 }
