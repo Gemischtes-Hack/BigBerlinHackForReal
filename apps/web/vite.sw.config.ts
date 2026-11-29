@@ -10,7 +10,8 @@ import { join, relative, resolve, sep } from 'node:path';
 import { defineConfig } from 'vite';
 
 const dist = resolve(import.meta.dirname, 'dist');
-const EXCLUDED = [/^packs\//, /^sw\.js$/, /\.map$/, /^\.vite\//];
+// Offline voice files live in their own cache, stored once by the page.
+const EXCLUDED = [/^packs\//, /^voice\//, /^sw\.js$/, /\.map$/, /^\.vite\//];
 
 function walk(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>

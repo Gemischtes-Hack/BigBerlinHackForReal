@@ -52,14 +52,19 @@ export const loadAccount = () => pending ??= requireAccount().then((account) => 
   return account;
 });
 
-export async function localAccountId(): Promise<string | undefined> {
-  const account = globalThis.navigator?.onLine === false ? null : await loadAccount();
-  if (account) return account.id;
+/** The account this device signed in with last, without asking the server. */
+export function rememberedAccountId(): string | undefined {
   try {
     return localStorage.getItem(LOCAL_ACCOUNT) ?? undefined;
   } catch {
     return undefined;
   }
+}
+
+export async function localAccountId(): Promise<string | undefined> {
+  const account = globalThis.navigator?.onLine === false ? null : await loadAccount();
+  if (account) return account.id;
+  return rememberedAccountId();
 }
 
 /** The signed-in account, asked once per page load. Null offline or while loading. */

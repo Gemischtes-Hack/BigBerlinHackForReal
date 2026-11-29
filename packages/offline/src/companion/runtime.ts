@@ -7,6 +7,8 @@ export interface Generation {
   /** Reading the sentence until the first token can be picked. */
   prefillMs?: number;
   decodeMs?: number;
+  /** Constrained decoding: rank of the least likely token picked (0 = always the model's first choice). */
+  worstRank?: number;
 }
 
 /** Anything that turns a sentence into model text. */

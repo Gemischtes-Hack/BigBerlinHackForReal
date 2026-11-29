@@ -42,3 +42,11 @@ test('an unreadable stored tour is explained, and the emergency view needs nothi
   assert.match(exchange.answer.gaps[0] ?? '', /Schema-Version 9\.0\.0/);
   assert.equal(companion.emergency({ ...situation, locationStatus: 'denied' }).numbers[0]?.href, 'tel:112');
 });
+
+test('an unsure model reading gets "please rephrase" instead of an answer to another question', async () => {
+  const unsure: Engine = { ready: () => true, generate: async () => ({ text: '{"befehl":"umkehr"}', worstRank: 50 }) };
+  const companion = createCompanion({ source, engine: () => unsure });
+  const exchange = await companion.ask('How far is it still?', situation);
+  assert.equal(exchange.answer.title, 'Please rephrase');
+  assert.match(exchange.answer.lines[0] ?? '', /ask again in other words/);
+});

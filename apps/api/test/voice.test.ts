@@ -34,3 +34,29 @@ test('missing key returns 503', async () => {
   const response = await app.inject({ method: 'POST', url: '/voice/transcribe', headers: { 'content-type': 'application/octet-stream' }, payload: pcm });
   assert.equal(response.statusCode, 503);
 });
+
+test('speak returns one WAV from the streamed audio messages, voice by language', async () => {
+  let seen: { url: string; body: { text: string; voice_id: string; output_format: string } } | undefined;
+  const fetch: VoiceFetch = async (url, init) => {
+    seen = { url, body: JSON.parse(String(init.body)) };
+    const ndjson = [
+      `{"type":"audio","audio":"${Buffer.from('RIFF').toString('base64')}"}`,
+      `{"type":"audio","audio":"${Buffer.from('-wav').toString('base64')}"}`,
+    ].join('\n');
+    return { ok: true, status: 200, text: async () => ndjson };
+  };
+  const app = buildApp({ voice: { apiKey: () => 'test-key', fetch } });
+  const response = await app.inject({ method: 'POST', url: '/voice/speak', payload: { text: 'Noch 4,2 km.', lang: 'en' } });
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.headers['content-type'], 'audio/wav');
+  assert.equal(response.body, 'RIFF-wav');
+  assert.match(seen!.url, /\/tts$/);
+  assert.deepEqual(seen!.body, { text: 'Noch 4,2 km.', voice_id: 'vjFyp2BcCyTlUmYb', output_format: 'wav', only_audio: false });
+});
+
+test('speak without text is refused and a provider failure is 502', async () => {
+  const failing: VoiceFetch = async () => ({ ok: false, status: 500, text: async () => '' });
+  const app = buildApp({ voice: { apiKey: () => 'test-key', fetch: failing } });
+  assert.equal((await app.inject({ method: 'POST', url: '/voice/speak', payload: { text: ' ' } })).statusCode, 400);
+  assert.equal((await app.inject({ method: 'POST', url: '/voice/speak', payload: { text: 'Hallo' } })).statusCode, 502);
+});

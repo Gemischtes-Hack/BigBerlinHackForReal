@@ -6,6 +6,7 @@ import { CenterRouteIcon, CloseIcon } from '../ui/icons.tsx';
 import { useReducedMotion, type Basemap } from '../ui/hooks.ts';
 import { satelliteTileJson } from './basemaps.ts';
 import { FallbackMap } from './FallbackMap.tsx';
+import { useMapFocus } from './focus.ts';
 import type { LngLat } from '../tour/model.ts';
 import { MapLocation } from './MapLocation.tsx';
 import { MapOverlay } from './MapOverlay.tsx';
@@ -41,6 +42,7 @@ type Renderer = { kind: 'webgl' } | { kind: 'fallback'; reason: 'unsupported' | 
 export function MapView({ insets, theme, basemap, layerControl }: { insets: Insets; theme: ThemeName; basemap: Basemap; layerControl?: ReactNode }) {
   const { tour, stage, selection, dispatch } = useSelection();
   const reducedMotion = useReducedMotion();
+  const focus = useMapFocus();
   const [renderer, setRenderer] = useState<Renderer>(() =>
     canUseWebGL() ? { kind: 'webgl' } : { kind: 'fallback', reason: fallbackRequested() ? 'requested' : 'unsupported' },
   );
@@ -155,6 +157,7 @@ export function MapView({ insets, theme, basemap, layerControl }: { insets: Inse
               register={register}
               onTap={onTap}
               onFail={onFail}
+              focus={focus}
             />
           </Suspense>
         </MapBoundary>
