@@ -9,7 +9,7 @@ import { tripFromTour } from './trip.ts';
 const BAG_ICON = <path d="M8 7V5a4 4 0 018 0v2M5 7h14l-1 13H6z" />;
 
 /** A native dialog traps focus and handles Escape from both entry points. Briefing reuses it with its own label and icon. */
-export function SuppliesDialog({ className, description, children, label = 'Ausrüstung & Essen', heading = 'Ausrüstung & Verpflegung', icon = BAG_ICON }: {
+export function SuppliesDialog({ className, description, children, label = 'Gear & food', heading = 'Gear & food', icon = BAG_ICON }: {
   className: string; description: ReactNode; children: ReactNode; label?: string; heading?: string; icon?: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -37,7 +37,7 @@ export function SuppliesDialog({ className, description, children, label = 'Ausr
             <h2 id={titleId}>{heading}</h2>
             <p>{description}</p>
           </div>
-          <button type="button" className="supplies-dialog-close" aria-label="Schließen" onClick={() => setOpen(false)}>
+          <button type="button" className="supplies-dialog-close" aria-label="Close" onClick={() => setOpen(false)}>
             ×
           </button>
         </div>
@@ -50,7 +50,7 @@ export function SuppliesDialog({ className, description, children, label = 'Ausr
 export function SuppliesButton({ trip, routeId, className = 'supplies-open' }: { trip: TripSummary; routeId?: string | undefined; className?: string }) {
   const days = trip.days.length;
   return (
-    <SuppliesDialog className={className} description={`${trip.title} · ${days} ${days === 1 ? 'Tag' : 'Tage'} · ${trip.groupSize} ${trip.groupSize === 1 ? 'Person' : 'Personen'}`}>
+    <SuppliesDialog className={className} description={`${trip.title} · ${days} ${days === 1 ? 'day' : 'days'} · ${trip.groupSize} ${trip.groupSize === 1 ? 'person' : 'people'}`}>
       <TripSupplies key={routeId ?? trip.title} trip={trip} routeId={routeId} />
     </SuppliesDialog>
   );
@@ -83,11 +83,11 @@ function SavedTourSupplies({ routeId, online }: { routeId: string; online: boole
     return () => controller.abort();
   }, [routeId, online]);
 
-  if (state === 'error') return <p role="alert">Die Tour konnte nicht geladen werden.</p>;
-  if (state === 'empty') return <p>Für diese Tour sind auf dem Gerät keine Ausrüstungs- oder Essenspläne gespeichert.</p>;
-  if (!state) return <p role="status">Tour wird geladen …</p>;
+  if (state === 'error') return <p role="alert">Could not load the tour.</p>;
+  if (state === 'empty') return <p>No gear or meal plans are saved on this device for this tour.</p>;
+  if (!state) return <p role="status">Loading tour …</p>;
   return <>
-    {state.snapshot && <p className="sup-muted">Heruntergeladene Kopie · Änderungen sind mit Verbindung möglich.</p>}
+    {state.snapshot && <p className="sup-muted">Downloaded copy · changes need a connection.</p>}
     {state.snapshot
       ? <TripSupplies key="device" trip={state.trip} snapshot={state.snapshot} />
       : <TripSupplies key={routeId} trip={state.trip} routeId={routeId} />}
