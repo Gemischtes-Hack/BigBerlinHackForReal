@@ -40,7 +40,7 @@ function modelLine(state: LoadState, name: string, bytes: number): string {
   }
 }
 
-function AnswerCard({ answer, ms, via, timeZone }: { answer: Answer; ms: number; via: string; timeZone?: string }) {
+function AnswerCard({ answer, ms, via, onDevice, timeZone }: { answer: Answer; ms: number; via: string; onDevice: boolean; timeZone?: string }) {
   const de = answer.lang === 'de';
   return (
     <article className="panel companion-answer" aria-live="polite">
@@ -74,6 +74,7 @@ function AnswerCard({ answer, ms, via, timeZone }: { answer: Answer; ms: number;
           </p>
         ))}
         <p>
+          {onDevice && <span className="badge companion-on-device" data-testid="on-device">Läuft auf dem Gerät</span>}{' '}
           {via} · {Math.round(ms)} ms
         </p>
       </footer>
@@ -261,12 +262,16 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
           answer={exchange.answer}
           ms={exchange.ms}
           via={exchange.understood.source === 'modell' ? 'Sprachmodell' : (exchange.understood.note ?? 'Feste Regeln')}
+          onDevice={exchange.understood.source === 'modell'}
           {...(timeZone ? { timeZone } : {})}
         />
       )}
 
       <section className="panel companion-model">
-        <p>{modelLine(companion.model, companion.modelName, companion.modelBytes)}</p>
+        <p>
+          {companion.model.state === 'ready' && <span className="badge companion-on-device">Läuft auf dem Gerät</span>}{' '}
+          {modelLine(companion.model, companion.modelName, companion.modelBytes)}
+        </p>
         {(companion.model.state === 'idle' || companion.model.state === 'error') && (
           <button type="button" className="segment" onClick={companion.loadModel}>
             Sprachmodell laden
