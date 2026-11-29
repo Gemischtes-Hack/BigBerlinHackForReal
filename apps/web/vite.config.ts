@@ -44,12 +44,14 @@ function localModels(): Plugin {
 
 /**
  * The jury-facing model page is its own entry (model.html), so the app's start
- * bundle does not grow. Dev and preview answer `/benchmark` and `/model` with it, as the host does.
+ * bundle does not grow. Dev and preview answer `/benchmark` and `/model` with it, as the host does;
+ * the partner page (partners.html) works the same way under `/partners`.
  */
 function modelPage(): Plugin {
   const rewrite = (server: ViteDevServer | PreviewServer): void => {
     server.middlewares.use((req, _res, next) => {
       if (req.url && /^\/(benchmark|model)\/?(\?|$)/.test(req.url)) req.url = req.url.replace(/^\/(benchmark|model)\/?/, '/model.html');
+      else if (req.url && /^\/partners\/?(\?|$)/.test(req.url)) req.url = req.url.replace(/^\/partners\/?/, '/partners.html');
       next();
     });
   };
@@ -72,7 +74,7 @@ export default mergeConfig(
       // Screens load their own chunks. The two large libraries get chunks of their own,
       // so an app update does not make phones download them again.
       rolldownOptions: {
-        input: { index: resolve(import.meta.dirname, 'index.html'), model: resolve(import.meta.dirname, 'model.html') },
+        input: { index: resolve(import.meta.dirname, 'index.html'), model: resolve(import.meta.dirname, 'model.html'), partners: resolve(import.meta.dirname, 'partners.html') },
         output: {
           codeSplitting: {
             groups: [
