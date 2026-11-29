@@ -6,3 +6,4 @@
 - [x] 1.4 Add the online assist route and the companion action; keep emergencies on the device.
 - [x] 1.5 Label the Gradium voice and the Google Weather API source.
 - [ ] 1.6 Deploy with the Vonage keys and record the status panel on Cloud Run in the PR.
+- [x] 1.7 Add the public `/partners` page: where and how each partner is used, live status, code paths and a security section.

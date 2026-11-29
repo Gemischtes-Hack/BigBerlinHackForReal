@@ -198,3 +198,16 @@ test('/app opens the sign-in page and never makes a guest; registration reaches 
   assert.ok(register.cookies.some((c) => c.name === 'wander_challenge' && c.value));
   assert.equal([...(users as unknown as { users: Map<string, unknown> }).users.values()].length, before, 'no account and no guest before the code');
 });
+
+test('the daily planning budget ends with a plain message, guests plan freely before it', async () => {
+  const { app } = setup({ planningPerDay: 4 }, 400);
+  const statuses = [];
+  let last;
+  for (let i = 0; i < 5; i += 1) {
+    const guest = sessionOf(await session(app));
+    last = await app.inject({ method: 'POST', url: '/api/planning/plan', headers: { cookie: guest, 'content-type': 'application/json' }, payload: { sentence: '' } });
+    statuses.push(last.statusCode === 429);
+  }
+  assert.deepEqual(statuses, [false, false, false, false, true]);
+  assert.equal(last?.json().message, "The demo's planning budget for today is used up. Saved tours, the map and the companion keep working.");
+});

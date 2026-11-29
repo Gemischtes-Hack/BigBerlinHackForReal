@@ -1,28 +1,122 @@
-/** Draws the placeholder app icon (two ridges on the Land colour) at the sizes iOS and the web manifest ask for. */
+/**
+ * Draws the app icon from the header logo (the ridge glyph on the route green) at the sizes
+ * iOS and the web manifest ask for, plus the dark iPhone launch screens.
+ */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 import { encodePng } from './lib/png.ts';
 
-const LAND = [0xe8, 0xeb, 0xde];
-const FAR = [0xaf, 0xbe, 0xa6];
-const NEAR = [0x1c, 0x6c, 0x50];
+type Rgb = readonly [number, number, number];
 
-function draw(size: number): Uint8Array {
-  const rgb = new Uint8Array(size * size * 3);
-  for (let row = 0; row < size; row += 1) {
-    for (let col = 0; col < size; col += 1) {
-      const x = col / size;
-      const y = row / size;
-      const far = 0.3 + 0.75 * Math.abs(x - 0.64);
-      const near = 0.44 + 0.8 * Math.abs(x - 0.36);
-      const color = y > 0.8 ? LAND : y > near ? NEAR : y > far ? FAR : LAND;
-      rgb.set(color, (row * size + col) * 3);
-    }
+const GREEN_TOP: Rgb = [0x22, 0x7a, 0x5b];
+const GREEN_BOTTOM: Rgb = [0x16, 0x58, 0x41];
+const RIDGE: Rgb = [0xfa, 0xfb, 0xf6];
+/** Dark inspector token: launch screens match the app's first paint. */
+const NIGHT: Rgb = [0x17, 0x22, 0x1e];
+
+/** The header logo's path "M6 23l7-11 4 6 3-4 6 9z" in its 32-unit box. */
+const GLYPH: [number, number][] = [[6, 23], [13, 12], [17, 18], [20, 14], [26, 23]];
+const GLYPH_X = 16;
+const GLYPH_Y = 17.5;
+const GLYPH_WIDTH = 20;
+
+function inside(x: number, y: number, points: [number, number][]): boolean {
+  let hit = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i, i += 1) {
+    const [xi, yi] = points[i]!;
+    const [xj, yj] = points[j]!;
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
   }
-  return encodePng(size, size, rgb);
+  return hit;
 }
 
-const outDir = resolve('public/icons');
+function mix(a: Rgb, b: Rgb, t: number): Rgb {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
+
+interface Tile {
+  /** Left and top edge of the square tile in pixels. */
+  x: number;
+  y: number;
+  size: number;
+  /** Corner radius as a share of the size; 0 draws a full-bleed square. */
+  radius: number;
+  /** Glyph width as a share of the tile size. */
+  glyph: number;
+}
+
+/** Coverage (0–1) of the tile and of the ridge glyph at one sample point. */
+function sample(px: number, py: number, tile: Tile): { tile: number; ridge: number; t: number } {
+  const u = (px - tile.x) / tile.size;
+  const v = (py - tile.y) / tile.size;
+  if (u < 0 || u > 1 || v < 0 || v > 1) return { tile: 0, ridge: 0, t: 0 };
+  const r = tile.radius;
+  if (r > 0) {
+    const cx = Math.min(Math.max(u, r), 1 - r);
+    const cy = Math.min(Math.max(v, r), 1 - r);
+    if ((u - cx) ** 2 + (v - cy) ** 2 > r * r) return { tile: 0, ridge: 0, t: 0 };
+  }
+  const scale = GLYPH_WIDTH / tile.glyph;
+  const gx = GLYPH_X + (u - 0.5) * scale;
+  const gy = GLYPH_Y + (v - 0.52) * scale;
+  return { tile: 1, ridge: inside(gx, gy, GLYPH) ? 1 : 0, t: v };
+}
+
+/** Paints one tile onto a canvas filled with `background`, 4×4 supersampled inside the tile. */
+function paint(width: number, height: number, background: Rgb, tile: Tile): Uint8Array {
+  const rgb = new Uint8Array(width * height * 3);
+  for (let i = 0; i < width * height; i += 1) rgb.set(background, i * 3);
+  const x0 = Math.max(0, Math.floor(tile.x));
+  const y0 = Math.max(0, Math.floor(tile.y));
+  const x1 = Math.min(width, Math.ceil(tile.x + tile.size));
+  const y1 = Math.min(height, Math.ceil(tile.y + tile.size));
+  const n = 4;
+  for (let row = y0; row < y1; row += 1) {
+    for (let col = x0; col < x1; col += 1) {
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      for (let sy = 0; sy < n; sy += 1) {
+        for (let sx = 0; sx < n; sx += 1) {
+          const s = sample(col + (sx + 0.5) / n, row + (sy + 0.5) / n, tile);
+          const color = s.tile === 0 ? background : s.ridge ? RIDGE : mix(GREEN_TOP, GREEN_BOTTOM, s.t);
+          r += color[0];
+          g += color[1];
+          b += color[2];
+        }
+      }
+      rgb.set([r / (n * n), g / (n * n), b / (n * n)].map(Math.round), (row * width + col) * 3);
+    }
+  }
+  return encodePng(width, height, rgb);
+}
+
+/** Full-bleed square: iOS and Android round the corners themselves. */
+const icon = (size: number, glyph: number) => paint(size, size, GREEN_BOTTOM, { x: 0, y: 0, size, radius: 0, glyph });
+
+/** Portrait launch screens by CSS size and pixel ratio, for the iPhones in use today. */
+export const SPLASH: { width: number; height: number; ratio: number }[] = [
+  { width: 440, height: 956, ratio: 3 },
+  { width: 430, height: 932, ratio: 3 },
+  { width: 428, height: 926, ratio: 3 },
+  { width: 402, height: 874, ratio: 3 },
+  { width: 393, height: 852, ratio: 3 },
+  { width: 390, height: 844, ratio: 3 },
+  { width: 375, height: 812, ratio: 3 },
+  { width: 414, height: 896, ratio: 2 },
+  { width: 375, height: 667, ratio: 2 },
+];
+
+const outDir = resolve(import.meta.dirname, '../public/icons');
 await mkdir(outDir, { recursive: true });
-for (const size of [180, 192, 512]) await writeFile(`${outDir}/icon-${size}.png`, draw(size));
+for (const size of [180, 192, 512]) await writeFile(`${outDir}/icon-${size}.png`, icon(size, 0.62));
+// Maskable: the glyph stays inside the central safe circle (80 % of the size).
+for (const size of [192, 512]) await writeFile(`${outDir}/maskable-${size}.png`, icon(size, 0.46));
+for (const { width, height, ratio } of SPLASH) {
+  const w = width * ratio;
+  const h = height * ratio;
+  const size = Math.round(96 * ratio);
+  const splash = paint(w, h, NIGHT, { x: (w - size) / 2, y: h * 0.44 - size / 2, size, radius: 0.225, glyph: 0.62 });
+  await writeFile(`${outDir}/splash-${w}x${h}.png`, splash);
+}

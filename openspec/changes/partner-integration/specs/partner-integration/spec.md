@@ -11,6 +11,17 @@ The system SHALL report the live state of every partner technology through a pub
 - **WHEN** the status is requested with all keys configured
 - **THEN** the answer contains no key, secret, phone number or database URL.
 
+### Requirement: Partner page
+The system SHALL offer a public page at `/partners` that states where and how each partner technology is used, without sign-in and without growing the app's start bundle.
+
+#### Scenario: Jury opens the partner page
+- **WHEN** a signed-out visitor opens `/partners`
+- **THEN** each partner has a card with what it does for the hiker, the screens where it appears, the live state from the partner status and links to its code, and the footer links `/app`, `/try` and `/benchmark`.
+
+#### Scenario: Status not reachable
+- **WHEN** the partner status does not answer
+- **THEN** every card says the status is unavailable and still shows where the partner is used.
+
 ### Requirement: Late-return alert
 The system SHALL text a contact once when a hiker has not checked in by a chosen time, and SHALL send nothing in test mode.
 
