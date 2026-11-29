@@ -90,3 +90,30 @@ test('stored parts that do not fit the file are dropped and the download starts 
   assert.deepEqual(store.joined(), file);
   assert.deepEqual(remote.asked, ['bytes=128-', null]);
 });
+
+test('a missing file is reported at once, not retried', async () => {
+  let calls = 0;
+  const missing = (async () => {
+    calls += 1;
+    return new Response(null, { status: 404 });
+  }) as typeof globalThis.fetch;
+  await assert.rejects(downloadInParts('/m.gguf', memorySink().sink, { ...quick, fetch: missing, onProgress: () => {} }), /nicht gefunden \(404\)/);
+  assert.equal(calls, 1);
+});
+
+test('a download that stops sending is cut and retried, then reported', async () => {
+  const hanging = (async (_url: string, init?: RequestInit) =>
+    new Response(
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new Uint8Array(4));
+          init?.signal?.addEventListener('abort', () => controller.error(new Error('aborted')));
+        },
+      }),
+      { headers: { 'content-length': '100' } },
+    )) as typeof globalThis.fetch;
+  await assert.rejects(
+    downloadInParts('/m.gguf', memorySink().sink, { ...quick, retries: 1, stallMs: 20, fetch: hanging, onProgress: () => {} }),
+    /hängt/,
+  );
+});

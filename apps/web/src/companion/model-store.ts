@@ -93,7 +93,12 @@ export interface ResumeOptions {
   retries?: number;
   pause?: (ms: number) => Promise<void>;
   partBytes?: number;
+  /** A try that receives nothing for this long is cut and retried. */
+  stallMs?: number;
 }
+
+/** A refusal that will not change on retry (404, 403): reported at once. */
+class Refused extends Error {}
 
 /**
  * Downloads in parts so a dropped connection costs at most one part: each try
@@ -104,15 +109,27 @@ export async function downloadInParts(url: string, sink: PartSink, options: Resu
   const partBytes = options.partBytes ?? PART_BYTES;
   const pause = options.pause ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const retries = options.retries ?? 5;
+  const stallMs = options.stallMs ?? 30_000;
   for (let attempt = 0; ; attempt += 1) {
     let index = await sink.done();
     const offset = index * partBytes;
+    const attemptAbort = new AbortController();
+    const onOuterAbort = () => attemptAbort.abort();
+    options.signal?.addEventListener('abort', onOuterAbort);
+    let stall: ReturnType<typeof setTimeout> | undefined;
+    const watch = () => {
+      clearTimeout(stall);
+      stall = setTimeout(() => attemptAbort.abort(), stallMs);
+    };
     try {
+      watch();
       const res = await options.fetch(url, {
         cache: 'no-store',
         ...(offset > 0 ? { headers: { Range: `bytes=${offset}-` } } : {}),
-        ...(options.signal ? { signal: options.signal } : {}),
+        signal: attemptAbort.signal,
       });
+      if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429)
+        throw new Refused(res.status === 404 ? 'Modelldatei nicht gefunden (404)' : `Download abgelehnt (${res.status})`);
       if (!res.ok || !res.body) throw new Error(`Download fehlgeschlagen (${res.status})`);
       const ranged = res.status === 206;
       const length = Number(res.headers.get('content-length') ?? 0);
@@ -126,6 +143,7 @@ export async function downloadInParts(url: string, sink: PartSink, options: Resu
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
+        watch();
         let chunk = value;
         if (skip > 0) {
           const dropped = Math.min(skip, chunk.byteLength);
@@ -161,8 +179,13 @@ export async function downloadInParts(url: string, sink: PartSink, options: Resu
       options.onProgress(1);
       return;
     } catch (error) {
-      if (options.signal?.aborted || attempt >= retries) throw error;
+      if (options.signal?.aborted || error instanceof Refused) throw error;
+      if (attempt >= retries)
+        throw attemptAbort.signal.aborted ? new Error('Download hängt, keine Daten seit 30 s') : error;
       await pause(Math.min(30_000, 1_000 * 2 ** attempt));
+    } finally {
+      clearTimeout(stall);
+      options.signal?.removeEventListener('abort', onOuterAbort);
     }
   }
 }
