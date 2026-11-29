@@ -468,6 +468,8 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
     return drawn && infoCover > 0 ? { ...drawn, cover: { bottom: infoCover } } : drawn;
   }, [focus, tour, infoCover]);
   const bundledOverlay = useMemo(() => (bundled && tour ? toGeoJson(tour) : undefined), [bundled, tour]);
+  // the map draws the whole trek (walked stage highlighted) with the peaks stored for it
+  const trek = { whole: companion.whole, activeStageId: companion.stages ? tour?.stages[0]?.id : undefined, landmarks: companion.active?.state === 'ready' ? companion.active.extras.landmarks : undefined };
   const position = location?.position.slice(0, 2) as [number, number] | undefined;
   const totalKm = tour ? tour.stages.reduce((sum, stage) => sum + stage.distanceM, 0) / 1000 : 0;
   const hereKm = focus?.here.km ?? 0;
@@ -562,11 +564,11 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
       <section className="companion-map" aria-label="Tourkarte">
         <div className="companion-mapcard" ref={mapcard}>
           {useDeviceMap && localMap
-            ? <MapPanel key={`${tourId}-${localMap.version}`} {...localMap} online={online} marker={undefined} location={position} focus={shownFocus} />
+            ? <MapPanel key={`${tourId}-${localMap.version}`} {...localMap} online={online} marker={undefined} location={position} focus={shownFocus} {...trek} />
             : activeLive && currentOverlay
-              ? <MapPanel key={`${tourId}-${online}`} tourId={activeLive.id} tour={activeLive} overlay={currentOverlay} online={online} attribution={[]} marker={undefined} location={position} focus={shownFocus} />
+              ? <MapPanel key={`${tourId}-${online}`} tourId={activeLive.id} tour={activeLive} overlay={currentOverlay} online={online} attribution={[]} marker={undefined} location={position} focus={shownFocus} {...trek} />
               : bundled && tour && bundledOverlay
-                ? <MapPanel key={`${tourId}-${tour.id}-${companion.stages?.index ?? 0}`} tourId={tour.id} tour={tour} overlay={bundledOverlay} online={online} attribution={[]} marker={undefined} location={position} focus={shownFocus} />
+                ? <MapPanel key={`${tourId}-${tour.id}-${companion.stages?.index ?? 0}`} tourId={tour.id} tour={tour} overlay={bundledOverlay} online={online} attribution={[]} marker={undefined} location={position} focus={shownFocus} {...trek} />
                 : !library.loading && <p className="companion-map-off">{!tourId ? 'Wähle eine Tour aus, um zu starten.'
                   : bundled ? 'Route wird geöffnet …'
                   : missing ? 'Tour nicht gefunden. Wähle oben eine gespeicherte Tour.'

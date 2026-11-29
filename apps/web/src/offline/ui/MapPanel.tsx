@@ -13,7 +13,7 @@ import { CenterRouteIcon } from '../../ui/icons.tsx';
 import { usePreferences } from '../../ui/hooks.ts';
 
 import { addProtocol, AttributionControl, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl';
-import type { FilterSpecification, GeoJSONSource, GeoJSONSourceSpecification, LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
+import type { GeoJSONSource, GeoJSONSourceSpecification, LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 
@@ -24,6 +24,10 @@ import type { MapDescriptor } from '../pack-documents.ts';
 import { CloseIcon } from '../../ui/icons.tsx';
 import { PoiMarker, PoiReadout } from '../../ui/poi.tsx';
 import { routeBounds } from '../tour-distance.ts';
+import { Callout as HazardCallout } from '../../map/MapAnchors.tsx';
+import { HazardReadout, TrekPeaks, TrekPins } from '../../map/TrekMarkers.tsx';
+import { hazardInfo, trekBoundaries, trekGeoJson, type TrekLandmark } from '../../map/trek.ts';
+import { insertTrekHazards, TREK_HAZARD_HIT, TREK_SOURCE, trekHazards, trekOtherStages, trekSource } from '../../map/trekLayers.ts';
 
 // Tiles are read from device storage on the page. Safari's service worker
 // drops some of the map worker's tile requests ("internal error"), which left
@@ -50,12 +54,22 @@ interface Props {
   location?: [number, number] | undefined;
   /** The part of the tour an answer is about (field companion); drawn over the route and framed. */
   focus?: MapFocus | null | undefined;
+  /** The whole trek when `tour` is one stage of it (field companion): all stages and their hazards are drawn. */
+  whole?: Tour | null | undefined;
+  /** The stage being walked; the others are drawn thinner. Unset: every stage is highlighted. */
+  activeStageId?: string | null | undefined;
+  /** Named peaks around the route, drawn as small triangles. */
+  landmarks?: readonly TrekLandmark[] | undefined;
 }
+
+/** The trek drawn: the whole tour with the walked stage marked. */
+const trekOf = (props: Props) => trekGeoJson(props.whole ?? props.tour, props.activeStageId ?? (props.whole ? props.tour.stages[0]?.id ?? null : null));
 
 const emptyRoute = { line: { coordinates: [], at: [], totalM: 0 }, others: [], intervals: [], selected: null };
 
 /** The stored source supplies the tiles; the common style supplies the cartography. */
-function buildStyle({ tourId, overlay, descriptor, online, focus }: Props, theme: ThemeName, relief = false): StyleSpecification {
+function buildStyle(props: Props, theme: ThemeName, relief = false): StyleSpecification {
+  const { tourId, overlay, descriptor, online, focus } = props;
   const c = colors[theme];
   const vector = descriptor?.basemap.format === 'vector';
   const shared = buildSharedStyle({ theme, basemap: vector ? 'simple' : 'topo', route: emptyRoute, contours: null });
@@ -87,38 +101,32 @@ function buildStyle({ tourId, overlay, descriptor, online, focus }: Props, theme
       ...(dem ? { hillshade: dem, terrain: dem } : {}),
       // Handed over as an object read from device storage, so the map's worker needs no network path of its own.
       tour: { type: 'geojson', data: overlay as unknown as GeoJSONSourceSpecification['data'] },
+      [TREK_SOURCE]: trekSource(trekOf(props)),
       ...(focus !== undefined ? { focus: { type: 'geojson' as const, data: (focus?.data ?? NO_FOCUS) as unknown as GeoJSONSourceSpecification['data'] } } : {}),
     },
-    layers: ((layers: LayerSpecification[]) => (focus !== undefined ? placeFocus(layers, theme) : layers))([
+    layers: ((layers: LayerSpecification[]) => insertTrekHazards(focus !== undefined ? placeFocus(layers, theme) : layers, trekHazards(theme)))([
       { id: 'land', type: 'background', paint: { 'background-color': c.land } },
       ...(basemap ? baseLayers.filter((entry) => entry.type !== 'symbol') : []),
       ...(dem ? [{ id: 'hillshade', type: 'hillshade' as const, source: 'hillshade', paint: { 'hillshade-exaggeration': 0.3, 'hillshade-shadow-color': c.contour } }] : []),
       ...(basemap ? baseLayers.filter((entry) => entry.type === 'symbol') : []),
+      trekOtherStages(theme),
       {
         id: 'route-casing',
         type: 'line',
-        source: 'tour',
-        filter: ['==', ['get', 'feature'], 'stage'],
+        source: TREK_SOURCE,
+        filter: ['all', ['==', ['get', 'trek'], 'stage'], ['==', ['get', 'active'], true]],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: layer('route-casing').paint,
       },
       {
         id: 'route',
         type: 'line',
-        source: 'tour',
-        filter: ['==', ['get', 'feature'], 'stage'],
+        source: TREK_SOURCE,
+        filter: ['all', ['==', ['get', 'trek'], 'stage'], ['==', ['get', 'active'], true]],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: layer('route-line').paint,
       },
-      // the field map (with a focus) shows hazard stretches only in answers about them
-      ...(focus !== undefined ? [] : [{
-        id: 'hazards',
-        type: 'line' as const,
-        source: 'tour',
-        filter: ['==', ['get', 'feature'], 'hazard'] as FilterSpecification,
-        layout: { 'line-cap': 'butt' as const },
-        paint: { 'line-color': ['match', ['get', 'severity'], 'hazard', c.hazard, c.caution] as unknown as string, 'line-width': 6, 'line-dasharray': [1, 0.6] },
-      } satisfies LayerSpecification]),
+      // hazard stretches of every stage go over the route and an answer's stretches (insertTrekHazards)
       {
         id: 'stops',
         type: 'circle',
@@ -202,6 +210,13 @@ export function MapPanel(props: Props) {
   const [requestedPosition, setRequestedPosition] = useState<LngLat>();
   const [isBeyondDownload, setIsBeyondDownload] = useState(false);
   const { tour, descriptor, attribution, marker, location } = props;
+  const trekTour = props.whole ?? tour;
+  const multiStage = trekTour.stages.length > 1;
+  const [hazardId, setHazardId] = useState<string>();
+  const tappedHazard = hazardId ? hazardInfo(trekTour, hazardId) : null;
+  const activeStage = props.whole || props.activeStageId
+    ? trekTour.stages.findIndex((stage) => stage.id === (props.activeStageId ?? tour.stages[0]?.id)) + 1 || null
+    : null;
   const devicePosition = location ?? requestedPosition;
 
   useEffect(() => {
@@ -247,11 +262,18 @@ export function MapPanel(props: Props) {
     const observer = new ResizeObserver(() => map.resize());
     observer.observe(container.current);
 
-    // Keep stage markers as HTML so they use the same styling as the map controls.
-    tour.stages.forEach((stage, index) => {
-      new Marker({ element: pin('offline-map-pin', String(index + 1)), anchor: 'center' }).setLngLat(stage.from.position).addTo(map);
+    // Keep stage markers as HTML so they use the same styling as the map controls; a trek gets hut pins (TrekPins).
+    if (!multiStage) {
+      tour.stages.forEach((stage, index) => {
+        new Marker({ element: pin('offline-map-pin', String(index + 1)), anchor: 'center' }).setLngLat(stage.from.position).addTo(map);
+      });
+      new Marker({ element: pin('offline-map-pin offline-map-pin--end', 'Ziel'), anchor: 'center' }).setLngLat(tour.stages.at(-1)!.to.position).addTo(map);
+    }
+    // a tap on a hazard stretch (any stage) opens its explanation; elsewhere closes it
+    map.on('click', (event) => {
+      const hit = map.getLayer(TREK_HAZARD_HIT) ? map.queryRenderedFeatures(event.point, { layers: [TREK_HAZARD_HIT] })[0] : undefined;
+      setHazardId(typeof hit?.properties?.['hazardId'] === 'string' ? hit.properties['hazardId'] : undefined);
     });
-    new Marker({ element: pin('offline-map-pin offline-map-pin--end', 'Ziel'), anchor: 'center' }).setLngLat(tour.stages.at(-1)!.to.position).addTo(map);
 
     return () => {
       observer.disconnect();
@@ -277,6 +299,13 @@ export function MapPanel(props: Props) {
     const map = mapRef.current;
     if (state === 'ready') map?.getSource<GeoJSONSource>('tour')?.setData(props.overlay as unknown as GeoJSONSourceSpecification['data']);
   }, [props.overlay, state]);
+
+  // the walked stage can change without a new panel (a saved trek with its map)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (state === 'ready') map?.getSource<GeoJSONSource>(TREK_SOURCE)?.setData(trekOf(props) as unknown as GeoJSONSourceSpecification['data']);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.whole, props.activeStageId, tour, state]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -337,6 +366,22 @@ export function MapPanel(props: Props) {
     <div className="offline-map" data-testid="map" data-map-state={state} data-failed-tiles={failedTiles}>
       <div ref={container} className="offline-map__canvas" role="region" aria-label={`Karte der Tour ${tour.title}`} />
       {state === 'ready' && surface && mapRef.current && <OfflineMapPlaces tour={tour} map={mapRef.current} surface={surface} />}
+      {state === 'ready' && surface && (
+        <SurfaceContext value={surface}>
+          <div className="map-overlay trek-overlay">
+            <TrekPeaks landmarks={props.landmarks} taken={trekBoundaries(trekTour).map((entry) => entry.position)} />
+            {multiStage && <TrekPins boundaries={trekBoundaries(trekTour)} activeStage={activeStage} />}
+            {tappedHazard && (
+              <HazardCallout lngLat={tappedHazard.position} insets={POI_INSETS}>
+                <HazardReadout info={tappedHazard} />
+                <button type="button" className="icon-button callout-close" aria-label="Close hazard" onClick={() => setHazardId(undefined)}>
+                  <CloseIcon size={16} />
+                </button>
+              </HazardCallout>
+            )}
+          </div>
+        </SurfaceContext>
+      )}
       {state === 'ready' && (
         <div className="offline-map__actions">
           {descriptor?.terrain && <button type="button" className="button offline-map__relief" aria-pressed={relief} onClick={toggleRelief} data-testid="relief">
