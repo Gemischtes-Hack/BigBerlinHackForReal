@@ -37,6 +37,15 @@ public enum Resources {
     public static var promptSource: String { text("prompt_source", "txt").trimmingCharacters(in: .whitespacesAndNewlines) }
 }
 
+/**
+ "wir haben uns nicht verlaufen", "no one is hurt": the model says notfall, but every emergency word
+ the rules found is negated, so the negation wins and the rules answer. A real emergency next to a
+ negation ("niemand ist verletzt aber er atmet nicht") never gets here: the rules already called it.
+ */
+public func negationWins(_ model: Command, _ emergency: EmergencyCheck) -> Bool {
+    model.befehl == "notfall" && !emergency.emergency && !emergency.negated.isEmpty
+}
+
 public func understand(_ sentence: String, engine: LlamaEngine?, lang: Lang? = nil) -> (command: Command, source: String, raw: String?, overridden: Command?, note: String?, gen: Generation?) {
     let emergency = checkEmergency(sentence)
     if emergency.emergency { return (Command("notfall"), "regeln", nil, nil, "Notfallwörter erkannt: \(emergency.hits.joined(separator: ", "))", nil) }
@@ -44,6 +53,7 @@ public func understand(_ sentence: String, engine: LlamaEngine?, lang: Lang? = n
     do {
         let g = try engine.generate(sentence)
         guard let c = parseCommand(g.text) else { return (ruleParser(sentence), "regeln", g.text, nil, "Modell gab keinen gültigen Befehl, feste Regeln.", g) }
+        if negationWins(c, emergency) { return (ruleParser(sentence), "regeln", g.text, nil, "Notfallwort verneint, feste Regeln.", g) }
         return (c, "modell", g.text, nil, nil, g)
     } catch {
         return (ruleParser(sentence), "regeln", nil, nil, "Modell fehlgeschlagen, feste Regeln.", nil)

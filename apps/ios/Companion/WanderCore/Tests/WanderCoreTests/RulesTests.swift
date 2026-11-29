@@ -44,6 +44,23 @@ final class RulesTests: XCTestCase {
         }
     }
 
+    func testNegatedEmergencyWinsOverTheModel() {
+        let notfall = Command("notfall")
+        for s in ["wir haben uns nicht verlaufen", "Niemand ist verletzt, wann sind wir da?", "no one is hurt, just tired"] {
+            let e = checkEmergency(s)
+            XCTAssertTrue(negationWins(notfall, e), "\(s): \(e)")
+            XCTAssertNotEqual(ruleParser(s).befehl, "notfall", s)
+        }
+        for s in ["Mein Freund ist gestürzt", "wir haben uns verlaufen", "niemand ist verletzt aber er atmet nicht"] {
+            let e = checkEmergency(s)
+            XCTAssertTrue(e.emergency, s)
+            XCTAssertFalse(negationWins(notfall, e), s)
+            XCTAssertEqual(understand(s, engine: nil).command.befehl, "notfall", s)
+        }
+        // without a negated word the model's notfall stands
+        XCTAssertFalse(negationWins(notfall, checkEmergency("Hilf mir bitte schnell")))
+    }
+
     func testMinutes() {
         let cases: [(String, Int?)] = [("eine halbe Stunde", 30), ("ne Dreiviertelstunde", 45), ("40 min", 40), ("zwanzig Minuten", 20),
                                        ("anderthalb Stunden", 90), ("zweieinhalb Stunden", 150), ("eine Stunde", 60), ("2 Stunden", 120), ("ein bisschen", nil)]
