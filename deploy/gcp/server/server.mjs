@@ -14,9 +14,12 @@
 //                              routes (profile, gear, supplies) need an account session
 //                     gate   – everything behind the account sign-in
 //   SESSION_TTL_MIN   session length for costly/gate (default 240)
-//   SESSION_SECRET, VONAGE_API_KEY, VONAGE_API_SECRET   needed for costly/gate (DEMO_PASSWORD_HASH is no longer used since #45)
-//   DATABASE_URL      PostgreSQL for accounts, profiles and saved tours (costly/gate); without it an embedded
-//                     PGlite database in WANDER_DB_DIR (default /tmp/wander-pg; per instance, lost on restart)
+//   SESSION_SECRET (accounts), VONAGE_API_KEY, VONAGE_API_SECRET (WANDER_ACCOUNTS=sms)
+//   WANDER_ACCOUNTS   off | test | sms | demo (see "API + accounts" below)
+//   DEMO_PASSWORD, DEMO_EMAIL   demo account for WANDER_ACCOUNTS=demo (password from Secret Manager only)
+//   WANDER_GUEST_MODE 1 – no sign-in wall: a guest account per visitor, /try deep link (apps/api auth/guest.ts)
+//   SMS_PER_DAY       Vonage verification codes per day and instance (default 20)
+//   DATABASE_URL      PostgreSQL for accounts, profiles, gear and tours; without it PGlite in /tmp (ephemeral)
 //   GEMINI_API_KEY, GRADIUM_API_KEY, TAVILY_API_KEY                         read by apps/api, never sent to clients
 import http from 'node:http';
 import { createReadStream } from 'node:fs';
@@ -35,48 +38,134 @@ const load = (rel) => import(pathToFileURL(join(ROOT, rel)).href);
 const { buildApp } = await load('apps/api/src/app.ts');
 
 // ---------------------------------------------------------------- API + accounts
-// `api` answers the public routes. With sign-in on, `accountApi` is a second
-// instance of the same app with #45's accounts: it serves the sign-in flow and
-// every route that needs an account, and its own hook rejects requests without
-// a session. Both share the account store and the session secret.
+// `api` answers anonymous requests. With accounts on, `accountApi` is a second
+// instance of the same app with #45's accounts on PostgreSQL: it serves the
+// sign-in flow and every request that carries (or needs) an account session;
+// its own hook rejects requests without one. Both share database and secret.
+//
+//   WANDER_ACCOUNTS  off  – no accounts (only with WANDER_ACCESS=open)
+//                    test – hosted test mode as on Render: seeded test@wander.local / wander-test
+//                           signs in directly, new accounts use code 000000, no SMS (only with WANDER_ACCESS=open,
+//                           because anyone can register)
+//                    sms  – real accounts with Vonage SMS codes (needs VONAGE_API_KEY/SECRET)
+//                    demo – hosted demo: one demo account (DEMO_EMAIL, DEMO_PASSWORD from Secret Manager) signs in
+//                           without a code; nothing on the pages names it. Others register with a real Vonage
+//                           code when keys are set, else registration answers "Code check is unavailable".
+//   DATABASE_URL     PostgreSQL connection string (Secret Manager). Without it: embedded PGlite in
+//                    WANDER_DB_DIR (default /tmp/wander-pg) – per instance and lost on every restart.
+const ACCOUNTS = process.env.WANDER_ACCOUNTS ?? (ACCESS === 'open' ? 'off' : 'sms');
+/** Public demo without a sign-in wall: a guest account per visitor (needs accounts and PostgreSQL). */
+const GUEST = process.env.WANDER_GUEST_MODE === '1';
+if (!['off', 'test', 'sms', 'demo'].includes(ACCOUNTS)) throw new Error(`WANDER_ACCOUNTS must be off, test, sms or demo (got ${ACCOUNTS})`);
+if (ACCESS !== 'open' && !['sms', 'demo'].includes(ACCOUNTS)) throw new Error(`WANDER_ACCESS=${ACCESS} needs WANDER_ACCOUNTS=sms (test accounts would let anyone in)`);
+
 const api = buildApp();
 await api.ready();
 
 let accountApi = null;
-let hasSession = async () => false;
-if (ACCESS !== 'open') {
-  const required = ['SESSION_SECRET', 'VONAGE_API_KEY', 'VONAGE_API_SECRET'];
+let database = null;
+let dbKind = 'none';
+let sessionOf = () => null;
+let hasAccount = async () => false;
+if (ACCOUNTS !== 'off') {
+  const required = { sms: ['SESSION_SECRET', 'VONAGE_API_KEY', 'VONAGE_API_SECRET'], demo: ['SESSION_SECRET', 'DEMO_PASSWORD'] }[ACCOUNTS] ?? ['SESSION_SECRET'];
   const missing = required.filter((name) => !process.env[name]);
   // Refuse to start rather than run a gate that is silently open.
-  if (missing.length) throw new Error(`WANDER_ACCESS=${ACCESS} needs env: ${missing.join(', ')}`);
-  const { connectEmbeddedPostgres, connectPostgres, PostgresProfileStore, PostgresUserStore } = await load('apps/api/src/persistence/postgres.ts');
+  if (missing.length) throw new Error(`WANDER_ACCOUNTS=${ACCOUNTS} needs env: ${missing.join(', ')}`);
+  const pg = await load('apps/api/src/persistence/postgres.ts');
   const { PostgresTourStore } = await load('apps/api/src/persistence/tours.ts');
   const { vonageVerifier } = await load('apps/api/src/auth/vonage.ts');
   const { readSession, parseCookies, SESSION_COOKIE } = await load('apps/api/src/auth/session.ts');
-  // the same stores as apps/api's own server: hosted PostgreSQL when configured, else PGlite on local disk
-  const database = process.env.DATABASE_URL
-    ? await connectPostgres(process.env.DATABASE_URL)
-    : await connectEmbeddedPostgres(process.env.WANDER_DB_DIR ?? '/tmp/wander-pg');
-  const users = new PostgresUserStore(database);
-  accountApi = buildApp({}, {
-    auth: {
-      users,
-      sessionSecret: process.env.SESSION_SECRET,
-      verifier: vonageVerifier(process.env.VONAGE_API_KEY, process.env.VONAGE_API_SECRET, (url, init) => fetch(url, init)),
-      sessionTtlMs: Number(process.env.SESSION_TTL_MIN ?? 240) * 60_000,
-    },
-    tours: new PostgresTourStore(database),
-  }, {}, { store: new PostgresProfileStore(database) });
+  if (process.env.DATABASE_URL) {
+    database = await pg.connectPostgres(process.env.DATABASE_URL);
+    dbKind = 'postgres';
+  } else {
+    database = await pg.connectEmbeddedPostgres(process.env.WANDER_DB_DIR ?? process.env.PGLITE_DIR ?? '/tmp/wander-pg');
+    dbKind = 'embedded-ephemeral';
+  }
+  const users = new pg.PostgresUserStore(database);
+  const profiles = new pg.PostgresProfileStore(database);
+  const tours = new PostgresTourStore(database);
+  const auth = {
+    users,
+    sessionSecret: process.env.SESSION_SECRET,
+    sessionTtlMs: Number(process.env.SESSION_TTL_MIN ?? 240) * 60_000,
+    verifier: vonageVerifier(process.env.VONAGE_API_KEY, process.env.VONAGE_API_SECRET, (url, init) => fetch(url, init)),
+  };
+  if (ACCOUNTS === 'test') {
+    const { DEV_CODE, TEST_USER, devVerifier, seedTestUser } = await load('apps/api/src/auth/dev.ts');
+    await seedTestUser(users);
+    auth.verifier = devVerifier(() => {});
+    auth.skipCodeForUserId = (await users.byEmail(TEST_USER.email)).id;
+    auth.devHint = `Test account: ${TEST_USER.email} / ${TEST_USER.password}. The test account signs in directly. The verification code is ${DEV_CODE}. No SMS is sent.`;
+  }
+  if (ACCOUNTS === 'demo') {
+    // No hint, no fixed code: the demo password lives only in Secret Manager.
+    const { hashPassword, verifyPassword } = await load('apps/api/src/auth/password.ts');
+    const { newUserId } = await load('apps/api/src/auth/users.ts');
+    const email = process.env.DEMO_EMAIL ?? 'jury@wander.local';
+    const password = process.env.DEMO_PASSWORD;
+    let demo = await users.byEmail(email);
+    if (!demo) {
+      await users.add({ id: newUserId(), email, passwordHash: hashPassword(password), phone: '491700000001', createdAt: new Date().toISOString() });
+      demo = await users.byEmail(email);
+    } else if (!verifyPassword(password, demo.passwordHash)) {
+      // Rotated in Secret Manager: the stored account follows.
+      demo = { ...demo, passwordHash: hashPassword(password) };
+      await database.query('UPDATE wander_accounts SET document = $1 WHERE id = $2', [demo, demo.id]);
+    }
+    auth.skipCodeForUserId = demo.id;
+    // Typos of a whole jury behind one IP must not lock the demo account out (apps/api counts per IP).
+    auth.maxPasswordAttempts = 30;
+    if (!process.env.VONAGE_API_KEY || !process.env.VONAGE_API_SECRET) {
+      auth.verifier = { start: async () => ({ ok: false, reason: 'unavailable' }), check: async () => ({ ok: false, reason: 'unavailable' }) };
+    }
+  }
+  // Every Vonage code costs money: 3 code requests per IP and 15 minutes (apps/api) and SMS_PER_DAY in total.
+  if (ACCOUNTS === 'sms' || (ACCOUNTS === 'demo' && process.env.VONAGE_API_KEY && process.env.VONAGE_API_SECRET)) {
+    auth.maxCodeRequests = 3;
+    auth.verifier = dailyCap(auth.verifier, Number(process.env.SMS_PER_DAY ?? 20));
+  }
+  // Guest mode (apps/api auth/guest.ts): every visitor gets a guest account; paid calls are capped per guest.
+  if (GUEST) {
+    const { PostgresHandoffStore } = pg;
+    auth.guest = { handoffs: new PostgresHandoffStore(database), removeGuestsBefore: (cutoff) => users.removeGuestsBefore(cutoff) };
+  }
+  const { PostgresShareStore } = await load('apps/api/src/persistence/shares.ts');
+  accountApi = buildApp({}, { auth, tours, shares: new PostgresShareStore(database) }, {}, { store: profiles });
   await accountApi.ready();
-  // For pages only (gate); the API instance checks sessions itself, including logouts.
-  hasSession = async (req) => {
-    const session = readSession(process.env.SESSION_SECRET, parseCookies(req.headers.cookie)[SESSION_COOKIE], Date.now());
+  // Signature and expiry only: picks the instance; the account instance checks the account itself.
+  sessionOf = (req) => readSession(process.env.SESSION_SECRET, parseCookies(req.headers.cookie)[SESSION_COOKIE], Date.now());
+  // Pages behind the gate: also make sure the account still exists.
+  hasAccount = async (req) => {
+    const session = sessionOf(req);
     return Boolean(session && (await users.byId(session.userId)));
   };
 }
 
-/** Routes served by the account instance: planning and voice spend partner credits, the rest belong to an account. */
-const ACCOUNT_ROUTES = /^\/api\/(auth|planning|tours|voice|profile|gear|supplies)(\/|$)/;
+/** A verifier that refuses new codes once `perDay` were sent in the last 24 hours (per instance). */
+function dailyCap(verifier, perDay) {
+  const sent = [];
+  return {
+    async start(phone) {
+      const now = Date.now();
+      while (sent.length && sent[0] <= now - 24 * 60 * 60_000) sent.shift();
+      if (sent.length >= perDay) {
+        console.warn('sms daily cap reached');
+        return { ok: false, reason: 'rate-limited' };
+      }
+      const started = await verifier.start(phone);
+      if (started.ok) sent.push(now);
+      return started;
+    },
+    check: (requestId, code) => verifier.check(requestId, code),
+  };
+}
+
+/** Routes that always need an account. */
+const ACCOUNT_ONLY = /^\/api\/(auth|profile|gear|supplies|tours)(\/|$)/;
+/** Routes that spend partner credits: behind an account in WANDER_ACCESS=costly. */
+const COSTLY = /^\/api\/(planning|voice)(\/|$)/;
 
 // ---------------------------------------------------------------- rate limits
 // Fixed windows per client IP plus a per-instance ceiling, so a leaked URL
@@ -85,11 +174,11 @@ const LIMITS = [
   { name: 'planning', match: (p, m) => m === 'POST' && p.startsWith('/api/planning/'), perIp: 12, ipWindowMs: 10 * 60_000, global: 200, globalWindowMs: 60 * 60_000 },
   { name: 'supplies', match: (p, m) => m === 'POST' && p.startsWith('/api/supplies/'), perIp: 12, ipWindowMs: 10 * 60_000, global: 200, globalWindowMs: 60 * 60_000 },
   { name: 'voice', match: (p, m) => m === 'POST' && p.startsWith('/api/voice/'), perIp: 60, ipWindowMs: 10 * 60_000, global: 800, globalWindowMs: 60 * 60_000 },
-  // Each password sign-in and each registration sends an SMS code, so those stay strict; entering the code
-  // and the other auth posts (logout) get their own budget, so typos do not block a later sign-in.
-  { name: 'signin', match: (p, m) => m === 'POST' && p === '/api/auth/login', perIp: 6, ipWindowMs: 15 * 60_000, global: 40, globalWindowMs: 60 * 60_000 },
-  { name: 'register', match: (p, m) => m === 'POST' && p === '/api/auth/register', perIp: 5, ipWindowMs: 15 * 60_000, global: 40, globalWindowMs: 60 * 60_000 },
-  { name: 'signin-code', match: (p, m) => m === 'POST' && p === '/api/auth/code', perIp: 10, ipWindowMs: 15 * 60_000, global: 200, globalWindowMs: 60 * 60_000 },
+  // Sign-in: a whole jury may share one Wi-Fi. Password logins are generous unless each one can send an SMS
+  // (sms mode); code checks and registrations (which send SMS) stay strict.
+  { name: 'signin', match: (p, m) => m === 'POST' && p === '/api/auth/login', perIp: ACCOUNTS === 'sms' ? 6 : 30, ipWindowMs: 15 * 60_000, global: ACCOUNTS === 'sms' ? 40 : 600, globalWindowMs: 60 * 60_000 },
+  { name: 'signin-code', match: (p, m) => m === 'POST' && p === '/api/auth/code', perIp: 6, ipWindowMs: 15 * 60_000, global: 100, globalWindowMs: 60 * 60_000 },
+  { name: 'register', match: (p, m) => m === 'POST' && p === '/api/auth/register', perIp: 3, ipWindowMs: 15 * 60_000, global: 20, globalWindowMs: 60 * 60_000 },
   { name: 'auth', match: (p, m) => m === 'POST' && p.startsWith('/api/auth/'), perIp: 30, ipWindowMs: 15 * 60_000, global: 600, globalWindowMs: 60 * 60_000 },
   { name: 'community-write', match: (p, m) => m === 'POST' && p.startsWith('/api/community/'), perIp: 20, ipWindowMs: 10 * 60_000, global: 300, globalWindowMs: 60 * 60_000 },
   { name: 'api', match: (p) => p.startsWith('/api/'), perIp: 300, ipWindowMs: 60_000, global: 20_000, globalWindowMs: 60 * 60_000 },
@@ -130,7 +219,8 @@ function clientIp(req) {
   return req.socket.remoteAddress ?? 'unknown';
 }
 
-const MAX_BODY = { '/api/voice/transcribe': 6 * 1024 * 1024 };
+// Same limits as apps/api: imported and offline-planned tours can be up to 2 MB.
+const MAX_BODY = { '/api/voice/transcribe': 6 * 1024 * 1024, '/api/tours/import': 2 * 1024 * 1024, '/api/forecast/region': 2 * 1024 * 1024, '/api/forecast/seasonal': 2 * 1024 * 1024, '/api/maps/offline-plan': 2 * 1024 * 1024 };
 const DEFAULT_MAX_BODY = 512 * 1024;
 
 // ---------------------------------------------------------------- headers
@@ -232,31 +322,71 @@ async function serveStatic(req, res, urlPath) {
   createReadStream(body).on('error', () => res.destroy()).pipe(res);
 }
 
-// ---------------------------------------------------------------- friendly limit page
+// ---------------------------------------------------------------- friendly auth pages
 /** Form posts and page loads get HTML; fetch() calls keep JSON. */
 const wantsHtml = (req) =>
   String(req.headers.accept ?? '').includes('text/html') || String(req.headers['content-type'] ?? '').startsWith('application/x-www-form-urlencoded');
 
 function tooManyPage(retryAfter) {
   const minutes = Math.max(1, Math.ceil(retryAfter / 60));
-  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Zu viele Versuche · Wander</title><style>body{font:16px/1.5 system-ui,sans-serif;margin:0;background:#f6f5f0;color:#1d2b24}
-main{max-width:26rem;margin:15vh auto;padding:1.5rem;background:#fff;border-radius:1rem;box-shadow:0 1px 4px #0002}
-a{display:inline-block;margin-top:1rem;padding:.7rem 1.1rem;border-radius:.7rem;background:#1f6b4f;color:#fff;text-decoration:none}</style></head>
-<body><main><h1>Zu viele Versuche</h1><p>Von diesem Netz kamen gerade sehr viele Anmeldeversuche. Bitte in ${minutes} ${minutes === 1 ? 'Minute' : 'Minuten'} erneut versuchen.</p>
-<a href="/api/auth/login">Zur Anmeldung</a></main></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark">
+<title>Too many attempts · Wander</title><style>body{font:16px/1.5 system-ui,sans-serif;margin:0;background:#202B27;color:#EEF4EC}
+main{max-width:26rem;margin:15vh auto;padding:1.5rem;background:#17221E;border-radius:1rem;box-shadow:0 1px 4px #0006}
+a{display:inline-block;margin-top:1rem;padding:.7rem 1.1rem;border-radius:.7rem;background:#77D7AE;color:#17221E;text-decoration:none}</style></head>
+<body><main><h1>Too many attempts</h1><p>There were a lot of sign-in attempts from this network just now. Please try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.</p>
+<a href="/api/auth/login">Back to sign-in</a></main></body></html>`;
+}
+
+/**
+ * Demo accounts sign in without a code, so the sign-in page must not promise an SMS. apps/api has no switch
+ * for that text yet (only together with the visible test hint), so the wrapper swaps the sentence in its HTML.
+ */
+function withoutSmsPromise(res) {
+  const SWAPS = [
+    ['After signing in, you will get a confirmation code by SMS.', 'Sign in with your Wander account.'],
+    ['Nach der Anmeldung erhältst du einen Bestätigungscode per SMS.', 'Melde dich mit deinem Wander-Konto an.'],
+  ];
+  let html = false;
+  const writeHead = res.writeHead.bind(res);
+  res.writeHead = (status, ...rest) => {
+    const headers = rest.find((r) => r && typeof r === 'object') ?? {};
+    const type = String(headers['content-type'] ?? headers['Content-Type'] ?? res.getHeader('content-type') ?? '');
+    html = type.includes('text/html');
+    if (html) {
+      for (const key of Object.keys(headers)) if (key.toLowerCase() === 'content-length') delete headers[key];
+      res.removeHeader('content-length');
+    }
+    return writeHead(status, ...rest);
+  };
+  const end = res.end.bind(res);
+  res.end = (chunk, ...rest) => {
+    if (html && chunk != null && typeof chunk !== 'function') chunk = SWAPS.reduce((text, [from, to]) => text.replace(from, to), String(chunk));
+    return end(chunk, ...rest);
+  };
 }
 
 // ---------------------------------------------------------------- request routing
+/**
+ * Open without a session in every mode: the jury-facing model page (/model and its alias /benchmark, its own entry model.html),
+ * the hashed build files it loads, its icon and the bundled Kesch-Trek it answers from.
+ */
+const PUBLIC_PAGES = new Map(['/model', '/model/', '/benchmark', '/benchmark/'].map((page) => [page, '/model.html']));
+const PUBLIC_FILES = /^\/(model\.html$|assets\/|icons\/|examples\/kesch-trek\.tour\.json$)/;
+
 /** Pages and static files behind the sign-in (gate only); API routes are checked by the account instance. */
 function pageNeedsSession(path) {
-  return ACCESS === 'gate' && !path.startsWith('/api/') && !path.startsWith('/models/');
+  return ACCESS === 'gate' && !path.startsWith('/api/') && !path.startsWith('/models/') && !PUBLIC_PAGES.has(path) && !PUBLIC_FILES.test(path);
 }
 
 /** Which app instance answers an API path. */
-function apiFor(path) {
+function apiFor(path, req) {
   if (!accountApi) return api;
-  return ACCESS === 'gate' || ACCOUNT_ROUTES.test(path) ? accountApi : api;
+  if (ACCESS === 'gate' || ACCOUNT_ONLY.test(path)) return accountApi;
+  if (ACCESS === 'costly' && COSTLY.test(path)) return accountApi;
+  // Guest mode: paid routes only with a (guest) session, so the per-guest caps always apply.
+  if (GUEST && COSTLY.test(path)) return accountApi;
+  // Signed-in visitors get their account everywhere (planning saves to "Meine Touren").
+  return sessionOf(req) ? accountApi : api;
 }
 
 const server = http.createServer(async (req, res) => {
@@ -275,13 +405,16 @@ const server = http.createServer(async (req, res) => {
       return api.routing(req, res);
     }
 
+    // Guest mode: the poster's QR link lands a fresh guest in the companion on the Kesch-Trek.
+    if (GUEST && path === '/try') return send(res, 302, '', { location: '/?try=1&tour=kesch&stage=2#/unterwegs/kesch' });
+
     if (path.startsWith('/models/')) {
       if (!MODELS_BASE_URL) return json(res, 404, { error: 'models-not-configured' });
       // Same-origin path for the app and its service worker; bytes come from the bucket (CORS + Range there).
       return send(res, 302, '', { location: `${MODELS_BASE_URL}${url.pathname.slice('/models'.length)}`, 'cache-control': 'public, max-age=300' });
     }
 
-    if (pageNeedsSession(path) && !(await hasSession(req))) {
+    if (pageNeedsSession(path) && !(await hasAccount(req))) {
       const wantsPage = req.method === 'GET' && String(req.headers.accept ?? '').includes('text/html');
       if (wantsPage) return send(res, 302, '', { location: '/api/auth/login' });
       return json(res, 401, { error: 'unauthenticated', login: '/api/auth/login' });
@@ -302,13 +435,14 @@ const server = http.createServer(async (req, res) => {
       const setHeader = res.setHeader.bind(res);
       res.setHeader = (name, value) => (String(name).toLowerCase() === 'access-control-allow-origin' ? res : setHeader(name, value));
 
-      if (path.startsWith('/api/auth/') && !accountApi)
-        return json(res, 404, { error: 'access-open', message: 'Sign-in is switched off (WANDER_ACCESS=open).' });
+      if (ACCOUNT_ONLY.test(path) && !accountApi)
+        return json(res, 404, { error: 'accounts-off', message: 'Accounts are switched off (WANDER_ACCOUNTS=off).' });
       // apps/api strips the /api prefix itself (#45), except for the sign-in flow under /api/auth/.
-      return apiFor(path).routing(req, res);
+      if (ACCOUNTS === 'demo' && path.startsWith('/api/auth/')) withoutSmsPromise(res);
+      return apiFor(path, req).routing(req, res);
     }
 
-    return await serveStatic(req, res, path);
+    return await serveStatic(req, res, PUBLIC_PAGES.get(path) ?? path);
   } catch (error) {
     console.error(`request failed: ${error instanceof Error ? error.name : 'error'}`);
     if (!res.headersSent) json(res, 500, { error: 'internal' });
@@ -320,11 +454,13 @@ const server = http.createServer(async (req, res) => {
 server.requestTimeout = 90_000;
 server.headersTimeout = 15_000;
 server.keepAliveTimeout = 65_000;
-server.listen(PORT, '0.0.0.0', () => console.log(`wander listening on :${PORT} access=${ACCESS} models=${MODELS_BASE_URL ? 'bucket' : 'off'}`));
+server.listen(PORT, '0.0.0.0', () =>
+  console.log(`wander listening on :${PORT} access=${ACCESS} accounts=${ACCOUNTS} db=${dbKind} models=${MODELS_BASE_URL ? 'bucket' : 'off'}`),
+);
 
 for (const signal of ['SIGTERM', 'SIGINT']) {
   process.on(signal, () => {
-    server.close(() => process.exit(0));
+    server.close(() => Promise.resolve(database?.end()).catch(() => {}).finally(() => process.exit(0)));
     setTimeout(() => process.exit(0), 8_000).unref();
   });
 }

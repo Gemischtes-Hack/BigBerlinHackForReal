@@ -7,6 +7,18 @@
 # gemini-hosting-key.sh is not overwritten); FORCE_SECRETS=1 adds a new version.
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
+
+# ./secrets.sh database-url | maptiler-key | demo-password : one value, hidden input (demo-password: generated).
+prompt_secret() {
+  local id="$1" label="$2" value
+  [[ -t 0 ]] || die "run in a terminal (hidden input)"
+  read -r -s -p "$label (hidden): " value
+  echo >&2
+  [[ -n "$value" ]] || die "empty"
+  printf '%s' "$value" | FORCE_SECRETS=1 put_secret "$id"
+  unset value
+  if gc iam service-accounts describe "$RUNTIME_SA" >/dev/null 2>&1; then grant "$id"; fi
+}
 guard_project
 : "${WANDER_ACCESS:=open}"
 
@@ -45,6 +57,22 @@ grant() {
   gc secrets add-iam-policy-binding "$1" \
     --member="serviceAccount:${RUNTIME_SA}" --role=roles/secretmanager.secretAccessor --condition=None >/dev/null
 }
+
+case "${1:-}" in
+  database-url)
+    prompt_secret wander-database-url "PostgreSQL URL (postgresql://USER:PASSWORD@/DB?host=/cloudsql/PROJECT:REGION:INSTANCE)"
+    exit 0 ;;
+  maptiler-key)
+    prompt_secret "$MAPTILER_SECRET" "MapTiler browser key"
+    exit 0 ;;
+  demo-password)
+    # Random, stored only in Secret Manager; read it there to hand it to the jury.
+    openssl rand -base64 18 | tr -d '/+=\n' | cut -c1-20 | FORCE_SECRETS=1 put_secret wander-demo-password
+    if gc iam service-accounts describe "$RUNTIME_SA" >/dev/null 2>&1; then grant wander-demo-password; fi
+    exit 0 ;;
+  '') ;;
+  *) die "usage: $0 [database-url|maptiler-key|demo-password]" ;;
+esac
 
 for name in GEMINI_API_KEY GRADIUM_API_KEY TAVILY_API_KEY VONAGE_API_KEY VONAGE_API_SECRET; do
   id="wander-$(echo "$name" | tr 'A-Z_' 'a-z-')"
