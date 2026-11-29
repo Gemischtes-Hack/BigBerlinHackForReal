@@ -104,7 +104,7 @@ export function PartnersPage() {
         <p className="pp-checked" role="status">
           {check.kind === 'loading' && 'Asking the live server for each partner …'}
           {check.kind === 'failed' && 'The live partner check is not reachable right now; the cards still show where each partner is used.'}
-          {check.kind === 'done' && `Live status from the hosted app, checked ${time(check.checkedAt)}. No keys or numbers are shown.`}
+          {check.kind === 'done' && `Live status from the server, checked ${time(check.checkedAt)}. No keys or numbers are shown.`}
         </p>
         <nav aria-label="Partners" className="pp-jump">
           {[...PARTNER_CARDS, AIKIDO].map((card) => <a key={card.key} href={`#${card.key}`}>{card.name}</a>)}
