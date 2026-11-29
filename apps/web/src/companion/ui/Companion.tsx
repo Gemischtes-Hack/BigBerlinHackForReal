@@ -17,6 +17,7 @@ import { mapFocus } from './map-focus.ts';
 import { DownloadAction } from '../../offline/SaveOffline.tsx';
 import { defaultFieldTour, KESCH_DOCUMENT_ID, KESCH_LABEL, KESCH_TOUR_ID } from './saved-tour.ts';
 import { useCompanion } from './useCompanion.ts';
+import { DemoPositionChip } from './DemoPositionChip.tsx';
 import { OFFLINE_VOICE_NOTE, useVoice, type VoicePhase } from './useVoice.ts';
 import { CheckIn } from '../../share/CheckIn.tsx';
 import './companion.css';
@@ -468,7 +469,8 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
     return drawn && infoCover > 0 ? { ...drawn, cover: { bottom: infoCover } } : drawn;
   }, [focus, tour, infoCover]);
   const bundledOverlay = useMemo(() => (bundled && tour ? toGeoJson(tour) : undefined), [bundled, tour]);
-  const position = location?.position.slice(0, 2) as [number, number] | undefined;
+  // the map shows the device only where the answers follow it, never next to the demo position
+  const position = companion.field.location?.position.slice(0, 2) as [number, number] | undefined;
   const totalKm = tour ? tour.stages.reduce((sum, stage) => sum + stage.distanceM, 0) / 1000 : 0;
   const hereKm = focus?.here.km ?? 0;
 
@@ -585,6 +587,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
             : companion.reading.status === 'denied' ? 'Standortfreigabe fehlt.'
             : companion.reading.status === 'pending' ? 'Standort wird gesucht …' : 'Standort derzeit nicht verfügbar.'}
         </p>
+        <DemoPositionChip field={companion.field} />
       </section>
 
       <div className="companion-scroll" ref={scroller}>
