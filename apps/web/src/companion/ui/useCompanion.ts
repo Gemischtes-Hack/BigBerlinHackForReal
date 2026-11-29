@@ -101,12 +101,17 @@ export function useCompanion() {
   // The model loads as soon as the screen opens: from device storage, or
   // downloaded once while online. Offline without a stored model the rules answer.
   useEffect(() => {
+    // an engine that was disposed (remount, React's dev double effect) must not report "ready" for the new one
+    let live = true;
     const created = createWllamaEngine(config);
     engine.current = created;
     void created.isCached().then((cached) => {
-      if (cached || navigator.onLine) created.load(setModel).catch(() => {});
+      if (live && (cached || navigator.onLine)) created.load((state) => live && setModel(state)).catch(() => {});
     });
-    return () => void created.dispose();
+    return () => {
+      live = false;
+      void created.dispose();
+    };
   }, []);
 
   const loadModel = useCallback(() => {
