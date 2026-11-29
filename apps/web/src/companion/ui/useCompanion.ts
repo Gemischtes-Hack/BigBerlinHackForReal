@@ -108,7 +108,10 @@ export function useCompanion(tourId?: string, live?: Tour) {
 
   const byDay = full?.state === 'ready' && walkedByDay(full.tour) ? full.tour : null;
   const stageIndex = byDay ? Math.min(stage, byDay.stages.length - 1) : 0;
+  /** Bumped when the stage or tour changes, so an answer still running for the old one is dropped. */
+  const view = useRef(0);
   const setStage = useCallback((next: number) => {
+    view.current += 1;
     setStageState(next);
     setExchange(null);
     setManualKm(null);
@@ -116,6 +119,7 @@ export function useCompanion(tourId?: string, live?: Tour) {
 
   // Another tour starts without the last answer and the hand-set position.
   useEffect(() => {
+    view.current += 1;
     setExchange(null);
     setManualKm(null);
     setActive(null);
@@ -198,8 +202,10 @@ export function useCompanion(tourId?: string, live?: Tour) {
     async (sentence: string, chosenCommand?: Command) => {
       if (!sentence.trim() || busy) return;
       setBusy(true);
+      const asked = view.current;
       try {
-        setExchange(await companion.ask(sentence.trim(), situation(), chosenCommand));
+        const result = await companion.ask(sentence.trim(), situation(), chosenCommand);
+        if (view.current === asked) setExchange(result);
       } finally {
         setBusy(false);
       }
