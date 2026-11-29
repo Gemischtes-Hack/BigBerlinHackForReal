@@ -21,6 +21,8 @@ export interface BriefingDeps {
   fetch: Fetch;
   now: () => number;
   tours?: TourStore | undefined;
+  /** Prepares speech for the first sentence, so „Vorlesen“ starts at once. */
+  warmSpeech?: ((text: string, lang: BriefingLang) => void) | undefined;
 }
 
 const STATUSES = new Set(['ok', 'unavailable', 'unsupported_region', 'not_checked']);
@@ -59,6 +61,14 @@ export function registerBriefingRoutes(app: FastifyInstance, deps: BriefingDeps)
       const lang: BriefingLang = request.body.lang === 'en' ? 'en' : 'de';
       const now = toInstant(deps.now());
       const prepared = prepareBriefing(tour, { lang, now, bulletin: readBulletin(request.body.bulletin) });
+      // A client that reads NDJSON gets the template at once and the rephrased text when Gemini answers.
+      const streaming = String(request.headers.accept ?? '').includes('application/x-ndjson');
+      if (streaming) {
+        reply.hijack();
+        reply.raw.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' });
+        const draft = assembleBriefing(tour, prepared, { generatedAt: now, sentences: templateSentences(prepared.facts), method: 'template', model: null, fallbackReason: deps.config.geminiKey ? 'Entwurf, Gemini formuliert noch' : 'Gemini nicht konfiguriert' });
+        reply.raw.write(`${JSON.stringify({ type: 'draft', briefing: draft })}\n`);
+      }
 
       let sentences: BriefingSentence[] = templateSentences(prepared.facts);
       let method: TourBriefing['method'] = 'template';
@@ -81,12 +91,16 @@ export function registerBriefingRoutes(app: FastifyInstance, deps: BriefingDeps)
         generatedAt: now, sentences, method, model: method === 'gemini' ? deps.config.geminiModel : null, fallbackReason,
       });
 
+      deps.warmSpeech?.(briefing.sentences[0]?.text ?? '', lang);
+
       const routeId = request.body.routeId;
       let stored = false;
       if (deps.tours && request.account && isRouteId(routeId) && routeId === tour.id) {
-        stored = await deps.tours.putBriefing(request.account.id, routeId, briefing);
+        stored = await deps.tours.putBriefing(request.account.id, routeId, briefing).catch(() => false);
       }
-      return reply.header('cache-control', 'no-store').send({ briefing, stored });
+      if (!streaming) return reply.header('cache-control', 'no-store').send({ briefing, stored });
+      reply.raw.end(`${JSON.stringify({ type: 'result', briefing, stored })}\n`);
+      return reply;
     },
   );
 

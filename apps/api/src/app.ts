@@ -13,7 +13,8 @@ import { BETA_ACCESS_PATH, registerBetaAccess, type BetaOptions } from './auth/b
 import { registerAuth, type AuthOptions } from './auth/routes.ts';
 import { serveWeb } from './auth/static.ts';
 // voice-input: Gradium speech-to-text proxy.
-import { registerVoiceRoutes, type VoiceDeps } from './voice/routes.ts';
+import { registerVoiceRoutes, warmSpeech, type VoiceDeps } from './voice/routes.ts';
+import { SpeechCache } from './voice/stream.ts';
 import { registerRegionalRoutes } from './regional/routes.ts';
 // community-routes
 import { registerCommunityRoutes } from './community/routes.ts';
@@ -64,13 +65,19 @@ export function buildApp(
   });
   // route-planning
   registerPlanningRoutes(app, { config: configFromEnv(), fetch: (url, init) => fetch(url, init), now: deps.now ?? Date.now }, access.tours);
+  const voice: VoiceDeps = {
+    apiKey: deps.voice?.apiKey ?? (() => process.env['GRADIUM_API_KEY']),
+    fetch: deps.voice?.fetch ?? ((url, init) => fetch(url, init)),
+    cache: deps.voice?.cache ?? new SpeechCache(deps.now ?? Date.now),
+  };
   registerBriefingRoutes(app, {
     config: deps.briefing?.config ?? configFromEnv(),
     fetch: deps.briefing?.fetch ?? ((url, init) => fetch(url, init)),
     now: deps.now ?? Date.now,
     tours: access.tours,
+    warmSpeech: (text, lang) => warmSpeech(voice, text, lang),
   });
-  registerVoiceRoutes(app, { apiKey: deps.voice?.apiKey ?? (() => process.env['GRADIUM_API_KEY']), fetch: deps.voice?.fetch ?? ((url, init) => fetch(url, init)) });
+  registerVoiceRoutes(app, voice);
   registerRegionalRoutes(app, {
     // Overpass answers 406 without a User-Agent.
     fetch: deps.fetch ?? ((url, init) => fetch(url, { ...init, headers: { 'User-Agent': 'wander-prototype/0.0' } })),

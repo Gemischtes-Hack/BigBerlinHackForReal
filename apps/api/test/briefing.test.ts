@@ -160,3 +160,55 @@ test('PostgreSQL keeps briefings per account tour and drops them with the tour',
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+const pcmStream = gunzipSync(readFileSync(new URL('gradium-tts-pcm.ndjson.gz', DIR))).toString();
+/** Replays the recorded PCM stream in uneven pieces, as the network delivers it. */
+function streamingVoice(calls: string[] = []): VoiceFetch {
+  return async (url, init) => {
+    calls.push(JSON.parse(String(init.body)).text as string);
+    const bytes = new TextEncoder().encode(pcmStream);
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (let at = 0; at < bytes.length; at += 4093) controller.enqueue(bytes.subarray(at, at + 4093));
+        controller.close();
+      },
+    });
+    return Object.assign({ ok: true, status: 200, text: async () => pcmStream }, { body });
+  };
+}
+
+test('streamed speech forwards Gradium PCM as it arrives', async () => {
+  const app = buildApp({ voice: { apiKey: () => 'recorded-key', fetch: streamingVoice() } });
+  const response = await app.inject({ method: 'POST', url: '/voice/speak/stream', payload: { text: 'Briefing bereit.', lang: 'de' } });
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.headers['content-type'], 'audio/L16; rate=48000; channels=1');
+  assert.equal(response.headers['x-speech-source'], 'live');
+  const expected = pcmStream.split('\n').filter((line) => line.includes('"type":"audio"'))
+    .reduce((total, line) => total + Buffer.from((JSON.parse(line) as { audio: string }).audio, 'base64').length, 0);
+  assert.equal(response.rawPayload.length, expected);
+  assert.equal(expected % 2, 0);
+  const failing = buildApp({ voice: { apiKey: () => 'k', fetch: async () => ({ ok: false, status: 500, text: async () => '' }) } });
+  assert.equal((await failing.inject({ method: 'POST', url: '/voice/speak/stream', payload: { text: 'Hallo' } })).statusCode, 502);
+});
+
+test('a new briefing prepares speech for its first sentence', async () => {
+  const calls: string[] = [];
+  const app = buildApp({ now, briefing: { config: configFromEnv({}) }, voice: { apiKey: () => 'recorded-key', fetch: streamingVoice(calls) } });
+  const { briefing } = (await post(app, { lang: 'de' })).body;
+  const first = briefing.sentences[0]!.text;
+  assert.deepEqual(calls, [first]);
+  const response = await app.inject({ method: 'POST', url: '/voice/speak/stream', payload: { text: first, lang: 'de' } });
+  assert.equal(response.headers['x-speech-source'], 'cached');
+  assert.ok(response.rawPayload.length > 0);
+  assert.equal(calls.length, 1, 'the prepared audio is replayed, not requested again');
+});
+
+test('an NDJSON client gets the template at once, then the rephrased briefing', async () => {
+  const app = buildApp({ now, briefing: { config, fetch: replay(recorded).fetch } });
+  const response = await app.inject({ method: 'POST', url: '/briefing', headers: { accept: 'application/x-ndjson' }, payload: { tour: exampleTour, lang: 'de' } });
+  const [draft, result] = response.body.trim().split('\n').map((line) => JSON.parse(line) as { type: string; briefing: TourBriefing });
+  assert.equal(draft!.type, 'draft');
+  assert.equal(draft!.briefing.method, 'template');
+  assert.equal(result!.type, 'result');
+  assert.equal(result!.briefing.method, 'gemini');
+});
