@@ -242,10 +242,12 @@ export async function runAgent(
   deps: { config: PlanningConfig; fetch: Fetch; now: () => number },
   input: { sentence: string; intent: Intent; profile?: HikerProfile | undefined },
   routes: RouteCache,
-  abort: AbortSignal,
+  outer: AbortSignal,
   progress: Progress,
 ): Promise<AgentResult> {
   const cfg = deps.config;
+  // Hard stop well inside the hosting's request timeout, so the rules can still answer in the same stream.
+  const abort = AbortSignal.any([outer, AbortSignal.timeout(cfg.agentDeadlineMs)]);
   const today = new Date(deps.now()).toISOString().slice(0, 10);
   const contents: GeminiContent[] = [{ role: 'user', parts: [{ text: describeRequest(input.sentence, input.intent, input.profile, today) }] }];
   const wanted = input.intent.days.value;

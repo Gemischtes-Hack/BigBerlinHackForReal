@@ -78,10 +78,9 @@ export function MapView({ insets, theme, basemap, layerControl }: { insets: Inse
     setTopoFailed(false);
     setSatelliteFailed(false);
   }, [basemap, stage.id]);
-  const imageryMissing = basemap === 'aerial' && !satelliteTileJson;
   const imageryFailed = basemap === 'aerial' && satelliteFailed;
   const standard = topoFailed ? 'simple' : 'topo';
-  const effectiveBasemap = imageryMissing || imageryFailed || basemap === 'topo' ? standard : basemap;
+  const effectiveBasemap = imageryFailed || basemap === 'topo' ? standard : basemap;
   const onBasemapError = useCallback((source: string) => {
     if (source === 'aerial') setSatelliteFailed(true);
     else if (source === 'topo') setTopoFailed(true);
@@ -209,16 +208,15 @@ export function MapView({ insets, theme, basemap, layerControl }: { insets: Inse
         )}
       </div>
 
-      {renderer.kind === 'webgl' && effectiveBasemap === 'aerial' && (
+      {renderer.kind === 'webgl' && effectiveBasemap === 'aerial' && satelliteTileJson && (
         <a className="maptiler-credit" href="https://www.maptiler.com/" target="_blank" rel="noreferrer">
           <img src="https://api.maptiler.com/resources/logo.svg" alt="MapTiler" width="100" />
         </a>
       )}
 
-      {renderer.kind === 'webgl' && (imageryMissing || imageryFailed) && (
+      {renderer.kind === 'webgl' && imageryFailed && (
         <p className="panel basemap-notice" role="status" data-testid="basemap-notice">
-          {imageryMissing ? 'Satellite imagery needs a MapTiler key. The map shows Topo.'
-            : 'Satellite imagery could not load. The map shows Topo.'}
+          Satellite imagery could not load. The map shows Topo.
         </p>
       )}
 

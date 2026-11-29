@@ -23,9 +23,11 @@ describe('basemaps', () => {
     expect(BASEMAP_OPTIONS.map((o) => o.value)).toEqual([...BASEMAPS]);
   });
 
-  it('keeps map credits and enables MapTiler only with a key', async () => {
+  it('keeps map credits, uses MapTiler with a key and keyless Esri imagery without one', async () => {
     expect(JSON.stringify(style('topo').sources.topo)).toContain('OpenTopoMap');
-    expect((await satelliteStyle('')).sources.aerial).toBeUndefined();
+    const keyless = (await satelliteStyle('')).sources.aerial;
+    expect(keyless).toMatchObject({ type: 'raster', tiles: [expect.stringContaining('server.arcgisonline.com/ArcGIS/rest/services/World_Imagery')] });
+    expect(JSON.stringify(keyless)).toContain('Esri, Maxar, Earthstar Geographics');
     expect((await satelliteStyle('test-key')).sources.aerial).toEqual({
       type: 'raster', url: 'https://api.maptiler.com/tiles/satellite-v2/tiles.json?key=test-key', tileSize: 512,
     });
