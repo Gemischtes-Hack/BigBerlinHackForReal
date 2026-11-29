@@ -988,3 +988,22 @@
 .companion-model-notice .button {
   min-height: var(--touch-target);
 }
+
+.companion-save {
+  min-height: var(--touch-target);
+}
+
+.companion-save-slot {
+  flex: none;
+  width: var(--touch-target);
+  height: var(--touch-target);
+}
+
+.companion-headsup[data-placeholder] {
+  visibility: hidden;
+}
+
+.companion-stage-placeholder {
+  min-height: 20px;
+  font-size: var(--font-size-caption);
+}

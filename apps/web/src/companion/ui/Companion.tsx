@@ -61,8 +61,29 @@ function modelLine(state: LoadState, name: string, bytes: number): string {
  * the progress; after a failure the reason and a retry. Hidden once the model is
  * ready or while a stored one loads.
  */
+const CACHED_KEY = 'wander.companionModelStored';
+
+/** What the last check said about the stored model; a first visit has none stored. */
+function lastKnownCached(): boolean {
+  try {
+    return window.localStorage.getItem(CACHED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 function ModelNotice({ companion, online }: { companion: ReturnType<typeof useCompanion>; online: boolean }) {
-  const { model, modelBytes, modelCached } = companion;
+  const { model, modelBytes } = companion;
+  // until the device is checked, the last answer stands in, so the notice does not push the questions down later
+  const modelCached = companion.modelCached ?? lastKnownCached();
+  useEffect(() => {
+    if (companion.modelCached === null) return;
+    try {
+      window.localStorage.setItem(CACHED_KEY, companion.modelCached ? '1' : '0');
+    } catch {
+      /* storage can be blocked; the notice then waits for the check */
+    }
+  }, [companion.modelCached]);
   const mb = Math.round(modelBytes / 1e6);
   if (model.state === 'downloading') {
     return (
@@ -476,6 +497,12 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
               {offline ? 'Ohne Netz' : offlineReady ? 'Geht auch offline' : 'Für ohne Netz: offline speichern'}
             </span>
           </p>
+          {bundled && !companion.stages && (
+            <>
+              <p className="companion-stage companion-stage-placeholder" aria-hidden="true">&nbsp;</p>
+              <p className="companion-clock" aria-hidden="true">&nbsp;</p>
+            </>
+          )}
           {companion.stages && (
             <>
               <label className="companion-stage">
@@ -501,6 +528,8 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
         </button>
       </header>
 
+      {/* room for a heads-up while the tour is read, so the map does not move down when one comes */}
+      {!note && companion.active === null && tourId && <div className="companion-headsup" data-placeholder aria-hidden="true">&nbsp;</div>}
       {note && (
         <button
           type="button"
@@ -578,13 +607,16 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
         )}
 
         <ModelNotice companion={companion} online={online} />
-        {bundled && companion.whole && (
+        {/* the line stands from the first frame, so the questions below do not jump when the route has loaded */}
+        {bundled && (
           <div className="companion-save">
             <span>
               {mapSaved ? 'Kesch-Trek mit Karte auf dem Gerät' : 'Kesch-Trek mit Karte und Begleiter offline speichern'}
               {mapSaved && (companion.modelCached ? ' · Begleiter offline bereit' : ' · Begleiter noch nicht offline')}
             </span>
-            <DownloadAction tourId={KESCH_DOCUMENT_ID} snapshot={{ tour: companion.whole }} />
+            {companion.whole && !library.loading
+              ? <DownloadAction tourId={KESCH_DOCUMENT_ID} snapshot={{ tour: companion.whole }} />
+              : <span className="companion-save-slot" aria-hidden="true" />}
           </div>
         )}
 
