@@ -43,7 +43,7 @@ test('the emergency contact is kept only with consent and shown masked', async (
   const { app, cookie } = await setup();
   const refused = await app.inject({ method: 'PUT', url: '/api/profile/contact', headers: cookie(), payload: { ...contact, consent: false } });
   assert.equal(refused.statusCode, 400);
-  assert.match(refused.json().message, /Zustimmung/);
+  assert.match(refused.json().message, /consent/);
   const saved = await app.inject({ method: 'PUT', url: '/api/profile/contact', headers: cookie(), payload: contact });
   assert.equal(saved.statusCode, 200);
   const read = (await app.inject({ url: '/api/profile/contact', headers: cookie() })).json();
@@ -70,7 +70,7 @@ test('a shared link opens without an account and shows no account data', async (
   const page = await app.inject({ url: path, headers: { accept: 'text/html' } });
   assert.equal(page.statusCode, 200);
   assert.match(page.headers['content-type'] as string, /text\/html/);
-  for (const text of ['Zermatt → Schwarzsee', 'Unterwegs. Meldung erwartet bis 13:40', 'tel:112', 'tel:1414', 'Geplanter Start', 'Sa 10.10. 08:00']) assert.ok(page.body.includes(text), text);
+  for (const text of ['Zermatt → Schwarzsee', 'On the way. Check-in expected by 13:40', 'tel:112', 'tel:1414', 'Planned start', 'Sat 10 Oct 08:00']) assert.ok(page.body.includes(text), text);
   for (const secret of ['alice', 'wander.test', '41790000000']) assert.ok(!page.body.includes(secret), secret);
   const json = (await app.inject({ url: `${path}?format=json` })).json();
   assert.deepEqual(Object.keys(json).sort(), ['checkedInAt', 'expiresAt', 'plan']);
@@ -87,21 +87,21 @@ test('sharing with the contact sends the start text in test mode, check-in sends
   const shared = (await app.inject({ method: 'POST', url: `/api/tours/${id}/share`, headers: cookie(), payload: { tour, notify: true } })).json();
   assert.equal(sent.length, 1);
   assert.equal(sent[0]!.to, '41791234567');
-  assert.ok(sent[0]!.text.startsWith('Wander-Tourplan von Lukas: Zermatt - Schwarzsee'));
-  assert.ok(sent[0]!.text.includes('Ohne Meldung bis 14:40: Notruf 112 oder Rega 1414 anrufen.'));
+  assert.ok(sent[0]!.text.startsWith('Wander tour plan from Lukas: Zermatt - Schwarzsee'));
+  assert.ok(sent[0]!.text.includes('No word by 14:40: call Emergency 112 or Rega 1414.'));
   assert.ok(sent[0]!.text.endsWith(shared.link));
   assert.deepEqual(shared.messages.map((m: { kind: string; status: string; to: string; segments: number }) => [m.kind, m.status, m.to, m.segments]), [['start', 'dry-run', '+41 ••• 567', 2]]);
-  assert.match(logged[0]!, /^\[sms testmodus\] an \+41 ••• 567: Wander-Tourplan/);
+  assert.match(logged[0]!, /^\[sms test mode\] to \+41 ••• 567: Wander tour plan/);
   assert.ok(!logged[0]!.includes('791234567'));
 
   advance(4 * 60 * 60_000);
   const checked = (await app.inject({ method: 'POST', url: `/api/tours/${id}/share/checkin`, headers: cookie() })).json();
   assert.equal(checked.checkedInAt, '2026-10-10T09:00:00Z');
-  assert.equal(sent[1]!.text, 'Wander: Lukas ist angekommen (Zermatt - Schwarzsee, 11:00). Die Meldefrist entfällt.');
+  assert.equal(sent[1]!.text, 'Wander: Lukas has arrived (Zermatt - Schwarzsee, 11:00). No need to raise the alarm.');
   const again = (await app.inject({ method: 'POST', url: `/api/tours/${id}/share/checkin`, headers: cookie() })).json();
   assert.equal(again.messages.length, 2, 'a second tap sends nothing');
   const page = await app.inject({ url: new URL(shared.link).pathname });
-  assert.ok(page.body.includes('Angekommen um 11:00.'));
+  assert.ok(page.body.includes('Arrived at 11:00.'));
   const status = (await app.inject({ url: `/api/tours/${id}/share`, headers: cookie() })).json();
   assert.equal(status.checkedInAt, '2026-10-10T09:00:00Z');
   assert.equal(status.link, undefined, 'the token is not stored, so it is not returned later');
@@ -112,7 +112,7 @@ test('without check-in the page turns into the alarm after the deadline', async 
   const { link } = (await app.inject({ method: 'POST', url: `/api/tours/${id}/share`, headers: cookie(), payload: { tour } })).json();
   advance(8 * 60 * 60_000);
   const page = await app.inject({ url: new URL(link).pathname });
-  assert.ok(page.body.includes('Keine Meldung bis 14:40.'));
+  assert.ok(page.body.includes('No word by 14:40.'));
   assert.ok(page.body.includes('role="alert"'));
 });
 

@@ -15,9 +15,9 @@ export interface Plan {
 export function summarize(before: Plan, after: Plan, action: RevisionAction): string {
   const a = before.alternatives[0]?.measures;
   const b = after.alternatives[0]?.measures;
-  const label = { shorter: 'Kürzer', reverse: 'Richtung umgekehrt', meal: 'Einkehr ergänzt' }[action];
-  if (!a || !b) return `${label}: keine Vergleichsroute`;
-  return `${label}: ${a.distanceKm} km / ${a.ascentM} hm → ${b.distanceKm} km / ${b.ascentM} hm`;
+  const label = { shorter: 'Shorter', reverse: 'Direction reversed', meal: 'Food stop added' }[action];
+  if (!a || !b) return `${label}: no route to compare`;
+  return `${label}: ${a.distanceKm} km / ${a.ascentM} m → ${b.distanceKm} km / ${b.ascentM} m`;
 }
 
 /**

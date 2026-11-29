@@ -66,9 +66,9 @@ test('a T4 path becomes one exposure hazard, a T3 path a caution, both from map 
   const [finding] = findings;
   assert.equal(finding?.category, 'exposure');
   assert.equal(finding?.severity, 'hazard');
-  assert.equal(finding?.title, 'Alpine Route (T4)');
+  assert.equal(finding?.title, 'Alpine route (T4)');
   assert.equal(finding?.source, 'osm');
-  assert.match(finding?.detail ?? '', /schlecht erkennbar/);
+  assert.match(finding?.detail ?? '', /hard to see/);
   assert.ok(finding && finding.fromM >= 75 && finding.fromM <= 125 && finding.toM >= 675 && finding.toM <= 725, JSON.stringify(finding));
 });
 
@@ -88,9 +88,9 @@ test('slope from 30° is a caution, from 35° a hazard, never on a road, short s
   assert.equal(findings.length, 1);
   assert.equal(findings[0]?.category, 'steep_trail');
   assert.equal(findings[0]?.severity, 'hazard');
-  assert.equal(findings[0]?.title, 'Sehr steiles Gelände (bis 37°)');
+  assert.equal(findings[0]?.title, 'Very steep terrain (up to 37°)');
   assert.equal(findings[0]?.source, 'dem');
-  assert.match(findings[0]?.detail ?? '', /Rasterweite etwa 13 m/);
+  assert.match(findings[0]?.detail ?? '', /grid about 13 m/);
 
   const onRoad = assessTerrain(samples, { ways: [way('way/9', { highway: 'tertiary' }, 0, lengthM)], areas: [], slopes, demResolutionM: 13 });
   assert.deepEqual(onRoad, []);
@@ -109,8 +109,8 @@ test('glacier and scree areas under the line are found inside the polygon, not o
   assert.deepEqual(
     findings.map((f) => [f.category, f.severity, f.title]),
     [
-      ['glacier', 'hazard', 'Gletscher (Gornergletscher)'],
-      ['scree', 'caution', 'Geröll'],
+      ['glacier', 'hazard', 'Glacier (Gornergletscher)'],
+      ['scree', 'caution', 'Scree'],
     ],
   );
 });
@@ -225,7 +225,7 @@ test('unreachable sources become "nicht geprüft", never an empty all-clear', ()
   );
   const added = enriched.unassessed.slice(tour.unassessed.length);
   assert.equal(added.length, tour.stages.length * 2);
-  assert.ok(added.every((entry) => entry.reason.includes('nicht geprüft')));
+  assert.ok(added.every((entry) => entry.reason.includes('not checked')));
   assert.deepEqual(enriched.pois, []);
   assert.equal(enriched.hazards.length, tour.hazards.length);
 });

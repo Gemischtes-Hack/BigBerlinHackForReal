@@ -141,7 +141,7 @@ function Workspace({ forecast, action, status, ask }: { forecast: ReactNode; act
         </Sheet>
       ) : (
         <>
-          <aside className="inspector panel" ref={inspectorRef} aria-label="Etappe">
+          <aside className="inspector panel" ref={inspectorRef} aria-label="Stage">
             <StageSwitcher />
             {forecast}
             <Metrics />
@@ -165,7 +165,7 @@ function TourProblemScreen({ problem }: { problem: TourProblem }) {
   return (
     <main className="problem" data-testid="tour-problem" data-kind={problem.kind}>
       <div className="panel problem-card" role="alert">
-        <h1>Diese Tour kann nicht geöffnet werden</h1>
+        <h1>This tour cannot be opened</h1>
         <p>{problem.explanation}</p>
         <ul>
           {problem.details.map((detail) => (
@@ -195,7 +195,7 @@ function useStartForecast(enabled: boolean, shiftMin: number, tour?: ContractTou
           setState({
             status: 'unavailable',
             data: null,
-            reason: `Vorhersagedienst nicht erreichbar (${String(error)}). ${tour ? 'Die Karte zeigt die Route ohne Wetter.' : 'Die Karte zeigt die Beispieldaten.'}`,
+            reason: `Forecast service unreachable (${String(error)}). ${tour ? 'The map shows the route without weather.' : 'The map shows the sample data.'}`,
           });
         });
     }, 150);
@@ -298,7 +298,7 @@ export function App({ tourId }: { tourId?: string | undefined }) {
     if (tourId) {
       return {
         ok: false as const,
-        problem: { kind: 'invalid' as const, explanation: 'Diese geplante Tour ist in diesem Browser nicht mehr vorhanden. Plane sie neu oder öffne sie aus „Meine Touren“.', details: [] },
+        problem: { kind: 'invalid' as const, explanation: 'This planned tour is no longer in this browser. Plan it again or open it from “My tours”.', details: [] },
       };
     }
     const name = params.get('example');
@@ -341,7 +341,7 @@ export function App({ tourId }: { tourId?: string | undefined }) {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tour: planned }),
       signal: controller.signal,
     }).then(async (response) => {
-      if (!response.ok) throw new Error('Saisonwerte derzeit nicht verfügbar');
+      if (!response.ok) throw new Error('Seasonal values currently unavailable');
       return await response.json() as SeasonalOutlook;
     }).then((data) => {
       if (!controller.signal.aborted) setSeasonal(data);
@@ -352,7 +352,7 @@ export function App({ tourId }: { tourId?: string | undefined }) {
   // What gets saved: the planned tour with the forecast it was checked against.
   const toSave = useMemo(() => (assessedRoute && forecast.data ? applyVerdict(assessedRoute, forecast.data.verdict) : assessedRoute), [assessedRoute, forecast.data]);
   if (offlineFallback && tourId) return <OfflineApp mapTourId={tourId} />;
-  if (tourId && isAccountRoute(tourId) && !planned && !routeError) return <p role="status"><LoadingIndicator /> Tour wird geladen …</p>;
+  if (tourId && isAccountRoute(tourId) && !planned && !routeError) return <p role="status"><LoadingIndicator /> Loading tour …</p>;
   if (!loaded.ok) return <TourProblemScreen problem={routeError ? { ...loaded.problem, explanation: routeError } : loaded.problem} />;
   return (
     <SelectionProvider tour={forecastTour ?? loaded.tour}>
@@ -361,19 +361,19 @@ export function App({ tourId }: { tourId?: string | undefined }) {
         ask={(sheet) => <MapAsk tour={toSave ?? undefined} onOpen={sheet.fold} />}
         forecast={withForecast ? <>
           <ForecastPanel state={forecast} shiftMin={shiftMin} onShift={setShiftMin} farOut={farOut} />
-          {checkingTerrain && <p role="status"><LoadingIndicator /> Gelände und Orte entlang der Route werden geprüft …</p>}
+          {checkingTerrain && <p role="status"><LoadingIndicator /> Checking terrain and places along the route …</p>}
           {regional && regional.status !== 'unsupported_region' && <details className="forecast-details">
-            <summary>{regional.stages.length ? 'Regionales Lawinenbulletin' : 'Regionales Lawinenbulletin nicht geprüft'}</summary>
-            {regional.status === 'unavailable' && <p>Der regionale Lawinenwarndienst ist gerade nicht erreichbar.</p>}
-            {regional.status === 'not_checked' && <p>Für diese Etappen und Zeiten liegt keine passende regionale Meldung vor.</p>}
+            <summary>{regional.stages.length ? 'Regional avalanche bulletin' : 'Regional avalanche bulletin not checked'}</summary>
+            {regional.status === 'unavailable' && <p>The regional avalanche service is unreachable right now.</p>}
+            {regional.status === 'not_checked' && <p>No matching regional bulletin for these stages and times.</p>}
             {regional.stages.length > 0 && <ul>{regional.stages.map((stage) =>
-              <li key={stage.id}>Etappe {(planned?.stages.findIndex((candidate) => candidate.id === stage.id) ?? -1) + 1}: regionale Stufe {stage.maxLevel}/5, gültig bis {new Date(stage.validUntil).toLocaleString('de-DE', { timeZone: planned?.timeZone })}. Die lokale Hanglage kann abweichen.</li>)}</ul>}
+              <li key={stage.id}>Stage {(planned?.stages.findIndex((candidate) => candidate.id === stage.id) ?? -1) + 1}: regional level {stage.maxLevel}/5, valid until {new Date(stage.validUntil).toLocaleString('en-GB', { timeZone: planned?.timeZone, hourCycle: 'h23' })}. Local slopes may differ.</li>)}</ul>}
             <a href={regional.sourceUrl}>{regional.providerName}</a>
           </details>}
           {seasonal ? <SeasonalCard data={seasonal} /> : planned && (farOut || seasonalRequested) ? (
-            <p role="status">{seasonalError ? 'Saisonwerte sind derzeit nicht verfügbar.' : <><LoadingIndicator /> Saisonwerte werden geladen …</>}</p>
+            <p role="status">{seasonalError ? 'Seasonal values are currently unavailable.' : <><LoadingIndicator /> Loading seasonal values …</>}</p>
           ) : planned && forecast.data?.verdict.reasons.some(({ code }) => code === 'no_reaching_ensemble') ? (
-            <button type="button" className="segment" onClick={() => setSeasonalRequested(true)}>Historische Saisonwerte anzeigen</button>
+            <button type="button" className="segment" onClick={() => setSeasonalRequested(true)}>Show historical seasonal values</button>
           ) : null}
         </> : null}
         action={
@@ -390,7 +390,7 @@ export function App({ tourId }: { tourId?: string | undefined }) {
               <button className="save-offline tour-start" type="button" onClick={() => {
                 rememberFieldTour(toSave);
                 location.hash = fieldHash(toSave.id);
-              }}><ActionIcon kind="start" /> Tour starten</button>
+              }}><ActionIcon kind="start" /> Start tour</button>
               {routeError && <span role="alert">{routeError}</span>}
               <DownloadAction tourId={toSave.id} snapshot={{ tour: toSave, seasonal }} accountChangedAt={settings?.updatedAt}
                 ready={forecast.status !== 'loading' && !checkingTerrain && (!(farOut || seasonalRequested) || Boolean(seasonal || seasonalError))} />

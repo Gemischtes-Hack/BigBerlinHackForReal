@@ -5,7 +5,7 @@ describe('ended sign-in', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('names a 401 as an ended sign-in and keeps other statuses', () => {
-    expect(apiStatusText(401)).toBe('Anmeldung abgelaufen');
+    expect(apiStatusText(401)).toBe('Session expired');
     expect(apiStatusText(502)).toBe('API 502');
   });
 

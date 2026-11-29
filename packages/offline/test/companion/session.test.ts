@@ -39,7 +39,7 @@ test('an unreadable stored tour is explained, and the emergency view needs nothi
   const companion = createCompanion({ source: broken, engine: () => null });
   const exchange = await companion.ask('Wie weit noch?', situation);
   assert.equal(exchange.answer.title, 'Keine Tour gespeichert');
-  assert.match(exchange.answer.gaps[0] ?? '', /Schema-Version 9\.0\.0/);
+  assert.match(exchange.answer.gaps[0] ?? '', /schema version 9\.0\.0/);
   assert.equal(companion.emergency({ ...situation, locationStatus: 'denied' }).numbers[0]?.href, 'tel:112');
 });
 

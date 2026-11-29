@@ -35,8 +35,8 @@ export function daylightEvidence(tour: Tour, checkedAtMs: number): AvailableEvid
   return {
     id: DAYLIGHT_EVIDENCE_ID,
     kind: 'daylight',
-    provider: { id: 'wander', name: 'Wander (berechnet)' },
-    model: { id: 'noaa-solar-calculator', name: 'NOAA-Sonnenstandsformeln' },
+    provider: { id: 'wander', name: 'Wander (computed)' },
+    model: { id: 'noaa-solar-calculator', name: 'NOAA solar position formulas' },
     product: 'computed',
     synthetic: false,
     checkedAt: at,
@@ -44,7 +44,7 @@ export function daylightEvidence(tour: Tour, checkedAtMs: number): AvailableEvid
     status: 'ok',
     issuedAt: at,
     valid: { from: at, until: null },
-    detail: 'Geometrischer Horizont. Abschattung durch Berge ist nicht berücksichtigt.',
+    detail: 'Geometric horizon. Shading by mountains is not taken into account.',
   };
 }
 

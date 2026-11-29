@@ -198,7 +198,7 @@ export function parseEnsemble(
           status: 'unsupported_region',
           issuedAt: null,
           valid: null,
-          detail: `${model.name} liefert für diese Tour keine vollständigen Werte (Region oder Grösse fehlt).`,
+          detail: `${model.name} gives no complete values for this tour (region or variable missing).`,
         }
       : {
           ...base,
@@ -207,7 +207,7 @@ export function parseEnsemble(
           // Older readers require a timestamp. Keep the retrieval time and label the missing run time in detail.
           issuedAt: toInstant(checkedAtMs),
           valid: { from: toInstant(hoursMs[0] as number), until: toInstant(until) },
-          detail: `${identity.detail ?? `${model.runs} Läufe. Reicht bis ${toInstant(until)}.`} Modelllaufzeit nicht angegeben. Zeitstempel ist der Abruf.`,
+          detail: `${identity.detail ?? `${model.runs} runs. Reaches until ${toInstant(until)}.`} Model run time not given. Timestamp is the retrieval time.`,
         };
   return { evidence, hoursMs, anchors: modelAnchors };
 }
@@ -270,7 +270,7 @@ class ForecastRequests {
     if (cached && options.nowMs - cached.checkedAt < 10 * MINUTE) return cached;
     const pending = this.active.get(url);
     if (pending) return pending;
-    if (this.waiting.length >= 25) throw new ProviderError('Vorhersageabruf ausgelastet');
+    if (this.waiting.length >= 25) throw new ProviderError('Forecast retrieval busy');
 
     const job = this.run(url, options, validate);
     this.active.set(url, job);
@@ -285,7 +285,7 @@ class ForecastRequests {
     if (this.running >= 2) await new Promise<void>((resolve) => this.waiting.push(resolve));
     else this.running++;
     try {
-      if (options.nowMs < this.cooldownUntil) throw new ProviderError('HTTP 429, Abruf vorübergehend pausiert');
+      if (options.nowMs < this.cooldownUntil) throw new ProviderError('HTTP 429, retrieval paused for now');
       const response = await options.fetch(url, { signal: AbortSignal.timeout(options.timeoutMs ?? 6_000) });
       if (response.status === 429) {
         const header = response.headers?.get('retry-after');
@@ -295,7 +295,7 @@ class ForecastRequests {
         const daily = isRecord(body) && typeof body['reason'] === 'string' && /daily/i.test(body['reason']);
         const reset = daily ? Math.floor(options.nowMs / DAY) * DAY + DAY : options.nowMs + 5 * MINUTE;
         this.cooldownUntil = Math.max(this.cooldownUntil, options.nowMs + MINUTE, Number.isFinite(until) ? until : reset);
-        throw new ProviderError(daily ? 'HTTP 429, Tageskontingent ausgeschöpft' : 'HTTP 429');
+        throw new ProviderError(daily ? 'HTTP 429, daily quota used up' : 'HTTP 429');
       }
       if (!response.ok) throw new ProviderError(`HTTP ${response.status}`);
       const entry = { body: await response.json(), checkedAt: options.nowMs };
@@ -330,9 +330,9 @@ export async function fetchEnsembles(
       return { model, input: { ...input, evidence: { ...input.evidence, status } } as ModelInput, body: null, failed: status === 'unavailable' };
     };
     if (options.departureMs !== undefined) {
-      if (outsideRegion(model, anchors)) return unavailable('Route außerhalb der Modellregion.', 'unsupported_region');
+      if (outsideRegion(model, anchors)) return unavailable('Route outside the model region.', 'unsupported_region');
       if (options.departureMs > options.nowMs + (horizonHours[model.key] ?? FORECAST_HORIZON_HOURS) * 3_600_000) {
-        return unavailable('Abfahrt außerhalb des Prognosehorizonts.', 'not_checked');
+        return unavailable('Departure beyond the forecast horizon.', 'not_checked');
       }
     }
     const horizonMs = (horizonHours[model.key] ?? FORECAST_HORIZON_HOURS) * 3_600_000;
@@ -340,7 +340,7 @@ export async function fetchEnsembles(
       start: utcDay(Math.max(options.nowMs - DAY, options.departureMs - DAY)),
       end: utcDay(Math.min((options.arrivalMs ?? options.departureMs) + 3_600_000, options.nowMs + horizonMs)),
     };
-    if (dates && dates.end < dates.start) return unavailable('Tourzeit liegt vor dem verfügbaren Prognosefenster.', 'not_checked');
+    if (dates && dates.end < dates.start) return unavailable('Tour time is before the available forecast window.', 'not_checked');
     const url = ensembleUrl(model, anchors, dates);
     const parse = (entry: StoredResponse) => parseEnsemble(entry.body, model, tour, anchors, entry.checkedAt);
     try {
@@ -348,8 +348,8 @@ export async function fetchEnsembles(
       return { model, input: parse(entry), body: entry.body, failed: false };
     } catch (error) {
       const reason = error instanceof ProviderError
-        ? `Antwort von Open-Meteo nicht verwendbar (${error.message}).`
-        : 'Open-Meteo war beim Abruf nicht erreichbar.';
+        ? `Open-Meteo response not usable (${error.message}).`
+        : 'Open-Meteo was unreachable when queried.';
       const cached = requests.stored.get(url);
       if (cached) {
         const input = parse(cached);
@@ -357,7 +357,7 @@ export async function fetchEnsembles(
         const expired = !valid?.until || Date.parse(valid.until) < Math.max(options.nowMs, options.departureMs ?? options.nowMs);
         if (input.evidence.status === 'ok') return {
           model,
-          input: { ...input, evidence: { ...input.evidence, status: expired ? 'stale' : 'ok', detail: `Gespeicherter Abruf. ${reason}` } } as ModelInput,
+          input: { ...input, evidence: { ...input.evidence, status: expired ? 'stale' : 'ok', detail: `Stored retrieval. ${reason}` } } as ModelInput,
           body: cached.body,
           failed: false,
         };

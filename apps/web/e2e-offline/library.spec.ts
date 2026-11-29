@@ -12,7 +12,7 @@ test('six prepared tours and a user-saved tour cold-open without a host', async 
   await openExamples(page);
   for (const id of SIX) {
     await page.getByTestId(`catalog-${id}`).getByTestId('save').click();
-    await expect(page.getByTestId(`saved-${id}`)).toContainText('Heruntergeladen', { timeout: 30_000 });
+    await expect(page.getByTestId(`saved-${id}`)).toContainText('Downloaded', { timeout: 30_000 });
   }
   // A tour the user saved from planning arrives through the same call with origin "saved".
   await page.evaluate(
@@ -32,7 +32,7 @@ test('six prepared tours and a user-saved tour cold-open without a host', async 
     await expect(page.getByTestId(`saved-${id}`)).toHaveAttribute('data-health', 'complete');
     await openSaved(page, id);
     await expect(page.getByTestId('profile-readout')).toContainText('Zermatt → Furi');
-    await expect(page.getByTestId('bulletin')).toContainText('Gefahrenstufe 2');
+    await expect(page.getByTestId('bulletin')).toContainText('Danger level 2');
   }
 });
 
@@ -49,12 +49,12 @@ test('missing files are reported, refreshing repairs them, deletion empties the 
   });
   await page.reload();
   await expect(card).toHaveAttribute('data-health', 'damaged');
-  await expect(card.getByTestId('damaged')).toContainText('5 Dateien dieser Tour fehlen');
+  await expect(card.getByTestId('damaged')).toContainText('5 files of this tour are missing');
 
   const before = phone.server.requests.length;
   await card.getByTestId('refresh').click();
   await expect(card).toHaveAttribute('data-health', 'complete', { timeout: 30_000 });
-  await expect(page.locator('.action-toasts').getByRole('status').filter({ hasText: 'Offline-Karte aktualisiert' })).toBeVisible();
+  await expect(page.locator('.action-toasts').getByRole('status').filter({ hasText: 'Offline map updated' })).toBeVisible();
   // Only the manifest and the five missing files were fetched again.
   expect(phone.server.requests.slice(before).filter((path) => path.startsWith('/packs/') && !path.endsWith('catalog.json')).length).toBe(6);
 
@@ -70,7 +70,7 @@ test('missing files are reported, refreshing repairs them, deletion empties the 
   await expect(page.getByTestId(`catalog-${EXAMPLE}`).getByTestId('save')).toBeVisible();
 });
 
-test('"Alle Offline-Daten löschen" removes every tour and every stored byte', async ({ phone }) => {
+test('"Delete all offline data" removes every tour and every stored byte', async ({ phone }) => {
   const packs = phone.buildPacks({ tours: ['tour-1', 'tour-2'] });
   phone.server.usePacks(packs.dir);
   const page = await phone.launch();

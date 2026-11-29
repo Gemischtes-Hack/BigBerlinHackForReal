@@ -67,7 +67,7 @@ test('level 3 raises a finding only inside its elevation band and gives context 
   }
   const outside = result.context.filter((entry) => !entry.insideBand);
   assert.ok(outside.some((entry) => entry.stageId === 'stage-1'));
-  assert.match(outside[0]!.text, /oberhalb von 2400 m/);
+  assert.match(outside[0]!.text, /above 2400 m/);
   assert.equal(result.notChecked.length, 0);
 });
 
@@ -83,7 +83,7 @@ test('without a valid bulletin the tour is listed as not checked and the start i
   const verdict = assessStart({ tour, models, bulletins: [expired] });
   assert.equal(verdict.avalanche.findings.length, 0);
   assert.ok(verdict.avalanche.notChecked.length > 0);
-  assert.ok(verdict.notChecked.some((entry) => entry.label === 'Lawinenbulletin'));
+  assert.ok(verdict.notChecked.some((entry) => entry.label === 'Avalanche bulletin'));
   assert.equal(verdict.suggested, true, verdict.summary);
 });
 
@@ -95,5 +95,5 @@ test('a level 3 finding at passage withholds the start', () => {
     verdict.reasons.map((reason) => reason.code),
     ['avalanche'],
   );
-  assert.match(verdict.reasons[0]!.text, /Lawinengefahr Stufe 3/);
+  assert.match(verdict.reasons[0]!.text, /Avalanche danger level 3/);
 });

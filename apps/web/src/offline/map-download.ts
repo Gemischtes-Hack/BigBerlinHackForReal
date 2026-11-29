@@ -17,11 +17,11 @@ export async function prepareDownloadMap(tour: Tour): Promise<DownloadMap> {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tour }), signal: AbortSignal.timeout(12_000),
   });
   const body = await response.json() as DownloadMap & { error?: string };
-  if (!response.ok) throw new Error(body.error ?? 'Die Karte kann derzeit nicht heruntergeladen werden.');
+  if (!response.ok) throw new Error(body.error ?? 'The map cannot be downloaded right now.');
   return body;
 }
 
-const TILE_UNAVAILABLE = 'Eine benötigte Kartenkachel war nicht verfügbar. Ein bestehender Download bleibt erhalten.';
+const TILE_UNAVAILABLE = 'A required map tile was unavailable. Any existing download is kept.';
 /** Pauses before the second, third and fourth try of a tile. */
 export const TILE_RETRY_MS = [1000, 3000, 6000];
 
@@ -76,7 +76,7 @@ export async function downloadMapFiles(map: DownloadMap, signal: AbortSignal): P
       // A vector tile with no layers is encoded as an empty layer with a version, so MapLibre can parse it.
       const data = empty ? Uint8Array.from([26, 9, 120, 2, 10, 5, 101, 109, 112, 116, 121]) : new Uint8Array(await response.arrayBuffer());
       bytes += data.length;
-      if (bytes > map.maxBytes) throw new Error('Das Kartengebiet überschreitet die Downloadgröße.');
+      if (bytes > map.maxBytes) throw new Error('The map area exceeds the download size.');
       files.push({ path: `tiles/map/${z}/${x}/${y}.${suffix}`, data, kind: 'basemap', mediaType: contentType, permissions });
     }
   }));

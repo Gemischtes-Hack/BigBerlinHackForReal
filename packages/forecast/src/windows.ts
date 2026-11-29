@@ -133,7 +133,7 @@ export function findWindows(input: AssessInput, options: WindowOptions): Windows
       continue;
     }
     if (dayCandidates.length === 0) {
-      summaries.push({ date, windows: 0, closest: null, reason: 'Alle Startzeiten dieses Tages liegen in der Vergangenheit.' });
+      summaries.push({ date, windows: 0, closest: null, reason: 'All start times on this day are in the past.' });
       continue;
     }
     // Closest start: fewest reasons, then highest weakest-ensemble share, earliest on a tie.

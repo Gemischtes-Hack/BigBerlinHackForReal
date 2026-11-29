@@ -13,7 +13,7 @@ export const SOURCES = {
     tiles: ['a', 'b', 'c'].map((host) => `https://${host}.tile.opentopomap.org/{z}/{x}/{y}.png`),
     maxzoom: 17,
     attribution:
-      'Kartendaten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap-Mitwirkende</a>, SRTM | Kartendarstellung: © <a href="https://opentopomap.org" target="_blank" rel="noreferrer">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">CC-BY-SA</a>)',
+      'Map data: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>, SRTM | Map style: © <a href="https://opentopomap.org" target="_blank" rel="noreferrer">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">CC-BY-SA</a>)',
   },
   vector: {
     tileJson: 'https://tiles.openfreemap.org/planet',
@@ -23,7 +23,7 @@ export const SOURCES = {
     tiles: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
     maxzoom: 15,
     attribution:
-      'Gelände: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noreferrer">Mapzen, EU-DEM (Copernicus), USGS, NOAA</a>',
+      'Terrain: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noreferrer">Mapzen, EU-DEM (Copernicus), USGS, NOAA</a>',
   },
 } as const;
 

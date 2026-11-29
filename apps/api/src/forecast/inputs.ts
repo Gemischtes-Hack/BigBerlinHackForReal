@@ -46,26 +46,26 @@ export function loadRecorded(tour: Tour, directory: string, fallbackReason: stri
   const meta = JSON.parse(readFileSync(metaPath, 'utf8')) as RecordingMeta;
   const recordedMs = Date.parse(meta.recordedAt);
   const when = `${localDate(recordedMs, tour.timeZone)} ${localClock(recordedMs, tour.timeZone)}`;
-  const detail = `Aufgezeichnete Antwort vom ${when} Uhr. Ausgewertet zum Zeitpunkt der Aufzeichnung, nicht aktuell.`;
+  const detail = `Recorded response from ${when}. Evaluated at the time of recording, not current.`;
   const anchors = anchorsFor(tour);
 
   const models = ENSEMBLE_MODELS.map((model) => {
     const file = meta.files.openMeteo[model.key];
-    if (file === undefined) return unavailableModel(model, recordedMs, 'In der Aufzeichnung nicht enthalten.');
+    if (file === undefined) return unavailableModel(model, recordedMs, 'Not included in the recording.');
     return parseEnsemble(readGzipJson(join(directory, file)), model, tour, anchors, recordedMs, {
       idSuffix: 'recorded',
-      providerName: 'Open-Meteo (Aufzeichnung)',
+      providerName: 'Open-Meteo (recording)',
       detail,
     });
   });
   const bulletins =
     meta.files.slf === null
-      ? [unavailableBulletin(recordedMs, 'In der Aufzeichnung nicht enthalten.')]
+      ? [unavailableBulletin(recordedMs, 'Not included in the recording.')]
       : [
           parseSlf(readGzipJson(join(directory, meta.files.slf)), tour, recordedMs, {
             idSuffix: 'recorded',
-            providerName: 'SLF (Aufzeichnung)',
-            detail: `${detail} Hangrichtung wird nicht ausgewertet.`,
+            providerName: 'SLF (recording)',
+            detail: `${detail} Slope aspect is not evaluated.`,
           }),
         ];
   return { source: 'recorded', recordedAt: meta.recordedAt, fallbackReason, nowMs: recordedMs, models, bulletins };
@@ -85,12 +85,12 @@ export async function loadInputs(
   const [ensembles, slf, google] = await Promise.all([
     fetchEnsembles(tour, options),
     options.departureMs !== undefined && options.departureMs > options.nowMs + 3 * 86_400_000
-      ? Promise.resolve({ input: unavailableBulletin(options.nowMs, 'Abfahrt liegt außerhalb der Gültigkeit aktueller Lawinenbulletins.') })
+      ? Promise.resolve({ input: unavailableBulletin(options.nowMs, 'Departure is outside the validity of current avalanche bulletins.') })
       : fetchSlf(tour, { fetch: options.fetch, nowMs: options.nowMs }),
     options.google && !tour.synthetic ? options.google(tour, timing) : null,
   ]);
   if (options.mode === 'auto' && ensembles.every((entry) => entry.failed)) {
-    return loadRecorded(tour, options.recordedDir, 'Open-Meteo war nicht erreichbar. Gezeigt wird die Aufzeichnung.');
+    return loadRecorded(tour, options.recordedDir, 'Open-Meteo was unreachable. Showing the recording.');
   }
   return {
     source: 'live',

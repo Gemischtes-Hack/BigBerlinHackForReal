@@ -24,9 +24,9 @@ function cover(panel: HTMLElement): MapFocus['cover'] {
 }
 
 const SUGGESTIONS: { label: string; command: Command }[] = [
-  { label: 'Wie weit ist es noch?', command: { befehl: 'rest', was: 'strecke' } },
-  { label: 'Gibt es Wasser voraus?', command: { befehl: 'finde', was: 'wasser', richtung: 'voraus' } },
-  { label: 'Schnellster Abstieg?', command: { befehl: 'abstieg', grund: null, art: 'kurz' } },
+  { label: 'How far is it still?', command: { befehl: 'rest', was: 'strecke' } },
+  { label: 'Is there water ahead?', command: { befehl: 'finde', was: 'wasser', richtung: 'voraus' } },
+  { label: 'Quickest way down?', command: { befehl: 'abstieg', grund: null, art: 'kurz' } },
 ];
 
 export default function MapAskPanel({ tour, onClose }: { tour?: Tour | undefined; onClose(): void }) {
@@ -71,19 +71,19 @@ export default function MapAskPanel({ tour, onClose }: { tour?: Tour | undefined
     ask(text);
   };
   return (
-    <section ref={panel} className="panel map-ask-panel" aria-label="Begleiter" data-compose={compose || undefined}>
+    <section ref={panel} className="panel map-ask-panel" aria-label="Companion" data-compose={compose || undefined}>
       <header className="map-ask-head">
-        <strong>{answer && !compose ? answer.title : 'Begleiter'}</strong>
+        <strong>{answer && !compose ? answer.title : 'Companion'}</strong>
         <span className="map-ask-actions">
           {!compose && (
-            <button type="button" className="companion-chip map-ask-new" onClick={newQuestion}>Neue Frage</button>
+            <button type="button" className="companion-chip map-ask-new" onClick={newQuestion}>New question</button>
           )}
-          <button type="button" className="icon-button" aria-label="Schließen" onClick={onClose}>
+          <button type="button" className="icon-button" aria-label="Close" onClick={onClose}>
             <CloseIcon size={16} />
           </button>
         </span>
       </header>
-      {companion.busy && <p role="status">Denkt nach …</p>}
+      {companion.busy && <p role="status">Thinking …</p>}
       {answer && !companion.busy && (
         <div className="map-ask-answer" aria-live="polite" data-full={full || undefined}>
           <p className="map-ask-title">{answer.title}</p>
@@ -91,13 +91,13 @@ export default function MapAskPanel({ tour, onClose }: { tour?: Tour | undefined
           {answer.lines.slice(1, 3).map((line) => (
             <p key={line} className="map-ask-line">{line}</p>
           ))}
-          {focus?.exits.length ? <p className="companion-maplegend">Auf der Karte gestrichelt: geschätzt, nicht begangen</p> : null}
+          {focus?.exits.length ? <p className="companion-maplegend">Dashed on the map: estimated, not walked</p> : null}
           <button type="button" className="map-ask-full" aria-expanded={full} onClick={() => setFull((shown) => !shown)}>
-            {full ? 'Kürzer' : 'Ganze Antwort'}
+            {full ? 'Shorter' : 'Full answer'}
           </button>
         </div>
       )}
-      <div className="companion-chips" role="group" aria-label="Beispielfragen">
+      <div className="companion-chips" role="group" aria-label="Example questions">
         {SUGGESTIONS.map((chip) => (
           <button key={chip.label} type="button" className="companion-chip" disabled={companion.busy} onClick={() => ask(chip.label, chip.command)}>
             {chip.label}
@@ -105,14 +105,14 @@ export default function MapAskPanel({ tour, onClose }: { tour?: Tour | undefined
         ))}
       </div>
       <form className="companion-typed" onSubmit={submit}>
-        <label htmlFor="map-ask-input" className="visually-hidden">Frage</label>
+        <label htmlFor="map-ask-input" className="visually-hidden">Question</label>
         <input ref={input} id="map-ask-input" className="companion-input" value={text} onChange={(event) => setText(event.target.value)}
-          placeholder="Frage tippen" enterKeyHint="send" autoComplete="off" maxLength={QUESTION_MAX} />
-        <button type="submit" className="companion-send" disabled={companion.busy || !text.trim()}>Fragen</button>
+          placeholder="Type a question" enterKeyHint="send" autoComplete="off" maxLength={QUESTION_MAX} />
+        <button type="submit" className="companion-send" disabled={companion.busy || !text.trim()}>Ask</button>
       </form>
       {tour && (
         <a className="map-ask-more" href={fieldHash(tour.id)} onClick={() => rememberFieldTour(tour)}>
-          Unterwegs öffnen: Karte mit Antwort, Sprache, Notruf
+          Open On the trail: map with answer, voice, emergency call
         </a>
       )}
     </section>

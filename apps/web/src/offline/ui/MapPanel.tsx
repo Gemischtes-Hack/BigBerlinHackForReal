@@ -178,7 +178,7 @@ function OfflineMapPlaces({ map, surface, tour }: { map: MapLibreMap; surface: S
         {selectedPoi && (
           <Callout lngLat={selectedPoi.position} insets={POI_INSETS}>
             <PoiReadout poi={selectedPoi} />
-            <button type="button" className="icon-button callout-close" aria-label="Ort schließen" onClick={() => setSelected(undefined)}>
+            <button type="button" className="icon-button callout-close" aria-label="Close place" onClick={() => setSelected(undefined)}>
               <CloseIcon size={16} />
             </button>
           </Callout>
@@ -218,9 +218,9 @@ export function MapPanel(props: Props) {
         attributionControl: false,
         cooperativeGestures: true,
         locale: {
-          'CooperativeGesturesHandler.WindowsHelpText': 'Strg + Scrollen zum Zoomen',
-          'CooperativeGesturesHandler.MacHelpText': '⌘ + Scrollen zum Zoomen',
-          'CooperativeGesturesHandler.MobileHelpText': 'Karte mit zwei Fingern verschieben',
+          'CooperativeGesturesHandler.WindowsHelpText': 'Ctrl + scroll to zoom',
+          'CooperativeGesturesHandler.MacHelpText': '⌘ + scroll to zoom',
+          'CooperativeGesturesHandler.MobileHelpText': 'Use two fingers to move the map',
         },
         dragRotate: false,
       });
@@ -251,7 +251,7 @@ export function MapPanel(props: Props) {
     tour.stages.forEach((stage, index) => {
       new Marker({ element: pin('offline-map-pin', String(index + 1)), anchor: 'center' }).setLngLat(stage.from.position).addTo(map);
     });
-    new Marker({ element: pin('offline-map-pin offline-map-pin--end', 'Ziel'), anchor: 'center' }).setLngLat(tour.stages.at(-1)!.to.position).addTo(map);
+    new Marker({ element: pin('offline-map-pin offline-map-pin--end', 'End'), anchor: 'center' }).setLngLat(tour.stages.at(-1)!.to.position).addTo(map);
 
     return () => {
       observer.disconnect();
@@ -328,21 +328,21 @@ export function MapPanel(props: Props) {
   if (state === 'unsupported') {
     return (
       <p className="notice" role="status" data-testid="map-unsupported">
-        Die Karte lässt sich auf diesem Gerät nicht zeichnen (WebGL fehlt). Route, Profil und Bedingungen stehen unten.
+        The map cannot be drawn on this device (no WebGL). Route, profile and conditions are below.
       </p>
     );
   }
 
   return (
     <div className="offline-map" data-testid="map" data-map-state={state} data-failed-tiles={failedTiles}>
-      <div ref={container} className="offline-map__canvas" role="region" aria-label={`Karte der Tour ${tour.title}`} />
+      <div ref={container} className="offline-map__canvas" role="region" aria-label={`Map of tour ${tour.title}`} />
       {state === 'ready' && surface && mapRef.current && <OfflineMapPlaces tour={tour} map={mapRef.current} surface={surface} />}
       {state === 'ready' && (
         <div className="offline-map__actions">
           {descriptor?.terrain && <button type="button" className="button offline-map__relief" aria-pressed={relief} onClick={toggleRelief} data-testid="relief">
-            Gelände 3D
+            Terrain 3D
           </button>}
-          <button type="button" className="icon-button panel offline-map__relief" aria-label="Route zentrieren" title="Route zentrieren" onClick={() => {
+          <button type="button" className="icon-button panel offline-map__relief" aria-label="Centre route" title="Centre route" onClick={() => {
             const map = mapRef.current;
             if (!map) return;
             if (isBeyondDownload && descriptor) {
@@ -368,11 +368,11 @@ export function MapPanel(props: Props) {
           center: [longitude, latitude],
           duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450,
         });
-        return isOutside ? 'Dein Standort liegt außerhalb der heruntergeladenen Karte.' : undefined;
+        return isOutside ? 'Your location is outside the downloaded map.' : undefined;
       }} />
       {failedTiles > 0 ? (
         <p className="notice notice--caution offline-map__warning" role="status">
-          {descriptor ? 'Einige Kartenkacheln fehlen auf dem Gerät.' : 'Einige Kartenkacheln konnten nicht geladen werden.'}
+          {descriptor ? 'Some map tiles are missing on the device.' : 'Some map tiles could not be loaded.'}
         </p>
       ) : null}
     </div>

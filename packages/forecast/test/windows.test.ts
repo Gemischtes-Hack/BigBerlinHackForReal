@@ -76,11 +76,11 @@ test('a day without a window states the reason of its closest start', () => {
   assert.equal(rainy.windows, 0);
   assert.equal(rainy.closest?.weakestSharePercent, 50);
   assert.ok(rainy.closest?.reasons.some((reason) => reason.code === 'share_below'));
-  assert.match(rainy.reason ?? '', /Modell A: 10 von 20 Läufen/);
+  assert.match(rainy.reason ?? '', /Modell A: 10 of 20 runs/);
 
   const beyond = result.days.find((day) => day.date === '2026-10-13')!;
   assert.equal(beyond.windows, 0);
-  assert.match(beyond.reason ?? '', /Kein Ensemble deckt die ganze Tour/);
+  assert.match(beyond.reason ?? '', /No ensemble covers the whole tour/);
 });
 
 function toMinutes(local: string): number {

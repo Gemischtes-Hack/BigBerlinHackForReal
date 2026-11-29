@@ -353,7 +353,7 @@ function departuresLine(c: Context, place: TrailPlace | undefined, arriveMin?: n
   const day = date === undefined ? undefined : days[date];
   if (!day || date === undefined) return null;
   cite(c, place.evidenceId);
-  const asOf = date === c.h.date ? null : `${date.slice(8, 10)}.${date.slice(5, 7)}.`;
+  const asOf = date === c.h.date ? null : c.m.lang === 'de' ? `${date.slice(8, 10)}.${date.slice(5, 7)}.` : `${date.slice(8, 10)}/${date.slice(5, 7)}`;
   const latest = [...day.directions].filter((d) => d.last !== null).sort((a, b) => (b.last ?? '').localeCompare(a.last ?? ''))[0];
   if (day.count === 0 || !latest?.last) return c.m.noDepartures(place.label, asOf);
   const every = latest.typicalIntervalMin === null ? null : c.m.every(latest.typicalIntervalMin);

@@ -21,7 +21,7 @@ test('an ensemble with 80 % of runs within limits suggests the start; 79 % withh
   });
   assert.equal(at80.suggested, true, at80.summary);
   assert.deepEqual(at80.weakest, { evidenceId: 'ens', modelName: 'ens', okRuns: 80, runs: 100, sharePercent: 80 });
-  assert.match(at80.summary, /keine Wahrscheinlichkeit/);
+  assert.match(at80.summary, /not a probability/);
   assert.doesNotMatch(at80.summary, /sicher/i);
 
   const at79 = assessStart({
@@ -119,7 +119,7 @@ test('an ensemble that does not reach the end of the tour is named as not checke
   assert.ok(short.firstGap !== null);
   assert.ok(verdict.notChecked.some((entry) => entry.evidenceId === 'short'));
   assert.equal(verdict.suggested, true, verdict.summary);
-  assert.match(verdict.summary, /Nicht geprüft: short/);
+  assert.match(verdict.summary, /Not checked: short/);
 
   const none = assessStart({ tour, models: [model({ id: 'short', runs: 11, fromMs: DAY_START, untilMs: shortEnd })] });
   assert.equal(none.suggested, false);
@@ -186,7 +186,7 @@ test('icing needs the 12 h history and is indeterminate without it', () => {
     ],
   });
   assert.equal(noHistory.models[0]!.outcome, 'not_reaching');
-  assert.match(noHistory.models[0]!.reason ?? '', /Vereisung nicht beurteilbar/);
+  assert.match(noHistory.models[0]!.reason ?? '', /Icing cannot be judged/);
 });
 
 test('fog and rain on snow are always unassessed; uncovered times list weather categories', () => {
@@ -233,7 +233,7 @@ test('the same reason from several stretches is given once with all evidence', (
   const verdict = assessStart({ tour, models: [stormy('a'), stormy('b')] });
   const texts = verdict.reasons.map((reason) => reason.text);
   assert.equal(new Set(texts).size, texts.length);
-  const storm = verdict.reasons.find((reason) => reason.code === 'timed_hazard' && reason.text.startsWith('Sturmböen'));
+  const storm = verdict.reasons.find((reason) => reason.code === 'timed_hazard' && reason.text.startsWith('Storm gusts'));
   assert.deepEqual(storm?.evidenceIds, ['a', 'b']);
 });
 
@@ -243,6 +243,6 @@ test('arrival after sunset is said as such', () => {
     { tour, models: [model({ id: 'ens', runs: 20, fromMs: DAY_START, untilMs: DAY_END })] },
     { departureAt: sunset - HOUR },
   );
-  assert.match(verdict.reasons.find((reason) => reason.code === 'daylight_reserve')?.text ?? '', /Ankunft nach Sonnenuntergang/);
+  assert.match(verdict.reasons.find((reason) => reason.code === 'daylight_reserve')?.text ?? '', /Arrival after sunset/);
   assert.ok(verdict.hazards.some((hazard) => hazard.category === 'darkness' && hazard.severity === 'hazard'));
 });

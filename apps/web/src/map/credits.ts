@@ -5,7 +5,7 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
  * always readable. The map's own attribution shows the active basemap's credit.
  */
 export const MAP_CREDITS =
-  'Einfach: Kartendaten © OpenStreetMap-Mitwirkende, SRTM, Kartendarstellung © OpenTopoMap (CC BY-SA) · Vektorkarte: OpenFreeMap © OpenMapTiles, Daten von OpenStreetMap · Gelände: Mapzen, EU-DEM (Copernicus), USGS, NOAA';
+  'Topo: map data © OpenStreetMap contributors, SRTM, map style © OpenTopoMap (CC BY-SA) · Vector map: OpenFreeMap © OpenMapTiles, data from OpenStreetMap · Terrain: Mapzen, EU-DEM (Copernicus), USGS, NOAA';
 
 /** Narrower maps start with the credits behind the info button. */
 export const CREDITS_INLINE_FROM_PX = 640;

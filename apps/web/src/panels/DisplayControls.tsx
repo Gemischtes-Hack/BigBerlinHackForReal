@@ -14,7 +14,7 @@ function LayerToggle({ preferences, className }: { preferences: Preferences; cla
     <ToggleGroup.Root
       className={className}
       type="single"
-      aria-label="Kartenebene"
+      aria-label="Map layer"
       value={preferences.basemap}
       onValueChange={(value) => {
         // Radix reports an empty string when the active item is pressed again.
@@ -50,7 +50,7 @@ export function DisplayControls({ preferences, mapHasLayers, compact }: DisplayC
       {mapHasLayers && !compact && <LayerToggle preferences={preferences} className="segmented panel" />}
 
       {mapHasLayers && compact && <Popover.Root>
-        <Popover.Trigger className="icon-button panel display-trigger" aria-label="Kartenebene">
+        <Popover.Trigger className="icon-button panel display-trigger" aria-label="Map layer">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
             <path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5" />
           </svg>
@@ -69,16 +69,16 @@ export function AppearanceMenu() {
   const preferences = usePreferences();
   return (
     <Popover.Root>
-      <Popover.Trigger className="shell-appearance" aria-label="Darstellung">
+      <Popover.Trigger className="shell-appearance" aria-label="Appearance">
         <SlidersIcon />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content className="panel popover shell-appearance-popover" align="end" sideOffset={8}>
-          <h2 className="popover-title">Darstellung</h2>
+          <h2 className="popover-title">Appearance</h2>
             <ToggleGroup.Root
               className="segmented segmented-full"
               type="single"
-              aria-label="Farbschema"
+              aria-label="Colour scheme"
               value={preferences.themePreference}
               onValueChange={(value) => {
                 if (value) preferences.setThemePreference(value as ThemePreference);
@@ -88,16 +88,16 @@ export function AppearanceMenu() {
                 System
               </ToggleGroup.Item>
               <ToggleGroup.Item className="segment" value="light">
-                Hell
+                Light
               </ToggleGroup.Item>
               <ToggleGroup.Item className="segment" value="dark">
-                Dunkel
+                Dark
               </ToggleGroup.Item>
             </ToggleGroup.Root>
             <label className="switch-row">
               <span>
-                Deckende Tafeln
-                <small>Ohne Durchscheinen der Karte, wenn Text schwer lesbar ist</small>
+                Solid panels
+                <small>No map showing through, when text is hard to read</small>
               </span>
               <Switch.Root className="switch" checked={preferences.opaquePanels} onCheckedChange={preferences.setOpaquePanels}>
                 <Switch.Thumb className="switch-thumb" />

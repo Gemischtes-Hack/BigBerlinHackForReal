@@ -181,7 +181,7 @@ export interface SaveRequest {
   origin: PackOrigin;
 }
 
-/** „Für unterwegs speichern“ and „Aktualisieren“: stages the pack, then switches to it. */
+/** "Save for the trail" and "Update": stages the pack, then switches to it. */
 export async function saveTour(request: SaveRequest): Promise<InstallResult> {
   const controller = new AbortController();
   const state: { progress: Progress | undefined; controller: AbortController } = { progress: undefined, controller };
@@ -218,8 +218,8 @@ export async function saveTour(request: SaveRequest): Promise<InstallResult> {
 const PLANNED_SOURCES: SourcePermission[] = [
   {
     providerId: 'brouter-hiking-mountain',
-    providerName: 'BRouter auf OpenStreetMap-Daten',
-    attribution: '© OpenStreetMap-Mitwirkende',
+    providerName: 'BRouter on OpenStreetMap data',
+    attribution: '© OpenStreetMap contributors',
     license: 'ODbL 1.0',
     offlineUse: 'permitted',
     termsUrl: 'https://www.openstreetmap.org/copyright',
@@ -227,7 +227,7 @@ const PLANNED_SOURCES: SourcePermission[] = [
   {
     providerId: 'open-meteo',
     providerName: 'Open-Meteo',
-    attribution: 'Wetterdaten von Open-Meteo.com',
+    attribution: 'Weather data by Open-Meteo.com',
     license: 'CC BY 4.0',
     offlineUse: 'permitted',
     termsUrl: 'https://open-meteo.com/en/license',
@@ -236,30 +236,30 @@ const PLANNED_SOURCES: SourcePermission[] = [
 
 const MET_PERMISSION: SourcePermission = {
   providerId: 'met-no', providerName: 'MET Norway',
-  attribution: 'Wetterdaten vom Norwegischen Meteorologischen Institut',
+  attribution: 'Weather data from the Norwegian Meteorological Institute',
   license: 'CC BY 4.0', offlineUse: 'permitted', termsUrl: 'https://api.met.no/doc/License',
 };
 
 const SLF_PERMISSION: SourcePermission = {
-  providerId: 'slf', providerName: 'WSL-Institut für Schnee- und Lawinenforschung SLF',
-  attribution: '© WSL-Institut für Schnee- und Lawinenforschung SLF',
+  providerId: 'slf', providerName: 'WSL Institute for Snow and Avalanche Research SLF',
+  attribution: '© WSL Institute for Snow and Avalanche Research SLF',
   license: 'CC BY 4.0', offlineUse: 'permitted', termsUrl: 'https://www.slf.ch/',
 };
 
 const GOOGLE_WEATHER_PERMISSION: SourcePermission = {
   providerId: 'google-weather', providerName: 'Google Maps Platform · Weather API',
-  attribution: 'Enthält Wetterdaten von Google Maps',
-  license: 'Google Maps Platform Terms, Zwischenspeicherung höchstens 1 Stunde', offlineUse: 'permitted',
+  attribution: 'Contains weather data from Google Maps',
+  license: 'Google Maps Platform Terms, cached for at most 1 hour', offlineUse: 'permitted',
   termsUrl: 'https://cloud.google.com/terms/maps-platform/eea/maps-service-terms',
 };
 
 const SUPPLY_PERMISSION: SourcePermission = {
-  providerId: 'wander-supplies', providerName: 'Wander', attribution: 'Wander · persönlicher Tourenplan',
+  providerId: 'wander-supplies', providerName: 'Wander', attribution: 'Wander · personal tour plan',
   license: 'Private device copy', offlineUse: 'permitted', termsUrl: null,
 };
 
 const BRIEFING_PERMISSION: SourcePermission = {
-  providerId: 'wander-briefing', providerName: 'Wander', attribution: 'Wander · Briefing aus den gespeicherten Tourdaten',
+  providerId: 'wander-briefing', providerName: 'Wander', attribution: 'Wander · briefing from the saved tour data',
   license: 'Private device copy', offlineUse: 'permitted', termsUrl: null,
 };
 
@@ -275,16 +275,16 @@ async function packBriefings(tourId: string, account: boolean): Promise<Briefing
 const encodeJson = (value: unknown) => new TextEncoder().encode(`${JSON.stringify(value, null, 2)}\n`);
 
 /**
- * „Für unterwegs speichern“ for a tour built in this browser (from the planner):
+ * "Save for the trail" for a tour built in this browser (from the planner):
  * the pack is assembled on the device and installed like a downloaded one.
  * Account routes carry the selected licensed map and exportable snapshots.
  */
 export async function saveBuiltTour(tour: ContractTour, map?: DownloadMap, seasonal?: SeasonalOutlook): Promise<InstallResult> {
-  if (running.has(tour.id)) throw new Error('Für diese Tour läuft bereits ein Download.');
+  if (running.has(tour.id)) throw new Error('A download is already running for this tour.');
   const account = isAccountRoute(tour.id) ? await loadAccount() : null;
-  if (isAccountRoute(tour.id) && (!account || !map)) throw new Error('Bitte melde dich an und lade die Karte für diese Tour.');
+  if (isAccountRoute(tour.id) && (!account || !map)) throw new Error('Please sign in and load the map for this tour.');
   const state = { progress: undefined, controller: new AbortController() };
-  if (running.has(tour.id)) throw new Error('Für diese Tour läuft bereits ein Download.');
+  if (running.has(tour.id)) throw new Error('A download is already running for this tour.');
   running.set(tour.id, state);
   announceChange();
   try {
@@ -404,9 +404,9 @@ export async function readPackJson(tourId: string, path: string): Promise<unknow
 /** Reads a tile without depending on a service worker controlling this page. */
 export async function readPackTile(tourId: string, path: string): Promise<ArrayBuffer> {
   const entry = await deps.library.get(tourId);
-  if (!entry || (isAccountRoute(tourId) && !canOpen(entry, await localAccountId()))) throw new Error('Offlinekarte nicht verfügbar.');
+  if (!entry || (isAccountRoute(tourId) && !canOpen(entry, await localAccountId()))) throw new Error('Offline map not available.');
   const found = await readAsset(deps, tourId, path);
-  if (!found) throw new Error('Kachel fehlt im Download.');
+  if (!found) throw new Error('Tile missing from the download.');
   return new Uint8Array(found.data).buffer;
 }
 

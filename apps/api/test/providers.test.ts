@@ -59,7 +59,7 @@ test('a model without values for the tour is recorded as unsupported region', ()
   }
   const input = parseEnsemble(body, ch2, tour, anchors, NOW);
   assert.equal(input.evidence.status, 'unsupported_region');
-  assert.match(input.evidence.detail ?? '', /keine vollständigen Werte/);
+  assert.match(input.evidence.detail ?? '', /no complete values/);
 });
 
 test('the recorded SLF bulletin places the tour in Zermatt with its rating and problem bands', () => {
@@ -109,7 +109,7 @@ test('a planned tour fetches the global ensemble first and queries only route da
   assert.equal(params.get('start_date'), new Date(departure - 86_400_000).toISOString().slice(0, 10));
   assert.equal(params.get('end_date'), new Date(options.arrivalMs + 3_600_000).toISOString().slice(0, 10));
   assert.equal(params.has('forecast_days'), false);
-  assert.match(models.find(({ model }) => model.key === 'ecmwf')?.input.evidence.detail ?? '', /Tageskontingent/);
+  assert.match(models.find(({ model }) => model.key === 'ecmwf')?.input.evidence.detail ?? '', /daily quota/);
   await fetchEnsembles(tour, { ...options, nowMs: NOW + 15 * 60_000 });
   assert.equal(requests.length, 1);
 });

@@ -58,9 +58,9 @@ function useStored<T extends string>(key: string, allowed: readonly T[], fallbac
 const THEMES = ['system', 'light', 'dark'] as const;
 const PANELS = ['glass', 'opaque'] as const;
 
-/** Appearance starts from the system and can be overridden per device. */
+/** Appearance starts dark and can be overridden per device (light or system). */
 export function usePreferences() {
-  const [themePreference, setThemePreference] = useStored<ThemePreference>('wander.theme', THEMES, 'system');
+  const [themePreference, setThemePreference] = useStored<ThemePreference>('wander.theme', THEMES, 'dark');
   const [basemap, setBasemap] = useStored<Basemap>('wander.basemap', BASEMAPS, DEFAULT_BASEMAP);
   const [panels, setPanels] = useStored<(typeof PANELS)[number]>('wander.panels', PANELS, 'glass');
   const systemDark = useMediaQuery('(prefers-color-scheme: dark)');
