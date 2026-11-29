@@ -615,6 +615,18 @@
   font-weight: var(--font-weight-medium);
 }
 
+/* the text itself wraps onto two lines at most and ends in an ellipsis (a flex container clips its text without one) */
+.companion-headsup-text {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  line-height: 1.25;
+}
+
 /* always in view: the mic and three questions */
 .companion-quick {
   display: grid;
