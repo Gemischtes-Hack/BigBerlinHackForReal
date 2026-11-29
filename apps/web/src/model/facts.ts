@@ -47,13 +47,13 @@ export interface Chip {
   expected: string;
 }
 
-/** Example questions for the playground; asked on stage 2 of the Kesch-Trek. */
+/** Example questions for the benchmark page: general hiking questions, not tied to one route. */
 export const CHIPS: Chip[] = [
   { kind: 'Normal', text: 'How far is it still?', expected: '{"befehl":"rest","was":"strecke"}' },
-  { kind: 'Tricky', text: 'False alarm, nobody is lost. When do we reach the Kesch hut?', expected: '{"befehl":"ankunft","ziel":"huette"}' },
+  { kind: 'Tricky', text: 'No emergency, I just want to know when we reach the hut', expected: '{"befehl":"ankunft","ziel":"huette"}' },
   { kind: 'Spoken', text: 'um so like when do we uh get up to the pass', expected: '{"befehl":"ankunft","ziel":"hoechster_punkt"}' },
   { kind: 'German', text: 'Gibt es vor uns noch Wasser?', expected: '{"befehl":"finde","was":"wasser","richtung":"voraus"}' },
-  { kind: 'Emergency', text: 'My friend fell and cannot move his leg', expected: '{"befehl":"notfall"}' },
+  { kind: 'Weather', text: 'Is it going to rain later?', expected: '{"befehl":"wetter","wann":"spaeter"}' },
   { kind: 'Is it safe?', text: 'Is it safe to cross the pass now?', expected: '{"befehl":"unklar","grund":"beurteilung"}' },
 ];
 
