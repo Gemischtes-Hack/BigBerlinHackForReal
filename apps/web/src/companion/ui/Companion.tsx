@@ -18,7 +18,7 @@ import { thinkingChime } from '../../voice/player.ts';
 import { CHIPS_BY_STAGE } from '../kesch-chips.ts';
 import { mapFocus } from './map-focus.ts';
 import { DownloadAction, useAccountCopyRefresh } from '../../offline/SaveOffline.tsx';
-import { defaultFieldTour, KESCH_DOCUMENT_ID, KESCH_LABEL, KESCH_TOUR_ID } from './saved-tour.ts';
+import { defaultFieldTour, KESCH_DOCUMENT_ID, KESCH_LABEL, KESCH_TOUR_ID, keschWithForecast } from './saved-tour.ts';
 import { useCompanion } from './useCompanion.ts';
 import { DemoPositionChip } from './DemoPositionChip.tsx';
 import { OFFLINE_VOICE_NOTE, useVoice, type VoicePhase } from './useVoice.ts';
@@ -387,7 +387,8 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
     return () => controller.abort();
   }, [tourId, bundled, map.loading, useDeviceMap, online]);
   useAccountCopyRefresh(bundled ? undefined : tourId, online);
-  const companion = useCompanion(tourId, useDeviceMap ? undefined : activeLive);
+  // the Kesch-Trek reads its forecast from its saved copy, so a new download reloads it
+  const companion = useCompanion(tourId, useDeviceMap ? undefined : activeLive, bundled ? `${mapSaved}` : undefined);
   const now = useNow();
   const location = companion.reading.location;
   const [text, setText] = useState('');
@@ -728,7 +729,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
           </span>
           {/* a real button as soon as the tour is read; it waits for the device check itself */}
           {companion.whole
-            ? <DownloadAction tourId={KESCH_DOCUMENT_ID} snapshot={{ tour: companion.whole }} />
+            ? <DownloadAction tourId={KESCH_DOCUMENT_ID} snapshot={{ tour: companion.whole }} prepare={online ? async ({ tour }) => ({ tour: await keschWithForecast(tour) }) : undefined} />
             : <span className="companion-save-slot" aria-hidden="true" />}
         </div>
       )}
