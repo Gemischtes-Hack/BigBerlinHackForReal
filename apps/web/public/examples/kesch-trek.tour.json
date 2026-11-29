@@ -2,7 +2,7 @@
  "schema": "wander.tour",
  "schemaVersion": "1.0.0",
  "id": "kesch-trek-2026-11-29",
- "title": "Kesch Trek: Flüelapass → Preda",
+ "title": "Kesch-Trek: Flüelapass → Preda",
  "synthetic": false,
  "generatedAt": "2026-11-28T17:59:24Z",
  "timeZone": "Europe/Zurich",
@@ -25874,7 +25874,7 @@
     "from": "2026-11-28T17:14:22Z",
     "until": null
    },
-   "detail": "No OSM relation found for the Kesch Trek. Each stage was routed on the OSM path network between the official stage points (graubuenden.ch); the line is not matched against the official GPX track."
+   "detail": "No OSM relation found for the Kesch-Trek. Each stage was routed on the OSM path network between the official stage points (graubuenden.ch); the line is not matched against the official GPX track."
   },
   {
    "id": "ev-terrain",
