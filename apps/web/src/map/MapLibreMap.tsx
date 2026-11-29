@@ -12,6 +12,7 @@ import { coveredInsets, NO_FOCUS, showFrame, withFocus, type MapFocus } from './
 import type { RouteParts } from './routeData.ts';
 import { CREDITS_INLINE_FROM_PX, startCreditsClosed } from './credits.ts';
 import { buildStyle, SOURCES } from './style.ts';
+import { withTrek } from './trekLayers.ts';
 import { createEmitter, type Insets, type Surface } from './surface.ts';
 import { watchFrames } from './terrain/performance.ts';
 import { loadSlopeTile, SLOPE_PROTOCOL, withTerrain, type Camera } from './terrain/terrainStyle.ts';
@@ -161,7 +162,7 @@ export default function MapLibreMap(props: MapLibreMapProps) {
   const focusRef = useRef(props.focus);
   focusRef.current = props.focus;
   const style = (input: { theme: ThemeName; basemap: Basemap; route: RouteParts; camera: Camera; slope: boolean }) =>
-    withFocus(withTerrain(buildStyle({ ...input, contours: CONTOURS }), { ...input, demTiles: CONTOURS.demTiles }), focusRef.current, input.theme);
+    withFocus(withTerrain(withTrek(buildStyle({ ...input, contours: CONTOURS }), input.route.trek, input.theme), { ...input, demTiles: CONTOURS.demTiles }), focusRef.current, input.theme);
 
   // Values the long-lived map callbacks read at call time.
   const latest = useRef({ route, insets, reducedMotion, onTap, onFail, onCameraFallback: props.onCameraFallback, onBasemapError: props.onBasemapError });
