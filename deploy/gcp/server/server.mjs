@@ -261,9 +261,10 @@ const SECURITY_HEADERS = {
   'x-frame-options': 'DENY',
   // Same policy as apps/api/src/security-headers.ts: scripts only from us (+ WASM for wllama, whisper, Phonon),
   // MapLibre/wllama workers from blob:, map tiles, the model bucket behind /models and Hugging Face for /model.
+  // 'unsafe-eval': WebKit blocks the companion model (wllama in a blob worker) with 'wasm-unsafe-eval' alone.
   'content-security-policy': [
     "default-src 'self'",
-    `script-src 'self' 'wasm-unsafe-eval'${INLINE_SCRIPTS ? ` ${INLINE_SCRIPTS}` : ''}`,
+    `script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'${INLINE_SCRIPTS ? ` ${INLINE_SCRIPTS}` : ''}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://*.tile.opentopomap.org https://tiles.openfreemap.org https://s3.amazonaws.com https://api.maptiler.com https://server.arcgisonline.com",
     "font-src 'self' data:",
