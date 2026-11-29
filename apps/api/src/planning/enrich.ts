@@ -126,7 +126,7 @@ const AREA_KINDS = new Set(['glacier', 'scree', 'bare_rock']);
 
 /** Splits an Overpass answer into ways, areas and places. */
 export function parseCorridor(body: unknown): { ways: MappedWay[]; areas: MappedArea[]; places: MappedPlace[] } {
-  if (!isRecord(body) || !Array.isArray(body['elements'])) throw new Error('Overpass: Antwort ohne elements');
+  if (!isRecord(body) || !Array.isArray(body['elements'])) throw new Error('Overpass: answer without elements');
   const ways: MappedWay[] = [];
   const areas: MappedArea[] = [];
   const places: MappedPlace[] = [];
@@ -245,7 +245,7 @@ async function askOverpass(deps: EnrichDeps, lines: readonly Position[][]): Prom
       });
     const attempts = endpoints.map(async (endpoint, i) => {
       await turn(i);
-      if (stop.signal.aborted || budget.aborted) throw new Error('nicht gefragt');
+      if (stop.signal.aborted || budget.aborted) throw new Error('not asked');
       try {
         const response = await deps.fetch(endpoint, {
           method: 'POST',
@@ -258,7 +258,7 @@ async function askOverpass(deps: EnrichDeps, lines: readonly Position[][]): Prom
         stop.abort();
         return parsed;
       } catch (error) {
-        if (!stop.signal.aborted) errors.push(`${new URL(endpoint).host}: ${budget.aborted ? 'Zeitüberschreitung' : message(error)}`);
+        if (!stop.signal.aborted) errors.push(`${new URL(endpoint).host}: ${budget.aborted ? 'timeout' : message(error)}`);
         failed += 1;
         wake();
         throw error;
@@ -267,7 +267,7 @@ async function askOverpass(deps: EnrichDeps, lines: readonly Position[][]): Prom
     try {
       return await Promise.any(attempts);
     } catch {
-      const result = { error: errors.length > 0 ? errors.join('; ') : 'Zeitbudget aufgebraucht' };
+      const result = { error: errors.length > 0 ? errors.join('; ') : 'time budget used up' };
       mapFailures.delete(key);
       mapFailures.set(key, { until: deps.now() + FAILURE_RETRY_MS, result });
       if (mapFailures.size > 40) mapFailures.delete(mapFailures.keys().next().value!);
@@ -312,13 +312,13 @@ async function fetchSlopes(deps: EnrichDeps, lines: readonly { stageId: string; 
   const samples = lines.map((line) => ({ stageId: line.stageId, points: terrainSamples(line.coordinates).map((sample) => sample.position) }));
   const probesFor = (point: Position) => winter ? [point, ...slopeProbes(point, 40)] : [point];
   const needed = tilesFor(samples.flatMap((entry) => entry.points.flatMap(probesFor)), DEM_ZOOM, DEM_SIZE);
-  if (needed.length > 400) return { error: `Route zu lang für die Hangprüfung (${needed.length} Kacheln)` };
+  if (needed.length > 400) return { error: `Route too long for the slope check (${needed.length} tiles)` };
   const tiles = new Map<string, Float32Array>();
   await pool(needed, 8, async ({ x, y }) => {
     const tile = await loadTile(deps, x, y, signal);
     if (tile) tiles.set(`${x}/${y}`, tile);
   });
-  if (tiles.size === 0) return { error: signal.aborted ? 'Zeitüberschreitung' : 'keine Kachel erreichbar' };
+  if (tiles.size === 0) return { error: signal.aborted ? 'timeout' : 'no tile reachable' };
   const pixel = (px: number, py: number): number | null => {
     const tile = tiles.get(`${Math.floor(px / DEM_SIZE)}/${Math.floor(py / DEM_SIZE)}`);
     if (!tile) return null;
@@ -371,7 +371,7 @@ async function gather(deps: EnrichDeps, lines: { stageId: string; coordinates: P
     mapStatus: 'error' in map.value ? 'unavailable' : 'ok',
     demStatus: 'error' in dem.value ? 'unavailable' : 'ok',
   };
-  console.info(`[enrich] Overpass ${lastEnrichTiming.mapStatus} in ${map.ms} ms, Höhenmodell ${lastEnrichTiming.demStatus} in ${dem.ms} ms`);
+  console.info(`[enrich] Overpass ${lastEnrichTiming.mapStatus} in ${map.ms} ms, elevation model ${lastEnrichTiming.demStatus} in ${dem.ms} ms`);
   return { checkedAtMs: deps.now(), map: map.value, dem: dem.value };
 }
 

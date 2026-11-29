@@ -1,9 +1,11 @@
 import AVFoundation
 import Speech
+import WanderCore
 
 /**
- Tap to speak: Apple speech recognition on the iPhone only (no server), en-US.
- Stops by itself after a short silence, or when stop() is called.
+ Push to talk: Apple speech recognition on the iPhone only (no server), en-US.
+ Tap: stops by itself after 1.2 s of silence (longer when the sentence is not done yet), or on stop().
+ Hold: listens until the button is let go.
  */
 @MainActor
 final class Listener: ObservableObject {
@@ -17,6 +19,8 @@ final class Listener: ObservableObject {
         let stoppedAt: UInt64
         /** the final result came in; false: the last partial text was used */
         let final: Bool
+        /** mean segment confidence of the final result, 0 when unknown */
+        let confidence: Float
     }
 
     @Published private(set) var state: State = .idle
@@ -25,7 +29,15 @@ final class Listener: ObservableObject {
     @Published private(set) var level: Float = 0
 
     /** quiet this long after the last word ends the question */
-    var silence: TimeInterval = 0.9
+    var silence: TimeInterval = 1.2
+    /** quiet this long when the sentence is not done ("how far is", "my friend") or is one word */
+    var silenceUnfinished: TimeInterval = 2.2
+    /** the button is held: no end by silence, only on release */
+    var holding = false
+    /** listens again after every answer; nobody may say anything for a long time */
+    var handsFree = false
+    /** how long to wait for a first word before giving up (push to talk) */
+    var firstWordTimeout: TimeInterval = 7
 
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
     private let audio = AVAudioEngine()
@@ -40,6 +52,7 @@ final class Listener: ObservableObject {
     private var heardVoice = false
     private var stoppedAt: UInt64 = 0
     private var done: ((Heard) -> Void)?
+    private var confidence: Float = 0
 
     var onDevice: Bool { recognizer?.supportsOnDeviceRecognition == true }
 
@@ -60,6 +73,7 @@ final class Listener: ObservableObject {
         guard state == .idle, let recognizer else { return }
         problem = nil
         partial = ""
+        confidence = 0
         self.done = done
         do {
             let session = AVAudioSession.sharedInstance()
@@ -89,7 +103,9 @@ final class Listener: ObservableObject {
             task = recognizer.recognitionTask(with: req) { [weak self] result, error in
                 let text = result?.bestTranscription.formattedString
                 let isFinal = result?.isFinal ?? false
-                Task { @MainActor in self?.update(text, isFinal: isFinal, error: error) }
+                let segs = result?.bestTranscription.segments ?? []
+                let conf = segs.isEmpty ? 0 : segs.map(\.confidence).reduce(0, +) / Float(segs.count)
+                Task { @MainActor in self?.update(text, isFinal: isFinal, confidence: conf, error: error) }
             }
         } catch {
             problem = "Microphone could not start: \(error.localizedDescription)"
@@ -107,10 +123,11 @@ final class Listener: ObservableObject {
         }
     }
 
-    /** The button: stop listening and use what was said. */
+    /** The button: stop listening and use what was said. The text lags behind the voice, so with voice heard it waits for it. */
     func stop() {
         guard state == .listening else { return }
-        if partial.isEmpty { cancel(); return }
+        holding = false
+        if partial.isEmpty && !heardVoice { cancel(); return }
         finish()
     }
 
@@ -124,15 +141,22 @@ final class Listener: ObservableObject {
     private func tick() {
         guard state == .listening else { return }
         let now = Date()
+        if holding {
+            if now.timeIntervalSince(startedAt) > 30 { finish() }
+            return
+        }
         if partial.isEmpty {
-            if now.timeIntervalSince(startedAt) > (ProcessInfo.processInfo.arguments.contains("-handsfree") ? 3600 : 7) { problem = "Nothing heard. Tap and ask again."; cancel() }
+            if now.timeIntervalSince(startedAt) > (handsFree ? 3600 : firstWordTimeout) { problem = "Nothing heard. Tap and ask again."; cancel() }
             return
         }
         // the text lags behind the audio, so a pause between partial results alone is not the end:
-        // also wait until the microphone level has been back at the background level for a while
+        // also wait until the microphone level has been back at the background level for a while.
+        // A sentence that stops on "is", "the", "my friend" or is one word gets more time for the rest.
+        let open = looksUnfinished(partial) || endsLikeEmergencyStart(partial) || partial.split(separator: " ").count < 2
+        let need = open ? silenceUnfinished : silence
         let quietWords = now.timeIntervalSince(lastWord), quietAudio = now.timeIntervalSince(lastLoud)
-        let done = heardVoice ? quietWords > silence && quietAudio > silence : quietWords > silence * 1.6
-        if done || now.timeIntervalSince(startedAt) > 12 { finish() }
+        let done = heardVoice ? quietWords > need && quietAudio > need : quietWords > need * 1.5
+        if done || now.timeIntervalSince(startedAt) > 15 { finish() }
     }
 
     private func finish() {
@@ -142,11 +166,12 @@ final class Listener: ObservableObject {
         audio.stop()
         audio.inputNode.removeTap(onBus: 0)
         request?.endAudio()
-        // the final text usually follows within a few hundred ms; do not wait forever
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in self?.deliver(final: false) }
+        // let the recognizer finalize: the final text usually follows within a few hundred ms; do not wait forever
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.deliver(final: false) }
     }
 
-    private func update(_ text: String?, isFinal: Bool, error: Error?) {
+    private func update(_ text: String?, isFinal: Bool, confidence conf: Float, error: Error?) {
+        if isFinal { confidence = conf }
         if let text, !text.isEmpty, text != partial {
             // the final result sometimes drops a word the partial text already had
             if !(isFinal && text.count < partial.count && partial.hasPrefix(text)) { partial = text }
@@ -171,7 +196,7 @@ final class Listener: ObservableObject {
         teardown()
         state = .idle
         if text.isEmpty { problem = "Nothing understood. Tap and ask again."; return }
-        done(Heard(text: text, finalMs: ms, stoppedAt: stoppedAt, final: final))
+        done(Heard(text: text, finalMs: ms, stoppedAt: stoppedAt, final: final, confidence: final ? confidence : 0))
     }
 
     private func heardLevel(_ rms: Float) {
@@ -186,6 +211,7 @@ final class Listener: ObservableObject {
     }
 
     private func teardown() {
+        holding = false
         timer?.invalidate()
         timer = nil
         if audio.isRunning { audio.stop() }

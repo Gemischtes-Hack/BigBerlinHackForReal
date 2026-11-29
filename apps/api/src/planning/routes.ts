@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { completeIntent, MAX_DAYS, MAX_GROUP, tripMeta, type HikerProfile, type Intent, type RevisionAction, type TripOverrides } from '@wander/planning';
-import { parseTour, type Position, type Tour } from '@wander/contracts';
+import { applyTourSettings, parseTour, TourSettingsPatchSchema, type Position, type Tour } from '@wander/contracts';
 import { isRouteId, TOUR_PAGE_SIZE, type TourStore } from '../persistence/tours.ts';
 import { annotateLine, enrichTour } from './enrich.ts';
 import { plan, plannedTour, replan, revise, type PlanResult, type PlanningDeps, type Progress } from './plan.ts';
@@ -10,8 +10,8 @@ import { timedFetch } from './timings.ts';
 /** Provider failures in words for the hiker; Node reports an unreachable host as "fetch failed". */
 function planningError(error: unknown): string {
   const failure = error as Error;
-  if (failure.name === 'TimeoutError') return 'Ein Kartendienst hat zu lange nicht geantwortet. Bitte versuche es gleich noch einmal.';
-  if (failure instanceof TypeError && /fetch failed/i.test(failure.message)) return 'Die Karten- und Routendienste sind gerade nicht erreichbar. Bitte versuche es gleich noch einmal.';
+  if (failure.name === 'TimeoutError') return 'A map service took too long to answer. Please try again in a moment.';
+  if (failure instanceof TypeError && /fetch failed/i.test(failure.message)) return 'The map and routing services are unreachable right now. Please try again in a moment.';
   return failure.message;
 }
 
@@ -37,7 +37,7 @@ async function stream(request: FastifyRequest, reply: FastifyReply, deps: Planni
       : result;
     write({ type: 'result', plan: recorded });
   } catch (error) {
-    write({ type: 'error', message: controller.signal.aborted ? 'abgebrochen' : planningError(error) });
+    write({ type: 'error', message: controller.signal.aborted ? 'cancelled' : planningError(error) });
   }
   reply.raw.end();
   console.log(`[planung] ${request.routeOptions.url ?? request.url} · ${timing.summary(performance.now() - started)}`);
@@ -114,7 +114,7 @@ export function registerPlanningRoutes(app: FastifyInstance, deps: PlanningDeps,
     app.post<{ Body: { tour?: unknown } }>('/tours/import', { bodyLimit: 2 * 1024 * 1024 }, async (request, reply) => {
       if (!request.account) return reply.code(401).send({ error: 'unauthenticated' });
       const parsed = parseTour(request.body?.tour);
-      if (parsed.outcome !== 'complete' && parsed.outcome !== 'partial') return reply.code(422).send({ error: 'Tour nicht lesbar' });
+      if (parsed.outcome !== 'complete' && parsed.outcome !== 'partial') return reply.code(422).send({ error: 'Tour not readable' });
       const id = await store.importRoute(request.account.id, { tour: parsed.tour, trip: { days: parsed.tour.stages.length, groupSize: 1, children: false } });
       return reply.header('cache-control', 'no-store').send({ id });
     });
@@ -132,30 +132,45 @@ export function registerPlanningRoutes(app: FastifyInstance, deps: PlanningDeps,
       if (!request.account) return reply.code(401).send({ error: 'unauthenticated' });
       const id = request.params.id;
       const row = isRouteId(id) ? await store.get(request.account.id, id) : undefined;
-      if (!row || 'deleted' in row.plan) return reply.code(404).send({ error: 'Tour nicht gefunden' });
-      if ('imported' in row.plan) return reply.header('cache-control', 'no-store').send({ ...row.plan.imported, savedAt: row.savedAt });
+      if (!row || 'deleted' in row.plan) return reply.code(404).send({ error: 'Tour not found' });
+      // The tour is served with the account's start shift applied, so every device and offline copy starts at the same time.
+      const { settings } = row;
+      if ('imported' in row.plan) {
+        const { tour, trip } = row.plan.imported;
+        return reply.header('cache-control', 'no-store').send({ tour: applyTourSettings(tour, settings), trip, savedAt: row.savedAt, settings });
+      }
       try {
-        const tour = await plannedTour(deps, row.plan, row.itineraryId, AbortSignal.timeout(deps.config.timeoutMs), row.id);
+        const tour = applyTourSettings(await plannedTour(deps, row.plan, row.itineraryId, AbortSignal.timeout(deps.config.timeoutMs), row.id), settings);
         const variant = row.plan.itineraries.find(({ id: candidateId }) => candidateId === row.itineraryId);
         const trip = {
           ...tripMeta(row.plan.intent), days: tour.stages.length, region: row.plan.intent.region.value,
           overnights: variant?.days.map(({ overnight }) => overnight.type) ?? [],
         };
-        return reply.header('cache-control', 'no-store').send({ tour, trip, savedAt: row.savedAt });
+        return reply.header('cache-control', 'no-store').send({ tour, trip, savedAt: row.savedAt, settings });
       } catch {
-        return reply.code(422).send({ error: 'Tour konnte nicht geöffnet werden' });
+        return reply.code(422).send({ error: 'Tour could not be opened' });
       }
     });
 
     app.put<{ Params: { id: string } }>('/tours/:id/saved', async (request, reply) => {
       if (!request.account) return reply.code(401).send({ error: 'unauthenticated' });
-      if (!isRouteId(request.params.id) || !await store.save(request.account.id, request.params.id)) return reply.code(404).send({ error: 'Tour nicht gefunden' });
+      if (!isRouteId(request.params.id) || !await store.save(request.account.id, request.params.id)) return reply.code(404).send({ error: 'Tour not found' });
       return reply.code(204).send();
+    });
+
+    // Start shift (minutes from the planned start) and stage to walk; the other device reads them with the tour.
+    app.patch<{ Params: { id: string }; Body: unknown }>('/tours/:id/settings', async (request, reply) => {
+      if (!request.account) return reply.code(401).send({ error: 'unauthenticated' });
+      const patch = TourSettingsPatchSchema.safeParse(request.body);
+      if (!patch.success) return reply.code(400).send({ error: 'Invalid tour settings' });
+      const settings = isRouteId(request.params.id) ? await store.updateSettings(request.account.id, request.params.id, patch.data) : undefined;
+      if (!settings) return reply.code(404).send({ error: 'Tour not found' });
+      return reply.header('cache-control', 'no-store').send({ settings });
     });
 
     app.delete<{ Params: { id: string } }>('/tours/:id', async (request, reply) => {
       if (!request.account) return reply.code(401).send({ error: 'unauthenticated' });
-      if (!isRouteId(request.params.id) || !await store.remove(request.account.id, request.params.id)) return reply.code(404).send({ error: 'Tour nicht gefunden' });
+      if (!isRouteId(request.params.id) || !await store.remove(request.account.id, request.params.id)) return reply.code(404).send({ error: 'Tour not found' });
       return reply.code(204).send();
     });
   }
@@ -180,7 +195,7 @@ export function registerPlanningRoutes(app: FastifyInstance, deps: PlanningDeps,
       try {
         const routeId = request.body.plan.routeIds?.[id];
         const row = store && request.account && isRouteId(routeId) ? await store.get(request.account.id, routeId) : undefined;
-        if (routeId && (!row || !('itineraries' in row.plan))) return reply.code(404).send({ error: 'Tour nicht gefunden' });
+        if (routeId && (!row || !('itineraries' in row.plan))) return reply.code(404).send({ error: 'Tour not found' });
         const source = row && 'itineraries' in row.plan ? row.plan : request.body.plan;
         const tour = await plannedTour(deps, source, row?.itineraryId ?? id, AbortSignal.timeout(deps.config.timeoutMs), row?.id);
         const trip = tripMeta(completeIntent(source.intent ?? {}, new Date(deps.now()).toISOString().slice(0, 10)));
@@ -197,7 +212,7 @@ export function registerPlanningRoutes(app: FastifyInstance, deps: PlanningDeps,
     { bodyLimit: 4 * 1024 * 1024, schema: { body: { type: 'object', required: ['tour'] } } },
     async (request, reply) => {
       const parsed = parseTour(request.body.tour);
-      if (parsed.outcome === 'invalid' || parsed.outcome === 'incompatible') return reply.code(422).send({ error: 'Tour nicht lesbar', outcome: parsed.outcome });
+      if (parsed.outcome === 'invalid' || parsed.outcome === 'incompatible') return reply.code(422).send({ error: 'Tour not readable', outcome: parsed.outcome });
       const tour: Tour = await enrichTour(parsed.tour, { fetch: deps.fetch, now: deps.now, timeoutMs: deps.config.timeoutMs });
       return { tour };
     },
@@ -218,7 +233,7 @@ export function registerPlanningRoutes(app: FastifyInstance, deps: PlanningDeps,
     },
     async (request, reply) => {
       const coordinates = request.body.coordinates.map(([lon, lat]) => [lon, lat] as Position);
-      if (coordinates.some(([lon, lat]) => !(Math.abs(lon!) <= 180 && Math.abs(lat!) <= 90))) return reply.code(422).send({ error: 'Koordinaten außerhalb des Wertebereichs' });
+      if (coordinates.some(([lon, lat]) => !(Math.abs(lon!) <= 180 && Math.abs(lat!) <= 90))) return reply.code(422).send({ error: 'Coordinates out of range' });
       const annotation = await annotateLine(coordinates, { fetch: deps.fetch, now: deps.now, timeoutMs: deps.config.timeoutMs });
       return { hazards: annotation.hazards, pois: annotation.pois, lengthM: annotation.lengthM, unchecked: annotation.unchecked };
     },

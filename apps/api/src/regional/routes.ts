@@ -40,7 +40,7 @@ export function registerRegionalRoutes(app: FastifyInstance, deps: RegionalDeps)
 
       if (mode === 'recorded') {
         const rec = recorded();
-        if (rec === null) return reply.code(404).send({ error: 'Keine Aufzeichnung für diese Route.' });
+        if (rec === null) return reply.code(404).send({ error: 'No recording for this route.' });
         return { source: 'recorded', recordedAt: rec.meta.recordedAt, fallbackReason: null, ...assemble(preset, rec.raw, Date.parse(rec.meta.recordedAt)) };
       }
 
@@ -54,7 +54,7 @@ export function registerRegionalRoutes(app: FastifyInstance, deps: RegionalDeps)
           return {
             source: 'recorded',
             recordedAt: rec.meta.recordedAt,
-            fallbackReason: 'Keine Quelle war erreichbar. Gezeigt wird die Aufzeichnung.',
+            fallbackReason: 'No source was reachable. Showing the recording.',
             ...assemble(preset, rec.raw, Date.parse(rec.meta.recordedAt)),
           };
         }

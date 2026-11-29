@@ -33,11 +33,11 @@ export const LAPSE_C_PER_M = 0.0065;
 
 export type Limit = 'precipitation' | 'gusts' | 'thunderstorm' | 'icing';
 
-export const LIMIT_LABEL_DE: Record<Limit, string> = {
-  precipitation: 'Niederschlag ab 0,5 mm/h',
-  gusts: 'Böen ab 50 km/h',
-  thunderstorm: 'Gewitter',
-  icing: 'Vereisung',
+export const LIMIT_LABEL_EN: Record<Limit, string> = {
+  precipitation: 'Precipitation from 0.5 mm/h',
+  gusts: 'Gusts from 50 km/h',
+  thunderstorm: 'Thunderstorm',
+  icing: 'Icing',
 };
 
 /** Values of one run at one timed point, already moved to the point's height. */

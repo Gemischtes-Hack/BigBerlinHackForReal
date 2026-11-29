@@ -127,7 +127,7 @@ export function parseGoogleWeather(
   if (first === undefined || last === undefined) {
     return {
       evidence: { ...base, coverage: { extent: 'none', intervals: [] }, status: 'unsupported_region', issuedAt: null, valid: null,
-        detail: 'Google Weather liefert für diese Tour keine Stundenwerte.' },
+        detail: 'Google Weather gives no hourly values for this tour.' },
       hoursMs: [],
       anchors: [],
     };
@@ -138,7 +138,7 @@ export function parseGoogleWeather(
     status: 'ok',
     issuedAt: toInstant(checkedAtMs),
     valid: { from: toInstant(first - HOUR), until: toInstant(last) },
-    detail: `${identity.detail ?? `Einzellauf an ${anchors.length} Wegpunkten, reicht bis ${toInstant(last)}.`} Kein CAPE: Gewitter aus Wetterlage und Gewitterwahrscheinlichkeit. Höhenbezug nicht angegeben, als Wegpunkthöhe angenommen. Modelllaufzeit nicht angegeben, Zeitstempel ist der Abruf.`,
+    detail: `${identity.detail ?? `Single run at ${anchors.length} waypoints, reaches until ${toInstant(last)}.`} No CAPE: thunderstorms from weather condition and thunderstorm probability. Reference height not given, assumed to be the waypoint height. Model run time not given, timestamp is the retrieval time.`,
   };
   return { evidence, hoursMs, anchors: modelAnchors };
 }
@@ -226,10 +226,10 @@ export function googleWeather(fetch: Fetch, options: GoogleWeatherOptions) {
 
   async function page(url: string, key: string, nowMs: number): Promise<{ body: unknown; next: string | undefined }> {
     return slot(async () => {
-      if (nowMs < cooldownUntil) throw new ProviderError('HTTP 429, Abruf vorübergehend pausiert');
+      if (nowMs < cooldownUntil) throw new ProviderError('HTTP 429, retrieval paused for now');
       const day = Math.floor(nowMs / DAY);
       if (budget.day !== day) budget = { day, used: 0 };
-      if (budget.used >= dailyLimit) throw new ProviderError('Tagesbudget für Google-Abrufe aufgebraucht');
+      if (budget.used >= dailyLimit) throw new ProviderError('Daily budget for Google requests used up');
       budget.used++;
       const response = await fetch(url, { signal: AbortSignal.timeout(6_000), headers: { 'X-Goog-Api-Key': key } });
       if (response.status === 429) {
@@ -242,7 +242,7 @@ export function googleWeather(fetch: Fetch, options: GoogleWeatherOptions) {
       }
       const body = await response.json();
       const parsed = pageSchema.safeParse(body);
-      if (!parsed.success) throw new ProviderError('Antwort entspricht nicht dem erwarteten Format');
+      if (!parsed.success) throw new ProviderError('Response does not match the expected format');
       return { body, next: parsed.data.nextPageToken };
     });
   }
@@ -281,7 +281,7 @@ export function googleWeather(fetch: Fetch, options: GoogleWeatherOptions) {
     const { nowMs } = at;
     const horizonEnd = nowMs + GOOGLE_WEATHER_MAX_HOURS * HOUR;
     if (at.departureMs !== undefined && at.departureMs > horizonEnd) {
-      return { input: unavailableGoogle(nowMs, 'Abfahrt außerhalb des Prognosehorizonts (240 Stunden).', 'not_checked'), pages: null };
+      return { input: unavailableGoogle(nowMs, 'Departure beyond the forecast horizon (240 hours).', 'not_checked'), pages: null };
     }
     // Only the hours up to arrival, in whole pages so nearby requests share the cache.
     const untilMs = at.arrivalMs ?? at.departureMs ?? nowMs + 3 * DAY;
@@ -295,8 +295,8 @@ export function googleWeather(fetch: Fetch, options: GoogleWeatherOptions) {
       return { input: parseGoogleWeather(pages, tour, anchors, checkedAt), pages };
     } catch (error) {
       const reason = error instanceof ProviderError
-        ? `Antwort von Google Weather nicht verwendbar (${error.message}).`
-        : 'Google Weather war beim Abruf nicht erreichbar.';
+        ? `Google Weather response not usable (${error.message}).`
+        : 'Google Weather was unreachable when queried.';
       return { input: unavailableGoogle(nowMs, reason), pages: null };
     }
   };

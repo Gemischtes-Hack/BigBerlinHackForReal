@@ -24,7 +24,7 @@ export function devVerifier(log: (line: string) => void = console.log): Verifier
     async start(phone) {
       const requestId = randomBytes(9).toString('base64url');
       open.add(requestId);
-      log(`[testmodus] SMS an +${phone} nicht gesendet. Code: ${DEV_CODE}`);
+      log(`[test mode] SMS to +${phone} not sent. Code: ${DEV_CODE}`);
       return { ok: true, requestId };
     },
     async check(requestId, code) {

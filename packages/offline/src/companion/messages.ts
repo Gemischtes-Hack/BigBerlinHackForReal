@@ -115,6 +115,10 @@ function make(lang: Lang) {
     plannedSpot: de
       ? 'Kein GPS-Standort: gerechnet mit der Stelle, an der ihr laut Plan jetzt wärt.'
       : 'No GPS position: using the spot where you would be by the plan now.',
+    demoSpot: (d: string) =>
+      de
+        ? `Demo-Position: Du bist nicht auf dieser Route (${d} entfernt). Gerechnet mit der Stelle, an der ihr laut Plan jetzt wärt.`
+        : `Demo position: you are not on this route (${d} away). Using the spot where you would be by the plan now.`,
     notOnTour: (d: string) =>
       de
         ? `Du bist nicht auf dieser Tour (${d} entfernt). Antworten beziehen sich auf den Start der Tour.`
@@ -317,6 +321,9 @@ function make(lang: Lang) {
           haltestelle: ['Stop', 'transit stops'],
           wc: ['Toilet', 'toilets'],
         }) as Record<PlaceKind, [string, string]>,
+    noTimetable: de
+      ? 'Für diese Tour ist kein Fahrplan gespeichert. Prüft die Abfahrten vor dem Losgehen.'
+      : 'No timetable is stored for this tour. Check departures before you go.',
     placesNotSaved: (many: string) =>
       de ? `${many} sind in dieser Tour nicht gespeichert.` : `No ${many} are saved in this tour.`,
     noneSaved: (many: string, where: 'voraus' | 'zurueck' | 'egal') =>

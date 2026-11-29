@@ -49,7 +49,12 @@ SECRET_MAP=(
   "GOOGLE_WEATHER_API_KEY:wander-google-weather-api-key"
   # PostgreSQL for accounts, profiles and tours; without it PGlite in /tmp (per instance).
   "DATABASE_URL:wander-database-url"
+  # Password of the one demo account (WANDER_ACCOUNTS=demo); never in a file in the repo.
+  "DEMO_PASSWORD:wander-demo-password"
 )
+# Public browser key (ends up in the bundle by design, restricted by origin at MapTiler); kept in
+# Secret Manager only so it is not lying around. Optional.
+MAPTILER_SECRET=wander-maptiler-key
 
 # Model files: local source -> object path below gs://$BUCKET/$MODELS_PREFIX/ (= /models/<path> in the app).
 model_files() {
@@ -100,7 +105,7 @@ secret_values() {
       env_value "$name"
     done
     # Keys that live only in Secret Manager, not in the env file.
-    for entry in wander-google-weather-api-key wander-tavily-api-key wander-database-url; do
+    for entry in wander-google-weather-api-key wander-tavily-api-key wander-vonage-api-key wander-vonage-api-secret wander-demo-password wander-database-url; do
       { gc secrets versions access latest --secret="$entry" 2>/dev/null && echo; } || true
     done
   else

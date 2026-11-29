@@ -3,6 +3,7 @@ import { lazy, Suspense, useState } from 'react';
 import { loadLibrary, readDeviceState } from '../client.ts';
 import { formatBytes, formatInstant } from './format.ts';
 import { useOfflineValue, useOnline } from './useOffline.ts';
+import { PartnerStatus } from '../../partners/PartnerStatus.tsx';
 
 // field-companion: model and offline voice on this device; loads with this screen only
 const CompanionStatus = lazy(() => import('../../companion/ui/CompanionStatus.tsx'));
@@ -45,40 +46,41 @@ export function Diagnostics() {
   return (
     <main className="page">
       <a className="back" href="#/">
-        ← Bibliothek
+        ← Library
       </a>
-      <h2>Diagnose</h2>
+      <h2>Diagnostics</h2>
       <dl className="facts" data-testid="diagnostics">
-        <dt>Netz laut Gerät</dt>
+        <dt>Network per device</dt>
         <dd data-testid="diag-online">{online ? 'online' : 'offline'}</dd>
         <dt>Start</dt>
-        <dd>{d?.standalone ? 'vom Home-Bildschirm (eigenständig)' : 'im Browser-Tab'}</dd>
-        <dt>Offline-Hülle</dt>
+        <dd>{d?.standalone ? 'from home screen (standalone)' : 'in a browser tab'}</dd>
+        <dt>Offline shell</dt>
         <dd data-testid="diag-shell">
           {d?.shell === 'ready'
-            ? 'bereit, Neustart ohne Server möglich'
+            ? 'ready, restart works without server'
             : d?.shell === 'installing'
-              ? 'wird eingerichtet'
+              ? 'setting up'
               : d?.shell === 'failed'
-                ? `Fehler: ${d.shellError ?? 'unbekannt'}`
-                : 'nicht verfügbar (Entwicklungsmodus oder Browser ohne Service Worker)'}
+                ? `Error: ${d.shellError ?? 'unknown'}`
+                : 'not available (dev mode or browser without service worker)'}
         </dd>
-        <dt>Speicher</dt>
-        <dd>{d?.usageBytes !== undefined && d.quotaBytes !== undefined ? `${formatBytes(d.usageBytes)} von ${formatBytes(d.quotaBytes)}` : 'keine Angabe des Browsers'}</dd>
-        <dt>Schutz vor automatischem Entfernen</dt>
-        <dd>{d?.persisted === true ? 'zugesagt' : d?.persisted === false ? 'nicht zugesagt' : 'keine Angabe des Browsers'}</dd>
-        <dt>App-Build</dt>
+        <dt>Storage</dt>
+        <dd>{d?.usageBytes !== undefined && d.quotaBytes !== undefined ? `${formatBytes(d.usageBytes)} of ${formatBytes(d.quotaBytes)}` : 'not reported by browser'}</dd>
+        <dt>Protected from automatic removal</dt>
+        <dd>{d?.persisted === true ? 'granted' : d?.persisted === false ? 'not granted' : 'not reported by browser'}</dd>
+        <dt>App build</dt>
         <dd>{d?.buildId}</dd>
-        <dt>Gerät</dt>
+        <dt>Device</dt>
         <dd>{d?.userAgent}</dd>
-        <dt>Zeitpunkt</dt>
+        <dt>Recorded</dt>
         <dd>{formatInstant(record.recordedAt)}</dd>
       </dl>
       <Suspense fallback={null}>
         <CompanionStatus />
       </Suspense>
-      <h3>Protokoll</h3>
-      <p className="meta">Enthält Gerätekennung des Browsers, Netz- und Speicherzustand sowie Versionen der gespeicherten Touren. Keine Standortdaten.</p>
+      <PartnerStatus />
+      <h3>Record</h3>
+      <p className="meta">Contains the browser’s user agent, network and storage state, and versions of saved tours. No location data.</p>
       <button
         type="button"
         className="button"
@@ -89,7 +91,7 @@ export function Diagnostics() {
           )
         }
       >
-        {copied ? 'Kopiert' : 'Protokoll kopieren'}
+        {copied ? 'Copied' : 'Copy record'}
       </button>
       <pre className="record" data-testid="diag-record" tabIndex={0}>
         {text}

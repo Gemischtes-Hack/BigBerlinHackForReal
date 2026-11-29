@@ -56,3 +56,9 @@ test('a destination equal to the region is dropped', () => {
   const intent = normalizeIntent({ region: 'Schliersee', destinations: ['Schliersee'] }, '2026-11-28');
   assert.deepEqual(intent.destinations.value, []);
 });
+
+test('the rule fallback also reads English requests', () => {
+  assert.deepEqual(ruleIntent('Day hike from Zermatt to Schwarzsee', '2026-11-28'), { loop: false, days: 1, region: 'Zermatt', destinations: ['Schwarzsee'] });
+  const weekend = ruleIntent('Weekend near Bergün with 2 kids and a dog', '2026-11-28');
+  assert.deepEqual([weekend.days, weekend.children, weekend.groupSize, weekend.dog, weekend.region], [2, true, 3, true, 'Bergün']);
+});

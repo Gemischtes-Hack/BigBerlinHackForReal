@@ -49,9 +49,9 @@ export interface SharedPlan {
 
 /** 112 everywhere in Europe, plus the mountain rescue numbers of the countries the companion knows. */
 export function emergencyNumbers(timeZone: string): EmergencyNumber[] {
-  const numbers: EmergencyNumber[] = [{ number: '112', label: 'Notruf' }];
+  const numbers: EmergencyNumber[] = [{ number: '112', label: 'Emergency' }];
   if (timeZone === 'Europe/Zurich') numbers.push({ number: '1414', label: 'Rega' });
-  if (timeZone === 'Europe/Vienna') numbers.push({ number: '140', label: 'Alpinnotruf' });
+  if (timeZone === 'Europe/Vienna') numbers.push({ number: '140', label: 'Mountain rescue' });
   return numbers;
 }
 
@@ -105,12 +105,14 @@ export function shareExpiry(plan: SharedPlan, nowMs: number): string {
   return new Date(bounded).toISOString();
 }
 
-/** "Sa 05.12. 08:00" in the tour's zone. */
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "Sat 5 Dec 08:00" in the tour's zone. */
 export function dayAndTime(instant: string, timeZone: string): string {
-  const weekday = new Intl.DateTimeFormat('de-DE', { timeZone, weekday: 'short' }).format(new Date(instant)).replace('.', '');
+  const weekday = new Intl.DateTimeFormat('en-GB', { timeZone, weekday: 'short' }).format(new Date(instant));
   const { date, time } = localTime(instant, timeZone);
   const [, month, day] = date.split('-');
-  return `${weekday} ${day}.${month}. ${time}`;
+  return `${weekday} ${Number(day)} ${MONTHS[Number(month) - 1]} ${time}`;
 }
 
 export const clockAt = (instant: string, timeZone: string): string => localTime(instant, timeZone).time;
@@ -124,5 +126,5 @@ export function timeNear(instant: string, reference: string, timeZone: string): 
 
 export function formatKm(metres: number): string {
   const value = Math.round(metres / 100) / 10;
-  return `${Number.isInteger(value) ? value : value.toFixed(1).replace('.', ',')} km`;
+  return `${Number.isInteger(value) ? value : value.toFixed(1)} km`;
 }

@@ -35,7 +35,7 @@ test('auto falls back to the recording when Open-Meteo cannot be reached, and sa
   const app = buildApp({ fetch: offline, now: () => RECORDED_AT + 3_600_000 });
   const body = (await app.inject({ url: '/forecast/example/start' })).json();
   assert.equal(body.source, 'recorded');
-  assert.match(body.fallbackReason, /nicht erreichbar/);
+  assert.match(body.fallbackReason, /unreachable/);
 });
 
 test('live data keeps live evidence ids', async () => {
@@ -120,7 +120,7 @@ test('model outage retains an independent snapshot and flags windy snowfall at a
   assert.equal(response.statusCode, 200);
   assert.ok(metRequests > 0);
   assert.equal(verdict.suggested, false);
-  assert.match(verdict.hazards.find(({ id }: { id: string }) => id === hazard.id)?.detail, /Triebschnee/);
+  assert.match(verdict.hazards.find(({ id }: { id: string }) => id === hazard.id)?.detail, /wind slabs/);
   assert.ok(verdict.evidence.some((entry: { provider: { id: string } }) => entry.provider.id === 'met-no'));
   const saved = parseTour(applyVerdict(tour, verdict));
   assert.equal(saved.outcome, 'partial');
@@ -130,6 +130,6 @@ test('model outage retains an independent snapshot and flags windy snowfall at a
   const noWeatherApp = buildApp({ now: () => now, fetch: offline });
   const { verdict: withoutWeather } = (await noWeatherApp.inject({ method: 'POST', url: '/forecast/start', payload: { tour } })).json();
   const slope = withoutWeather.hazards.find(({ id }: { id: string }) => id === hazard.id);
-  assert.equal(slope.title, 'Steilhang auf Winterroute');
-  assert.doesNotMatch(slope.detail, /Triebschnee/);
+  assert.equal(slope.title, 'Steep slope on winter route');
+  assert.doesNotMatch(slope.detail, /wind slabs/);
 });

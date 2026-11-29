@@ -6,6 +6,7 @@ import { CenterRouteIcon, CloseIcon } from '../ui/icons.tsx';
 import { useReducedMotion, type Basemap } from '../ui/hooks.ts';
 import { satelliteTileJson } from './basemaps.ts';
 import { FallbackMap } from './FallbackMap.tsx';
+import { MapGuard } from './MapGuard.tsx';
 import { useMapFocus } from './focus.ts';
 import type { LngLat } from '../tour/model.ts';
 import { MapLocation } from './MapLocation.tsx';
@@ -64,7 +65,7 @@ export function MapView({ insets, theme, basemap, layerControl }: { insets: Inse
   }, [terrainNotice]);
   const onCameraFallback = useCallback(() => {
     setCamera('2d');
-    setTerrainNotice('3D wurde beendet, weil das Gerät nicht flüssig darstellt. 2D-Ansicht und Auswahl sind wiederhergestellt.');
+    setTerrainNotice('3D was turned off because this device could not render it smoothly. 2D view and selection are restored.');
   }, []);
 
   const route = useMemo(() => routeParts(tour.stages, stage, selection.hazardId), [tour.stages, stage, selection.hazardId]);
@@ -140,6 +141,7 @@ export function MapView({ insets, theme, basemap, layerControl }: { insets: Inse
   return (
     <div className="map" data-renderer={renderer.kind} data-basemap={renderer.kind === 'webgl' ? effectiveBasemap : 'none'}>
       {renderer.kind === 'webgl' ? (
+        <MapGuard frame="map-guard-fill">
         <MapBoundary onError={onFail}>
           <Suspense fallback={plain}>
             <MapLibreMap
@@ -161,6 +163,7 @@ export function MapView({ insets, theme, basemap, layerControl }: { insets: Inse
             />
           </Suspense>
         </MapBoundary>
+        </MapGuard>
       ) : (
         plain
       )}
@@ -171,7 +174,7 @@ export function MapView({ insets, theme, basemap, layerControl }: { insets: Inse
         </SurfaceContext>
       )}
 
-      <div className="map-tools" role="group" aria-label="Kartenwerkzeuge">
+      <div className="map-tools" role="group" aria-label="Map tools">
         {renderer.kind === 'webgl' && layerControl}
         {renderer.kind === 'webgl' && (
           <TerrainControls camera={camera} slope={slope} fallbackNotice={terrainNotice} onCamera={chooseCamera} onSlope={setSlope} />
@@ -182,7 +185,7 @@ export function MapView({ insets, theme, basemap, layerControl }: { insets: Inse
         }} />
         {renderer.kind === 'webgl' && (
           <button type="button" className="icon-button panel show-route"
-            aria-label="Route zentrieren" title="Route zentrieren" onClick={() => mapHandle.current?.showRoute()}>
+            aria-label="Centre route" title="Centre route" onClick={() => mapHandle.current?.showRoute()}>
             <CenterRouteIcon />
           </button>
         )}
@@ -196,18 +199,18 @@ export function MapView({ insets, theme, basemap, layerControl }: { insets: Inse
 
       {renderer.kind === 'webgl' && (imageryMissing || imageryFailed) && (
         <p className="panel basemap-notice" role="status" data-testid="basemap-notice">
-          {imageryMissing ? 'Für Satellitenbilder fehlt der MapTiler-Schlüssel. Die Karte zeigt Einfach.'
-            : 'Satellitenbilder konnten nicht geladen werden. Die Karte zeigt Einfach.'}
+          {imageryMissing ? 'Satellite imagery needs a MapTiler key. The map shows Topo.'
+            : 'Satellite imagery could not load. The map shows Topo.'}
         </p>
       )}
 
       {renderer.kind === 'fallback' && showNotice && (
         <div ref={noticeRef} className="panel map-notice" data-testid="fallback-notice">
           <p role="status">
-            <strong>Vereinfachte Karte</strong> ohne Geländehintergrund
-            {renderer.reason === 'requested' ? '' : ' (WebGL ist hier nicht verfügbar)'}. Route, Hinweise und Höhenprofil bleiben nutzbar.
+            <strong>Simplified map</strong> without terrain background
+            {renderer.reason === 'requested' ? '' : ' (WebGL is not available here)'}. Route, hazards and elevation profile still work.
           </p>
-          <button type="button" className="icon-button" aria-label="Hinweis zur vereinfachten Karte schließen" onClick={() => setNoticeDismissed(true)}>
+          <button type="button" className="icon-button" aria-label="Close simplified map notice" onClick={() => setNoticeDismissed(true)}>
             <CloseIcon size={16} />
           </button>
         </div>

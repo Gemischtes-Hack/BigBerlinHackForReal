@@ -30,7 +30,7 @@ export async function fetchRaw(fetch: Fetch, line: RouteLine): Promise<RawRegion
     fetchWarning(fetch, line),
     fetchOverpass(fetch, line).then(
       (body) => ({ body, error: null }),
-      (error: unknown) => ({ body: null, error: error instanceof Error ? error.message : 'nicht erreichbar' }),
+      (error: unknown) => ({ body: null, error: error instanceof Error ? error.message : 'unreachable' }),
     ),
   ]);
   return { warning, overpass: overpass.body, overpassError: overpass.error };
@@ -54,14 +54,14 @@ export function assemble(preset: Preset, raw: RawRegional, checkedAtMs: number) 
     try {
       mapData = parseOverpass(raw.overpass);
     } catch (error) {
-      mapError = error instanceof Error ? error.message : 'unlesbar';
+      mapError = error instanceof Error ? error.message : 'unreadable';
     }
   }
   const osm = {
-    provider: 'OpenStreetMap über Overpass API',
+    provider: 'OpenStreetMap via Overpass API',
     sourceUrl: OVERPASS_URL,
     status: mapData === null ? ('nicht geprüft' as const) : ('geprüft' as const),
-    detail: mapData === null ? `Kartendaten nicht verfügbar (${mapError ?? 'unbekannt'}).` : '© OpenStreetMap-Mitwirkende, ODbL.',
+    detail: mapData === null ? `Map data unavailable (${mapError ?? 'unknown'}).` : '© OpenStreetMap contributors, ODbL.',
   };
   return {
     preset: { id: preset.id, label: preset.label, synthetic: preset.synthetic, timeZone: line.timeZone },

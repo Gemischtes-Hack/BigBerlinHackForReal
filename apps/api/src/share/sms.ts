@@ -21,7 +21,7 @@ export function dryRunSms(log: (line: string) => void = (line) => console.log(li
   return {
     mode: 'dry-run',
     async send(to, text) {
-      log(`[sms testmodus] an ${maskPhone(to)}: ${text}`);
+      log(`[sms test mode] to ${maskPhone(to)}: ${text}`);
       return { status: 'dry-run' };
     },
   };
@@ -45,7 +45,7 @@ export function vonageSms(apiKey: string, apiSecret: string, fetchImpl: SmsFetch
         if (response.status === 202 && typeof body.message_uuid === 'string') return { status: 'sent', messageId: body.message_uuid };
         return { status: 'failed', error: `Vonage ${response.status}${typeof body.title === 'string' ? ` ${body.title}` : ''}` };
       } catch {
-        return { status: 'failed', error: 'Vonage nicht erreichbar' };
+        return { status: 'failed', error: 'Vonage unreachable' };
       }
     },
   };

@@ -31,97 +31,97 @@ export type Question =
 export const QUESTIONS: Question[] = [
   {
     id: 'experience',
-    group: 'Erfahrung',
-    label: 'Wie viel Bergerfahrung hast du?',
+    group: 'Experience',
+    label: 'How much mountain experience do you have?',
     kind: 'choice',
     options: [
-      { value: 'beginner', label: 'Einsteiger', hint: 'markierte Wanderwege' },
-      { value: 'intermediate', label: 'Fortgeschritten', hint: 'Bergwanderwege, steile Passagen' },
-      { value: 'expert', label: 'Erfahren', hint: 'alpin, auch weglos' },
+      { value: 'beginner', label: 'Beginner', hint: 'marked hiking trails' },
+      { value: 'intermediate', label: 'Intermediate', hint: 'mountain trails, steep sections' },
+      { value: 'expert', label: 'Experienced', hint: 'alpine, also off-trail' },
     ],
   },
   {
     id: 'fitness',
-    group: 'Erfahrung',
-    label: 'Was schaffst du an einem Tag gut?',
+    group: 'Experience',
+    label: 'What can you manage comfortably in a day?',
     kind: 'choice',
     options: [
-      { value: 'easy', label: 'Gemütlich', hint: 'bis 4 h, 500 Hm' },
-      { value: 'medium', label: 'Mittel', hint: 'bis 6 h, 1000 Hm' },
-      { value: 'strong', label: 'Stark', hint: '8 h und mehr, 1500 Hm' },
+      { value: 'easy', label: 'Easy', hint: 'up to 4 h, 500 m up' },
+      { value: 'medium', label: 'Medium', hint: 'up to 6 h, 1000 m up' },
+      { value: 'strong', label: 'Strong', hint: '8 h or more, 1500 m up' },
     ],
   },
   {
     id: 'surefooted',
-    group: 'Erfahrung',
-    label: 'Bist du trittsicher und schwindelfrei?',
+    group: 'Experience',
+    label: 'Are you sure-footed and free of vertigo?',
     kind: 'choice',
     options: [
-      { value: 'yes', label: 'Ja' },
-      { value: 'unsure', label: 'Unsicher' },
-      { value: 'no', label: 'Nein' },
+      { value: 'yes', label: 'Yes' },
+      { value: 'unsure', label: 'Not sure' },
+      { value: 'no', label: 'No' },
     ],
   },
   {
     id: 'overnight',
-    group: 'Erfahrung',
-    label: 'Wie oft hast du schon draußen übernachtet?',
+    group: 'Experience',
+    label: 'How often have you spent a night outdoors?',
     kind: 'choice',
     options: [
-      { value: 'never', label: 'Noch nie' },
-      { value: 'some', label: 'Ein paar Mal' },
-      { value: 'often', label: 'Oft' },
+      { value: 'never', label: 'Never' },
+      { value: 'some', label: 'A few times' },
+      { value: 'often', label: 'Often' },
     ],
   },
   {
     id: 'winter',
-    group: 'Erfahrung',
-    label: 'Erfahrung im Schnee?',
+    group: 'Experience',
+    label: 'Experience in snow?',
     kind: 'choice',
     options: [
-      { value: 'none', label: 'Keine' },
-      { value: 'snowshoe', label: 'Winterwandern', hint: 'Schneeschuh, Grödel' },
-      { value: 'trained', label: 'Lawinenkurs', hint: 'mit Ausbildung' },
+      { value: 'none', label: 'None' },
+      { value: 'snowshoe', label: 'Winter hiking', hint: 'snowshoes, microspikes' },
+      { value: 'trained', label: 'Avalanche course', hint: 'trained' },
     ],
   },
-  { id: 'groupSize', group: 'Gruppe', label: 'Wie viele Personen seid ihr meistens?', kind: 'number', unit: 'Personen', min: 1, max: 20 },
+  { id: 'groupSize', group: 'Group', label: 'How many of you usually go?', kind: 'number', unit: 'people', min: 1, max: 20 },
   {
     id: 'withKids',
-    group: 'Gruppe',
-    label: 'Sind Kinder dabei?',
+    group: 'Group',
+    label: 'Are children coming?',
     kind: 'choice',
     options: [
-      { value: 'no', label: 'Nein' },
-      { value: 'yes', label: 'Ja' },
+      { value: 'no', label: 'No' },
+      { value: 'yes', label: 'Yes' },
     ],
   },
-  { id: 'home', group: 'Gruppe', label: 'Von wo reist du an?', kind: 'text', placeholder: 'z. B. München' },
-  { id: 'weightKg', group: 'Körper und Essen', label: 'Körpergewicht', kind: 'number', unit: 'kg', min: 30, max: 200 },
-  { id: 'heightCm', group: 'Körper und Essen', label: 'Körpergröße', kind: 'number', unit: 'cm', min: 120, max: 230 },
-  { id: 'age', group: 'Körper und Essen', label: 'Alter', kind: 'number', unit: 'Jahre', min: 10, max: 99 },
+  { id: 'home', group: 'Group', label: 'Where do you travel from?', kind: 'text', placeholder: 'e.g. Munich' },
+  { id: 'weightKg', group: 'Body and food', label: 'Body weight', kind: 'number', unit: 'kg', min: 30, max: 200 },
+  { id: 'heightCm', group: 'Body and food', label: 'Height', kind: 'number', unit: 'cm', min: 120, max: 230 },
+  { id: 'age', group: 'Body and food', label: 'Age', kind: 'number', unit: 'years', min: 10, max: 99 },
   {
     id: 'sex',
-    group: 'Körper und Essen',
-    label: 'Geschlecht (für den Grundumsatz)',
+    group: 'Body and food',
+    label: 'Sex (for basal metabolic rate)',
     kind: 'choice',
     options: [
-      { value: 'f', label: 'Weiblich' },
-      { value: 'm', label: 'Männlich' },
-      { value: 'x', label: 'Keine Angabe' },
+      { value: 'f', label: 'Female' },
+      { value: 'm', label: 'Male' },
+      { value: 'x', label: 'Prefer not to say' },
     ],
   },
   {
     id: 'diet',
-    group: 'Körper und Essen',
-    label: 'Wie isst du?',
+    group: 'Body and food',
+    label: 'How do you eat?',
     kind: 'choice',
     options: [
-      { value: 'omnivore', label: 'Alles' },
-      { value: 'vegetarian', label: 'Vegetarisch' },
+      { value: 'omnivore', label: 'Everything' },
+      { value: 'vegetarian', label: 'Vegetarian' },
       { value: 'vegan', label: 'Vegan' },
     ],
   },
-  { id: 'allergies', group: 'Körper und Essen', label: 'Allergien oder Dinge, die du nicht isst', kind: 'text', placeholder: 'z. B. Nüsse, Laktose' },
+  { id: 'allergies', group: 'Body and food', label: 'Allergies or foods you avoid', kind: 'text', placeholder: 'e.g. nuts, lactose' },
 ];
 
 export const QUESTION_GROUPS = [...new Set(QUESTIONS.map((q) => q.group))];
@@ -159,15 +159,15 @@ export function describeProfile(profile: Profile): string {
       lines.push(`- ${q.label}: ${v}`);
     }
   }
-  return lines.length ? lines.join('\n') : '(keine Angaben)';
+  return lines.length ? lines.join('\n') : '(no answers)';
 }
 
 export function canEstimateEnergy(profile: Profile): boolean {
   return profile.weightKg != null && profile.heightCm != null;
 }
 
-/** What is missing for the energy estimate, in German, or null when complete. */
+/** What is missing for the energy estimate, or null when complete. */
 export function missingForEnergy(profile: Profile): string | null {
-  const missing = [profile.weightKg == null ? 'Körpergewicht' : '', profile.heightCm == null ? 'Körpergröße' : ''].filter(Boolean);
-  return missing.length ? `Für den Energiebedarf fehlen im Profil: ${missing.join(' und ')}.` : null;
+  const missing = [profile.weightKg == null ? 'body weight' : '', profile.heightCm == null ? 'height' : ''].filter(Boolean);
+  return missing.length ? `To estimate energy needs, your profile is missing: ${missing.join(' and ')}.` : null;
 }

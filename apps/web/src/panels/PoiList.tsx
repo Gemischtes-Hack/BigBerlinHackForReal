@@ -16,13 +16,13 @@ export function PoiList() {
     if (!source) return null;
     if (source.statusNow !== 'ok') return (
       <details className="forecast-details">
-        <summary>Orte entlang der Route derzeit nicht geprüft</summary>
+        <summary>Places along the route not checked right now</summary>
         <p className="empty-note" data-testid="no-pois">{source.detail ?? format.NOT_CHECKED}</p>
       </details>
     );
     return (
       <p className="empty-note" data-testid="no-pois">
-        Entlang der Route: keine Orte im Umkreis der Route kartiert.
+        Along the route: no places mapped near the route.
       </p>
     );
   }
@@ -32,10 +32,10 @@ export function PoiList() {
     <details className="poi-list" data-testid="poi-list">
       <summary>
         <ChevronIcon direction="right" size={16} className="poi-list-chevron" />
-        <span>Entlang der Route</span>
+        <span>Along the route</span>
         <span className="poi-list-count">{stage.pois.length}</span>
       </summary>
-      <ol aria-label="Orte entlang der Etappe">
+      <ol aria-label="Places along the stage">
         {stage.pois.map((poi) => (
           <li key={poi.id}>
             <button
@@ -59,7 +59,7 @@ export function PoiList() {
           </li>
         ))}
       </ol>
-      {evidence && <p className="poi-list-source">Quelle: {format.evidenceLine(evidence, tour.timeZone)}. Öffnungszeiten und Bewirtung nicht geprüft.</p>}
+      {evidence && <p className="poi-list-source">Source: {format.evidenceLine(evidence, tour.timeZone)}. Opening hours and catering not checked.</p>}
     </details>
   );
 }

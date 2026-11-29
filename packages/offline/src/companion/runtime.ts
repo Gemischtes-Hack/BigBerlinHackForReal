@@ -43,7 +43,7 @@ export const ANSWER_TIMEOUT_MS = 8_000;
 export class LoadTimeoutError extends Error {
   constructor(ms: number) {
     super(
-      `Das Sprachmodell ist nach ${Math.round(ms / 1000)} s nicht geladen. Unterwegs verstehen feste Regeln die Fragen.`,
+      `The language model has not loaded after ${Math.round(ms / 1000)} s. On the trail, fixed rules understand the questions.`,
     );
     this.name = 'LoadTimeoutError';
   }
@@ -63,12 +63,12 @@ export function withTimeout<T>(promise: Promise<T>, ms: number, onTimeout?: () =
   ]).finally(() => clearTimeout(timer));
 }
 
-/** German message for anything a runtime throws. */
+/** English message for anything a runtime throws. */
 export function describeError(error: unknown): string {
   if (error instanceof LoadTimeoutError) return error.message;
   const message = error instanceof Error ? error.message : String(error);
   if (/memory|out of bounds|oom|allocation/i.test(message))
-    return `Zu wenig Speicher für das Sprachmodell (${message}).`;
-  if (/fetch|network|download/i.test(message)) return `Sprachmodell konnte nicht geladen werden (${message}).`;
-  return `Sprachmodell-Fehler: ${message}`;
+    return `Not enough memory for the language model (${message}).`;
+  if (/fetch|network|download/i.test(message)) return `Language model could not be loaded (${message}).`;
+  return `Language model error: ${message}`;
 }

@@ -7,6 +7,7 @@ import type { Coord, Itinerary } from '@wander/planning';
 import type { PlanResult } from './client.ts';
 import { MapLocation } from '../map/MapLocation.tsx';
 import { deviceMarker } from '../map/deviceMarker.ts';
+import { disposeMap, trackMap } from '../map/registry.ts';
 import { DEFAULT_BASEMAP } from '../map/basemaps.ts';
 import { startCreditsClosed } from '../map/credits.ts';
 import { dayColor } from './days.tsx';
@@ -49,7 +50,7 @@ function data(plan: PlanResult | undefined, itineraries: readonly Itinerary[], s
         const last = i === active.days.length - 1;
         return [
           ...(i === 0 ? [{ label: 'S', title: `Start: ${day.startName}`, at: [startPoint[0], startPoint[1]] as [number, number], color: dayColor(theme, 0) }] : []),
-          { label: String(day.day), title: last ? `Ziel Tag ${day.day}: ${day.endName}` : `Nach Tag ${day.day}: ${day.overnight.name || day.endName}`, at: [end[0], end[1]] as [number, number], color: dayColor(theme, i) },
+          { label: String(day.day), title: last ? `Finish day ${day.day}: ${day.endName}` : `After day ${day.day}: ${day.overnight.name || day.endName}`, at: [end[0], end[1]] as [number, number], color: dayColor(theme, i) },
         ];
       })
     : [];
@@ -110,6 +111,7 @@ export function PlanMap({ plan, itineraries, selected, theme }: { plan: PlanResu
     const c = colors[theme];
     const m = new maplibregl.Map({ container: container.current, style: buildStyle({ theme, basemap: DEFAULT_BASEMAP, route: EMPTY_ROUTE, contours: null }), center: [11.75, 47.7], zoom: 10, attributionControl: { compact: true } });
     map.current = m;
+    trackMap(m);
     startCreditsClosed(m, container.current);
     m.on('load', () => {
       m.addSource('plan-lines', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
@@ -157,7 +159,7 @@ export function PlanMap({ plan, itineraries, selected, theme }: { plan: PlanResu
       ready.current = false;
       positionMarker.current = undefined;
       map.current = null;
-      m.remove();
+      disposeMap(m);
     };
   }, [theme]);
 
@@ -166,7 +168,7 @@ export function PlanMap({ plan, itineraries, selected, theme }: { plan: PlanResu
 
   return (
     <>
-      <div ref={container} className="plan-map" role="region" aria-label="Karte mit den gemessenen Varianten, jeder Tag in eigener Farbe" />
+      <div ref={container} className="plan-map" role="region" aria-label="Map of the measured options, each day in its own colour" />
       <MapLocation onLocation={([longitude, latitude]) => {
         const current = map.current;
         if (!current) return;

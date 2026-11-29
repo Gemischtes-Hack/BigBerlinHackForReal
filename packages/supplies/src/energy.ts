@@ -37,14 +37,14 @@ export function estimateEnergy(profile: Profile, trip: TripSummary): EnergyEstim
   const weight = profile.weightKg;
   const height = profile.heightCm;
   const age = profile.age ?? 35;
-  if (profile.age == null) assumptions.push('Alter nicht angegeben, mit 35 Jahren gerechnet.');
+  if (profile.age == null) assumptions.push('Age not given, assumed 35 years.');
   const sexTerm = profile.sex === 'm' ? 5 : profile.sex === 'f' ? -161 : -78;
-  if (profile.sex == null || profile.sex === 'x') assumptions.push('Geschlecht nicht angegeben, mit dem Mittelwert gerechnet.');
+  if (profile.sex == null || profile.sex === 'x') assumptions.push('Sex not given, used the average.');
   const bmr = 10 * weight + 6.25 * height - 5 * age + sexTerm;
 
   const camping = trip.days.some((d) => d.overnight === 'tent');
   const packKg = camping ? 12 : 7;
-  assumptions.push(`Rucksack mit ${packKg} kg angenommen (${camping ? 'mit Zelt, Schlafsack und Essen' : 'ohne Zelt'}).`);
+  assumptions.push(`Assumed a ${packKg} kg pack (${camping ? 'with tent, sleeping bag and food' : 'without tent'}).`);
 
   const days = trip.days.map((d): EnergyDay => {
     const restKcal = bmr * 1.3;

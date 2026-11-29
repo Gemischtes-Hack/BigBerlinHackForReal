@@ -104,12 +104,12 @@ export async function understand(
 
   if (!emergency.emergency && LAST_DEPARTURE.test(sentence)) {
     // "the last train from Preda": the stops with their last departures, wherever they are
-    const ruled = fromRules('Feste Regel für diese Frage.');
+    const ruled = fromRules('Fixed rule for this question.');
     return { ...ruled, command: { befehl: 'finde', was: 'haltestelle', richtung: 'egal' } };
   }
-  if (!emergency.emergency && rulesFirst(ruleParser(sentence), sentence)) return fromRules('Feste Regel für diese Frage.');
-  if (engine === null) return fromRules('Kein Sprachmodell, feste Regeln.');
-  if (!engine.ready()) return fromRules('Sprachmodell noch nicht geladen, feste Regeln.');
+  if (!emergency.emergency && rulesFirst(ruleParser(sentence), sentence)) return fromRules('Fixed rule for this question.');
+  if (engine === null) return fromRules('No language model, fixed rules.');
+  if (!engine.ready()) return fromRules('Language model not loaded yet, fixed rules.');
 
   const controller = new AbortController();
   const m0 = now();
@@ -126,13 +126,13 @@ export async function understand(
     ]);
     const modelMs = now() - m0;
     const parsed = parseCommand(out.text);
-    if (parsed === null) return fromRules('Modell gab keinen gültigen Befehl, feste Regeln.', out.text, modelMs);
+    if (parsed === null) return fromRules('Model gave no valid command, fixed rules.', out.text, modelMs);
     // "wir haben uns nicht verlaufen": every emergency word is negated, so the negation wins over the model's notfall
     if (parsed.befehl === 'notfall' && !emergency.emergency && emergency.negated.length > 0)
-      return fromRules('Notfallwort verneint, feste Regeln.', out.text, modelMs);
+      return fromRules('Emergency word negated, fixed rules.', out.text, modelMs);
     // Until a model is trained on schema v2 it files those questions as out of scope; the rules know them.
     if (parsed.befehl === 'unklar' && parsed.grund !== 'beurteilung' && !emergency.emergency && isV2(ruleParser(sentence)))
-      return fromRules('Modell kennt diese Frage noch nicht, feste Regeln.', out.text, modelMs);
+      return fromRules('Model does not know this question yet, fixed rules.', out.text, modelMs);
     const unsure = (out.worstRank ?? 0) >= (options.lowConfidenceRank ?? LOW_CONFIDENCE_RANK);
     if (unsure && !emergency.emergency && parsed.befehl !== 'notfall' && !sameIntent(ruleParser(sentence), parsed)) {
       // unsure and the rules disagree: better to ask again than to answer the wrong question
@@ -143,7 +143,7 @@ export async function understand(
         overridden: parsed,
         lowConfidence: true,
         emergency,
-        note: 'Modell unsicher, bitte anders fragen.',
+        note: 'Model unsure, please ask differently.',
         ms: { total: now() - t0, model: modelMs, rules: rulesMs },
       };
     }
@@ -158,14 +158,14 @@ export async function understand(
       raw: out.text,
       overridden: override ? parsed : null,
       emergency,
-      note: override ? 'Notfallwörter erkannt: Notruf geht vor.' : null,
+      note: override ? 'Emergency words found: the emergency call comes first.' : null,
       ms,
     };
   } catch (error) {
     const note =
       error instanceof Error && error.message === 'timeout'
-        ? `Modell zu langsam (> ${timeoutMs} ms), feste Regeln.`
-        : 'Modell fehlgeschlagen, feste Regeln.';
+        ? `Model too slow (> ${timeoutMs} ms), fixed rules.`
+        : 'Model failed, fixed rules.';
     return fromRules(note, null, now() - m0);
   } finally {
     clearTimeout(timer);

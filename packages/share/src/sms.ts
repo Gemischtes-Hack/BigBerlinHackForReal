@@ -7,7 +7,7 @@ const GSM7 = new Set(
 const GSM7_EXTENDED = new Set('^{}\\[~]|€');
 
 const REPLACEMENTS: Record<string, string> = {
-  '→': '-', '–': '-', '—': '-', '„': '"', '“': '"', '”': '"', '‚': "'", '‘': "'", '’': "'", '…': '...', '·': '-', '°': ' Grad', ' ': ' ',
+  '→': '-', '–': '-', '—': '-', '„': '"', '“': '"', '”': '"', '‚': "'", '‘': "'", '’': "'", '…': '...', '·': '-', '°': ' deg', ' ': ' ',
   á: 'a', â: 'a', ã: 'a', ç: 'c', ê: 'e', ë: 'e', í: 'i', î: 'i', ï: 'i', ó: 'o', ô: 'o', õ: 'o', ú: 'u', û: 'u', ÿ: 'y', œ: 'oe', Â: 'A', È: 'E', Ê: 'E', Î: 'I', Ô: 'O', Û: 'U',
 };
 
@@ -25,21 +25,21 @@ export function smsSegments(text: string): number {
 export const maskPhone = (digits: string): string => `+${digits.slice(0, 2)} ••• ${digits.slice(-3)}`;
 
 function callLine(plan: SharedPlan): string {
-  return plan.emergency.map((entry) => `${entry.label} ${entry.number}`).join(' oder ');
+  return plan.emergency.map((entry) => `${entry.label} ${entry.number}`).join(' or ');
 }
 
 /** First message to the contact: route, times, deadline, numbers and the link. */
 export function startMessage(plan: SharedPlan, options: { senderName: string; link: string }): string {
   const tz = plan.timeZone;
-  const stages = plan.stages.length === 1 ? '1 Etappe' : `${plan.stages.length} Etappen`;
-  const route = plan.start.name === plan.end.name ? `Rundtour ab ${plan.start.name}` : `${plan.start.name} - ${plan.end.name}`;
-  const text = `Wander-Tourplan von ${options.senderName}: ${plan.title}, ${route}, ${stages}, ${formatKm(plan.distanceM)}. `
-    + `Start ${dayAndTime(plan.plannedStartAt, tz)}, Ankunft spätestens ${timeNear(plan.latestArrivalAt, plan.plannedStartAt, tz)}. `
-    + `Ohne Meldung bis ${timeNear(plan.alarmAt, plan.plannedStartAt, tz)}: ${callLine(plan)} anrufen. Plan: ${options.link}`;
+  const stages = plan.stages.length === 1 ? '1 stage' : `${plan.stages.length} stages`;
+  const route = plan.start.name === plan.end.name ? `Loop from ${plan.start.name}` : `${plan.start.name} - ${plan.end.name}`;
+  const text = `Wander tour plan from ${options.senderName}: ${plan.title}, ${route}, ${stages}, ${formatKm(plan.distanceM)}. `
+    + `Start ${dayAndTime(plan.plannedStartAt, tz)}, arrival by ${timeNear(plan.latestArrivalAt, plan.plannedStartAt, tz)} at the latest. `
+    + `No word by ${timeNear(plan.alarmAt, plan.plannedStartAt, tz)}: call ${callLine(plan)}. Plan: ${options.link}`;
   return toGsm7(text);
 }
 
 /** Follow-up when the hiker checked in. */
 export function arrivalMessage(plan: SharedPlan, options: { senderName: string; arrivedAt: string }): string {
-  return toGsm7(`Wander: ${options.senderName} ist angekommen (${plan.title}, ${timeNear(options.arrivedAt, plan.plannedStartAt, plan.timeZone)}). Die Meldefrist entfällt.`);
+  return toGsm7(`Wander: ${options.senderName} has arrived (${plan.title}, ${timeNear(options.arrivedAt, plan.plannedStartAt, plan.timeZone)}). No need to raise the alarm.`);
 }

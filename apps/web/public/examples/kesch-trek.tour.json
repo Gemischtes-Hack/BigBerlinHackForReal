@@ -2,7 +2,7 @@
  "schema": "wander.tour",
  "schemaVersion": "1.0.0",
  "id": "kesch-trek-2026-11-29",
- "title": "Kesch-Trek: Flüelapass → Preda",
+ "title": "Kesch Trek: Flüelapass → Preda",
  "synthetic": false,
  "generatedAt": "2026-11-28T17:59:24Z",
  "timeZone": "Europe/Zurich",
@@ -25031,8 +25031,8 @@
    "id": "hazard-steep-1",
    "category": "steep_trail",
    "severity": "hazard",
-   "title": "Gelände steiler als 35°",
-   "detail": "Hangneigung bis 43° (swissALTI3D, 25 m links und rechts des Wegs). Bei Schnee Lawinen- und Rutschgelände. Hänge oberhalb des Wegs sind nicht beurteilt.",
+   "title": "Terrain steeper than 35°",
+   "detail": "Slope up to 43° (swissALTI3D, 25 m left and right of the trail). In snow, avalanche and slip terrain. Slopes above the trail are not assessed.",
    "stageId": "stage-1",
    "fromM": 500,
    "toM": 1250,
@@ -25045,8 +25045,8 @@
    "id": "hazard-steep-2",
    "category": "steep_trail",
    "severity": "caution",
-   "title": "Gelände steiler als 30°",
-   "detail": "Hangneigung bis 32° (swissALTI3D, 25 m links und rechts des Wegs). Bei Schnee Lawinen- und Rutschgelände. Hänge oberhalb des Wegs sind nicht beurteilt.",
+   "title": "Terrain steeper than 30°",
+   "detail": "Slope up to 32° (swissALTI3D, 25 m left and right of the trail). In snow, avalanche and slip terrain. Slopes above the trail are not assessed.",
    "stageId": "stage-1",
    "fromM": 1500,
    "toM": 1600,
@@ -25059,8 +25059,8 @@
    "id": "hazard-steep-3",
    "category": "steep_trail",
    "severity": "caution",
-   "title": "Gelände steiler als 30°",
-   "detail": "Hangneigung bis 33° (swissALTI3D, 25 m links und rechts des Wegs). Bei Schnee Lawinen- und Rutschgelände. Hänge oberhalb des Wegs sind nicht beurteilt.",
+   "title": "Terrain steeper than 30°",
+   "detail": "Slope up to 33° (swissALTI3D, 25 m left and right of the trail). In snow, avalanche and slip terrain. Slopes above the trail are not assessed.",
    "stageId": "stage-1",
    "fromM": 3950,
    "toM": 4050,
@@ -25073,8 +25073,8 @@
    "id": "hazard-steep-4",
    "category": "steep_trail",
    "severity": "caution",
-   "title": "Gelände steiler als 30°",
-   "detail": "Hangneigung bis 35° (swissALTI3D, 25 m links und rechts des Wegs). Bei Schnee Lawinen- und Rutschgelände. Hänge oberhalb des Wegs sind nicht beurteilt.",
+   "title": "Terrain steeper than 30°",
+   "detail": "Slope up to 35° (swissALTI3D, 25 m left and right of the trail). In snow, avalanche and slip terrain. Slopes above the trail are not assessed.",
    "stageId": "stage-1",
    "fromM": 4400,
    "toM": 4450,
@@ -25087,8 +25087,8 @@
    "id": "hazard-steep-5",
    "category": "steep_trail",
    "severity": "hazard",
-   "title": "Gelände steiler als 35°",
-   "detail": "Hangneigung bis 43° (swissALTI3D, 25 m links und rechts des Wegs). Bei Schnee Lawinen- und Rutschgelände. Hänge oberhalb des Wegs sind nicht beurteilt.",
+   "title": "Terrain steeper than 35°",
+   "detail": "Slope up to 43° (swissALTI3D, 25 m left and right of the trail). In snow, avalanche and slip terrain. Slopes above the trail are not assessed.",
    "stageId": "stage-2",
    "fromM": 1000,
    "toM": 1650,
@@ -25101,8 +25101,8 @@
    "id": "hazard-steep-6",
    "category": "steep_trail",
    "severity": "caution",
-   "title": "Gelände steiler als 30°",
-   "detail": "Hangneigung bis 33° (swissALTI3D, 25 m links und rechts des Wegs). Bei Schnee Lawinen- und Rutschgelände. Hänge oberhalb des Wegs sind nicht beurteilt.",
+   "title": "Terrain steeper than 30°",
+   "detail": "Slope up to 33° (swissALTI3D, 25 m left and right of the trail). In snow, avalanche and slip terrain. Slopes above the trail are not assessed.",
    "stageId": "stage-2",
    "fromM": 5400,
    "toM": 5450,
@@ -25115,8 +25115,8 @@
    "id": "hazard-steep-7",
    "category": "steep_trail",
    "severity": "caution",
-   "title": "Gelände steiler als 30°",
-   "detail": "Hangneigung bis 34° (swissALTI3D, 25 m links und rechts des Wegs). Bei Schnee Lawinen- und Rutschgelände. Hänge oberhalb des Wegs sind nicht beurteilt.",
+   "title": "Terrain steeper than 30°",
+   "detail": "Slope up to 34° (swissALTI3D, 25 m left and right of the trail). In snow, avalanche and slip terrain. Slopes above the trail are not assessed.",
    "stageId": "stage-2",
    "fromM": 6950,
    "toM": 7000,
@@ -25129,8 +25129,8 @@
    "id": "hazard-steep-8",
    "category": "steep_trail",
    "severity": "caution",
-   "title": "Gelände steiler als 30°",
-   "detail": "Hangneigung bis 33° (swissALTI3D, 25 m links und rechts des Wegs). Bei Schnee Lawinen- und Rutschgelände. Hänge oberhalb des Wegs sind nicht beurteilt.",
+   "title": "Terrain steeper than 30°",
+   "detail": "Slope up to 33° (swissALTI3D, 25 m left and right of the trail). In snow, avalanche and slip terrain. Slopes above the trail are not assessed.",
    "stageId": "stage-2",
    "fromM": 7150,
    "toM": 7200,
@@ -25143,8 +25143,8 @@
    "id": "hazard-steep-9",
    "category": "steep_trail",
    "severity": "caution",
-   "title": "Gelände steiler als 30°",
-   "detail": "Hangneigung bis 32° (swissALTI3D, 25 m links und rechts des Wegs). Bei Schnee Lawinen- und Rutschgelände. Hänge oberhalb des Wegs sind nicht beurteilt.",
+   "title": "Terrain steeper than 30°",
+   "detail": "Slope up to 32° (swissALTI3D, 25 m left and right of the trail). In snow, avalanche and slip terrain. Slopes above the trail are not assessed.",
    "stageId": "stage-2",
    "fromM": 7600,
    "toM": 7700,
@@ -25157,8 +25157,8 @@
    "id": "hazard-steep-10",
    "category": "steep_trail",
    "severity": "hazard",
-   "title": "Gelände steiler als 35°",
-   "detail": "Hangneigung bis 35° (swissALTI3D, 25 m links und rechts des Wegs). Bei Schnee Lawinen- und Rutschgelände. Hänge oberhalb des Wegs sind nicht beurteilt.",
+   "title": "Terrain steeper than 35°",
+   "detail": "Slope up to 35° (swissALTI3D, 25 m left and right of the trail). In snow, avalanche and slip terrain. Slopes above the trail are not assessed.",
    "stageId": "stage-3",
    "fromM": 300,
    "toM": 350,
@@ -25171,8 +25171,8 @@
    "id": "hazard-steep-11",
    "category": "steep_trail",
    "severity": "hazard",
-   "title": "Gelände steiler als 35°",
-   "detail": "Hangneigung bis 41° (swissALTI3D, 25 m links und rechts des Wegs). Bei Schnee Lawinen- und Rutschgelände. Hänge oberhalb des Wegs sind nicht beurteilt.",
+   "title": "Terrain steeper than 35°",
+   "detail": "Slope up to 41° (swissALTI3D, 25 m left and right of the trail). In snow, avalanche and slip terrain. Slopes above the trail are not assessed.",
    "stageId": "stage-3",
    "fromM": 1450,
    "toM": 1650,
@@ -25185,8 +25185,8 @@
    "id": "hazard-steep-12",
    "category": "steep_trail",
    "severity": "caution",
-   "title": "Gelände steiler als 30°",
-   "detail": "Hangneigung bis 30° (swissALTI3D, 25 m links und rechts des Wegs). Bei Schnee Lawinen- und Rutschgelände. Hänge oberhalb des Wegs sind nicht beurteilt.",
+   "title": "Terrain steeper than 30°",
+   "detail": "Slope up to 30° (swissALTI3D, 25 m left and right of the trail). In snow, avalanche and slip terrain. Slopes above the trail are not assessed.",
    "stageId": "stage-3",
    "fromM": 2900,
    "toM": 2950,
@@ -25199,8 +25199,8 @@
    "id": "hazard-steep-13",
    "category": "steep_trail",
    "severity": "caution",
-   "title": "Gelände steiler als 30°",
-   "detail": "Hangneigung bis 33° (swissALTI3D, 25 m links und rechts des Wegs). Bei Schnee Lawinen- und Rutschgelände. Hänge oberhalb des Wegs sind nicht beurteilt.",
+   "title": "Terrain steeper than 30°",
+   "detail": "Slope up to 33° (swissALTI3D, 25 m left and right of the trail). In snow, avalanche and slip terrain. Slopes above the trail are not assessed.",
    "stageId": "stage-3",
    "fromM": 4700,
    "toM": 4800,
@@ -25213,8 +25213,8 @@
    "id": "hazard-steep-14",
    "category": "steep_trail",
    "severity": "caution",
-   "title": "Gelände steiler als 30°",
-   "detail": "Hangneigung bis 31° (swissALTI3D, 25 m links und rechts des Wegs). Bei Schnee Lawinen- und Rutschgelände. Hänge oberhalb des Wegs sind nicht beurteilt.",
+   "title": "Terrain steeper than 30°",
+   "detail": "Slope up to 31° (swissALTI3D, 25 m left and right of the trail). In snow, avalanche and slip terrain. Slopes above the trail are not assessed.",
    "stageId": "stage-3",
    "fromM": 7350,
    "toM": 7400,
@@ -25227,8 +25227,8 @@
    "id": "hazard-steep-15",
    "category": "steep_trail",
    "severity": "caution",
-   "title": "Gelände steiler als 30°",
-   "detail": "Hangneigung bis 32° (swissALTI3D, 25 m links und rechts des Wegs). Bei Schnee Lawinen- und Rutschgelände. Hänge oberhalb des Wegs sind nicht beurteilt.",
+   "title": "Terrain steeper than 30°",
+   "detail": "Slope up to 32° (swissALTI3D, 25 m left and right of the trail). In snow, avalanche and slip terrain. Slopes above the trail are not assessed.",
    "stageId": "stage-3",
    "fromM": 7600,
    "toM": 7700,
@@ -25241,8 +25241,8 @@
    "id": "hazard-steep-16",
    "category": "steep_trail",
    "severity": "caution",
-   "title": "Gelände steiler als 30°",
-   "detail": "Hangneigung bis 31° (swissALTI3D, 25 m links und rechts des Wegs). Bei Schnee Lawinen- und Rutschgelände. Hänge oberhalb des Wegs sind nicht beurteilt.",
+   "title": "Terrain steeper than 30°",
+   "detail": "Slope up to 31° (swissALTI3D, 25 m left and right of the trail). In snow, avalanche and slip terrain. Slopes above the trail are not assessed.",
    "stageId": "stage-3",
    "fromM": 8550,
    "toM": 8750,
@@ -25255,8 +25255,8 @@
    "id": "hazard-steep-17",
    "category": "steep_trail",
    "severity": "caution",
-   "title": "Gelände steiler als 30°",
-   "detail": "Hangneigung bis 33° (swissALTI3D, 25 m links und rechts des Wegs). Bei Schnee Lawinen- und Rutschgelände. Hänge oberhalb des Wegs sind nicht beurteilt.",
+   "title": "Terrain steeper than 30°",
+   "detail": "Slope up to 33° (swissALTI3D, 25 m left and right of the trail). In snow, avalanche and slip terrain. Slopes above the trail are not assessed.",
    "stageId": "stage-3",
    "fromM": 12550,
    "toM": 12600,
@@ -25269,8 +25269,8 @@
    "id": "hazard-steep-18",
    "category": "steep_trail",
    "severity": "hazard",
-   "title": "Gelände steiler als 35°",
-   "detail": "Hangneigung bis 39° (swissALTI3D, 25 m links und rechts des Wegs). Bei Schnee Lawinen- und Rutschgelände. Hänge oberhalb des Wegs sind nicht beurteilt.",
+   "title": "Terrain steeper than 35°",
+   "detail": "Slope up to 39° (swissALTI3D, 25 m left and right of the trail). In snow, avalanche and slip terrain. Slopes above the trail are not assessed.",
    "stageId": "stage-4",
    "fromM": 900,
    "toM": 1150,
@@ -25283,8 +25283,8 @@
    "id": "hazard-steep-19",
    "category": "steep_trail",
    "severity": "caution",
-   "title": "Gelände steiler als 30°",
-   "detail": "Hangneigung bis 34° (swissALTI3D, 25 m links und rechts des Wegs). Bei Schnee Lawinen- und Rutschgelände. Hänge oberhalb des Wegs sind nicht beurteilt.",
+   "title": "Terrain steeper than 30°",
+   "detail": "Slope up to 34° (swissALTI3D, 25 m left and right of the trail). In snow, avalanche and slip terrain. Slopes above the trail are not assessed.",
    "stageId": "stage-4",
    "fromM": 1350,
    "toM": 1450,
@@ -25297,8 +25297,8 @@
    "id": "hazard-steep-20",
    "category": "steep_trail",
    "severity": "hazard",
-   "title": "Gelände steiler als 35°",
-   "detail": "Hangneigung bis 37° (swissALTI3D, 25 m links und rechts des Wegs). Bei Schnee Lawinen- und Rutschgelände. Hänge oberhalb des Wegs sind nicht beurteilt.",
+   "title": "Terrain steeper than 35°",
+   "detail": "Slope up to 37° (swissALTI3D, 25 m left and right of the trail). In snow, avalanche and slip terrain. Slopes above the trail are not assessed.",
    "stageId": "stage-4",
    "fromM": 1850,
    "toM": 2350,
@@ -25311,8 +25311,8 @@
    "id": "hazard-steep-21",
    "category": "steep_trail",
    "severity": "caution",
-   "title": "Gelände steiler als 30°",
-   "detail": "Hangneigung bis 33° (swissALTI3D, 25 m links und rechts des Wegs). Bei Schnee Lawinen- und Rutschgelände. Hänge oberhalb des Wegs sind nicht beurteilt.",
+   "title": "Terrain steeper than 30°",
+   "detail": "Slope up to 33° (swissALTI3D, 25 m left and right of the trail). In snow, avalanche and slip terrain. Slopes above the trail are not assessed.",
    "stageId": "stage-4",
    "fromM": 3750,
    "toM": 4050,
@@ -25325,8 +25325,8 @@
    "id": "hazard-steep-22",
    "category": "steep_trail",
    "severity": "caution",
-   "title": "Gelände steiler als 30°",
-   "detail": "Hangneigung bis 33° (swissALTI3D, 25 m links und rechts des Wegs). Bei Schnee Lawinen- und Rutschgelände. Hänge oberhalb des Wegs sind nicht beurteilt.",
+   "title": "Terrain steeper than 30°",
+   "detail": "Slope up to 33° (swissALTI3D, 25 m left and right of the trail). In snow, avalanche and slip terrain. Slopes above the trail are not assessed.",
    "stageId": "stage-4",
    "fromM": 10000,
    "toM": 10200,
@@ -25339,8 +25339,8 @@
    "id": "hazard-steep-23",
    "category": "steep_trail",
    "severity": "hazard",
-   "title": "Gelände steiler als 35°",
-   "detail": "Hangneigung bis 39° (swissALTI3D, 25 m links und rechts des Wegs). Bei Schnee Lawinen- und Rutschgelände. Hänge oberhalb des Wegs sind nicht beurteilt.",
+   "title": "Terrain steeper than 35°",
+   "detail": "Slope up to 39° (swissALTI3D, 25 m left and right of the trail). In snow, avalanche and slip terrain. Slopes above the trail are not assessed.",
    "stageId": "stage-4",
    "fromM": 10450,
    "toM": 10600,
@@ -25353,8 +25353,8 @@
    "id": "hazard-steep-24",
    "category": "steep_trail",
    "severity": "hazard",
-   "title": "Gelände steiler als 35°",
-   "detail": "Hangneigung bis 36° (swissALTI3D, 25 m links und rechts des Wegs). Bei Schnee Lawinen- und Rutschgelände. Hänge oberhalb des Wegs sind nicht beurteilt.",
+   "title": "Terrain steeper than 35°",
+   "detail": "Slope up to 36° (swissALTI3D, 25 m left and right of the trail). In snow, avalanche and slip terrain. Slopes above the trail are not assessed.",
    "stageId": "stage-4",
    "fromM": 13500,
    "toM": 13600,
@@ -25367,8 +25367,8 @@
    "id": "hazard-sac-1",
    "category": "exposure",
    "severity": "caution",
-   "title": "Anspruchsvoller Bergweg (T3)",
-   "detail": "OSM sac_scale=demanding_mountain_hiking (T3) auf 3850 m. Trittsicherheit nötig; im Winter schwieriger.",
+   "title": "Demanding mountain trail (T3)",
+   "detail": "OSM sac_scale=demanding_mountain_hiking (T3) over 3850 m. Sure footing needed; harder in winter.",
    "stageId": "stage-3",
    "fromM": 9350,
    "toM": 13200,
@@ -25381,8 +25381,8 @@
    "id": "hazard-snow-stage-1-1",
    "category": "recent_snow",
    "severity": "hazard",
-   "title": "Triebschnee, Lawinengefahr erheblich (Stufe 3) über 2400 m",
-   "detail": "SLF-Bulletin vom 28.11.2026 17:00 für Sur Tasna, Davos, Zuoz, Albulatal: Triebschnee über 2400 m an N-, NO-, O- und NW-Hängen störanfällig. Gilt bis 29.11.2026 17:00; die App lädt das aktuelle Bulletin.",
+   "title": "Wind slab, avalanche danger considerable (level 3) above 2400 m",
+   "detail": "SLF bulletin of 28/11/2026 17:00 for Sur Tasna, Davos, Zuoz, Albulatal: wind slab above 2400 m on N, NE, E and NW slopes is easily triggered. Valid until 29/11/2026 17:00; the app loads the current bulletin.",
    "stageId": "stage-1",
    "fromM": 4450,
    "toM": 5183,
@@ -25398,8 +25398,8 @@
    "id": "hazard-snow-stage-2-1",
    "category": "recent_snow",
    "severity": "hazard",
-   "title": "Triebschnee, Lawinengefahr erheblich (Stufe 3) über 2400 m",
-   "detail": "SLF-Bulletin vom 28.11.2026 17:00 für Sur Tasna, Davos, Zuoz, Albulatal: Triebschnee über 2400 m an N-, NO-, O- und NW-Hängen störanfällig. Gilt bis 29.11.2026 17:00; die App lädt das aktuelle Bulletin.",
+   "title": "Wind slab, avalanche danger considerable (level 3) above 2400 m",
+   "detail": "SLF bulletin of 28/11/2026 17:00 for Sur Tasna, Davos, Zuoz, Albulatal: wind slab above 2400 m on N, NE, E and NW slopes is easily triggered. Valid until 29/11/2026 17:00; the app loads the current bulletin.",
    "stageId": "stage-2",
    "fromM": 0,
    "toM": 1500,
@@ -25415,8 +25415,8 @@
    "id": "hazard-snow-stage-2-2",
    "category": "recent_snow",
    "severity": "hazard",
-   "title": "Triebschnee, Lawinengefahr erheblich (Stufe 3) über 2400 m",
-   "detail": "SLF-Bulletin vom 28.11.2026 17:00 für Sur Tasna, Davos, Zuoz, Albulatal: Triebschnee über 2400 m an N-, NO-, O- und NW-Hängen störanfällig. Gilt bis 29.11.2026 17:00; die App lädt das aktuelle Bulletin.",
+   "title": "Wind slab, avalanche danger considerable (level 3) above 2400 m",
+   "detail": "SLF bulletin of 28/11/2026 17:00 for Sur Tasna, Davos, Zuoz, Albulatal: wind slab above 2400 m on N, NE, E and NW slopes is easily triggered. Valid until 29/11/2026 17:00; the app loads the current bulletin.",
    "stageId": "stage-2",
    "fromM": 4000,
    "toM": 6900,
@@ -25432,8 +25432,8 @@
    "id": "hazard-snow-stage-2-3",
    "category": "recent_snow",
    "severity": "hazard",
-   "title": "Triebschnee, Lawinengefahr erheblich (Stufe 3) über 2400 m",
-   "detail": "SLF-Bulletin vom 28.11.2026 17:00 für Sur Tasna, Davos, Zuoz, Albulatal: Triebschnee über 2400 m an N-, NO-, O- und NW-Hängen störanfällig. Gilt bis 29.11.2026 17:00; die App lädt das aktuelle Bulletin.",
+   "title": "Wind slab, avalanche danger considerable (level 3) above 2400 m",
+   "detail": "SLF bulletin of 28/11/2026 17:00 for Sur Tasna, Davos, Zuoz, Albulatal: wind slab above 2400 m on N, NE, E and NW slopes is easily triggered. Valid until 29/11/2026 17:00; the app loads the current bulletin.",
    "stageId": "stage-2",
    "fromM": 11650,
    "toM": 13529,
@@ -25449,8 +25449,8 @@
    "id": "hazard-snow-stage-3-1",
    "category": "recent_snow",
    "severity": "hazard",
-   "title": "Triebschnee, Lawinengefahr erheblich (Stufe 3) über 2400 m",
-   "detail": "SLF-Bulletin vom 28.11.2026 17:00 für Sur Tasna, Davos, Zuoz, Albulatal: Triebschnee über 2400 m an N-, NO-, O- und NW-Hängen störanfällig. Gilt bis 29.11.2026 17:00; die App lädt das aktuelle Bulletin.",
+   "title": "Wind slab, avalanche danger considerable (level 3) above 2400 m",
+   "detail": "SLF bulletin of 28/11/2026 17:00 for Sur Tasna, Davos, Zuoz, Albulatal: wind slab above 2400 m on N, NE, E and NW slopes is easily triggered. Valid until 29/11/2026 17:00; the app loads the current bulletin.",
    "stageId": "stage-3",
    "fromM": 0,
    "toM": 1600,
@@ -25466,8 +25466,8 @@
    "id": "hazard-snow-stage-3-2",
    "category": "recent_snow",
    "severity": "hazard",
-   "title": "Triebschnee, Lawinengefahr erheblich (Stufe 3) über 2400 m",
-   "detail": "SLF-Bulletin vom 28.11.2026 17:00 für Sur Tasna, Davos, Zuoz, Albulatal: Triebschnee über 2400 m an N-, NO-, O- und NW-Hängen störanfällig. Gilt bis 29.11.2026 17:00; die App lädt das aktuelle Bulletin.",
+   "title": "Wind slab, avalanche danger considerable (level 3) above 2400 m",
+   "detail": "SLF bulletin of 28/11/2026 17:00 for Sur Tasna, Davos, Zuoz, Albulatal: wind slab above 2400 m on N, NE, E and NW slopes is easily triggered. Valid until 29/11/2026 17:00; the app loads the current bulletin.",
    "stageId": "stage-3",
    "fromM": 8100,
    "toM": 14047,
@@ -25483,8 +25483,8 @@
    "id": "hazard-snow-stage-4-1",
    "category": "recent_snow",
    "severity": "hazard",
-   "title": "Triebschnee, Lawinengefahr erheblich (Stufe 3) über 2400 m",
-   "detail": "SLF-Bulletin vom 28.11.2026 17:00 für Sur Tasna, Davos, Zuoz, Albulatal: Triebschnee über 2400 m an N-, NO-, O- und NW-Hängen störanfällig. Gilt bis 29.11.2026 17:00; die App lädt das aktuelle Bulletin.",
+   "title": "Wind slab, avalanche danger considerable (level 3) above 2400 m",
+   "detail": "SLF bulletin of 28/11/2026 17:00 for Sur Tasna, Davos, Zuoz, Albulatal: wind slab above 2400 m on N, NE, E and NW slopes is easily triggered. Valid until 29/11/2026 17:00; the app loads the current bulletin.",
    "stageId": "stage-4",
    "fromM": 0,
    "toM": 3150,
@@ -25511,7 +25511,7 @@
    "fromM": 0,
    "toM": 5183,
    "evidenceId": "ev-weather",
-   "reason": "Wetter wurde in dieser Datei nicht abgefragt; die App lädt die Prognose live."
+   "reason": "Weather was not fetched for this file; the app loads the forecast live."
   },
   {
    "categories": [
@@ -25526,7 +25526,7 @@
    "fromM": 0,
    "toM": 13529,
    "evidenceId": "ev-weather",
-   "reason": "Wetter wurde in dieser Datei nicht abgefragt; die App lädt die Prognose live."
+   "reason": "Weather was not fetched for this file; the app loads the forecast live."
   },
   {
    "categories": [
@@ -25536,7 +25536,7 @@
    "fromM": 0,
    "toM": 13529,
    "evidenceId": "ev-slf",
-   "reason": "Das gespeicherte Lawinenbulletin gilt nur bis 29.11.2026 17:00. Für diesen Tag ist die Lage nicht beurteilt."
+   "reason": "The stored avalanche bulletin is valid only until 29/11/2026 17:00. For this day the situation is not assessed."
   },
   {
    "categories": [
@@ -25551,7 +25551,7 @@
    "fromM": 0,
    "toM": 14047,
    "evidenceId": "ev-weather",
-   "reason": "Wetter wurde in dieser Datei nicht abgefragt; die App lädt die Prognose live."
+   "reason": "Weather was not fetched for this file; the app loads the forecast live."
   },
   {
    "categories": [
@@ -25561,7 +25561,7 @@
    "fromM": 0,
    "toM": 14047,
    "evidenceId": "ev-slf",
-   "reason": "Das gespeicherte Lawinenbulletin gilt nur bis 29.11.2026 17:00. Für diesen Tag ist die Lage nicht beurteilt."
+   "reason": "The stored avalanche bulletin is valid only until 29/11/2026 17:00. For this day the situation is not assessed."
   },
   {
    "categories": [
@@ -25576,7 +25576,7 @@
    "fromM": 0,
    "toM": 14363,
    "evidenceId": "ev-weather",
-   "reason": "Wetter wurde in dieser Datei nicht abgefragt; die App lädt die Prognose live."
+   "reason": "Weather was not fetched for this file; the app loads the forecast live."
   },
   {
    "categories": [
@@ -25586,13 +25586,13 @@
    "fromM": 0,
    "toM": 14363,
    "evidenceId": "ev-slf",
-   "reason": "Das gespeicherte Lawinenbulletin gilt nur bis 29.11.2026 17:00. Für diesen Tag ist die Lage nicht beurteilt."
+   "reason": "The stored avalanche bulletin is valid only until 29/11/2026 17:00. For this day the situation is not assessed."
   }
  ],
  "kit": [
   {
    "id": "kit-avalanche",
-   "label": "Lawinenausrüstung (LVS, Schaufel, Sonde) und Lawinenkenntnis",
+   "label": "Avalanche gear (transceiver, shovel, probe) and avalanche know-how",
    "necessity": "recommended",
    "stageIds": [
     "stage-1",
@@ -25633,11 +25633,11 @@
     "hazard-snow-stage-3-2",
     "hazard-snow-stage-4-1"
    ],
-   "note": "Ende November liegt auf 2400–2900 m Schnee; das SLF meldet Stufe 3 (Stand 28.11.2026)."
+   "note": "In late November there is snow at 2400–2900 m; the SLF reports level 3 (as of 28/11/2026)."
   },
   {
    "id": "kit-traction",
-   "label": "Grödel oder Steigeisen, Stöcke",
+   "label": "Microspikes or crampons, poles",
    "necessity": "recommended",
    "stageIds": [
     "stage-1",
@@ -25676,7 +25676,7 @@
   },
   {
    "id": "kit-headlamp",
-   "label": "Stirnlampe",
+   "label": "Headlamp",
    "necessity": "recommended",
    "stageIds": [
     "stage-1",
@@ -25685,11 +25685,11 @@
     "stage-4"
    ],
    "hazardIds": [],
-   "note": "Sonnenuntergang um etwa 16:40 Uhr, ohne Abschattung durch Berge gerechnet."
+   "note": "Sunset at about 16:40, computed without shading by mountains."
   },
   {
    "id": "kit-sleep",
-   "label": "Schlafsack und Kocher (Hütten geschlossen, Winterraum nur in der Grialetschhütte bestätigt)",
+   "label": "Sleeping bag and stove (huts closed, winter room confirmed only at the Grialetschhütte)",
    "necessity": "recommended",
    "stageIds": [
     "stage-1",
@@ -25705,7 +25705,7 @@
   {
    "type": "carry",
    "id": "food-water",
-   "label": "Wasser (Brunnen im Winter eventuell abgestellt)",
+   "label": "Water (fountains may be turned off in winter)",
    "amount": {
     "value": 1.5,
     "unit": "l"
@@ -25720,7 +25720,7 @@
   {
    "type": "carry",
    "id": "food-provisions",
-   "label": "Verpflegung für alle Tage (Hütten geschlossen)",
+   "label": "Food for all days (huts closed)",
    "amount": null,
    "stageIds": [
     "stage-1",
@@ -25733,7 +25733,7 @@
    "type": "stop",
    "id": "food-place-water-14238582401",
    "kind": "water",
-   "label": "Brunnen",
+   "label": "Fountain",
    "stageId": "stage-3",
    "distanceM": 2498,
    "position": [
@@ -25747,7 +25747,7 @@
    "type": "stop",
    "id": "food-place-water-2218488602",
    "kind": "water",
-   "label": "Quelle",
+   "label": "Spring",
    "stageId": "stage-4",
    "distanceM": 10784,
    "position": [
@@ -25761,7 +25761,7 @@
    "type": "stop",
    "id": "food-place-water-4328283503",
    "kind": "water",
-   "label": "Trinkwasser",
+   "label": "Drinking water",
    "stageId": "stage-4",
    "distanceM": 11071,
    "position": [
@@ -25775,7 +25775,7 @@
    "type": "stop",
    "id": "food-place-water-11171683728",
    "kind": "water",
-   "label": "Trinkwasser",
+   "label": "Drinking water",
    "stageId": "stage-4",
    "distanceM": 14150,
    "position": [
@@ -25834,11 +25834,11 @@
    "kind": "route",
    "provider": {
     "id": "brouter",
-    "name": "BRouter (brouter.de) auf OpenStreetMap"
+    "name": "BRouter (brouter.de) on OpenStreetMap"
    },
    "model": {
     "id": "hiking-mountain",
-    "name": "BRouter-Profil hiking-mountain"
+    "name": "BRouter profile hiking-mountain"
    },
    "product": "map_data",
    "synthetic": false,
@@ -25874,14 +25874,14 @@
     "from": "2026-11-28T17:14:22Z",
     "until": null
    },
-   "detail": "Kein OSM-Relation für den Kesch-Trek gefunden. Jede Etappe wurde zwischen den offiziellen Etappenorten (graubuenden.ch) auf dem OSM-Wegnetz geroutet; die Linie ist nicht mit der offiziellen GPX-Spur abgeglichen."
+   "detail": "No OSM relation found for the Kesch Trek. Each stage was routed on the OSM path network between the official stage points (graubuenden.ch); the line is not matched against the official GPX track."
   },
   {
    "id": "ev-terrain",
    "kind": "terrain",
    "provider": {
     "id": "swisstopo",
-    "name": "swisstopo (Profil-Dienst api3.geo.admin.ch)"
+    "name": "swisstopo (profile service api3.geo.admin.ch)"
    },
    "model": {
     "id": "swissalti3d",
@@ -25921,7 +25921,7 @@
     "from": "2026-11-28T17:17:36Z",
     "until": null
    },
-   "detail": "Höhen alle 50 m; Hangneigung aus Punkten 25 m links und rechts des Wegs. Hänge oberhalb des Wegs (Lawinen-Einzugsgebiete) sind nicht beurteilt."
+   "detail": "Elevations every 50 m; slope from points 25 m left and right of the trail. Slopes above the trail (avalanche release areas) are not assessed."
   },
   {
    "id": "ev-trails",
@@ -25965,7 +25965,7 @@
     "from": "2026-11-28T17:17:19Z",
     "until": null
    },
-   "detail": "sac_scale und trail_visibility der Wege, die innerhalb von 15 m der Route liegen. Viele Abschnitte haben keine Angabe."
+   "detail": "sac_scale and trail_visibility of the paths within 15 m of the route. Many sections have no value."
   },
   {
    "id": "ev-places",
@@ -26009,14 +26009,14 @@
     "from": "2026-11-28T17:17:19Z",
     "until": null
    },
-   "detail": "Orte im Korridor (500 m, Hütten 2 km, Haltestellen 1 km). Öffnungszeiten nur, wo in OSM eingetragen."
+   "detail": "Places in the corridor (500 m, huts 2 km, stops 1 km). Opening hours only where entered in OSM."
   },
   {
    "id": "ev-huts-web",
    "kind": "place",
    "provider": {
     "id": "hut-websites",
-    "name": "Websites der Hütten und graubuenden.ch"
+    "name": "Hut websites and graubuenden.ch"
    },
    "model": null,
    "product": "observation",
@@ -26053,14 +26053,14 @@
     "from": "2026-11-28T17:30:00Z",
     "until": null
    },
-   "detail": "Saison und Winterräume von grialetsch.ch, kesch.ch, duerrboden.ch, graubuenden.ch; Winterraum Kesch und Es-cha nur aus bergwelten.com und skitourguru.com (Sekundärquellen). Abgerufen 28.11.2026."
+   "detail": "Seasons and winter rooms from grialetsch.ch, kesch.ch, duerrboden.ch, graubuenden.ch; Kesch and Es-cha winter rooms only from bergwelten.com and skitourguru.com (secondary sources). Retrieved 28/11/2026."
   },
   {
    "id": "ev-transit",
    "kind": "place",
    "provider": {
     "id": "opendata-ch",
-    "name": "transport.opendata.ch (Schweizer Fahrplan)"
+    "name": "transport.opendata.ch (Swiss timetable)"
    },
    "model": null,
    "product": "map_data",
@@ -26097,18 +26097,18 @@
     "from": "2026-11-28T17:44:24Z",
     "until": "2026-12-13T00:00:00Z"
    },
-   "detail": "Fahrplan Stand 28.11.2026: alle Abfahrten So 29.11. und Mo 30.11.2026 für 16 Bahnhöfe und Bushalte (transport.opendata.ch)."
+   "detail": "Timetable as of 28/11/2026: all departures on Sun 29 Nov and Mon 30 Nov 2026 for 16 train stations and bus stops (transport.opendata.ch)."
   },
   {
    "id": "ev-exits",
    "kind": "route",
    "provider": {
     "id": "brouter",
-    "name": "BRouter (brouter.de) auf OpenStreetMap"
+    "name": "BRouter (brouter.de) on OpenStreetMap"
    },
    "model": {
     "id": "hiking-mountain",
-    "name": "BRouter-Profil hiking-mountain"
+    "name": "BRouter profile hiking-mountain"
    },
    "product": "computed",
    "synthetic": false,
@@ -26144,7 +26144,7 @@
     "from": "2026-11-28T17:53:03Z",
     "until": null
    },
-   "detail": "Abstiege automatisch zur nächsten Haltestelle geroutet: geschätzt, nicht begangen. Begehbarkeit im Winter unbekannt."
+   "detail": "Ways down routed automatically to the nearest stop: estimated, not walked. Passability in winter unknown."
   },
   {
    "id": "ev-daylight",
@@ -26155,7 +26155,7 @@
    },
    "model": {
     "id": "noaa-solar-calculator",
-    "name": "NOAA-Sonnenstandsformeln"
+    "name": "NOAA solar position formulas"
    },
    "product": "computed",
    "synthetic": false,
@@ -26191,14 +26191,14 @@
     "from": "2026-11-28T17:59:24Z",
     "until": null
    },
-   "detail": "Geometrischer Horizont, ohne Abschattung durch Berge."
+   "detail": "Geometric horizon, without shading by mountains."
   },
   {
    "id": "ev-slf",
    "kind": "avalanche_bulletin",
    "provider": {
     "id": "slf",
-    "name": "WSL-Institut für Schnee- und Lawinenforschung SLF"
+    "name": "WSL Institute for Snow and Avalanche Research SLF"
    },
    "model": null,
    "product": "bulletin",
@@ -26235,7 +26235,7 @@
     "from": "2026-11-28T16:00:00Z",
     "until": "2026-11-29T16:00:00Z"
    },
-   "detail": "Momentaufnahme für die Regionen Sur Tasna (CH-7123), Davos (CH-5123), Zuoz (CH-7113), Albulatal (CH-5231). Die App lädt das aktuelle Bulletin."
+   "detail": "Snapshot for the regions Sur Tasna (CH-7123), Davos (CH-5123), Zuoz (CH-7113), Albulatal (CH-5231). The app loads the current bulletin."
   },
   {
    "id": "ev-weather",
@@ -26255,7 +26255,7 @@
    "status": "not_checked",
    "issuedAt": null,
    "valid": null,
-   "detail": "Wetter wurde beim Erstellen dieser Datei nicht abgefragt; die App lädt die Prognose live."
+   "detail": "Weather was not fetched for this file; the app loads the forecast live."
   },
   {
    "id": "ev-places2",
@@ -26299,18 +26299,18 @@
     "from": "2026-11-28T17:43:38Z",
     "until": null
    },
-   "detail": "Erweiterter Korridor: 1 km (Wasser, Unterstände, Notruf, Aussicht, Seen, Pässe), 3 km (Hütten, Lifte, Heli-Landeplätze, Gastronomie); Spitäler im weiten Umkreis."
+   "detail": "Wider corridor: 1 km (water, shelters, emergency, viewpoints, lakes, passes), 3 km (huts, lifts, helipads, food and drink); hospitals in a wide radius."
   },
   {
    "id": "ev-exits-oev",
    "kind": "route",
    "provider": {
     "id": "brouter",
-    "name": "BRouter (brouter.de) auf OpenStreetMap"
+    "name": "BRouter (brouter.de) on OpenStreetMap"
    },
    "model": {
     "id": "hiking-mountain",
-    "name": "BRouter-Profil hiking-mountain"
+    "name": "BRouter profile hiking-mountain"
    },
    "product": "computed",
    "synthetic": false,
@@ -26346,14 +26346,14 @@
     "from": "2026-11-28T17:46:30Z",
     "until": null
    },
-   "detail": "Abstiege zu Bahnhöfen und ganzjährig bedienten Bushalten; Höhen swissALTI3D. Geschätzt, nicht begangen."
+   "detail": "Ways down to train stations and bus stops served all year; elevations swissALTI3D. Estimated, not walked."
   },
   {
    "id": "ev-coverage",
    "kind": "terrain",
    "provider": {
     "id": "bakom",
-    "name": "Bundesamt für Kommunikation BAKOM (Breitbandatlas)"
+    "name": "Federal Office of Communications BAKOM (broadband atlas)"
    },
    "model": null,
    "product": "map_data",
@@ -26390,7 +26390,7 @@
     "from": "2026-04-30T00:00:00Z",
     "until": null
    },
-   "detail": "4G/5G-Abdeckung im Freien laut Prädiktionsmodell der Betreiber, alle 100 m abgetastet; ohne Gewähr."
+   "detail": "Outdoor 4G/5G coverage from the operators’ prediction model, sampled every 100 m; no guarantee."
   }
  ],
  "places": [
@@ -26406,7 +26406,7 @@
     46.744293
    ],
    "availability": "unavailable",
-   "detail": "Fahrplan Stand 28.11.2026: am So 29.11. und Mo 30.11. keine Abfahrt (transport.opendata.ch); die Linie verkehrt vermutlich nur im Sommer.",
+   "detail": "Timetable as of 28/11/2026: no departures on Sun 29 Nov and Mon 30 Nov (transport.opendata.ch); the line probably runs only in summer.",
    "evidenceId": "ev-places",
    "tourKm": 0.0,
    "side": "am Weg",
@@ -26449,7 +26449,7 @@
     46.809556
    ],
    "availability": "available",
-   "detail": "Davoserlinie. Fahrplan Stand 28.11.2026 (transport.opendata.ch): So 29.11.: 66 Abfahrten 01:06–23:55 (Richtung Davos Platz 33× 01:06–23:55, etwa alle 30 min; Richtung Landquart 33× 05:05–22:57, etwa alle 33 min). Mo 30.11.: 69 Abfahrten 01:06–23:55 (Richtung Landquart 33× 05:05–22:57, etwa alle 33 min; Richtung Davos Platz 21× 01:06–23:55, etwa alle 60 min).",
+   "detail": "Davos line. Timetable as of 28/11/2026 (transport.opendata.ch): Sun 29 Nov: 66 departures 01:06–23:55 (towards Davos Platz 33× 01:06–23:55, about every 30 min; towards Landquart 33× 05:05–22:57, about every 33 min). Mon 30 Nov: 69 departures 01:06–23:55 (towards Landquart 33× 05:05–22:57, about every 33 min; towards Davos Platz 21× 01:06–23:55, about every 60 min).",
    "evidenceId": "ev-transit",
    "tourKm": 0.0,
    "side": "links",
@@ -26564,7 +26564,7 @@
     46.750574
    ],
    "availability": "unavailable",
-   "detail": "Sommerlinie über den Flüelapass. Fahrplan Stand 28.11.2026 (transport.opendata.ch): So 29.11.: keine Abfahrt. Mo 30.11.: keine Abfahrt.",
+   "detail": "Summer line over the Flüelapass. Timetable as of 28/11/2026 (transport.opendata.ch): Sun 29 Nov: no departures. Mon 30 Nov: no departures.",
    "evidenceId": "ev-transit",
    "tourKm": 0.0,
    "side": "rechts",
@@ -26609,7 +26609,7 @@
     46.752057
    ],
    "availability": "available",
-   "detail": "Engadinerlinie. Fahrplan Stand 28.11.2026 (transport.opendata.ch): So 29.11.: 41 Abfahrten 00:03–23:05 (Richtung Pontresina 16× 07:05–22:05, etwa alle 60 min; Richtung Scuol-Tarasp 15× 05:53–21:00, etwa alle 60 min). Mo 30.11.: 42 Abfahrten 05:32–23:05 (Richtung Pontresina 16× 07:05–22:05, etwa alle 60 min; Richtung Scuol-Tarasp 15× 05:53–21:00, etwa alle 60 min).",
+   "detail": "Engadine line. Timetable as of 28/11/2026 (transport.opendata.ch): Sun 29 Nov: 41 departures 00:03–23:05 (towards Pontresina 16× 07:05–22:05, about every 60 min; towards Scuol-Tarasp 15× 05:53–21:00, about every 60 min). Mon 30 Nov: 42 departures 05:32–23:05 (towards Pontresina 16× 07:05–22:05, about every 60 min; towards Scuol-Tarasp 15× 05:53–21:00, about every 60 min).",
    "evidenceId": "ev-transit",
    "tourKm": 0.55,
    "side": "links",
@@ -26758,7 +26758,7 @@
     46.697836
    ],
    "availability": "available",
-   "detail": "Engadinerlinie. Fahrplan Stand 28.11.2026 (transport.opendata.ch): So 29.11.: 63 Abfahrten 00:10–23:13 (Richtung St. Moritz 16× 00:10–23:13, etwa alle 60 min; Richtung Pontresina 16× 07:13–22:13, etwa alle 60 min). Mo 30.11.: 64 Abfahrten 05:26–23:13 (Richtung St. Moritz 16× 06:02–23:13, etwa alle 60 min; Richtung Pontresina 16× 07:13–22:13, etwa alle 60 min).",
+   "detail": "Engadine line. Timetable as of 28/11/2026 (transport.opendata.ch): Sun 29 Nov: 63 departures 00:10–23:13 (towards St. Moritz 16× 00:10–23:13, about every 60 min; towards Pontresina 16× 07:13–22:13, about every 60 min). Mon 30 Nov: 64 departures 05:26–23:13 (towards St. Moritz 16× 06:02–23:13, about every 60 min; towards Pontresina 16× 07:13–22:13, about every 60 min).",
    "evidenceId": "ev-transit",
    "tourKm": 2.7,
    "side": "links",
@@ -26907,7 +26907,7 @@
     46.710129
    ],
    "availability": "unavailable",
-   "detail": "Sommersaison beendet (Website, News 25.10.2026). Wieder bewartet 27.12.2026–02.01.2027 und 13.02.–18.04.2027. Winterraum laut Website offen, Platz über das Reservationstool reservieren.",
+   "detail": "Summer season over (website, news 25/10/2026). Staffed again 27/12/2026–02/01/2027 and 13/02–18/04/2027. Winter room open according to the website; book a place with the reservation tool.",
    "evidenceId": "ev-places",
    "tourKm": 5.2,
    "side": "am Weg",
@@ -26920,7 +26920,7 @@
     "website": "https://www.grialetsch.ch/"
    },
    "bookingUrl": "https://www.alpsonline.org/reservation/calendar?hut_id=444&lang=de_CH",
-   "bookingSource": "Hütten-Website",
+   "bookingSource": "hut website",
    "openingSource": "https://www.grialetsch.ch/",
    "capacity": "58",
    "winterRoom": {
@@ -26942,7 +26942,7 @@
     46.710129
    ],
    "availability": "available",
-   "detail": "Winterraum laut grialetsch.ch offen; Schlafplatz über das Reservationstool reservieren.",
+   "detail": "Winter room open according to grialetsch.ch; book a bed with the reservation tool.",
    "evidenceId": "ev-huts-web",
    "tourKm": 5.2,
    "side": "am Weg",
@@ -26970,7 +26970,7 @@
     46.771965
    ],
    "availability": "available",
-   "detail": "Endhalt der Tageslinie 313 im Dischma. Fahrplan Stand 28.11.2026 (transport.opendata.ch): So 29.11.: 25 Abfahrten 00:15–23:49 (Richtung Davos Dorf 17× 00:49–23:49, etwa alle 60 min; Richtung Davos Dischma 8× 00:15–23:45). Mo 30.11.: 27 Abfahrten 00:15–23:49 (Richtung Davos Dorf 19× 00:49–23:49, etwa alle 60 min; Richtung Davos Dischma 8× 00:15–23:45).",
+   "detail": "Terminus of day line 313 in the Dischma valley. Timetable as of 28/11/2026 (transport.opendata.ch): Sun 29 Nov: 25 departures 00:15–23:49 (towards Davos Dorf 17× 00:49–23:49, about every 60 min; towards Davos Dischma 8× 00:15–23:45). Mon 30 Nov: 27 departures 00:15–23:49 (towards Davos Dorf 19× 00:49–23:49, about every 60 min; towards Davos Dischma 8× 00:15–23:45).",
    "evidenceId": "ev-transit",
    "tourKm": 7.38,
    "side": "rechts",
@@ -27059,7 +27059,7 @@
     46.720875
    ],
    "availability": "unknown",
-   "detail": "Laut duerrboden.ch täglich 08:30–17:00, Küche 11:30–16:00; keine Saisonangabe, Übernachtung nur Juni–Oktober. Winterbetrieb nicht bestätigt.",
+   "detail": "According to duerrboden.ch daily 08:30–17:00, kitchen 11:30–16:00; no season given, overnight stays only June–October. Winter opening not confirmed.",
    "evidenceId": "ev-places",
    "tourKm": 8.08,
    "side": "rechts",
@@ -27088,7 +27088,7 @@
     46.721046
    ],
    "availability": "unknown",
-   "detail": "nur Nachtbus N34. Fahrplan Stand 28.11.2026 (transport.opendata.ch): So 29.11.: 5 Abfahrten 00:34–23:34 (Richtung Davos Dorf 5× 00:34–23:34). Mo 30.11.: 5 Abfahrten 00:34–23:34 (Richtung Davos Dorf 5× 00:34–23:34).",
+   "detail": "Night bus N34 only. Timetable as of 28/11/2026 (transport.opendata.ch): Sun 29 Nov: 5 departures 00:34–23:34 (towards Davos Dorf 5× 00:34–23:34). Mon 30 Nov: 5 departures 00:34–23:34 (towards Davos Dorf 5× 00:34–23:34).",
    "evidenceId": "ev-transit",
    "tourKm": 8.08,
    "side": "rechts",
@@ -27155,7 +27155,7 @@
     46.791772
    ],
    "availability": "available",
-   "detail": "Davoserlinie. Fahrplan Stand 28.11.2026 (transport.opendata.ch): So 29.11.: 33 Abfahrten 05:01–22:52 (Richtung Landquart 33× 05:01–22:52, etwa alle 28 min). Mo 30.11.: 49 Abfahrten 05:01–22:52 (Richtung Landquart 33× 05:01–22:52, etwa alle 28 min; Richtung Filisur 15× 06:05–20:31, etwa alle 60 min).",
+   "detail": "Davos line. Timetable as of 28/11/2026 (transport.opendata.ch): Sun 29 Nov: 33 departures 05:01–22:52 (towards Landquart 33× 05:01–22:52, about every 28 min). Mon 30 Nov: 49 departures 05:01–22:52 (towards Landquart 33× 05:01–22:52, about every 28 min; towards Filisur 15× 06:05–20:31, about every 60 min).",
    "evidenceId": "ev-transit",
    "tourKm": 8.43,
    "side": "rechts",
@@ -27246,7 +27246,7 @@
     46.69295
    ],
    "availability": "unknown",
-   "detail": "Unbewartete Schutzhütte. Öffnungsstatus unbekannt.",
+   "detail": "Unstaffed shelter. Opening status unknown.",
    "evidenceId": "ev-places",
    "tourKm": 10.35,
    "side": "am Weg",
@@ -27275,7 +27275,7 @@
     46.645165
    ],
    "availability": "unavailable",
-   "detail": "Saison am 25.10.2026 beendet (Website). Ab 27.12.2026 wieder täglich offen. kesch.ch erwähnt keinen Winterraum; laut Sekundärquellen 20 Plätze (siehe eigener Eintrag, nicht bestätigt).",
+   "detail": "Season ended on 25/10/2026 (website). Open daily again from 27/12/2026. kesch.ch mentions no winter room; secondary sources say 20 places (see own entry, not confirmed).",
    "evidenceId": "ev-places",
    "tourKm": 18.7,
    "side": "am Weg",
@@ -27294,11 +27294,11 @@
     ]
    },
    "bookingUrl": "https://www.alpsonline.org/reservation/calendar?hut_id=4&lang=de_CH",
-   "bookingSource": "kesch.ch (Link «Buchen»)",
+   "bookingSource": "kesch.ch (link «Buchen»)",
    "openingSource": "https://www.kesch.ch/",
    "capacity": "92",
    "winterRoom": {
-    "exists": "laut Sekundärquelle",
+    "exists": "according to a secondary source",
     "places": 20,
     "status": "unknown",
     "source": "https://www.bergwelten.com/h/keschhuette"
@@ -27316,7 +27316,7 @@
     46.645165
    ],
    "availability": "unknown",
-   "detail": "Winterraum mit 20 Plätzen laut bergwelten.com und skitourguru.com; kesch.ch erwähnt keinen Winterraum. Nicht bestätigt.",
+   "detail": "Winter room with 20 places according to bergwelten.com and skitourguru.com; kesch.ch mentions no winter room. Not confirmed.",
    "evidenceId": "ev-huts-web",
    "tourKm": 18.7,
    "side": "am Weg",
@@ -27350,7 +27350,7 @@
     46.645617
    ],
    "availability": "unavailable",
-   "detail": "Fahrplan Stand 28.11.2026: am So 29.11. und Mo 30.11. keine Abfahrt (transport.opendata.ch); die Linie verkehrt vermutlich nur im Sommer.",
+   "detail": "Timetable as of 28/11/2026: no departures on Sun 29 Nov and Mon 30 Nov (transport.opendata.ch); the line probably runs only in summer.",
    "evidenceId": "ev-places",
    "tourKm": 22.71,
    "side": "rechts",
@@ -27388,7 +27388,7 @@
     46.611466
    ],
    "availability": "unavailable",
-   "detail": "Sommersaison 11.06.–18.10.2026 (graubuenden.ch). Winteröffnung auf graubuenden.ch nicht angegeben. Winterraum: siehe eigener Eintrag (20 Plätze laut Sekundärquellen, nicht bestätigt).",
+   "detail": "Summer season 11/06–18/10/2026 (graubuenden.ch). Winter opening not given on graubuenden.ch. Winter room: see own entry (20 places according to secondary sources, not confirmed).",
    "evidenceId": "ev-places",
    "tourKm": 32.76,
    "side": "am Weg",
@@ -27411,7 +27411,7 @@
    "openingSource": "https://www.graubuenden.ch/de/gastronomie/chamanna-des-cha-sac",
    "capacity": "50",
    "winterRoom": {
-    "exists": "laut Sekundärquelle",
+    "exists": "according to a secondary source",
     "places": 20,
     "status": "unknown",
     "source": "https://www.bergwelten.com/h/chamanna-d-es-cha"
@@ -27429,7 +27429,7 @@
     46.600021
    ],
    "availability": "available",
-   "detail": "Engadinerlinie. Fahrplan Stand 28.11.2026 (transport.opendata.ch): So 29.11.: 63 Abfahrten 00:29–23:34 (Richtung St. Moritz 16× 00:29–23:34, etwa alle 60 min; Richtung Pontresina 16× 07:33–22:34, etwa alle 60 min). Mo 30.11.: 67 Abfahrten 05:06–23:34 (Richtung St. Moritz 17× 06:22–23:34, etwa alle 60 min; Richtung Pontresina 17× 06:33–22:34, etwa alle 60 min).",
+   "detail": "Engadine line. Timetable as of 28/11/2026 (transport.opendata.ch): Sun 29 Nov: 63 departures 00:29–23:34 (towards St. Moritz 16× 00:29–23:34, about every 60 min; towards Pontresina 16× 07:33–22:34, about every 60 min). Mon 30 Nov: 67 departures 05:06–23:34 (towards St. Moritz 17× 06:22–23:34, about every 60 min; towards Pontresina 17× 06:33–22:34, about every 60 min).",
    "evidenceId": "ev-transit",
    "tourKm": 32.76,
    "side": "links",
@@ -27588,7 +27588,7 @@
     46.611982
    ],
    "availability": "available",
-   "detail": "Engadinerlinie. Fahrplan Stand 28.11.2026 (transport.opendata.ch): So 29.11.: 63 Abfahrten 00:26–23:30 (Richtung St. Moritz 16× 00:26–23:30, etwa alle 60 min; Richtung Pontresina 16× 07:30–22:30, etwa alle 60 min). Mo 30.11.: 66 Abfahrten 05:08–23:30 (Richtung St. Moritz 17× 06:19–23:30, etwa alle 60 min; Richtung Pontresina 17× 06:29–22:30, etwa alle 60 min).",
+   "detail": "Engadine line. Timetable as of 28/11/2026 (transport.opendata.ch): Sun 29 Nov: 63 departures 00:26–23:30 (towards St. Moritz 16× 00:26–23:30, about every 60 min; towards Pontresina 16× 07:30–22:30, about every 60 min). Mon 30 Nov: 66 departures 05:08–23:30 (towards St. Moritz 17× 06:19–23:30, about every 60 min; towards Pontresina 17× 06:29–22:30, about every 60 min).",
    "evidenceId": "ev-transit",
    "tourKm": 32.76,
    "side": "links",
@@ -27737,7 +27737,7 @@
     46.611466
    ],
    "availability": "unknown",
-   "detail": "Winterraum mit 20 Plätzen laut bergwelten.com und skitourguru.com; es-cha.ch war nicht erreichbar (HTTP 403). Nicht bestätigt.",
+   "detail": "Winter room with 20 places according to bergwelten.com and skitourguru.com; es-cha.ch could not be reached (HTTP 403). Not confirmed.",
    "evidenceId": "ev-huts-web",
    "tourKm": 32.76,
    "side": "am Weg",
@@ -27762,7 +27762,7 @@
   {
    "id": "place-hut-211893218",
    "kind": "hut",
-   "label": "Hütte ohne Namen",
+   "label": "Unnamed hut",
    "stageId": "stage-4",
    "distanceM": 2700,
    "offRouteM": 2261,
@@ -27771,7 +27771,7 @@
     46.593319
    ],
    "availability": "unknown",
-   "detail": "Öffnungsstatus unbekannt.",
+   "detail": "Opening status unknown.",
    "evidenceId": "ev-places",
    "tourKm": 35.46,
    "side": "links",
@@ -27796,7 +27796,7 @@
     46.586984
    ],
    "availability": "available",
-   "detail": "Engadinerlinie. Fahrplan Stand 28.11.2026 (transport.opendata.ch): So 29.11.: 43 Abfahrten 00:32–23:37 (Richtung Pontresina 16× 07:36–22:37, etwa alle 60 min; Richtung Scuol-Tarasp 15× 05:22–20:26, etwa alle 60 min). Mo 30.11.: 46 Abfahrten 05:02–23:37 (Richtung Pontresina 17× 06:35–22:37, etwa alle 60 min; Richtung Scuol-Tarasp 15× 05:22–20:26, etwa alle 60 min).",
+   "detail": "Engadine line. Timetable as of 28/11/2026 (transport.opendata.ch): Sun 29 Nov: 43 departures 00:32–23:37 (towards Pontresina 16× 07:36–22:37, about every 60 min; towards Scuol-Tarasp 15× 05:22–20:26, about every 60 min). Mon 30 Nov: 46 departures 05:02–23:37 (towards Pontresina 17× 06:35–22:37, about every 60 min; towards Scuol-Tarasp 15× 05:22–20:26, about every 60 min).",
    "evidenceId": "ev-transit",
    "tourKm": 35.51,
    "side": "links",
@@ -27955,7 +27955,7 @@
     46.578846
    ],
    "availability": "available",
-   "detail": "Engadinerlinie. Fahrplan Stand 28.11.2026 (transport.opendata.ch): So 29.11.: 43 Abfahrten 00:34–23:39 (Richtung Pontresina 16× 07:38–22:39, etwa alle 60 min; Richtung Scuol-Tarasp 15× 05:20–20:23, etwa alle 60 min). Mo 30.11.: 46 Abfahrten 05:00–23:39 (Richtung Pontresina 17× 06:38–22:39, etwa alle 60 min; Richtung Scuol-Tarasp 15× 05:20–20:23, etwa alle 60 min).",
+   "detail": "Engadine line. Timetable as of 28/11/2026 (transport.opendata.ch): Sun 29 Nov: 43 departures 00:34–23:39 (towards Pontresina 16× 07:38–22:39, about every 60 min; towards Scuol-Tarasp 15× 05:20–20:23, about every 60 min). Mon 30 Nov: 46 departures 05:00–23:39 (towards Pontresina 17× 06:38–22:39, about every 60 min; towards Scuol-Tarasp 15× 05:20–20:23, about every 60 min).",
    "evidenceId": "ev-transit",
    "tourKm": 35.51,
    "side": "links",
@@ -28114,7 +28114,7 @@
     46.588665
    ],
    "availability": "unavailable",
-   "detail": "Fahrplan Stand 28.11.2026: am So 29.11. und Mo 30.11. keine Abfahrt (transport.opendata.ch); die Linie verkehrt vermutlich nur im Sommer.",
+   "detail": "Timetable as of 28/11/2026: no departures on Sun 29 Nov and Mon 30 Nov (transport.opendata.ch); the line probably runs only in summer.",
    "evidenceId": "ev-places",
    "tourKm": 37.56,
    "side": "am Weg",
@@ -28157,7 +28157,7 @@
     46.582736
    ],
    "availability": "unavailable",
-   "detail": "Fahrplan Stand 28.11.2026: am So 29.11. und Mo 30.11. keine Abfahrt (transport.opendata.ch); die Linie verkehrt vermutlich nur im Sommer.",
+   "detail": "Timetable as of 28/11/2026: no departures on Sun 29 Nov and Mon 30 Nov (transport.opendata.ch); the line probably runs only in summer.",
    "evidenceId": "ev-places",
    "tourKm": 40.66,
    "side": "am Weg",
@@ -28200,7 +28200,7 @@
     46.577354
    ],
    "availability": "unknown",
-   "detail": "Fahrplan nicht geprüft.",
+   "detail": "Timetable not checked.",
    "evidenceId": "ev-places",
    "tourKm": 42.56,
    "side": "links",
@@ -28222,7 +28222,7 @@
     46.593412
    ],
    "availability": "unknown",
-   "detail": "Öffnungsstatus unbekannt.",
+   "detail": "Opening status unknown.",
    "evidenceId": "ev-places",
    "tourKm": 44.11,
    "side": "rechts",
@@ -28242,7 +28242,7 @@
   {
    "id": "place-toilet-11833766088",
    "kind": "toilet",
-   "label": "Toilette",
+   "label": "Toilet",
    "stageId": "stage-4",
    "distanceM": 12709,
    "offRouteM": 13,
@@ -28251,7 +28251,7 @@
     46.583387
    ],
    "availability": "unknown",
-   "detail": "Laut OSM, kostenlos. Winterbetrieb unbekannt.",
+   "detail": "According to OSM, free. Winter operation unknown.",
    "evidenceId": "ev-places",
    "tourKm": 45.47,
    "side": "am Weg",
@@ -28271,7 +28271,7 @@
     46.583878
    ],
    "availability": "unavailable",
-   "detail": "Fahrplan Stand 28.11.2026: am So 29.11. und Mo 30.11. keine Abfahrt (transport.opendata.ch); die Linie verkehrt vermutlich nur im Sommer.",
+   "detail": "Timetable as of 28/11/2026: no departures on Sun 29 Nov and Mon 30 Nov (transport.opendata.ch); the line probably runs only in summer.",
    "evidenceId": "ev-places",
    "tourKm": 45.55,
    "side": "rechts",
@@ -28314,7 +28314,7 @@
     46.631546
    ],
    "availability": "available",
-   "detail": "Albulalinie. Fahrplan Stand 28.11.2026 (transport.opendata.ch): So 29.11.: 32 Abfahrten 06:39–22:16 (Richtung Chur 16× 06:39–20:47, etwa alle 60 min; Richtung St. Moritz 15× 08:13–22:16, etwa alle 60 min). Mo 30.11.: 34 Abfahrten 05:39–22:16 (Richtung Chur 17× 05:39–20:47, etwa alle 60 min; Richtung St. Moritz 16× 06:28–22:16, etwa alle 60 min).",
+   "detail": "Albula line. Timetable as of 28/11/2026 (transport.opendata.ch): Sun 29 Nov: 32 departures 06:39–22:16 (towards Chur 16× 06:39–20:47, about every 60 min; towards St. Moritz 15× 08:13–22:16, about every 60 min). Mon 30 Nov: 34 departures 05:39–22:16 (towards Chur 17× 05:39–20:47, about every 60 min; towards St. Moritz 16× 06:28–22:16, about every 60 min).",
    "evidenceId": "ev-transit",
    "tourKm": 46.86,
    "side": "rechts",
@@ -28428,7 +28428,7 @@
     46.675177
    ],
    "availability": "available",
-   "detail": "Albula- und Davoserlinie. Fahrplan Stand 28.11.2026 (transport.opendata.ch): So 29.11.: 32 Abfahrten 06:51–22:04 (Richtung Chur 16× 06:51–21:00, etwa alle 60 min; Richtung St. Moritz 15× 08:00–22:04, etwa alle 60 min). Mo 30.11.: 49 Abfahrten 05:54–22:04 (Richtung Chur 17× 05:54–21:00, etwa alle 60 min; Richtung St. Moritz 16× 06:14–22:04, etwa alle 60 min).",
+   "detail": "Albula and Davos lines. Timetable as of 28/11/2026 (transport.opendata.ch): Sun 29 Nov: 32 departures 06:51–22:04 (towards Chur 16× 06:51–21:00, about every 60 min; towards St. Moritz 15× 08:00–22:04, about every 60 min). Mon 30 Nov: 49 departures 05:54–22:04 (towards Chur 17× 05:54–21:00, about every 60 min; towards St. Moritz 16× 06:14–22:04, about every 60 min).",
    "evidenceId": "ev-transit",
    "tourKm": 46.86,
    "side": "links",
@@ -28553,7 +28553,7 @@
   {
    "id": "place-toilet-1388527684",
    "kind": "toilet",
-   "label": "Toilette",
+   "label": "Toilet",
    "stageId": "stage-4",
    "distanceM": 14202,
    "offRouteM": 10,
@@ -28562,7 +28562,7 @@
     46.589101
    ],
    "availability": "unknown",
-   "detail": "Laut OSM, kostenlos. Winterbetrieb unbekannt.",
+   "detail": "According to OSM, free. Winter operation unknown.",
    "evidenceId": "ev-places",
    "tourKm": 46.96,
    "side": "am Weg",
@@ -28582,7 +28582,7 @@
     46.589483
    ],
    "availability": "unknown",
-   "detail": "Fahrplan nicht geprüft.",
+   "detail": "Timetable not checked.",
    "evidenceId": "ev-places",
    "tourKm": 46.96,
    "side": "links",
@@ -28604,7 +28604,7 @@
     46.588263
    ],
    "availability": "available",
-   "detail": "Fahrplan Stand 28.11.2026 (transport.opendata.ch): So 29.11.: 30 Abfahrten 06:21–22:33 (Richtung Chur 15× 06:21–20:29, etwa alle 60 min; Richtung St. Moritz 15× 08:32–22:33, etwa alle 60 min). Mo 30.11.: 31 Abfahrten 06:01–22:33 (Richtung St. Moritz 16× 06:44–22:33, etwa alle 60 min; Richtung Chur 15× 06:01–20:29, etwa alle 60 min).",
+   "detail": "Timetable as of 28/11/2026 (transport.opendata.ch): Sun 29 Nov: 30 departures 06:21–22:33 (towards Chur 15× 06:21–20:29, about every 60 min; towards St. Moritz 15× 08:32–22:33, about every 60 min). Mon 30 Nov: 31 departures 06:01–22:33 (towards St. Moritz 16× 06:44–22:33, about every 60 min; towards Chur 15× 06:01–20:29, about every 60 min).",
    "evidenceId": "ev-places",
    "tourKm": 47.12,
    "side": "am Weg",
@@ -28686,7 +28686,7 @@
  "exits": [
   {
    "id": "exit-stage-1-2000",
-   "label": "Über die Route zurück nach Chantsura (geschätzt, nicht begangen)",
+   "label": "Back along the route to Chantsura (estimated, not walked)",
    "stageId": "stage-1",
    "distanceM": 2000,
    "to": {
@@ -28948,11 +28948,11 @@
    "durationMin": 55,
    "evidenceId": "ev-exits",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 2.0,
    "onRouteShare": 1.0,
    "alongRoute": "zurück",
-   "detail": "Automatisch geroutet (BRouter hiking-mountain auf OSM-Wegen), zuerst etwa 1.9 km auf der Route zurück. Höhen aus BRouter (SRTM), nicht aus swissALTI3D. Laut Fahrplan am 29.11. und 01.12.2026 keine Abfahrt; die Linie verkehrt vermutlich nur im Sommer.",
+   "detail": "Routed automatically (BRouter hiking-mountain on OSM paths), first about 1.9 km back along the route. Elevations from BRouter (SRTM), not from swissALTI3D. Timetable: no departures on 29/11 and 01/12/2026; the line probably runs only in summer.",
    "stop": {
     "name": "Chantsura",
     "mode": "Bus",
@@ -28962,7 +28962,7 @@
   },
   {
    "id": "exit-stage-1-4000",
-   "label": "Über die Route zurück nach Chantsura (geschätzt, nicht begangen)",
+   "label": "Back along the route to Chantsura (estimated, not walked)",
    "stageId": "stage-1",
    "distanceM": 4000,
    "to": {
@@ -29664,11 +29664,11 @@
    "durationMin": 97,
    "evidenceId": "ev-exits",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 4.0,
    "onRouteShare": 1.0,
    "alongRoute": "zurück",
-   "detail": "Automatisch geroutet (BRouter hiking-mountain auf OSM-Wegen), zuerst etwa 3.9 km auf der Route zurück. Höhen aus BRouter (SRTM), nicht aus swissALTI3D. Laut Fahrplan am 29.11. und 01.12.2026 keine Abfahrt; die Linie verkehrt vermutlich nur im Sommer.",
+   "detail": "Routed automatically (BRouter hiking-mountain on OSM paths), first about 3.9 km back along the route. Elevations from BRouter (SRTM), not from swissALTI3D. Timetable: no departures on 29/11 and 01/12/2026; the line probably runs only in summer.",
    "stop": {
     "name": "Chantsura",
     "mode": "Bus",
@@ -29678,7 +29678,7 @@
   },
   {
    "id": "exit-stage-2-2000",
-   "label": "Abstieg nach Davos Dischma, Dürrboden (geschätzt, nicht begangen)",
+   "label": "Way down to Davos Dischma, Dürrboden (estimated, not walked)",
    "stageId": "stage-2",
    "distanceM": 2000,
    "to": {
@@ -30360,11 +30360,11 @@
    "durationMin": 51,
    "evidenceId": "ev-exits",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 7.18,
    "onRouteShare": 0.21,
    "alongRoute": "weiter",
-   "detail": "Automatisch geroutet (BRouter hiking-mountain auf OSM-Wegen), teilweise auf der Route (weiter). Höhen aus BRouter (SRTM), nicht aus swissALTI3D. Laut Fahrplan am 01.12.2026 Abfahrten ab 21:34 (B N34 nach Davos Dorf, Bahnhof).",
+   "detail": "Routed automatically (BRouter hiking-mountain on OSM paths), partly on the route (onward). Elevations from BRouter (SRTM), not from swissALTI3D. Timetable on 01/12/2026: departures from 21:34 (B N34 to Davos Dorf, Bahnhof).",
    "stop": {
     "name": "Davos Dischma, Dürrboden",
     "mode": "Bus",
@@ -30374,7 +30374,7 @@
   },
   {
    "id": "exit-stage-2-4000",
-   "label": "Abstieg nach Davos Dischma, Dürrboden (geschätzt, nicht begangen)",
+   "label": "Way down to Davos Dischma, Dürrboden (estimated, not walked)",
    "stageId": "stage-2",
    "distanceM": 4000,
    "to": {
@@ -31040,11 +31040,11 @@
    "durationMin": 69,
    "evidenceId": "ev-exits",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 9.18,
    "onRouteShare": 0.45,
    "alongRoute": "zurück",
-   "detail": "Automatisch geroutet (BRouter hiking-mountain auf OSM-Wegen), teilweise auf der Route (zurück). Höhen aus BRouter (SRTM), nicht aus swissALTI3D. Laut Fahrplan am 01.12.2026 Abfahrten ab 21:34 (B N34 nach Davos Dorf, Bahnhof).",
+   "detail": "Routed automatically (BRouter hiking-mountain on OSM paths), partly on the route (back). Elevations from BRouter (SRTM), not from swissALTI3D. Timetable on 01/12/2026: departures from 21:34 (B N34 to Davos Dorf, Bahnhof).",
    "stop": {
     "name": "Davos Dischma, Dürrboden",
     "mode": "Bus",
@@ -31054,7 +31054,7 @@
   },
   {
    "id": "exit-stage-2-6000",
-   "label": "Über die Route zurück nach Davos Dischma, Dürrboden (geschätzt, nicht begangen)",
+   "label": "Back along the route to Davos Dischma, Dürrboden (estimated, not walked)",
    "stageId": "stage-2",
    "distanceM": 6000,
    "to": {
@@ -32224,11 +32224,11 @@
    "durationMin": 123,
    "evidenceId": "ev-exits",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 11.18,
    "onRouteShare": 0.69,
    "alongRoute": "zurück",
-   "detail": "Automatisch geroutet (BRouter hiking-mountain auf OSM-Wegen), zuerst etwa 3.0 km auf der Route zurück. Höhen aus BRouter (SRTM), nicht aus swissALTI3D. Laut Fahrplan am 01.12.2026 Abfahrten ab 21:34 (B N34 nach Davos Dorf, Bahnhof).",
+   "detail": "Routed automatically (BRouter hiking-mountain on OSM paths), first about 3.0 km back along the route. Elevations from BRouter (SRTM), not from swissALTI3D. Timetable on 01/12/2026: departures from 21:34 (B N34 to Davos Dorf, Bahnhof).",
    "stop": {
     "name": "Davos Dischma, Dürrboden",
     "mode": "Bus",
@@ -32238,7 +32238,7 @@
   },
   {
    "id": "exit-stage-2-8000",
-   "label": "Über die Route zurück nach Davos Dischma, Dürrboden (geschätzt, nicht begangen)",
+   "label": "Back along the route to Davos Dischma, Dürrboden (estimated, not walked)",
    "stageId": "stage-2",
    "distanceM": 8000,
    "to": {
@@ -34196,11 +34196,11 @@
    "durationMin": 200,
    "evidenceId": "ev-exits",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 13.18,
    "onRouteShare": 0.81,
    "alongRoute": "zurück",
-   "detail": "Automatisch geroutet (BRouter hiking-mountain auf OSM-Wegen), zuerst etwa 5.0 km auf der Route zurück. Höhen aus BRouter (SRTM), nicht aus swissALTI3D. Laut Fahrplan am 01.12.2026 Abfahrten ab 21:34 (B N34 nach Davos Dorf, Bahnhof).",
+   "detail": "Routed automatically (BRouter hiking-mountain on OSM paths), first about 5.0 km back along the route. Elevations from BRouter (SRTM), not from swissALTI3D. Timetable on 01/12/2026: departures from 21:34 (B N34 to Davos Dorf, Bahnhof).",
    "stop": {
     "name": "Davos Dischma, Dürrboden",
     "mode": "Bus",
@@ -34210,7 +34210,7 @@
   },
   {
    "id": "exit-stage-2-10000",
-   "label": "Über die Route zurück nach Davos Dischma, Dürrboden (geschätzt, nicht begangen)",
+   "label": "Back along the route to Davos Dischma, Dürrboden (estimated, not walked)",
    "stageId": "stage-2",
    "distanceM": 10000,
    "to": {
@@ -36688,11 +36688,11 @@
    "durationMin": 228,
    "evidenceId": "ev-exits",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 15.18,
    "onRouteShare": 0.85,
    "alongRoute": "zurück",
-   "detail": "Automatisch geroutet (BRouter hiking-mountain auf OSM-Wegen), zuerst etwa 7.0 km auf der Route zurück. Höhen aus BRouter (SRTM), nicht aus swissALTI3D. Laut Fahrplan am 01.12.2026 Abfahrten ab 21:34 (B N34 nach Davos Dorf, Bahnhof).",
+   "detail": "Routed automatically (BRouter hiking-mountain on OSM paths), first about 7.0 km back along the route. Elevations from BRouter (SRTM), not from swissALTI3D. Timetable on 01/12/2026: departures from 21:34 (B N34 to Davos Dorf, Bahnhof).",
    "stop": {
     "name": "Davos Dischma, Dürrboden",
     "mode": "Bus",
@@ -36702,7 +36702,7 @@
   },
   {
    "id": "exit-stage-2-12000",
-   "label": "Abstieg nach Bergün/Bravuogn, Tuors Chants (geschätzt, nicht begangen)",
+   "label": "Way down to Bergün/Bravuogn, Tuors Chants (estimated, not walked)",
    "stageId": "stage-2",
    "distanceM": 12000,
    "to": {
@@ -38228,11 +38228,11 @@
    "durationMin": 179,
    "evidenceId": "ev-exits",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 17.18,
    "onRouteShare": 0.33,
    "alongRoute": "weiter",
-   "detail": "Automatisch geroutet (BRouter hiking-mountain auf OSM-Wegen), teilweise auf der Route (weiter). Höhen aus BRouter (SRTM), nicht aus swissALTI3D. Laut Fahrplan am 29.11. und 01.12.2026 keine Abfahrt; die Linie verkehrt vermutlich nur im Sommer.",
+   "detail": "Routed automatically (BRouter hiking-mountain on OSM paths), partly on the route (onward). Elevations from BRouter (SRTM), not from swissALTI3D. Timetable: no departures on 29/11 and 01/12/2026; the line probably runs only in summer.",
    "stop": {
     "name": "Bergün/Bravuogn, Tuors Chants",
     "mode": "Bus",
@@ -38242,7 +38242,7 @@
   },
   {
    "id": "exit-stage-3-2000",
-   "label": "Über die Route weiter nach Bergün/Bravuogn, Tuors Chants (geschätzt, nicht begangen)",
+   "label": "On along the route to Bergün/Bravuogn, Tuors Chants (estimated, not walked)",
    "stageId": "stage-3",
    "distanceM": 2000,
    "to": {
@@ -39244,11 +39244,11 @@
    "durationMin": 86,
    "evidenceId": "ev-exits",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 20.71,
    "onRouteShare": 0.63,
    "alongRoute": "weiter",
-   "detail": "Automatisch geroutet (BRouter hiking-mountain auf OSM-Wegen), zuerst etwa 2.0 km auf der Route weiter. Höhen aus BRouter (SRTM), nicht aus swissALTI3D. Laut Fahrplan am 29.11. und 01.12.2026 keine Abfahrt; die Linie verkehrt vermutlich nur im Sommer.",
+   "detail": "Routed automatically (BRouter hiking-mountain on OSM paths), first about 2.0 km on along the route. Elevations from BRouter (SRTM), not from swissALTI3D. Timetable: no departures on 29/11 and 01/12/2026; the line probably runs only in summer.",
    "stop": {
     "name": "Bergün/Bravuogn, Tuors Chants",
     "mode": "Bus",
@@ -39258,7 +39258,7 @@
   },
   {
    "id": "exit-stage-3-4000",
-   "label": "Abstieg nach Bergün/Bravuogn, Tuors Chants (geschätzt, nicht begangen)",
+   "label": "Way down to Bergün/Bravuogn, Tuors Chants (estimated, not walked)",
    "stageId": "stage-3",
    "distanceM": 4000,
    "to": {
@@ -39672,11 +39672,11 @@
    "durationMin": 24,
    "evidenceId": "ev-exits",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 22.71,
    "onRouteShare": 0.05,
    "alongRoute": null,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain auf OSM-Wegen), abseits der Route. Höhen aus BRouter (SRTM), nicht aus swissALTI3D. Laut Fahrplan am 29.11. und 01.12.2026 keine Abfahrt; die Linie verkehrt vermutlich nur im Sommer.",
+   "detail": "Routed automatically (BRouter hiking-mountain on OSM paths), off the route. Elevations from BRouter (SRTM), not from swissALTI3D. Timetable: no departures on 29/11 and 01/12/2026; the line probably runs only in summer.",
    "stop": {
     "name": "Bergün/Bravuogn, Tuors Chants",
     "mode": "Bus",
@@ -39686,7 +39686,7 @@
   },
   {
    "id": "exit-stage-3-6000",
-   "label": "Über die Route zurück nach Bergün/Bravuogn, Tuors Chants (geschätzt, nicht begangen)",
+   "label": "Back along the route to Bergün/Bravuogn, Tuors Chants (estimated, not walked)",
    "stageId": "stage-3",
    "distanceM": 6000,
    "to": {
@@ -40524,11 +40524,11 @@
    "durationMin": 60,
    "evidenceId": "ev-exits",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 24.71,
    "onRouteShare": 0.54,
    "alongRoute": "zurück",
-   "detail": "Automatisch geroutet (BRouter hiking-mountain auf OSM-Wegen), zuerst etwa 2.0 km auf der Route zurück. Höhen aus BRouter (SRTM), nicht aus swissALTI3D. Laut Fahrplan am 29.11. und 01.12.2026 keine Abfahrt; die Linie verkehrt vermutlich nur im Sommer.",
+   "detail": "Routed automatically (BRouter hiking-mountain on OSM paths), first about 2.0 km back along the route. Elevations from BRouter (SRTM), not from swissALTI3D. Timetable: no departures on 29/11 and 01/12/2026; the line probably runs only in summer.",
    "stop": {
     "name": "Bergün/Bravuogn, Tuors Chants",
     "mode": "Bus",
@@ -40538,7 +40538,7 @@
   },
   {
    "id": "exit-stage-3-8000",
-   "label": "Über die Route weiter nach La Punt, Parkplatz Es-cha (geschätzt, nicht begangen)",
+   "label": "On along the route to La Punt, Parkplatz Es-cha (estimated, not walked)",
    "stageId": "stage-3",
    "distanceM": 8000,
    "to": {
@@ -43756,11 +43756,11 @@
    "durationMin": 258,
    "evidenceId": "ev-exits",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 26.71,
    "onRouteShare": 1.0,
    "alongRoute": "weiter",
-   "detail": "Automatisch geroutet (BRouter hiking-mountain auf OSM-Wegen), zuerst etwa 10.8 km auf der Route weiter. Höhen aus BRouter (SRTM), nicht aus swissALTI3D. Laut Fahrplan am 29.11. und 01.12.2026 keine Abfahrt; die Linie verkehrt vermutlich nur im Sommer.",
+   "detail": "Routed automatically (BRouter hiking-mountain on OSM paths), first about 10.8 km on along the route. Elevations from BRouter (SRTM), not from swissALTI3D. Timetable: no departures on 29/11 and 01/12/2026; the line probably runs only in summer.",
    "stop": {
     "name": "La Punt, Parkplatz Es-cha",
     "mode": "Bus",
@@ -43770,7 +43770,7 @@
   },
   {
    "id": "exit-stage-3-10000",
-   "label": "Über die Route weiter nach La Punt, Parkplatz Es-cha (geschätzt, nicht begangen)",
+   "label": "On along the route to La Punt, Parkplatz Es-cha (estimated, not walked)",
    "stageId": "stage-3",
    "distanceM": 10000,
    "to": {
@@ -46088,11 +46088,11 @@
    "durationMin": 166,
    "evidenceId": "ev-exits",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 28.71,
    "onRouteShare": 1.0,
    "alongRoute": "weiter",
-   "detail": "Automatisch geroutet (BRouter hiking-mountain auf OSM-Wegen), zuerst etwa 8.8 km auf der Route weiter. Höhen aus BRouter (SRTM), nicht aus swissALTI3D. Laut Fahrplan am 29.11. und 01.12.2026 keine Abfahrt; die Linie verkehrt vermutlich nur im Sommer.",
+   "detail": "Routed automatically (BRouter hiking-mountain on OSM paths), first about 8.8 km on along the route. Elevations from BRouter (SRTM), not from swissALTI3D. Timetable: no departures on 29/11 and 01/12/2026; the line probably runs only in summer.",
    "stop": {
     "name": "La Punt, Parkplatz Es-cha",
     "mode": "Bus",
@@ -46102,7 +46102,7 @@
   },
   {
    "id": "exit-stage-3-12000",
-   "label": "Über die Route weiter nach La Punt, Parkplatz Es-cha (geschätzt, nicht begangen)",
+   "label": "On along the route to La Punt, Parkplatz Es-cha (estimated, not walked)",
    "stageId": "stage-3",
    "distanceM": 12000,
    "to": {
@@ -47348,11 +47348,11 @@
    "durationMin": 109,
    "evidenceId": "ev-exits",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 30.71,
    "onRouteShare": 1.0,
    "alongRoute": "weiter",
-   "detail": "Automatisch geroutet (BRouter hiking-mountain auf OSM-Wegen), zuerst etwa 6.8 km auf der Route weiter. Höhen aus BRouter (SRTM), nicht aus swissALTI3D. Laut Fahrplan am 29.11. und 01.12.2026 keine Abfahrt; die Linie verkehrt vermutlich nur im Sommer.",
+   "detail": "Routed automatically (BRouter hiking-mountain on OSM paths), first about 6.8 km on along the route. Elevations from BRouter (SRTM), not from swissALTI3D. Timetable: no departures on 29/11 and 01/12/2026; the line probably runs only in summer.",
    "stop": {
     "name": "La Punt, Parkplatz Es-cha",
     "mode": "Bus",
@@ -47362,7 +47362,7 @@
   },
   {
    "id": "exit-stage-3-14000",
-   "label": "Abstieg nach La Punt, Alp Alesch (geschätzt, nicht begangen)",
+   "label": "Way down to La Punt, Alp Alesch (estimated, not walked)",
    "stageId": "stage-3",
    "distanceM": 14000,
    "to": {
@@ -49760,11 +49760,11 @@
    "durationMin": 221,
    "evidenceId": "ev-exits",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 32.71,
    "onRouteShare": 0.02,
    "alongRoute": null,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain auf OSM-Wegen), abseits der Route. Höhen aus BRouter (SRTM), nicht aus swissALTI3D. Fahrplan nicht geprüft.",
+   "detail": "Routed automatically (BRouter hiking-mountain on OSM paths), off the route. Elevations from BRouter (SRTM), not from swissALTI3D. Timetable not checked.",
    "stop": {
     "name": "La Punt, Alp Alesch",
     "mode": "Bus",
@@ -49774,7 +49774,7 @@
   },
   {
    "id": "exit-stage-4-2000",
-   "label": "Über die Route weiter nach La Punt, Parkplatz Es-cha (geschätzt, nicht begangen)",
+   "label": "On along the route to La Punt, Parkplatz Es-cha (estimated, not walked)",
    "stageId": "stage-4",
    "distanceM": 2000,
    "to": {
@@ -50276,11 +50276,11 @@
    "durationMin": 58,
    "evidenceId": "ev-exits",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 34.76,
    "onRouteShare": 1.0,
    "alongRoute": "weiter",
-   "detail": "Automatisch geroutet (BRouter hiking-mountain auf OSM-Wegen), zuerst etwa 2.8 km auf der Route weiter. Höhen aus BRouter (SRTM), nicht aus swissALTI3D. Laut Fahrplan am 29.11. und 01.12.2026 keine Abfahrt; die Linie verkehrt vermutlich nur im Sommer.",
+   "detail": "Routed automatically (BRouter hiking-mountain on OSM paths), first about 2.8 km on along the route. Elevations from BRouter (SRTM), not from swissALTI3D. Timetable: no departures on 29/11 and 01/12/2026; the line probably runs only in summer.",
    "stop": {
     "name": "La Punt, Parkplatz Es-cha",
     "mode": "Bus",
@@ -50290,7 +50290,7 @@
   },
   {
    "id": "exit-stage-4-4000",
-   "label": "Über die Route weiter nach La Punt, Parkplatz Es-cha (geschätzt, nicht begangen)",
+   "label": "On along the route to La Punt, Parkplatz Es-cha (estimated, not walked)",
    "stageId": "stage-4",
    "distanceM": 4000,
    "to": {
@@ -50508,11 +50508,11 @@
    "durationMin": 15,
    "evidenceId": "ev-exits",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 36.76,
    "onRouteShare": 1.0,
    "alongRoute": "weiter",
-   "detail": "Automatisch geroutet (BRouter hiking-mountain auf OSM-Wegen), zuerst etwa 0.8 km auf der Route weiter. Höhen aus BRouter (SRTM), nicht aus swissALTI3D. Laut Fahrplan am 29.11. und 01.12.2026 keine Abfahrt; die Linie verkehrt vermutlich nur im Sommer.",
+   "detail": "Routed automatically (BRouter hiking-mountain on OSM paths), first about 0.8 km on along the route. Elevations from BRouter (SRTM), not from swissALTI3D. Timetable: no departures on 29/11 and 01/12/2026; the line probably runs only in summer.",
    "stop": {
     "name": "La Punt, Parkplatz Es-cha",
     "mode": "Bus",
@@ -50522,7 +50522,7 @@
   },
   {
    "id": "exit-stage-4-6000",
-   "label": "Über die Route zurück nach La Punt, Parkplatz Es-cha (geschätzt, nicht begangen)",
+   "label": "Back along the route to La Punt, Parkplatz Es-cha (estimated, not walked)",
    "stageId": "stage-4",
    "distanceM": 6000,
    "to": {
@@ -50720,11 +50720,11 @@
    "durationMin": 22,
    "evidenceId": "ev-exits",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 38.76,
    "onRouteShare": 1.0,
    "alongRoute": "zurück",
-   "detail": "Automatisch geroutet (BRouter hiking-mountain auf OSM-Wegen), zuerst etwa 1.0 km auf der Route zurück. Höhen aus BRouter (SRTM), nicht aus swissALTI3D. Laut Fahrplan am 29.11. und 01.12.2026 keine Abfahrt; die Linie verkehrt vermutlich nur im Sommer.",
+   "detail": "Routed automatically (BRouter hiking-mountain on OSM paths), first about 1.0 km back along the route. Elevations from BRouter (SRTM), not from swissALTI3D. Timetable: no departures on 29/11 and 01/12/2026; the line probably runs only in summer.",
    "stop": {
     "name": "La Punt, Parkplatz Es-cha",
     "mode": "Bus",
@@ -50734,7 +50734,7 @@
   },
   {
    "id": "exit-stage-4-8000",
-   "label": "Über die Route zurück nach Albulapass, Hospiz (geschätzt, nicht begangen)",
+   "label": "Back along the route to Albulapass, Hospiz (estimated, not walked)",
    "stageId": "stage-4",
    "distanceM": 8000,
    "to": {
@@ -50800,11 +50800,11 @@
    "durationMin": 2,
    "evidenceId": "ev-exits",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 40.76,
    "onRouteShare": 1.0,
    "alongRoute": "zurück",
-   "detail": "Automatisch geroutet (BRouter hiking-mountain auf OSM-Wegen), zuerst etwa 0.1 km auf der Route zurück. Höhen aus BRouter (SRTM), nicht aus swissALTI3D. Laut Fahrplan am 29.11. und 01.12.2026 keine Abfahrt; die Linie verkehrt vermutlich nur im Sommer.",
+   "detail": "Routed automatically (BRouter hiking-mountain on OSM paths), first about 0.1 km back along the route. Elevations from BRouter (SRTM), not from swissALTI3D. Timetable: no departures on 29/11 and 01/12/2026; the line probably runs only in summer.",
    "stop": {
     "name": "Albulapass, Hospiz",
     "mode": "Bus",
@@ -50814,7 +50814,7 @@
   },
   {
    "id": "exit-stage-4-10000",
-   "label": "Abstieg nach Preda, Crap Alv (geschätzt, nicht begangen)",
+   "label": "Way down to Preda, Crap Alv (estimated, not walked)",
    "stageId": "stage-4",
    "distanceM": 10000,
    "to": {
@@ -51052,11 +51052,11 @@
    "durationMin": 19,
    "evidenceId": "ev-exits",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 42.76,
    "onRouteShare": 0.45,
    "alongRoute": "zurück",
-   "detail": "Automatisch geroutet (BRouter hiking-mountain auf OSM-Wegen), teilweise auf der Route (zurück). Höhen aus BRouter (SRTM), nicht aus swissALTI3D. Fahrplan nicht geprüft.",
+   "detail": "Routed automatically (BRouter hiking-mountain on OSM paths), partly on the route (back). Elevations from BRouter (SRTM), not from swissALTI3D. Timetable not checked.",
    "stop": {
     "name": "Preda, Crap Alv",
     "mode": "Bus",
@@ -51066,7 +51066,7 @@
   },
   {
    "id": "exit-stage-4-12000",
-   "label": "Über die Route weiter nach Preda, Lai da Palpuogna (geschätzt, nicht begangen)",
+   "label": "On along the route to Preda, Lai da Palpuogna (estimated, not walked)",
    "stageId": "stage-4",
    "distanceM": 12000,
    "to": {
@@ -51284,11 +51284,11 @@
    "durationMin": 13,
    "evidenceId": "ev-exits",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 44.76,
    "onRouteShare": 1.0,
    "alongRoute": "weiter",
-   "detail": "Automatisch geroutet (BRouter hiking-mountain auf OSM-Wegen), zuerst etwa 0.7 km auf der Route weiter. Höhen aus BRouter (SRTM), nicht aus swissALTI3D. Laut Fahrplan am 29.11. und 01.12.2026 keine Abfahrt; die Linie verkehrt vermutlich nur im Sommer.",
+   "detail": "Routed automatically (BRouter hiking-mountain on OSM paths), first about 0.7 km on along the route. Elevations from BRouter (SRTM), not from swissALTI3D. Timetable: no departures on 29/11 and 01/12/2026; the line probably runs only in summer.",
    "stop": {
     "name": "Preda, Lai da Palpuogna",
     "mode": "Bus",
@@ -51298,7 +51298,7 @@
   },
   {
    "id": "exit-stage-4-14000",
-   "label": "Über die Route weiter nach Preda, Hotel Kulm/Bahnhof (geschätzt, nicht begangen)",
+   "label": "On along the route to Preda, Hotel Kulm/Bahnhof (estimated, not walked)",
    "stageId": "stage-4",
    "distanceM": 14000,
    "to": {
@@ -51428,11 +51428,11 @@
    "durationMin": 5,
    "evidenceId": "ev-exits",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 46.76,
    "onRouteShare": 0.67,
    "alongRoute": "weiter",
-   "detail": "Automatisch geroutet (BRouter hiking-mountain auf OSM-Wegen), zuerst etwa 0.2 km auf der Route weiter. Höhen aus BRouter (SRTM), nicht aus swissALTI3D. Fahrplan nicht geprüft.",
+   "detail": "Routed automatically (BRouter hiking-mountain on OSM paths), first about 0.2 km on along the route. Elevations from BRouter (SRTM), not from swissALTI3D. Timetable not checked.",
    "stop": {
     "name": "Preda, Hotel Kulm/Bahnhof",
     "mode": "Bus",
@@ -51442,7 +51442,7 @@
   },
   {
    "id": "exit-oev-stage-1-2000-8509262",
-   "label": "Abstieg nach Zernez (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down to Zernez (Bahnhof) (estimated, not walked)",
    "stageId": "stage-1",
    "distanceM": 2000,
    "to": {
@@ -54652,14 +54652,14 @@
    "durationMin": 341,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 2.0,
    "onRouteShare": 0.04,
    "alongRoute": null,
    "keyPoint": null,
    "targetStopId": "8509262",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 64×, 05:26–23:13; Richtung St. Moritz etwa alle 60 min; Richtung Pontresina etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 64×, 05:26–23:13; towards St. Moritz about every 60 min; towards Pontresina about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Zernez (Bahnhof)",
     "mode": "Bahn",
@@ -54669,7 +54669,7 @@
   },
   {
    "id": "exit-oev-stage-1-2000-8509263",
-   "label": "Abstieg nach Susch (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down to Susch (Bahnhof) (estimated, not walked)",
    "stageId": "stage-1",
    "distanceM": 2000,
    "to": {
@@ -56831,14 +56831,14 @@
    "durationMin": 227,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 2.0,
    "onRouteShare": 0.06,
    "alongRoute": null,
    "keyPoint": null,
    "targetStopId": "8509263",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 42×, 05:32–23:05; Richtung Pontresina etwa alle 60 min; Richtung Scuol-Tarasp etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 42×, 05:32–23:05; towards Pontresina about every 60 min; towards Scuol-Tarasp about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Susch (Bahnhof)",
     "mode": "Bahn",
@@ -56848,7 +56848,7 @@
   },
   {
    "id": "exit-oev-stage-1-4000-8509263",
-   "label": "Abstieg nach Susch (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down to Susch (Bahnhof) (estimated, not walked)",
    "stageId": "stage-1",
    "distanceM": 4000,
    "to": {
@@ -59594,14 +59594,14 @@
    "durationMin": 270,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 4.0,
    "onRouteShare": 0.15,
    "alongRoute": null,
    "keyPoint": null,
    "targetStopId": "8509263",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 42×, 05:32–23:05; Richtung Pontresina etwa alle 60 min; Richtung Scuol-Tarasp etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 42×, 05:32–23:05; towards Pontresina about every 60 min; towards Scuol-Tarasp about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Susch (Bahnhof)",
     "mode": "Bahn",
@@ -59611,7 +59611,7 @@
   },
   {
    "id": "exit-oev-stage-1-5183-8587441",
-   "label": "Abstieg ab Grialetschhütte nach Davos Dischma, Teufi (Bus) (geschätzt, nicht begangen)",
+   "label": "Way down from Grialetschhütte to Davos Dischma, Teufi (Bus) (estimated, not walked)",
    "stageId": "stage-1",
    "distanceM": 5183,
    "to": {
@@ -61409,14 +61409,14 @@
    "durationMin": 219,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 5.18,
    "onRouteShare": 0.25,
    "alongRoute": "weiter",
    "keyPoint": "Grialetschhütte",
    "targetStopId": "8587441",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 27×, 00:15–23:49; Richtung Davos Dorf etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 27×, 00:15–23:49; towards Davos Dorf about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Davos Dischma, Teufi (Bus)",
     "mode": "Bus",
@@ -61426,7 +61426,7 @@
   },
   {
    "id": "exit-oev-stage-2-2000-8587441",
-   "label": "Abstieg nach Davos Dischma, Teufi (Bus) (geschätzt, nicht begangen)",
+   "label": "Way down to Davos Dischma, Teufi (Bus) (estimated, not walked)",
    "stageId": "stage-2",
    "distanceM": 2000,
    "to": {
@@ -62924,14 +62924,14 @@
    "durationMin": 173,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 7.18,
    "onRouteShare": 0.11,
    "alongRoute": null,
    "keyPoint": null,
    "targetStopId": "8587441",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 27×, 00:15–23:49; Richtung Davos Dorf etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 27×, 00:15–23:49; towards Davos Dorf about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Davos Dischma, Teufi (Bus)",
     "mode": "Bus",
@@ -62941,7 +62941,7 @@
   },
   {
    "id": "exit-oev-stage-2-2000-8587442",
-   "label": "Abstieg nach Davos Dischma, Dürrboden (Bus) (geschätzt, nicht begangen)",
+   "label": "Way down to Davos Dischma, Dürrboden (Bus) (estimated, not walked)",
    "stageId": "stage-2",
    "distanceM": 2000,
    "to": {
@@ -63623,14 +63623,14 @@
    "durationMin": 51,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 7.18,
    "onRouteShare": 0.24,
    "alongRoute": "weiter",
    "keyPoint": null,
    "targetStopId": "8587442",
    "allDayService": false,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Nur Nachtbus N34 (So/Mo ab 21:34); tagsüber fährt der Bus 313 erst ab Teufi (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Night bus N34 only (Sun/Mon from 21:34); by day bus 313 runs only from Teufi (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Davos Dischma, Dürrboden (Bus)",
     "mode": "Bus",
@@ -63640,7 +63640,7 @@
   },
   {
    "id": "exit-oev-stage-2-4000-8587441",
-   "label": "Abstieg nach Davos Dischma, Teufi (Bus) (geschätzt, nicht begangen)",
+   "label": "Way down to Davos Dischma, Teufi (Bus) (estimated, not walked)",
    "stageId": "stage-2",
    "distanceM": 4000,
    "to": {
@@ -65122,14 +65122,14 @@
    "durationMin": 190,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 9.18,
    "onRouteShare": 0.2,
    "alongRoute": null,
    "keyPoint": null,
    "targetStopId": "8587441",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 27×, 00:15–23:49; Richtung Davos Dorf etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 27×, 00:15–23:49; towards Davos Dorf about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Davos Dischma, Teufi (Bus)",
     "mode": "Bus",
@@ -65139,7 +65139,7 @@
   },
   {
    "id": "exit-oev-stage-2-5200-8587441",
-   "label": "Abstieg ab Scalettapass nach Davos Dischma, Teufi (Bus) (geschätzt, nicht begangen)",
+   "label": "Way down from Scalettapass to Davos Dischma, Teufi (Bus) (estimated, not walked)",
    "stageId": "stage-2",
    "distanceM": 5200,
    "to": {
@@ -66897,14 +66897,14 @@
    "durationMin": 220,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 10.38,
    "onRouteShare": 0.33,
    "alongRoute": "zurück",
    "keyPoint": "Scalettapass",
    "targetStopId": "8587441",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 27×, 00:15–23:49; Richtung Davos Dorf etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 27×, 00:15–23:49; towards Davos Dorf about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Davos Dischma, Teufi (Bus)",
     "mode": "Bus",
@@ -66914,7 +66914,7 @@
   },
   {
    "id": "exit-oev-stage-2-6000-8587441",
-   "label": "Abstieg nach Davos Dischma, Teufi (Bus) (geschätzt, nicht begangen)",
+   "label": "Way down to Davos Dischma, Teufi (Bus) (estimated, not walked)",
    "stageId": "stage-2",
    "distanceM": 6000,
    "to": {
@@ -68900,14 +68900,14 @@
    "durationMin": 240,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 11.18,
    "onRouteShare": 0.4,
    "alongRoute": "zurück",
    "keyPoint": null,
    "targetStopId": "8587441",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 27×, 00:15–23:49; Richtung Davos Dorf etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 27×, 00:15–23:49; towards Davos Dorf about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Davos Dischma, Teufi (Bus)",
     "mode": "Bus",
@@ -68917,7 +68917,7 @@
   },
   {
    "id": "exit-oev-stage-2-8000-8509259",
-   "label": "Abstieg nach S-chanf (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down to S-chanf (Bahnhof) (estimated, not walked)",
    "stageId": "stage-2",
    "distanceM": 8000,
    "to": {
@@ -71811,14 +71811,14 @@
    "durationMin": 237,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 13.18,
    "onRouteShare": 0.02,
    "alongRoute": null,
    "keyPoint": null,
    "targetStopId": "8509259",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 66×, 05:08–23:30; Richtung St. Moritz etwa alle 60 min; Richtung Pontresina etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 66×, 05:08–23:30; towards St. Moritz about every 60 min; towards Pontresina about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "S-chanf (Bahnhof)",
     "mode": "Bahn",
@@ -71828,7 +71828,7 @@
   },
   {
    "id": "exit-oev-stage-2-10000-8509259",
-   "label": "Abstieg nach S-chanf (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down to S-chanf (Bahnhof) (estimated, not walked)",
    "stageId": "stage-2",
    "distanceM": 10000,
    "to": {
@@ -75034,14 +75034,14 @@
    "durationMin": 262,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 15.18,
    "onRouteShare": 0.13,
    "alongRoute": null,
    "keyPoint": null,
    "targetStopId": "8509259",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 66×, 05:08–23:30; Richtung St. Moritz etwa alle 60 min; Richtung Pontresina etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 66×, 05:08–23:30; towards St. Moritz about every 60 min; towards Pontresina about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "S-chanf (Bahnhof)",
     "mode": "Bahn",
@@ -75051,7 +75051,7 @@
   },
   {
    "id": "exit-oev-stage-2-12000-8509197",
-   "label": "Abstieg nach Bergün/Bravuogn (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down to Bergün/Bravuogn (Bahnhof) (estimated, not walked)",
    "stageId": "stage-2",
    "distanceM": 12000,
    "to": {
@@ -78353,14 +78353,14 @@
    "durationMin": 306,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 17.18,
    "onRouteShare": 0.5,
    "alongRoute": "weiter",
    "keyPoint": null,
    "targetStopId": "8509197",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), zuerst etwa 5.5 km auf der Route weiter. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 34×, 05:39–22:16; Richtung Chur etwa alle 60 min; Richtung St. Moritz etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), first about 5.5 km on along the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 34×, 05:39–22:16; towards Chur about every 60 min; towards St. Moritz about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Bergün/Bravuogn (Bahnhof)",
     "mode": "Bahn",
@@ -78370,7 +78370,7 @@
   },
   {
    "id": "exit-oev-stage-2-13529-8509197",
-   "label": "Abstieg ab Keschhütte nach Bergün/Bravuogn (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down from Keschhütte to Bergün/Bravuogn (Bahnhof) (estimated, not walked)",
    "stageId": "stage-2",
    "distanceM": 13529,
    "to": {
@@ -81408,14 +81408,14 @@
    "durationMin": 263,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 18.71,
    "onRouteShare": 0.46,
    "alongRoute": "weiter",
    "keyPoint": "Keschhütte",
    "targetStopId": "8509197",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 34×, 05:39–22:16; Richtung Chur etwa alle 60 min; Richtung St. Moritz etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 34×, 05:39–22:16; towards Chur about every 60 min; towards St. Moritz about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Bergün/Bravuogn (Bahnhof)",
     "mode": "Bahn",
@@ -81425,7 +81425,7 @@
   },
   {
    "id": "exit-oev-stage-3-2000-8509197",
-   "label": "Abstieg nach Bergün/Bravuogn (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down to Bergün/Bravuogn (Bahnhof) (estimated, not walked)",
    "stageId": "stage-3",
    "distanceM": 2000,
    "to": {
@@ -83675,14 +83675,14 @@
    "durationMin": 216,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 20.71,
    "onRouteShare": 0.27,
    "alongRoute": "weiter",
    "keyPoint": null,
    "targetStopId": "8509197",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 34×, 05:39–22:16; Richtung Chur etwa alle 60 min; Richtung St. Moritz etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 34×, 05:39–22:16; towards Chur about every 60 min; towards St. Moritz about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Bergün/Bravuogn (Bahnhof)",
     "mode": "Bahn",
@@ -83692,7 +83692,7 @@
   },
   {
    "id": "exit-oev-stage-3-4000-8509197",
-   "label": "Abstieg nach Bergün/Bravuogn (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down to Bergün/Bravuogn (Bahnhof) (estimated, not walked)",
    "stageId": "stage-3",
    "distanceM": 4000,
    "to": {
@@ -85354,14 +85354,14 @@
    "durationMin": 163,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 22.71,
    "onRouteShare": 0.02,
    "alongRoute": null,
    "keyPoint": null,
    "targetStopId": "8509197",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 34×, 05:39–22:16; Richtung Chur etwa alle 60 min; Richtung St. Moritz etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 34×, 05:39–22:16; towards Chur about every 60 min; towards St. Moritz about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Bergün/Bravuogn (Bahnhof)",
     "mode": "Bahn",
@@ -85371,7 +85371,7 @@
   },
   {
    "id": "exit-oev-stage-3-4500-8509197",
-   "label": "Abstieg ab Alp digl Chant nach Bergün/Bravuogn (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down from Alp digl Chant to Bergün/Bravuogn (Bahnhof) (estimated, not walked)",
    "stageId": "stage-3",
    "distanceM": 4500,
    "to": {
@@ -87157,14 +87157,14 @@
    "durationMin": 173,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 23.21,
    "onRouteShare": 0.09,
    "alongRoute": null,
    "keyPoint": "Alp digl Chant",
    "targetStopId": "8509197",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 34×, 05:39–22:16; Richtung Chur etwa alle 60 min; Richtung St. Moritz etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 34×, 05:39–22:16; towards Chur about every 60 min; towards St. Moritz about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Bergün/Bravuogn (Bahnhof)",
     "mode": "Bahn",
@@ -87174,7 +87174,7 @@
   },
   {
    "id": "exit-oev-stage-3-6000-8509197",
-   "label": "Abstieg nach Bergün/Bravuogn (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down to Bergün/Bravuogn (Bahnhof) (estimated, not walked)",
    "stageId": "stage-3",
    "distanceM": 6000,
    "to": {
@@ -89260,14 +89260,14 @@
    "durationMin": 199,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 24.71,
    "onRouteShare": 0.22,
    "alongRoute": "zurück",
    "keyPoint": null,
    "targetStopId": "8509197",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 34×, 05:39–22:16; Richtung Chur etwa alle 60 min; Richtung St. Moritz etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 34×, 05:39–22:16; towards Chur about every 60 min; towards St. Moritz about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Bergün/Bravuogn (Bahnhof)",
     "mode": "Bahn",
@@ -89277,7 +89277,7 @@
   },
   {
    "id": "exit-oev-stage-3-6050-8509197",
-   "label": "Abstieg ab Alp Plazbi nach Bergün/Bravuogn (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down from Alp Plazbi to Bergün/Bravuogn (Bahnhof) (estimated, not walked)",
    "stageId": "stage-3",
    "distanceM": 6050,
    "to": {
@@ -91379,14 +91379,14 @@
    "durationMin": 200,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 24.76,
    "onRouteShare": 0.23,
    "alongRoute": "zurück",
    "keyPoint": "Alp Plazbi",
    "targetStopId": "8509197",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 34×, 05:39–22:16; Richtung Chur etwa alle 60 min; Richtung St. Moritz etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 34×, 05:39–22:16; towards Chur about every 60 min; towards St. Moritz about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Bergün/Bravuogn (Bahnhof)",
     "mode": "Bahn",
@@ -91396,7 +91396,7 @@
   },
   {
    "id": "exit-oev-stage-3-8000-8509197",
-   "label": "Abstieg nach Bergün/Bravuogn (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down to Bergün/Bravuogn (Bahnhof) (estimated, not walked)",
    "stageId": "stage-3",
    "distanceM": 8000,
    "to": {
@@ -94014,14 +94014,14 @@
    "durationMin": 248,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 26.71,
    "onRouteShare": 0.38,
    "alongRoute": "zurück",
    "keyPoint": null,
    "targetStopId": "8509197",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 34×, 05:39–22:16; Richtung Chur etwa alle 60 min; Richtung St. Moritz etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 34×, 05:39–22:16; towards Chur about every 60 min; towards St. Moritz about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Bergün/Bravuogn (Bahnhof)",
     "mode": "Bahn",
@@ -94031,7 +94031,7 @@
   },
   {
    "id": "exit-oev-stage-3-10000-8509257",
-   "label": "Abstieg nach Madulain (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down to Madulain (Bahnhof) (estimated, not walked)",
    "stageId": "stage-3",
    "distanceM": 10000,
    "to": {
@@ -97897,14 +97897,14 @@
    "durationMin": 259,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 28.71,
    "onRouteShare": 0.49,
    "alongRoute": "weiter",
    "keyPoint": null,
    "targetStopId": "8509257",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 46×, 05:02–23:37; Richtung Pontresina etwa alle 60 min; Richtung Scuol-Tarasp etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 46×, 05:02–23:37; towards Pontresina about every 60 min; towards Scuol-Tarasp about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Madulain (Bahnhof)",
     "mode": "Bahn",
@@ -97914,7 +97914,7 @@
   },
   {
    "id": "exit-oev-stage-3-10400-8509197",
-   "label": "Abstieg ab Fuorcla Pischa nach Bergün/Bravuogn (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down from Fuorcla Pischa to Bergün/Bravuogn (Bahnhof) (estimated, not walked)",
    "stageId": "stage-3",
    "distanceM": 10400,
    "to": {
@@ -101712,14 +101712,14 @@
    "durationMin": 315,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 29.11,
    "onRouteShare": 0.58,
    "alongRoute": "zurück",
    "keyPoint": "Fuorcla Pischa",
    "targetStopId": "8509197",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), zuerst etwa 6.4 km auf der Route zurück. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 34×, 05:39–22:16; Richtung Chur etwa alle 60 min; Richtung St. Moritz etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), first about 6.4 km back along the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 34×, 05:39–22:16; towards Chur about every 60 min; towards St. Moritz about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Bergün/Bravuogn (Bahnhof)",
     "mode": "Bahn",
@@ -101729,7 +101729,7 @@
   },
   {
    "id": "exit-oev-stage-3-10400-8509257",
-   "label": "Abstieg ab Fuorcla Pischa nach Madulain (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down from Fuorcla Pischa to Madulain (Bahnhof) (estimated, not walked)",
    "stageId": "stage-3",
    "distanceM": 10400,
    "to": {
@@ -105315,14 +105315,14 @@
    "durationMin": 234,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 29.11,
    "onRouteShare": 0.45,
    "alongRoute": "weiter",
    "keyPoint": "Fuorcla Pischa",
    "targetStopId": "8509257",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 46×, 05:02–23:37; Richtung Pontresina etwa alle 60 min; Richtung Scuol-Tarasp etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 46×, 05:02–23:37; towards Pontresina about every 60 min; towards Scuol-Tarasp about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Madulain (Bahnhof)",
     "mode": "Bahn",
@@ -105332,7 +105332,7 @@
   },
   {
    "id": "exit-oev-stage-3-12000-8509257",
-   "label": "Abstieg nach Madulain (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down to Madulain (Bahnhof) (estimated, not walked)",
    "stageId": "stage-3",
    "distanceM": 12000,
    "to": {
@@ -108126,14 +108126,14 @@
    "durationMin": 195,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 30.71,
    "onRouteShare": 0.3,
    "alongRoute": "weiter",
    "keyPoint": null,
    "targetStopId": "8509257",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 46×, 05:02–23:37; Richtung Pontresina etwa alle 60 min; Richtung Scuol-Tarasp etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 46×, 05:02–23:37; towards Pontresina about every 60 min; towards Scuol-Tarasp about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Madulain (Bahnhof)",
     "mode": "Bahn",
@@ -108143,7 +108143,7 @@
   },
   {
    "id": "exit-oev-stage-3-14000-8509257",
-   "label": "Abstieg nach Madulain (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down to Madulain (Bahnhof) (estimated, not walked)",
    "stageId": "stage-3",
    "distanceM": 14000,
    "to": {
@@ -110169,14 +110169,14 @@
    "durationMin": 147,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 32.71,
    "onRouteShare": 0.03,
    "alongRoute": null,
    "keyPoint": null,
    "targetStopId": "8509257",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 46×, 05:02–23:37; Richtung Pontresina etwa alle 60 min; Richtung Scuol-Tarasp etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 46×, 05:02–23:37; towards Pontresina about every 60 min; towards Scuol-Tarasp about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Madulain (Bahnhof)",
     "mode": "Bahn",
@@ -110186,7 +110186,7 @@
   },
   {
    "id": "exit-oev-stage-3-14000-8509258",
-   "label": "Abstieg nach Zuoz (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down to Zuoz (Bahnhof) (estimated, not walked)",
    "stageId": "stage-3",
    "distanceM": 14000,
    "to": {
@@ -112908,14 +112908,14 @@
    "durationMin": 163,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 32.71,
    "onRouteShare": 0.02,
    "alongRoute": null,
    "keyPoint": null,
    "targetStopId": "8509258",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 67×, 05:06–23:34; Richtung St. Moritz etwa alle 60 min; Richtung Pontresina etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 67×, 05:06–23:34; towards St. Moritz about every 60 min; towards Pontresina about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Zuoz (Bahnhof)",
     "mode": "Bahn",
@@ -112925,7 +112925,7 @@
   },
   {
    "id": "exit-oev-stage-3-14047-8509257",
-   "label": "Abstieg ab Es-cha-Hütte nach Madulain (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down from Es-cha-Hütte to Madulain (Bahnhof) (estimated, not walked)",
    "stageId": "stage-3",
    "distanceM": 14047,
    "to": {
@@ -114935,14 +114935,14 @@
    "durationMin": 146,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 32.76,
    "onRouteShare": 0.02,
    "alongRoute": null,
    "keyPoint": "Es-cha-Hütte",
    "targetStopId": "8509257",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 46×, 05:02–23:37; Richtung Pontresina etwa alle 60 min; Richtung Scuol-Tarasp etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 46×, 05:02–23:37; towards Pontresina about every 60 min; towards Scuol-Tarasp about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Madulain (Bahnhof)",
     "mode": "Bahn",
@@ -114952,7 +114952,7 @@
   },
   {
    "id": "exit-oev-stage-4-2000-8509257",
-   "label": "Abstieg nach Madulain (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down to Madulain (Bahnhof) (estimated, not walked)",
    "stageId": "stage-4",
    "distanceM": 2000,
    "to": {
@@ -116454,14 +116454,14 @@
    "durationMin": 143,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 34.76,
    "onRouteShare": 0.06,
    "alongRoute": null,
    "keyPoint": null,
    "targetStopId": "8509257",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 46×, 05:02–23:37; Richtung Pontresina etwa alle 60 min; Richtung Scuol-Tarasp etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 46×, 05:02–23:37; towards Pontresina about every 60 min; towards Scuol-Tarasp about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Madulain (Bahnhof)",
     "mode": "Bahn",
@@ -116471,7 +116471,7 @@
   },
   {
    "id": "exit-oev-stage-4-4000-8509256",
-   "label": "Abstieg nach La Punt Chamues-ch (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down to La Punt Chamues-ch (Bahnhof) (estimated, not walked)",
    "stageId": "stage-4",
    "distanceM": 4000,
    "to": {
@@ -117825,14 +117825,14 @@
    "durationMin": 117,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 36.76,
    "onRouteShare": 0.02,
    "alongRoute": null,
    "keyPoint": null,
    "targetStopId": "8509256",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 46×, 05:00–23:39; Richtung Pontresina etwa alle 60 min; Richtung Scuol-Tarasp etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 46×, 05:00–23:39; towards Pontresina about every 60 min; towards Scuol-Tarasp about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "La Punt Chamues-ch (Bahnhof)",
     "mode": "Bahn",
@@ -117842,7 +117842,7 @@
   },
   {
    "id": "exit-oev-stage-4-4000-8509257",
-   "label": "Abstieg nach Madulain (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down to Madulain (Bahnhof) (estimated, not walked)",
    "stageId": "stage-4",
    "distanceM": 4000,
    "to": {
@@ -119512,14 +119512,14 @@
    "durationMin": 140,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 36.76,
    "onRouteShare": 0.02,
    "alongRoute": null,
    "keyPoint": null,
    "targetStopId": "8509257",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 46×, 05:02–23:37; Richtung Pontresina etwa alle 60 min; Richtung Scuol-Tarasp etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 46×, 05:02–23:37; towards Pontresina about every 60 min; towards Scuol-Tarasp about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Madulain (Bahnhof)",
     "mode": "Bahn",
@@ -119529,7 +119529,7 @@
   },
   {
    "id": "exit-oev-stage-4-6000-8509256",
-   "label": "Abstieg nach La Punt Chamues-ch (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down to La Punt Chamues-ch (Bahnhof) (estimated, not walked)",
    "stageId": "stage-4",
    "distanceM": 6000,
    "to": {
@@ -120747,14 +120747,14 @@
    "durationMin": 130,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 38.76,
    "onRouteShare": 0.11,
    "alongRoute": null,
    "keyPoint": null,
    "targetStopId": "8509256",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 46×, 05:00–23:39; Richtung Pontresina etwa alle 60 min; Richtung Scuol-Tarasp etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 46×, 05:00–23:39; towards Pontresina about every 60 min; towards Scuol-Tarasp about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "La Punt Chamues-ch (Bahnhof)",
     "mode": "Bahn",
@@ -120764,7 +120764,7 @@
   },
   {
    "id": "exit-oev-stage-4-8000-8509197",
-   "label": "Abstieg ab Albulapass nach Bergün/Bravuogn (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down from Albulapass to Bergün/Bravuogn (Bahnhof) (estimated, not walked)",
    "stageId": "stage-4",
    "distanceM": 8000,
    "to": {
@@ -123690,14 +123690,14 @@
    "durationMin": 263,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 40.76,
    "onRouteShare": 0.45,
    "alongRoute": "weiter",
    "keyPoint": "Albulapass",
    "targetStopId": "8509197",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 34×, 05:39–22:16; Richtung Chur etwa alle 60 min; Richtung St. Moritz etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 34×, 05:39–22:16; towards Chur about every 60 min; towards St. Moritz about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Bergün/Bravuogn (Bahnhof)",
     "mode": "Bahn",
@@ -123707,7 +123707,7 @@
   },
   {
    "id": "exit-oev-stage-4-8000-8509198",
-   "label": "Abstieg nach Preda (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down to Preda (Bahnhof) (estimated, not walked)",
    "stageId": "stage-4",
    "distanceM": 8000,
    "to": {
@@ -125109,14 +125109,14 @@
    "durationMin": 130,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 40.76,
    "onRouteShare": 1.0,
    "alongRoute": "weiter",
    "keyPoint": null,
    "targetStopId": "8509198",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), zuerst etwa 6.4 km auf der Route weiter. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 31×, 06:01–22:33; Richtung St. Moritz etwa alle 60 min; Richtung Chur etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), first about 6.4 km on along the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 31×, 06:01–22:33; towards St. Moritz about every 60 min; towards Chur about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Preda (Bahnhof)",
     "mode": "Bahn",
@@ -125126,7 +125126,7 @@
   },
   {
    "id": "exit-oev-stage-4-10000-8509198",
-   "label": "Abstieg nach Preda (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down to Preda (Bahnhof) (estimated, not walked)",
    "stageId": "stage-4",
    "distanceM": 10000,
    "to": {
@@ -126172,14 +126172,14 @@
    "durationMin": 90,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 42.76,
    "onRouteShare": 1.0,
    "alongRoute": "weiter",
    "keyPoint": null,
    "targetStopId": "8509198",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), zuerst etwa 4.2 km auf der Route weiter. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 31×, 06:01–22:33; Richtung St. Moritz etwa alle 60 min; Richtung Chur etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), first about 4.2 km on along the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 31×, 06:01–22:33; towards St. Moritz about every 60 min; towards Chur about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Preda (Bahnhof)",
     "mode": "Bahn",
@@ -126189,7 +126189,7 @@
   },
   {
    "id": "exit-oev-stage-4-12000-8509198",
-   "label": "Abstieg nach Preda (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down to Preda (Bahnhof) (estimated, not walked)",
    "stageId": "stage-4",
    "distanceM": 12000,
    "to": {
@@ -126715,14 +126715,14 @@
    "durationMin": 46,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 44.76,
    "onRouteShare": 1.0,
    "alongRoute": "weiter",
    "keyPoint": null,
    "targetStopId": "8509198",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), zuerst etwa 2.2 km auf der Route weiter. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 31×, 06:01–22:33; Richtung St. Moritz etwa alle 60 min; Richtung Chur etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), first about 2.2 km on along the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 31×, 06:01–22:33; towards St. Moritz about every 60 min; towards Chur about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Preda (Bahnhof)",
     "mode": "Bahn",
@@ -126732,7 +126732,7 @@
   },
   {
    "id": "exit-oev-stage-4-14000-8509197",
-   "label": "Abstieg nach Bergün/Bravuogn (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down to Bergün/Bravuogn (Bahnhof) (estimated, not walked)",
    "stageId": "stage-4",
    "distanceM": 14000,
    "to": {
@@ -128390,14 +128390,14 @@
    "durationMin": 139,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 46.76,
    "onRouteShare": 0.04,
    "alongRoute": null,
    "keyPoint": null,
    "targetStopId": "8509197",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), überwiegend abseits der Route. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 34×, 05:39–22:16; Richtung Chur etwa alle 60 min; Richtung St. Moritz etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), mostly off the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 34×, 05:39–22:16; towards Chur about every 60 min; towards St. Moritz about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Bergün/Bravuogn (Bahnhof)",
     "mode": "Bahn",
@@ -128407,7 +128407,7 @@
   },
   {
    "id": "exit-oev-stage-4-14000-8509198",
-   "label": "Abstieg nach Preda (Bahnhof) (geschätzt, nicht begangen)",
+   "label": "Way down to Preda (Bahnhof) (estimated, not walked)",
    "stageId": "stage-4",
    "distanceM": 14000,
    "to": {
@@ -128541,14 +128541,14 @@
    "durationMin": 7,
    "evidenceId": "ev-exits-oev",
    "estimated": true,
-   "status": "geschätzt, nicht begangen",
+   "status": "estimated, not walked",
    "tourKm": 46.76,
    "onRouteShare": 1.0,
    "alongRoute": "weiter",
    "keyPoint": null,
    "targetStopId": "8509198",
    "allDayService": true,
-   "detail": "Automatisch geroutet (BRouter hiking-mountain), zuerst etwa 0.3 km auf der Route weiter. Höhen swissALTI3D, Gehzeit nach DIN 33466 ohne Pausen. Abfahrten Mo 30.11.: 31×, 06:01–22:33; Richtung St. Moritz etwa alle 60 min; Richtung Chur etwa alle 60 min (Fahrplan Stand 28.11.2026). Im Winter Schnee möglich; Begehbarkeit unbekannt.",
+   "detail": "Routed automatically (BRouter hiking-mountain), first about 0.3 km on along the route. Elevations swissALTI3D, walking time per DIN 33466 without breaks. Departures Mon 30 Nov: 31×, 06:01–22:33; towards St. Moritz about every 60 min; towards Chur about every 60 min (timetable as of 28/11/2026). Snow possible in winter; passability unknown.",
    "stop": {
     "name": "Preda (Bahnhof)",
     "mode": "Bahn",
@@ -128558,7 +128558,7 @@
   }
  ],
  "prep": {
-  "about": "Erweiterung für die Demo. Nicht Teil von wander.tour 1.x; siehe README.md im Ordner data_prep/kesch_trek.",
+  "about": "Extension for the demo. Not part of wander.tour 1.x; see README.md in the folder data_prep/kesch_trek.",
   "official": {
    "source": "https://www.graubuenden.ch/de/touren/kesch-trek-viertaegige-huettentour-4-etappen",
    "totals": {
@@ -128578,22 +128578,22 @@
     },
     {
      "stageId": "stage-2",
-     "time": "ca. 5:30"
+     "time": "approx. 5:30"
     },
     {
      "stageId": "stage-3",
-     "time": "ca. 5:30"
+     "time": "approx. 5:30"
     },
     {
      "stageId": "stage-4",
-     "time": "ca. 4:00"
+     "time": "approx. 4:00"
     }
    ],
    "schweizMobilRoute": null,
    "osmRelation": null,
    "variants": [
-    "Start in Davos Dürrboden statt Flüelapass (ca. 2 h zur Grialetschhütte)",
-    "Preda → Bergün auf dem Bahnerlebnisweg (ca. 1.5 h)"
+    "Start in Davos Dürrboden instead of Flüelapass (about 2 h to the Grialetschhütte)",
+    "Preda → Bergün on the Albula railway trail (about 1.5 h)"
    ]
   },
   "measured": {
@@ -128602,28 +128602,28 @@
     "ascentM": 504,
     "descentM": 141,
     "durationMin": 157,
-    "walkingTimeRule": "DIN 33466: 4 km/h, 300 Hm/h auf, 500 Hm/h ab (packages/planning/src/measure.ts)"
+    "walkingTimeRule": "DIN 33466: 4 km/h, 300 m/h up, 500 m/h down (packages/planning/src/measure.ts)"
    },
    "stage-2": {
     "distanceKm": 13.53,
     "ascentM": 831,
     "descentM": 747,
     "durationMin": 357,
-    "walkingTimeRule": "DIN 33466: 4 km/h, 300 Hm/h auf, 500 Hm/h ab (packages/planning/src/measure.ts)"
+    "walkingTimeRule": "DIN 33466: 4 km/h, 300 m/h up, 500 m/h down (packages/planning/src/measure.ts)"
    },
    "stage-3": {
     "distanceKm": 14.05,
     "ascentM": 1003,
     "descentM": 1034,
     "durationMin": 430,
-    "walkingTimeRule": "DIN 33466: 4 km/h, 300 Hm/h auf, 500 Hm/h ab (packages/planning/src/measure.ts)"
+    "walkingTimeRule": "DIN 33466: 4 km/h, 300 m/h up, 500 m/h down (packages/planning/src/measure.ts)"
    },
    "stage-4": {
     "distanceKm": 14.36,
     "ascentM": 112,
     "descentM": 915,
     "durationMin": 282,
-    "walkingTimeRule": "DIN 33466: 4 km/h, 300 Hm/h auf, 500 Hm/h ab (packages/planning/src/measure.ts)"
+    "walkingTimeRule": "DIN 33466: 4 km/h, 300 m/h up, 500 m/h down (packages/planning/src/measure.ts)"
    }
   },
   "trailScaleShare": {
@@ -129326,7 +129326,7 @@
      46.750301
     ],
     "availability": "unknown",
-    "detail": "Öffnungszeiten laut OSM: 24/7; Saison unbekannt.",
+    "detail": "Opening hours according to OSM: 24/7; season unknown.",
     "evidenceId": "ev-places2",
     "tourKm": 0.0,
     "side": "rechts",
@@ -129342,7 +129342,7 @@
    {
     "id": "place-viewpoint-12145890001",
     "kind": "viewpoint",
-    "label": "Aussichtspunkt",
+    "label": "Viewpoint",
     "stageId": "stage-1",
     "distanceM": 450,
     "offRouteM": 796,
@@ -129531,7 +129531,7 @@
      46.787518
     ],
     "availability": "unknown",
-    "detail": "Spital mit Notfallstation laut OSM (emergency=yes). Luftlinie zum nächsten Routenpunkt.",
+    "detail": "Hospital with emergency department according to OSM (emergency=yes). Straight line to the nearest route point.",
     "evidenceId": "ev-places2",
     "tourKm": 8.43,
     "side": "rechts",
@@ -129592,7 +129592,7 @@
      46.69264
     ],
     "availability": "unknown",
-    "detail": "Wegweiser/Tafel (guidepost) laut OSM.",
+    "detail": "Signpost (guidepost) according to OSM.",
     "evidenceId": "ev-places2",
     "tourKm": 10.38,
     "side": "am Weg",
@@ -129692,7 +129692,7 @@
      46.671166
     ],
     "availability": "unknown",
-    "detail": "Trinkwasserqualität unbekannt. Im Winter eventuell abgestellt oder gefroren.",
+    "detail": "Drinking water quality unknown. May be turned off or frozen in winter.",
     "evidenceId": "ev-places2",
     "tourKm": 14.88,
     "side": "rechts",
@@ -129752,7 +129752,7 @@
      46.645015
     ],
     "availability": "unknown",
-    "detail": "Wegweiser/Tafel (guidepost) laut OSM.",
+    "detail": "Signpost (guidepost) according to OSM.",
     "evidenceId": "ev-places2",
     "tourKm": 18.67,
     "side": "am Weg",
@@ -129783,7 +129783,7 @@
    {
     "id": "place-water-14238582401",
     "kind": "water",
-    "label": "Brunnen",
+    "label": "Fountain",
     "stageId": "stage-3",
     "distanceM": 2498,
     "offRouteM": 5,
@@ -129792,7 +129792,7 @@
      46.64005
     ],
     "availability": "unknown",
-    "detail": "Trinkwasser laut OSM. Ende November eventuell abgestellt oder gefroren; nicht geprüft.",
+    "detail": "Drinking water according to OSM. May be turned off or frozen in late November; not checked.",
     "evidenceId": "ev-places",
     "tourKm": 21.21,
     "side": "am Weg",
@@ -129812,7 +129812,7 @@
      46.645744
     ],
     "availability": "unknown",
-    "detail": "Öffnungsstatus unbekannt.",
+    "detail": "Opening status unknown.",
     "evidenceId": "ev-places2",
     "tourKm": 22.71,
     "side": "rechts",
@@ -129828,7 +129828,7 @@
    {
     "id": "place-water-2390887841",
     "kind": "water",
-    "label": "Trinkwasser",
+    "label": "Drinking water",
     "stageId": "stage-3",
     "distanceM": 4000,
     "offRouteM": 616,
@@ -129837,7 +129837,7 @@
      46.645638
     ],
     "availability": "unknown",
-    "detail": "Trinkwasser laut OSM. Im Winter eventuell abgestellt oder gefroren.",
+    "detail": "Drinking water according to OSM. May be turned off or frozen in winter.",
     "evidenceId": "ev-places2",
     "tourKm": 22.71,
     "side": "rechts",
@@ -129848,7 +129848,7 @@
    {
     "id": "place-water-2390887843",
     "kind": "water",
-    "label": "Trinkwasser",
+    "label": "Drinking water",
     "stageId": "stage-3",
     "distanceM": 4000,
     "offRouteM": 592,
@@ -129857,7 +129857,7 @@
      46.64563
     ],
     "availability": "unknown",
-    "detail": "Trinkwasser laut OSM. Im Winter eventuell abgestellt oder gefroren.",
+    "detail": "Drinking water according to OSM. May be turned off or frozen in winter.",
     "evidenceId": "ev-places2",
     "tourKm": 22.71,
     "side": "rechts",
@@ -129868,7 +129868,7 @@
    {
     "id": "place-water-7862720079",
     "kind": "water",
-    "label": "Trinkwasser",
+    "label": "Drinking water",
     "stageId": "stage-3",
     "distanceM": 4000,
     "offRouteM": 751,
@@ -129877,7 +129877,7 @@
      46.647367
     ],
     "availability": "unknown",
-    "detail": "Trinkwasser laut OSM. Im Winter eventuell abgestellt oder gefroren.",
+    "detail": "Drinking water according to OSM. May be turned off or frozen in winter.",
     "evidenceId": "ev-places2",
     "tourKm": 22.71,
     "side": "rechts",
@@ -129888,7 +129888,7 @@
    {
     "id": "place-water-7862720083",
     "kind": "water",
-    "label": "Trinkwasser",
+    "label": "Drinking water",
     "stageId": "stage-3",
     "distanceM": 4000,
     "offRouteM": 891,
@@ -129897,7 +129897,7 @@
      46.644474
     ],
     "availability": "unknown",
-    "detail": "Trinkwasser laut OSM. Im Winter eventuell abgestellt oder gefroren.",
+    "detail": "Drinking water according to OSM. May be turned off or frozen in winter.",
     "evidenceId": "ev-places2",
     "tourKm": 22.71,
     "side": "rechts",
@@ -129917,7 +129917,7 @@
      46.645719
     ],
     "availability": "unknown",
-    "detail": "Wegweiser/Tafel (guidepost) laut OSM.",
+    "detail": "Signpost (guidepost) according to OSM.",
     "evidenceId": "ev-places2",
     "tourKm": 22.71,
     "side": "rechts",
@@ -129937,7 +129937,7 @@
      46.63834
     ],
     "availability": "unknown",
-    "detail": "Wegweiser/Tafel (guidepost) laut OSM.",
+    "detail": "Signpost (guidepost) according to OSM.",
     "evidenceId": "ev-places2",
     "tourKm": 23.21,
     "side": "am Weg",
@@ -129957,7 +129957,7 @@
      46.626023
     ],
     "availability": "unknown",
-    "detail": "Wegweiser/Tafel (guidepost) laut OSM.",
+    "detail": "Signpost (guidepost) according to OSM.",
     "evidenceId": "ev-places2",
     "tourKm": 24.78,
     "side": "am Weg",
@@ -130057,7 +130057,7 @@
      46.607647
     ],
     "availability": "unknown",
-    "detail": "Wegweiser/Tafel (guidepost) laut OSM.",
+    "detail": "Signpost (guidepost) according to OSM.",
     "evidenceId": "ev-places2",
     "tourKm": 29.11,
     "side": "am Weg",
@@ -130217,7 +130217,7 @@
      46.611437
     ],
     "availability": "unknown",
-    "detail": "Laut OSM.",
+    "detail": "According to OSM.",
     "evidenceId": "ev-places2",
     "tourKm": 32.76,
     "side": "am Weg",
@@ -130237,7 +130237,7 @@
      46.605636
     ],
     "availability": "unknown",
-    "detail": "chair_lift laut OSM. Betrieb Ende November unbekannt (Skigebiete öffnen meist erst im Dezember; nicht geprüft).",
+    "detail": "chair_lift according to OSM. Operation in late November unknown (ski areas usually open only in December; not checked).",
     "evidenceId": "ev-places2",
     "tourKm": 32.76,
     "side": "links",
@@ -130297,7 +130297,7 @@
      46.57808
     ],
     "availability": "unknown",
-    "detail": "Öffnungsstatus unbekannt.",
+    "detail": "Opening status unknown.",
     "evidenceId": "ev-places2",
     "tourKm": 35.51,
     "side": "links",
@@ -130322,7 +130322,7 @@
      46.577634
     ],
     "availability": "unknown",
-    "detail": "Öffnungsstatus unbekannt.",
+    "detail": "Opening status unknown.",
     "evidenceId": "ev-places2",
     "tourKm": 35.51,
     "side": "links",
@@ -130347,7 +130347,7 @@
      46.578896
     ],
     "availability": "unknown",
-    "detail": "Öffnungsstatus unbekannt.",
+    "detail": "Opening status unknown.",
     "evidenceId": "ev-places2",
     "tourKm": 35.51,
     "side": "links",
@@ -130372,7 +130372,7 @@
      46.580111
     ],
     "availability": "unknown",
-    "detail": "Öffnungsstatus unbekannt.",
+    "detail": "Opening status unknown.",
     "evidenceId": "ev-places2",
     "tourKm": 35.51,
     "side": "links",
@@ -130397,7 +130397,7 @@
      46.58698
     ],
     "availability": "unknown",
-    "detail": "Öffnungsstatus unbekannt.",
+    "detail": "Opening status unknown.",
     "evidenceId": "ev-places2",
     "tourKm": 36.11,
     "side": "links",
@@ -130422,7 +130422,7 @@
      46.540008
     ],
     "availability": "unknown",
-    "detail": "Spital mit Notfallstation laut OSM (emergency=yes). Luftlinie zum nächsten Routenpunkt.",
+    "detail": "Hospital with emergency department according to OSM (emergency=yes). Straight line to the nearest route point.",
     "evidenceId": "ev-places2",
     "tourKm": 38.66,
     "side": "links",
@@ -130483,7 +130483,7 @@
      46.582534
     ],
     "availability": "unknown",
-    "detail": "Wegweiser/Tafel (board) laut OSM.",
+    "detail": "Signboard (board) according to OSM.",
     "evidenceId": "ev-places2",
     "tourKm": 40.63,
     "side": "am Weg",
@@ -130503,7 +130503,7 @@
      46.582581
     ],
     "availability": "unknown",
-    "detail": "Wegweiser/Tafel (board) laut OSM.",
+    "detail": "Signboard (board) according to OSM.",
     "evidenceId": "ev-places2",
     "tourKm": 40.63,
     "side": "am Weg",
@@ -130523,7 +130523,7 @@
      46.582531
     ],
     "availability": "unknown",
-    "detail": "Öffnungsstatus unbekannt.",
+    "detail": "Opening status unknown.",
     "evidenceId": "ev-places",
     "tourKm": 40.7,
     "side": "rechts",
@@ -130550,7 +130550,7 @@
      46.582519
     ],
     "availability": "unknown",
-    "detail": "Laut OSM.",
+    "detail": "According to OSM.",
     "evidenceId": "ev-places2",
     "tourKm": 40.7,
     "side": "am Weg",
@@ -130590,7 +130590,7 @@
      46.582346
     ],
     "availability": "unknown",
-    "detail": "Wegweiser/Tafel (guidepost) laut OSM.",
+    "detail": "Signpost (guidepost) according to OSM.",
     "evidenceId": "ev-places2",
     "tourKm": 40.74,
     "side": "am Weg",
@@ -130610,7 +130610,7 @@
      46.559227
     ],
     "availability": "unknown",
-    "detail": "Öffnungsstatus unbekannt.",
+    "detail": "Opening status unknown.",
     "evidenceId": "ev-places2",
     "tourKm": 40.96,
     "side": "links",
@@ -130686,7 +130686,7 @@
    {
     "id": "place-water-2218488602",
     "kind": "water",
-    "label": "Quelle",
+    "label": "Spring",
     "stageId": "stage-4",
     "distanceM": 10784,
     "offRouteM": 69,
@@ -130695,7 +130695,7 @@
      46.582484
     ],
     "availability": "unknown",
-    "detail": "Trinkwasserqualität unbekannt. Ende November eventuell abgestellt oder gefroren; nicht geprüft.",
+    "detail": "Drinking water quality unknown. May be turned off or frozen in late November; not checked.",
     "evidenceId": "ev-places",
     "tourKm": 43.54,
     "side": "rechts",
@@ -130706,7 +130706,7 @@
    {
     "id": "place-water-4328283503",
     "kind": "water",
-    "label": "Trinkwasser",
+    "label": "Drinking water",
     "stageId": "stage-4",
     "distanceM": 11071,
     "offRouteM": 8,
@@ -130715,7 +130715,7 @@
      46.581617
     ],
     "availability": "unknown",
-    "detail": "Trinkwasser laut OSM. Ende November eventuell abgestellt oder gefroren; nicht geprüft.",
+    "detail": "Drinking water according to OSM. May be turned off or frozen in late November; not checked.",
     "evidenceId": "ev-places",
     "tourKm": 43.83,
     "side": "am Weg",
@@ -130735,7 +130735,7 @@
      46.581605
     ],
     "availability": "unknown",
-    "detail": "Wegweiser/Tafel (guidepost) laut OSM.",
+    "detail": "Signpost (guidepost) according to OSM.",
     "evidenceId": "ev-places2",
     "tourKm": 43.83,
     "side": "am Weg",
@@ -130746,7 +130746,7 @@
    {
     "id": "place-picnic-11725699174",
     "kind": "picnic",
-    "label": "Rastplatz",
+    "label": "Rest area",
     "stageId": "stage-4",
     "distanceM": 11067,
     "offRouteM": 19,
@@ -130775,7 +130775,7 @@
      46.581015
     ],
     "availability": "unknown",
-    "detail": "Wegweiser/Tafel (guidepost) laut OSM.",
+    "detail": "Signpost (guidepost) according to OSM.",
     "evidenceId": "ev-places2",
     "tourKm": 44.71,
     "side": "am Weg",
@@ -130786,7 +130786,7 @@
    {
     "id": "place-picnic-1108293452",
     "kind": "picnic",
-    "label": "Rastplatz",
+    "label": "Rest area",
     "stageId": "stage-4",
     "distanceM": 11950,
     "offRouteM": 44,
@@ -130806,7 +130806,7 @@
    {
     "id": "place-picnic-10140361755",
     "kind": "picnic",
-    "label": "Rastplatz",
+    "label": "Rest area",
     "stageId": "stage-4",
     "distanceM": 12200,
     "offRouteM": 135,
@@ -130846,7 +130846,7 @@
    {
     "id": "place-picnic-3078183895",
     "kind": "picnic",
-    "label": "Rastplatz",
+    "label": "Rest area",
     "stageId": "stage-4",
     "distanceM": 12350,
     "offRouteM": 158,
@@ -130866,7 +130866,7 @@
    {
     "id": "place-picnic-3078183894",
     "kind": "picnic",
-    "label": "Rastplatz",
+    "label": "Rest area",
     "stageId": "stage-4",
     "distanceM": 12429,
     "offRouteM": 93,
@@ -130886,7 +130886,7 @@
    {
     "id": "place-picnic-10140361787",
     "kind": "picnic",
-    "label": "Rastplatz",
+    "label": "Rest area",
     "stageId": "stage-4",
     "distanceM": 12528,
     "offRouteM": 77,
@@ -130906,7 +130906,7 @@
    {
     "id": "place-picnic-3078183893",
     "kind": "picnic",
-    "label": "Rastplatz",
+    "label": "Rest area",
     "stageId": "stage-4",
     "distanceM": 12587,
     "offRouteM": 46,
@@ -130935,7 +130935,7 @@
      46.583174
     ],
     "availability": "unknown",
-    "detail": "Wegweiser/Tafel (guidepost) laut OSM.",
+    "detail": "Signpost (guidepost) according to OSM.",
     "evidenceId": "ev-places2",
     "tourKm": 45.46,
     "side": "am Weg",
@@ -130946,7 +130946,7 @@
    {
     "id": "place-water-1435916444",
     "kind": "water",
-    "label": "Trinkwasser",
+    "label": "Drinking water",
     "stageId": "stage-4",
     "distanceM": 14100,
     "offRouteM": 797,
@@ -130955,7 +130955,7 @@
      46.591144
     ],
     "availability": "unknown",
-    "detail": "Trinkwasser laut OSM. Im Winter eventuell abgestellt oder gefroren.",
+    "detail": "Drinking water according to OSM. May be turned off or frozen in winter.",
     "evidenceId": "ev-places2",
     "tourKm": 46.86,
     "side": "links",
@@ -130975,7 +130975,7 @@
      46.592
     ],
     "availability": "unknown",
-    "detail": "Wegweiser/Tafel (board) laut OSM.",
+    "detail": "Signboard (board) according to OSM.",
     "evidenceId": "ev-places2",
     "tourKm": 46.86,
     "side": "links",
@@ -130995,7 +130995,7 @@
      46.591236
     ],
     "availability": "unknown",
-    "detail": "Wegweiser/Tafel (guidepost) laut OSM.",
+    "detail": "Signpost (guidepost) according to OSM.",
     "evidenceId": "ev-places2",
     "tourKm": 46.86,
     "side": "links",
@@ -131015,7 +131015,7 @@
      46.591572
     ],
     "availability": "unknown",
-    "detail": "Wegweiser/Tafel (guidepost) laut OSM.",
+    "detail": "Signpost (guidepost) according to OSM.",
     "evidenceId": "ev-places2",
     "tourKm": 46.86,
     "side": "links",
@@ -131035,7 +131035,7 @@
      46.591135
     ],
     "availability": "unknown",
-    "detail": "Wegweiser/Tafel (board) laut OSM.",
+    "detail": "Signboard (board) according to OSM.",
     "evidenceId": "ev-places2",
     "tourKm": 46.86,
     "side": "links",
@@ -131055,7 +131055,7 @@
      46.589419
     ],
     "availability": "unknown",
-    "detail": "Wegweiser/Tafel (board) laut OSM.",
+    "detail": "Signboard (board) according to OSM.",
     "evidenceId": "ev-places2",
     "tourKm": 46.86,
     "side": "links",
@@ -131075,7 +131075,7 @@
      46.59234
     ],
     "availability": "unknown",
-    "detail": "Wegweiser/Tafel (board) laut OSM.",
+    "detail": "Signboard (board) according to OSM.",
     "evidenceId": "ev-places2",
     "tourKm": 46.86,
     "side": "links",
@@ -131106,7 +131106,7 @@
    {
     "id": "place-water-11171683728",
     "kind": "water",
-    "label": "Trinkwasser",
+    "label": "Drinking water",
     "stageId": "stage-4",
     "distanceM": 14150,
     "offRouteM": 64,
@@ -131115,7 +131115,7 @@
      46.589769
     ],
     "availability": "unknown",
-    "detail": "Trinkwasser laut OSM. Ende November eventuell abgestellt oder gefroren; nicht geprüft.",
+    "detail": "Drinking water according to OSM. May be turned off or frozen in late November; not checked.",
     "evidenceId": "ev-places",
     "tourKm": 46.91,
     "side": "links",
@@ -131135,7 +131135,7 @@
      46.589667
     ],
     "availability": "unknown",
-    "detail": "Öffnungsstatus unbekannt.",
+    "detail": "Opening status unknown.",
     "evidenceId": "ev-places",
     "tourKm": 46.96,
     "side": "links",
@@ -131162,7 +131162,7 @@
      46.589529
     ],
     "availability": "unknown",
-    "detail": "Wegweiser/Tafel (guidepost) laut OSM.",
+    "detail": "Signpost (guidepost) according to OSM.",
     "evidenceId": "ev-places2",
     "tourKm": 47.0,
     "side": "links",
@@ -131182,7 +131182,7 @@
      46.588338
     ],
     "availability": "unknown",
-    "detail": "Wegweiser/Tafel (guidepost) laut OSM.",
+    "detail": "Signpost (guidepost) according to OSM.",
     "evidenceId": "ev-places2",
     "tourKm": 47.11,
     "side": "am Weg",
@@ -131192,41 +131192,41 @@
    }
   ],
   "notes": [
-   "Zwischen Kesch- und Grialetschhütte wird das Gebiet im Frühling und Herbst an einzelnen Tagen für Schiessübungen der Armee gesperrt (kesch.ch). Schiessanzeigen vor der Tour prüfen.",
-   "Ende November herrschen auf 2400–2900 m Winterverhältnisse: Schnee, verschneite Markierungen, kurze Tage. Die drei SAC-Hütten sind geschlossen.",
-   "Geplante Zeiten: Start 2026-11-29, Etappe 1 um 13:00, danach je 08:00 Uhr; reine Gehzeit ohne Pausen.",
-   "Fahrplan Stand 28.11.2026: am So 29.11. und Mo 30.11. keine Busse über Flüela (Chantsura, Flüela Ospiz), Albula (Hospiz, Lai da Palpuogna) und nach Tuors Chants. Ganzjährig: RhB-Bahnhöfe der Albula-, Engadiner- und Davoserlinie, Bus 313 bis Davos Dischma, Teufi.",
-   "Dürrboden wird im Winter laut Fahrplan nur vom Nachtbus N34 bedient (ab 21:34); tagsüber fährt der Bus 313 ab Teufi, etwa 6 km talauswärts."
+   "Between the Kesch and Grialetsch huts the area is closed on some days in spring and autumn for army firing exercises (kesch.ch). Check the firing notices before the tour.",
+   "In late November there are winter conditions at 2400–2900 m: snow, snowed-over markings, short days. The three SAC huts are closed.",
+   "Planned times: start 2026-11-29, stage 1 at 13:00, then 08:00 each day; walking time only, without breaks.",
+   "Timetable as of 28/11/2026: on Sun 29 Nov and Mon 30 Nov no buses over Flüela (Chantsura, Flüela Ospiz), Albula (Hospiz, Lai da Palpuogna) or to Tuors Chants. All year: RhB stations of the Albula, Engadine and Davos lines, bus 313 to Davos Dischma, Teufi.",
+   "In winter the timetable has Dürrboden served only by night bus N34 (from 21:34); by day bus 313 runs from Teufi, about 6 km down the valley."
   ],
   "emergency": {
    "numbers": [
     {
      "number": "1414",
-     "name": "Rega (Schweizerische Rettungsflugwacht)",
-     "note": "Alpine Rettung per Helikopter; auch über die Rega-App mit Standortübermittlung.",
+     "name": "Rega (Swiss Air-Rescue)",
+     "note": "Alpine rescue by helicopter; also through the Rega app, which sends your location.",
      "source": "https://www.rega.ch/"
     },
     {
      "number": "112",
-     "name": "Euro-Notruf",
-     "note": "Funktioniert in jedem verfügbaren Mobilnetz, auch ohne eigenen Anbieter.",
+     "name": "European emergency number",
+     "note": "Works on any available mobile network, even without your own provider.",
      "source": "https://www.bakom.admin.ch/"
     },
     {
      "number": "144",
-     "name": "Sanität / Ambulanz",
+     "name": "Ambulance",
      "note": null,
      "source": "https://www.bakom.admin.ch/"
     },
     {
      "number": "117",
-     "name": "Polizei",
+     "name": "Police",
      "note": null,
      "source": "https://www.bakom.admin.ch/"
     }
    ],
    "routing112": {
-    "source": "BAKOM, Layer ch.bakom.notruf-112_mobilnetz (geo.admin.ch)",
+    "source": "BAKOM, layer ch.bakom.notruf-112_mobilnetz (geo.admin.ch)",
     "byPoint": {
      "Chantsura (Bus, Flüelastrasse)": "Kantonspolizei,Chur",
      "Grialetschhütte SAC": "Kantonspolizei,Chur",
@@ -131234,7 +131234,7 @@
      "Es-cha-Hütte SAC (Chamanna d'Es-cha)": "Kantonspolizei,Chur",
      "Preda (Bahnhof RhB)": "Kantonspolizei,Chur"
     },
-    "text": "112 aus dem Mobilnetz wird an allen Etappenorten an die Kantonspolizei,Chur geleitet."
+    "text": "112 from a mobile phone is routed to the cantonal police (Kantonspolizei,Chur) at all stage points."
    },
    "hospitals": [
     {
@@ -131264,12 +131264,12 @@
    "emergencyPhonesNearRoute": []
   },
   "mobileCoverage": {
-   "source": "BAKOM Breitbandatlas, Layer ch.bakom.mobilnetz-4g/-5g, Datenstand 30.04.2026",
+   "source": "BAKOM broadband atlas, layer ch.bakom.mobilnetz-4g/-5g, data as of 30/04/2026",
    "retrievedAt": "2026-11-28T17:50:14Z",
    "legend": {
-    "none": "keine Abdeckung angezeigt",
-    "lt3": "weniger als 3 Anbieter",
-    "all3": "3 Anbieter"
+    "none": "no coverage shown",
+    "lt3": "fewer than 3 networks",
+    "all3": "3 networks"
    },
    "sampleSpacingM": 100,
    "share4g": {
@@ -131851,16 +131851,16 @@
      "toKm": 47.1
     }
    ],
-   "note": "Prädiktionsmodell, im Freien; Abschattung im Gelände und Netzlast nicht berücksichtigt. Ohne Gewähr."
+   "note": "Prediction model, outdoors; terrain shading and network load not included. No guarantee."
   },
   "sun": {
-   "method": "NOAA-Sonnenstandsformeln, geometrischer Horizont am Etappenmittelpunkt; Berge verdecken die Sonne früher.",
-   "timeZone": "Europe/Zurich (MEZ, UTC+1)",
+   "method": "NOAA solar position formulas, geometric horizon at the middle of the stage; mountains hide the sun earlier.",
+   "timeZone": "Europe/Zurich (CET, UTC+1)",
    "rows": [
     {
      "stageId": "stage-1",
      "date": "2026-11-29",
-     "label": "So 29.11.",
+     "label": "Sun 29 Nov",
      "civilDawn": "07:07",
      "sunrise": "07:42",
      "sunset": "16:35",
@@ -131870,7 +131870,7 @@
     {
      "stageId": "stage-1",
      "date": "2026-11-30",
-     "label": "Mo 30.11.",
+     "label": "Mon 30 Nov",
      "civilDawn": "07:09",
      "sunrise": "07:43",
      "sunset": "16:35",
@@ -131880,7 +131880,7 @@
     {
      "stageId": "stage-2",
      "date": "2026-11-29",
-     "label": "So 29.11.",
+     "label": "Sun 29 Nov",
      "civilDawn": "07:08",
      "sunrise": "07:42",
      "sunset": "16:35",
@@ -131890,7 +131890,7 @@
     {
      "stageId": "stage-2",
      "date": "2026-11-30",
-     "label": "Mo 30.11.",
+     "label": "Mon 30 Nov",
      "civilDawn": "07:09",
      "sunrise": "07:43",
      "sunset": "16:35",
@@ -131900,7 +131900,7 @@
     {
      "stageId": "stage-3",
      "date": "2026-11-29",
-     "label": "So 29.11.",
+     "label": "Sun 29 Nov",
      "civilDawn": "07:08",
      "sunrise": "07:42",
      "sunset": "16:36",
@@ -131910,7 +131910,7 @@
     {
      "stageId": "stage-3",
      "date": "2026-11-30",
-     "label": "Mo 30.11.",
+     "label": "Mon 30 Nov",
      "civilDawn": "07:09",
      "sunrise": "07:43",
      "sunset": "16:35",
@@ -131920,7 +131920,7 @@
     {
      "stageId": "stage-4",
      "date": "2026-11-29",
-     "label": "So 29.11.",
+     "label": "Sun 29 Nov",
      "civilDawn": "07:08",
      "sunrise": "07:42",
      "sunset": "16:36",
@@ -131930,7 +131930,7 @@
     {
      "stageId": "stage-4",
      "date": "2026-11-30",
-     "label": "Mo 30.11.",
+     "label": "Mon 30 Nov",
      "civilDawn": "07:09",
      "sunrise": "07:43",
      "sunset": "16:36",

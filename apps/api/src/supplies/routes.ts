@@ -69,7 +69,7 @@ async function stream<T>(reply: FastifyReply, run: (abort: AbortSignal, progress
     const result = await run(controller.signal, (step, detail) => write({ type: 'progress', step, ...(detail ? { detail } : {}) }));
     write({ type: 'result', result });
   } catch (error) {
-    write({ type: 'error', message: controller.signal.aborted ? 'abgebrochen' : (error as Error).message });
+    write({ type: 'error', message: controller.signal.aborted ? 'cancelled' : (error as Error).message });
   }
   reply.raw.end();
 }
@@ -114,38 +114,38 @@ class Cache<T> {
   }
 }
 
-const GEAR_SYSTEM = `Du bist erfahrene:r Bergführer:in und stellst die Ausrüstung für eine Wanderung zusammen. Antworte knapp, auf Deutsch, als JSON nach Schema. Berücksichtige einen Änderungswunsch bei sinnvollen zusätzlichen Teilen und eindeutigen Zuordnungen. Die Grundausstattung bleibt erhalten. Suchanfragen enthalten nur Angaben zum Produkt, keine persönlichen Daten.`;
+const GEAR_SYSTEM = `You are an experienced mountain guide putting together the gear for a hike. Answer briefly, in English, as JSON following the schema. Take a change request into account for sensible extra items and clear matches. The base kit stays. Search queries contain only product details, no personal data.`;
 
-const TIER_SYSTEM = `Du empfiehlst Outdoor-Produkte ausschließlich anhand der mitgelieferten Suchergebnisse.
-Regeln, die nie gebrochen werden:
-- Nenne nur Produkte, deren Marke und Modellname wörtlich in einem Auszug stehen. Nichts aus eigenem Wissen ergänzen.
-- sourceUrl ist exakt eine der angegebenen URLs, und zwar die, in deren Auszug das Produkt steht.
-- priceEur nur, wenn genau dieser Euro-Preis für dieses Produkt im selben Auszug steht; sonst null. Keine Schätzungen, keine Umrechnung.
-- Ein Produkt je Preisklasse: Budget (günstig, solide), Mittelklasse (bestes Preis-Leistungs-Verhältnis), Premium (leichter oder robuster, teurer). Lieber eine Stufe weglassen als etwas erfinden.
-- Bevorzuge deutsche Shops und Testseiten, Preise in Euro.
-- why: ein kurzer Satz, warum das Produkt zu dieser Tour passt.`;
+const TIER_SYSTEM = `You recommend outdoor products based solely on the search results provided.
+Rules that are never broken:
+- Only name products whose brand and model name appear verbatim in an excerpt. Add nothing from your own knowledge.
+- sourceUrl is exactly one of the given URLs, namely the one whose excerpt contains the product.
+- priceEur only when exactly this euro price for this product is in the same excerpt; otherwise null. No estimates, no conversion.
+- One product per price tier: Budget (cheap, solid), Mittelklasse (best value for money), Premium (lighter or tougher, more expensive). Better to leave a tier out than to invent something.
+- Prefer German shops and test sites, prices in euros.
+- why: one short sentence in English on why the product suits this tour.`;
 
-const MEAL_SYSTEM = `Du stellst die Verpflegung für eine Wander- oder Trekkingtour zusammen. Du bekommst die Etappen, den berechneten Energiebedarf pro Person und Tag, das Profil und Suchergebnisse zu aktuellen Produkten.
+const MEAL_SYSTEM = `You plan the food for a hike or trek. You get the stages, the calculated energy need per person and day, the profile and search results for current products.
 
-Der Plan:
-- Pro Tag die Mahlzeiten Frühstück, Unterwegs, Mittag, Abend mit je zwei bis vier Positionen; kcal und Kohlenhydrate (carbsG) pro Position mit realistischen Nährwerten. Wiederhole bewährte Mahlzeiten, das vereinfacht den Einkauf.
-- Triff an jedem Tag den angegebenen Bedarf auf etwa 10 % genau. Die App addiert deine kcal-Angaben selbst und zeigt sie neben dem Bedarf, rechne also ehrlich.
-- Mengen in days gelten pro Person; Mengen in shopping für die ganze Gruppe und die ganze Tour.
-- Übernachtung auf Hütte oder im Hotel: Abendessen am Ankunftstag und Frühstück am nächsten Morgen gibt es dort (origin "unterkunft", realistisch geschätzte kcal, z. B. Halbpension); sie kommen nicht in die Einkaufsliste. Sag das im Tageshinweis.
-- Letzter Tag ohne Übernachtung: Das Abendessen findet nach der Tour zu Hause oder im Tal statt (origin "unterwegs kaufen"), es wird nicht eingepackt und nicht eingekauft. Das Frühstück am ersten Tag gibt es vor dem Start (origin "mitnehmen").
-- Getragenes Essen kaloriendicht (Richtwert mindestens 400 kcal pro 100 g). Warme Mahlzeiten aus eigenem Vorrat nur bei Zeltübernachtung (Kocher).
-- Unterwegs: bei mehr als zwei Stunden Anstrengung 30–60 g Kohlenhydrate pro Stunde. Gels nur bei langen, steilen Anstiegen oder als Reserve; sag ehrlich, wenn sie nicht nötig sind.
-- Ernährungsweise und Allergien aus dem Profil sind verbindlich. Berücksichtige einen Änderungswunsch nur im Rahmen dieser Regeln. Erhalte passende Teile eines bisherigen Plans.
-- Passe an Fitness und Anstrengung jedes Tages an.
+The plan:
+- Each day has the meals Frühstück (breakfast), Unterwegs (on the trail), Mittag (lunch), Abend (dinner), each with two to four items; kcal and carbohydrates (carbsG) per item with realistic nutrition values. Repeat proven meals, it keeps shopping simple.
+- Hit the stated need on every day within about 10 %. The app adds up your kcal itself and shows them next to the need, so count honestly.
+- Amounts in days are per person; amounts in shopping are for the whole group and the whole tour.
+- Overnight in a hut or hotel: dinner on the arrival day and breakfast the next morning are served there (origin "unterkunft", realistically estimated kcal, e.g. half board); they do not go on the shopping list. Say so in the day note.
+- Last day without an overnight stay: dinner takes place after the tour at home or in the valley (origin "unterwegs kaufen"); it is neither packed nor bought. Breakfast on the first day is eaten before the start (origin "mitnehmen").
+- Carried food is calorie-dense (guideline at least 400 kcal per 100 g). Hot meals from your own supplies only with a tent night (stove).
+- On the trail: with more than two hours of effort, 30–60 g carbohydrates per hour. Gels only for long, steep climbs or as a reserve; say honestly when they are not needed.
+- Diet and allergies from the profile are binding. Take a change request into account only within these rules. Keep fitting parts of an earlier plan.
+- Adapt to fitness and the effort of each day.
 
-Einkauf in Deutschland vor der Abreise:
-- shop: dm (Riegel, Nüsse, Trockenfrüchte, Elektrolyte), Decathlon (Gels, Riegel, Isopulver, Trekkingnahrung), Supermarkt (Grundnahrungsmittel), Outdoor-Fachhandel (gefriergetrocknete Mahlzeiten, Gas) oder Unterwegs nachkaufen.
-- example (konkretes Produkt) und sourceUrl nur, wenn das Produkt in einem der Suchergebnisse steht; sourceUrl ist dann exakt dessen URL. Sonst beide leer lassen.
-- priceEur: der Preis aus dem Suchergebnis, wenn er dort steht; sonst eine grobe Schätzung.
-- weightG: Gewicht der Position in Gramm.
-- notes: offene Punkte und Unsicherheiten (z. B. ob Läden unterwegs geöffnet sind, Preise teils geschätzt).
+Shopping in Germany before departure:
+- shop: dm (bars, nuts, dried fruit, electrolytes), Decathlon (gels, bars, sports drink powder, trekking food), Supermarkt (staples), Outdoor-Fachhandel (freeze-dried meals, gas) or Unterwegs nachkaufen (buy on the way).
+- example (a concrete product) and sourceUrl only when the product appears in one of the search results; sourceUrl is then exactly its URL. Otherwise leave both empty.
+- priceEur: the price from the search result if it is stated there; otherwise a rough estimate.
+- weightG: weight of the item in grams.
+- notes: open points and uncertainties (e.g. whether shops on the way are open, prices partly estimated).
 
-Alle Texte auf Deutsch, knapp und konkret.`;
+All texts in English, short and concrete. Keep enum values (slot, origin, shop) exactly as given in the schema.`;
 
 const gearSchema = S.obj({
   extra: S.arr(
@@ -153,47 +153,47 @@ const gearSchema = S.obj({
       id: S.str('x1, x2, …'),
       name: S.str(),
       category: S.str(undefined, GEAR_CATEGORIES),
-      why: S.str('ein kurzer Satz'),
+      why: S.str('one short sentence'),
       optional: S.bool(),
-      query: S.str('deutsche Websuche nach aktuellen Produkten mit Jahr, z. B. "beste leichte Daunenjacke 2026 Test Preis"'),
+      query: S.str('German web search for current products with year, e.g. "beste leichte Daunenjacke 2026 Test Preis"'),
     }),
-    'höchstens 5 zusätzliche, tourspezifische Teile',
+    'at most 5 extra, tour-specific items',
   ),
-  matches: S.arr(S.obj({ needId: S.str(), ownedId: S.str() }), 'eigenes Gear, das einen Bedarf deckt'),
+  matches: S.arr(S.obj({ needId: S.str(), ownedId: S.str() }), 'own gear that covers a need'),
 });
 
 const tierSchema = S.obj({
   tiers: S.arr(
     S.obj({
       tier: S.str(undefined, TIERS),
-      product: S.str('Modellname ohne Marke'),
+      product: S.str('model name without brand'),
       brand: S.str(),
-      priceEur: S.num('Preis in EUR aus dem Auszug, sonst null', true),
+      priceEur: S.num('price in EUR from the excerpt, else null', true),
       sourceUrl: S.str(),
       why: S.str(),
     }),
   ),
 });
 
-const itemSchema = S.obj({ name: S.str(), amount: S.str('pro Person'), kcal: S.num(), carbsG: S.num(), origin: S.str(undefined, ITEM_ORIGINS) });
+const itemSchema = S.obj({ name: S.str(), amount: S.str('per person'), kcal: S.num(), carbsG: S.num(), origin: S.str(undefined, ITEM_ORIGINS) });
 const mealSchema = S.obj({
-  strategy: S.str('2–3 Sätze zur Idee hinter dem Plan'),
-  days: S.arr(S.obj({ day: S.num(), meals: S.arr(S.obj({ slot: S.str(undefined, MEAL_SLOTS), items: S.arr(itemSchema) })), note: S.str('Hinweis des Tages oder leer') })),
+  strategy: S.str('2–3 sentences on the idea behind the plan'),
+  days: S.arr(S.obj({ day: S.num(), meals: S.arr(S.obj({ slot: S.str(undefined, MEAL_SLOTS), items: S.arr(itemSchema) })), note: S.str('note for the day or empty') })),
   shopping: S.arr(
     S.obj(
       {
-        product: S.str('Produktart'),
-        example: S.str('konkretes Produkt aus einem Suchergebnis oder leer'),
-        quantity: S.str('für die ganze Gruppe und Tour'),
+        product: S.str('kind of product'),
+        example: S.str('concrete product from a search result or empty'),
+        quantity: S.str('for the whole group and tour'),
         shop: S.str(undefined, SHOPS),
         weightG: S.num(),
         priceEur: S.num(),
-        sourceUrl: S.str('URL aus den Suchergebnissen oder leer'),
+        sourceUrl: S.str('URL from the search results or empty'),
       },
       ['example', 'sourceUrl'],
     ),
   ),
-  fuel: S.arr(S.obj({ product: S.str(), shop: S.str(), when: S.str(), why: S.str(), sourceUrl: S.str() }, ['sourceUrl']), 'Snacks, Riegel, Gels'),
+  fuel: S.arr(S.obj({ product: S.str(), shop: S.str(), when: S.str(), why: S.str(), sourceUrl: S.str() }, ['sourceUrl']), 'snacks, bars, gels'),
   notes: S.arr(S.str()),
 });
 
@@ -206,7 +206,7 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
 
   const accountOf = (request: FastifyRequest) => request.account ?? null;
   const unauthenticated = (reply: FastifyReply) =>
-    reply.code(401).header('cache-control', 'no-store').send({ error: 'unauthenticated', message: 'Bitte anmelden.', login: '/api/auth/login' });
+    reply.code(401).header('cache-control', 'no-store').send({ error: 'unauthenticated', message: 'Please sign in.', login: '/api/auth/login' });
 
   async function search(query: string, meter: Meter, abort: AbortSignal): Promise<SearchResult[]> {
     const key = query.toLowerCase().trim();
@@ -262,7 +262,7 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
     app.get<{ Params: { id: string } }>('/tours/:id/supplies', async (request, reply) => {
       const account = accountOf(request);
       if (!account) return unauthenticated(reply);
-      if (!isRouteId(request.params.id) || !await tours.get(account.id, request.params.id)) return reply.code(404).send({ error: 'Tour nicht gefunden' });
+      if (!isRouteId(request.params.id) || !await tours.get(account.id, request.params.id)) return reply.code(404).send({ error: 'Tour not found' });
       return reply.header('cache-control', 'no-store').send(await tours.supplies(account.id, request.params.id));
     });
   }
@@ -308,13 +308,13 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
     const searchedAt = new Date(now()).toISOString();
     try {
       const results = await search(line.query, meter, abort);
-      if (results.length === 0) return { status: 'keine-treffer', picks: [], searchedAt, reason: 'Die Suche fand nichts.' };
+      if (results.length === 0) return { status: 'keine-treffer', picks: [], searchedAt, reason: 'The search found nothing.' };
       const { data, usage } = await geminiJson(
         config,
         deps.fetch,
         {
           system: TIER_SYSTEM,
-          prompt: `Gesucht: ${line.name} (${line.category}). Zweck: ${line.why}\nTour: ${trip.title}, ${trip.days.length} Tag(e), höchster Punkt ${Math.max(...trip.days.map((d) => d.maxElevationM))} m.${comment ? `\nÄnderungswunsch zur Auswahl geeigneter Produkte: ${JSON.stringify(comment)}` : ''}\n\nSuchergebnisse:\n${sourcesBlock(results)}`,
+          prompt: `Wanted: ${line.name} (${line.category}). Purpose: ${line.why}\nTour: ${trip.title}, ${trip.days.length} day(s), high point ${Math.max(...trip.days.map((d) => d.maxElevationM))} m.${comment ? `\nChange request for choosing suitable products: ${JSON.stringify(comment)}` : ''}\n\nSearch results:\n${sourcesBlock(results)}`,
           schema: tierSchema,
           timeoutMs: 40_000,
           temperature: 0,
@@ -326,7 +326,7 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
       const picks = await withPrices(validatePicks(data, results), meter, abort);
       const research: GearResearch = picks.length
         ? { status: 'ok', picks, searchedAt }
-        : { status: 'keine-treffer', picks: [], searchedAt, reason: 'In den Suchergebnissen stand kein belegbares Produkt.' };
+        : { status: 'keine-treffer', picks: [], searchedAt, reason: 'The search results named no verifiable product.' };
       if (!comment) tiers.set(key, research);
       progress('recherchiert', line.name);
       return research;
@@ -343,14 +343,14 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
     if (!parsed.ok) return reply.code(400).send({ error: 'invalid-trip', message: parsed.reason });
     const { trip } = parsed;
     const revision = parseSupplyComment(request.body?.comment);
-    if (!revision.ok) return reply.code(400).send({ error: 'invalid-comment', message: 'Der Änderungswunsch ist zu lang oder ungültig.' });
+    if (!revision.ok) return reply.code(400).send({ error: 'invalid-comment', message: 'The change request is too long or invalid.' });
     const { comment } = revision;
     const { profile, gear: owned } = await store.get(account.id);
 
     const routeId = request.body?.routeId;
     const generation = deps.tours && isRouteId(routeId) ? await deps.tours.beginSupply(account.id, routeId) : undefined;
-    if (routeId !== undefined && !generation) return reply.code(404).send({ error: 'tour-not-found', message: 'Tour im Konto nicht gefunden.' });
-    if (comment && !config.geminiKey) return reply.code(503).send({ error: 'unavailable', message: 'Änderungswünsche können gerade nicht verarbeitet werden.' });
+    if (routeId !== undefined && !generation) return reply.code(404).send({ error: 'tour-not-found', message: 'Tour not found in your account.' });
+    if (comment && !config.geminiKey) return reply.code(503).send({ error: 'unavailable', message: 'Change requests cannot be processed right now.' });
 
     return stream<GearResult>(reply, async (abort, progress) => {
       const meter = new Meter(now);
@@ -369,12 +369,12 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
               system: GEAR_SYSTEM,
               prompt: [
                 describeTrip(trip),
-                `Profil:\n${describeProfile(profile)}`,
-                `Grundausstattung (steht fest):\n${needs.map((n) => `- ${n.id}: ${n.name} (${n.category})`).join('\n')}`,
-                `Eigenes Gear:\n${owned.map((o) => `- ${o.id}: ${o.name} (${o.category}${o.note ? `, ${o.note}` : ''})`).join('\n') || '(nichts eingetragen)'}`,
-                ...(previous && comment ? [`Bisherige Liste:\n${previous.lines.map((line) => `- ${line.name}`).join('\n')}`] : []),
-                ...(comment ? [`Änderungswunsch: ${JSON.stringify(comment)}`] : []),
-                `Aufgaben:\n1. extra: Was braucht genau diese Tour zusätzlich, das in der Grundausstattung fehlt? Höchstens 5 Teile, keine Dubletten, nur Sinnvolles. ids x1, x2, …\n2. matches: Welches eigene Teil deckt welchen Bedarf (needId aus der Grundausstattung oder x1…)? Nur eindeutige Fälle; jedes eigene Teil höchstens einmal.`,
+                `Profile:\n${describeProfile(profile)}`,
+                `Base kit (fixed):\n${needs.map((n) => `- ${n.id}: ${n.name} (${n.category})`).join('\n')}`,
+                `Own gear:\n${owned.map((o) => `- ${o.id}: ${o.name} (${o.category}${o.note ? `, ${o.note}` : ''})`).join('\n') || '(nothing entered)'}`,
+                ...(previous && comment ? [`Previous list:\n${previous.lines.map((line) => `- ${line.name}`).join('\n')}`] : []),
+                ...(comment ? [`Change request: ${JSON.stringify(comment)}`] : []),
+                `Tasks:\n1. extra: What does exactly this tour need in addition that the base kit lacks? At most 5 items, no duplicates, only sensible ones. ids x1, x2, …\n2. matches: Which own item covers which need (needId from the base kit or x1…)? Only clear cases; each own item at most once.`,
               ].join('\n\n'),
               schema: gearSchema,
               timeoutMs: 30_000,
@@ -408,19 +408,19 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
           }
         } catch (error) {
           if (abort.aborted) throw error;
-          if (comment || previous) throw new Error('Die Ausrüstungsliste konnte gerade nicht überarbeitet werden.');
-          notes.push(`KI nicht erreichbar (${(error as Error).message}): nur Grundausstattung nach festen Regeln.`);
+          if (comment || previous) throw new Error('The gear list could not be revised right now.');
+          notes.push(`AI unavailable (${(error as Error).message}): base kit from fixed rules only.`);
         }
       } else {
-        if (previous?.aiAvailable) throw new Error('Die Ausrüstungsliste konnte gerade nicht überarbeitet werden.');
-        notes.push('Gemini nicht konfiguriert: nur Grundausstattung nach festen Regeln.');
+        if (previous?.aiAvailable) throw new Error('The gear list could not be revised right now.');
+        notes.push('Gemini not configured: base kit from fixed rules only.');
       }
 
       const lines: GearLine[] = needs.map((n) => ({ ...n, owned: matched.get(n.id) ?? null }));
       const searchAvailable = Boolean(config.tavilyKey && config.geminiKey);
       const chosen = new Set(toResearch(lines, maxResearch).map((l) => l.id));
       if (searchAvailable && chosen.size > 0) {
-        progress('Produkte recherchieren', `${chosen.size} fehlende Teile`);
+        progress('Produkte recherchieren', `${chosen.size} missing items`);
         const results = await Promise.all(lines.filter((l) => chosen.has(l.id)).map((l) => researchItem(l, trip, meter, abort, progress, comment).then((r) => [l.id, r] as const)));
         const byId = new Map(results);
         for (const line of lines) {
@@ -428,12 +428,12 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
           if (research) line.research = research;
         }
       } else if (!searchAvailable) {
-        notes.push('Produktsuche nicht verfügbar (Tavily oder Gemini nicht konfiguriert).');
+        notes.push('Product search unavailable (Tavily or Gemini not configured).');
       }
       for (const line of lines) {
-        if (!line.owned && !line.research) line.research = { status: 'nicht-recherchiert', picks: [], reason: searchAvailable ? `Pro Lauf werden höchstens ${maxResearch} fehlende Teile recherchiert.` : 'Produktsuche nicht verfügbar.' };
+        if (!line.owned && !line.research) line.research = { status: 'nicht-recherchiert', picks: [], reason: searchAvailable ? `At most ${maxResearch} missing items are researched per run.` : 'Product search unavailable.' };
       }
-      notes.push('Preise stammen aus den verlinkten Quellen zum Suchzeitpunkt und können sich geändert haben.');
+      notes.push('Prices come from the linked sources at search time and may have changed.');
       const result: GearResult = { lines, aiAvailable, searchAvailable, notes, cost: meter.done() };
       abort.throwIfAborted();
       return routeId && generation ? await deps.tours!.putSupply(account.id, routeId, 'gear', generation, result) as GearResult : result;
@@ -449,23 +449,23 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
     if (!parsed.ok) return reply.code(400).send({ error: 'invalid-trip', message: parsed.reason });
     const { trip } = parsed;
     const revision = parseSupplyComment(request.body?.comment);
-    if (!revision.ok) return reply.code(400).send({ error: 'invalid-comment', message: 'Der Änderungswunsch ist zu lang oder ungültig.' });
+    if (!revision.ok) return reply.code(400).send({ error: 'invalid-comment', message: 'The change request is too long or invalid.' });
     const { comment } = revision;
     const profile: Profile = (await store.get(account.id)).profile;
     const missing = missingForEnergy(profile);
-    if (missing) return reply.code(400).send({ error: 'profile-incomplete', message: `${missing} Bitte im Profil ergänzen, dann lässt sich der Bedarf pro Tag berechnen.` });
-    if (!config.geminiKey) return reply.code(503).send({ error: 'unavailable', message: 'Der Verpflegungsplan braucht Gemini, das auf diesem Server nicht eingerichtet ist.' });
+    if (missing) return reply.code(400).send({ error: 'profile-incomplete', message: `${missing} Add this to your profile to calculate the daily need.` });
+    if (!config.geminiKey) return reply.code(503).send({ error: 'unavailable', message: 'The meal plan needs Gemini, which is not set up on this server.' });
 
     const routeId = request.body?.routeId;
     const generation = deps.tours && isRouteId(routeId) ? await deps.tours.beginSupply(account.id, routeId) : undefined;
-    if (routeId !== undefined && !generation) return reply.code(404).send({ error: 'tour-not-found', message: 'Tour im Konto nicht gefunden.' });
+    if (routeId !== undefined && !generation) return reply.code(404).send({ error: 'tour-not-found', message: 'Tour not found in your account.' });
 
     return stream<MealsResult>(reply, async (abort, progress) => {
       const meter = new Meter(now);
       progress('Energiebedarf berechnen');
       const energy = estimateEnergy(profile, trip);
       const assumptions = [...energy.assumptions];
-      if (trip.groupSize > 1) assumptions.push(`Einkaufsmengen für ${trip.groupSize} Personen, alle mit deinem Energiebedarf gerechnet.`);
+      if (trip.groupSize > 1) assumptions.push(`Shopping amounts for ${trip.groupSize} people, all calculated with your energy need.`);
 
       const year = trip.startDate.slice(0, 4);
       const diet = profile.diet === 'vegan' ? ' vegan' : profile.diet === 'vegetarian' ? ' vegetarisch' : '';
@@ -476,7 +476,7 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
 
       let sources: SearchResult[] = [];
       if (config.tavilyKey) {
-        progress('Produkte suchen', `${queries.length} Suchen`);
+        progress('Produkte suchen', `${queries.length} searches`);
         const found = await Promise.all(queries.map((q) => search(q, meter, abort).catch(() => [] as SearchResult[])));
         const seen = new Set<string>();
         sources = found.flat().filter((r) => !seen.has(r.url) && seen.add(r.url)).slice(0, 14);
@@ -485,8 +485,8 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
       progress('Verpflegungsplan erstellen');
       const dayLines = trip.days.map((d, i) => {
         const e = energy.days[i]!;
-        const carbs = e.carbsOnTrailG ? `, unterwegs ${e.carbsOnTrailG.min}–${e.carbsOnTrailG.max} g Kohlenhydrate` : '';
-        return `Tag ${d.day}: Bedarf ${e.totalKcal} kcal pro Person${carbs}.`;
+        const carbs = e.carbsOnTrailG ? `, on the trail ${e.carbsOnTrailG.min}–${e.carbsOnTrailG.max} g carbohydrates` : '';
+        return `Day ${d.day}: need ${e.totalKcal} kcal per person${carbs}.`;
       });
       const previous = routeId && comment ? (await deps.tours?.supplies(account.id, routeId))?.meals?.result : undefined;
       const { data, usage } = await geminiJson(
@@ -496,13 +496,13 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
           system: MEAL_SYSTEM,
           prompt: [
             describeTrip(trip),
-            `Energiebedarf (berechnet, Rucksack ${energy.packKg} kg):\n${dayLines.join('\n')}`,
-            `Gruppe: ${trip.groupSize} Person(en)`,
-            `Profil:\n${describeProfile(profile)}`,
-            ...(previous ? [`Bisherige Mahlzeiten:\n${previous.plan.days.map((day) =>
-              `Tag ${day.day}: ${day.meals.map((meal) => `${meal.slot} – ${meal.items.map((item) => item.name).join(', ')}`).join('; ')}`).join('\n')}`] : []),
-            ...(comment ? [`Änderungswunsch: ${JSON.stringify(comment)}`] : []),
-            sources.length ? `Suchergebnisse zu Produkten:\n${sourcesBlock(sources)}` : 'Keine Suchergebnisse verfügbar: example und sourceUrl leer lassen, Preise schätzen.',
+            `Energy need (calculated, pack ${energy.packKg} kg):\n${dayLines.join('\n')}`,
+            `Group: ${trip.groupSize} person(s)`,
+            `Profile:\n${describeProfile(profile)}`,
+            ...(previous ? [`Previous meals:\n${previous.plan.days.map((day) =>
+              `Day ${day.day}: ${day.meals.map((meal) => `${meal.slot} – ${meal.items.map((item) => item.name).join(', ')}`).join('; ')}`).join('\n')}`] : []),
+            ...(comment ? [`Change request: ${JSON.stringify(comment)}`] : []),
+            sources.length ? `Product search results:\n${sourcesBlock(sources)}` : 'No search results available: leave example and sourceUrl empty, estimate prices.',
           ].join('\n\n'),
           schema: mealSchema,
           timeoutMs: 75_000,

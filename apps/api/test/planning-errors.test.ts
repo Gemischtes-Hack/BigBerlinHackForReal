@@ -26,5 +26,5 @@ test('without Gemini a request without a recognisable place is not planned aroun
 test('unreachable providers are named in words, not as "fetch failed"', async () => {
   const last = await ask('Rundweg im Stubaital, 12 km', 'key');
   assert.equal(last.type, 'error');
-  assert.equal(last.message, 'Die Karten- und Routendienste sind gerade nicht erreichbar. Bitte versuche es gleich noch einmal.');
+  assert.equal(last.message, 'The map and routing services are unreachable right now. Please try again in a moment.');
 });

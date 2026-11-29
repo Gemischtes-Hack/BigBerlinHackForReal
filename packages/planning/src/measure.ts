@@ -120,20 +120,20 @@ export function explain(measures: Measures, v: readonly Visit[], targets: Target
   const matches: string[] = [];
   const misses: string[] = [];
   const lengthDev = (measures.distanceKm - targets.lengthKm) / targets.lengthKm;
-  if (Math.abs(lengthDev) <= 0.2) matches.push(`Länge ${measures.distanceKm} km nahe ${targets.lengthKm} km`);
-  else misses.push(`Länge ${measures.distanceKm} km statt ${targets.lengthKm} km (${lengthDev > 0 ? '+' : ''}${Math.round(lengthDev * 100)} %)`);
+  if (Math.abs(lengthDev) <= 0.2) matches.push(`Length ${measures.distanceKm} km, close to ${targets.lengthKm} km`);
+  else misses.push(`Length ${measures.distanceKm} km instead of ${targets.lengthKm} km (${lengthDev > 0 ? '+' : ''}${Math.round(lengthDev * 100)} %)`);
   if (measures.ascentM <= targets.ascentM * 1.2) matches.push(`Aufstieg ${measures.ascentM} hm im Rahmen (Ziel ${targets.ascentM} hm)`);
-  else misses.push(`Aufstieg ${measures.ascentM} hm über ${targets.ascentM} hm`);
+  else misses.push(`Ascent ${measures.ascentM} m, above ${targets.ascentM} m`);
   for (const visit of v) {
-    if (visit.matched) matches.push(`${visit.name} liegt am Weg (${visit.distanceM} m)`);
-    else misses.push(`${visit.name} nicht erreicht (${visit.distanceM} m entfernt)`);
+    if (visit.matched) matches.push(`${visit.name} is on the route (${visit.distanceM} m)`);
+    else misses.push(`${visit.name} not reached (${visit.distanceM} m away)`);
   }
   if (targets.loop && coords.length > 1) {
     const first = coords[0] as Coord;
     const last = coords[coords.length - 1] as Coord;
     const gap = haversineM([first[0], first[1]], [last[0], last[1]]);
-    if (gap <= 300) matches.push('Rundweg');
-    else misses.push(`Kein Rundweg: Ende ${Math.round(gap)} m vom Start`);
+    if (gap <= 300) matches.push('Loop');
+    else misses.push(`Not a loop: ends ${Math.round(gap)} m from the start`);
   }
   return { matches, misses };
 }
