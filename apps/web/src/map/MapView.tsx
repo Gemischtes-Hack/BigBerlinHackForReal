@@ -1,11 +1,13 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ThemeName } from '@wander/theme';
 import { useSelection } from '../state/SelectionProvider.tsx';
-import { bounds, nearestOnLine, type Point } from '../tour/geometry.ts';
-import { CloseIcon, TargetIcon } from '../ui/icons.tsx';
+import { nearestOnLine, type Point } from '../tour/geometry.ts';
+import { CenterRouteIcon, CloseIcon } from '../ui/icons.tsx';
 import { useReducedMotion, type Basemap } from '../ui/hooks.ts';
-import { BASEMAP_OPTIONS, touchesSwitzerland } from './basemaps.ts';
+import { satelliteTileJson } from './basemaps.ts';
 import { FallbackMap } from './FallbackMap.tsx';
+import type { LngLat } from '../tour/model.ts';
+import { MapLocation } from './MapLocation.tsx';
 import { MapOverlay } from './MapOverlay.tsx';
 import type { MapHandle } from './MapLibreMap.tsx';
 import { routeParts } from './routeData.ts';
@@ -36,15 +38,15 @@ const TAP_TOLERANCE_PX = 24;
 
 type Renderer = { kind: 'webgl' } | { kind: 'fallback'; reason: 'unsupported' | 'requested' | 'failed' };
 
-export function MapView({ insets, theme, basemap }: { insets: Insets; theme: ThemeName; basemap: Basemap }) {
+export function MapView({ insets, theme, basemap, layerControl }: { insets: Insets; theme: ThemeName; basemap: Basemap; layerControl?: ReactNode }) {
   const { tour, stage, selection, dispatch } = useSelection();
   const reducedMotion = useReducedMotion();
   const [renderer, setRenderer] = useState<Renderer>(() =>
     canUseWebGL() ? { kind: 'webgl' } : { kind: 'fallback', reason: fallbackRequested() ? 'requested' : 'unsupported' },
   );
   const [surface, setSurface] = useState<Surface | null>(null);
-  const [userMoved, setUserMoved] = useState(false);
   const mapHandle = useRef<MapHandle>(null);
+  const [devicePosition, setDevicePosition] = useState<LngLat>();
   const [camera, setCamera] = useState<Camera>('2d');
   const [slope, setSlope] = useState(false);
   const [terrainNotice, setTerrainNotice] = useState<string | null>(null);
@@ -64,13 +66,20 @@ export function MapView({ insets, theme, basemap }: { insets: Insets; theme: The
   }, []);
 
   const route = useMemo(() => routeParts(tour.stages, stage, selection.hazardId), [tour.stages, stage, selection.hazardId]);
-  // A Swiss-only basemap says so when the stage lies outside its coverage;
-  // the topographic map underneath then carries the view.
-  const swissOnly = BASEMAP_OPTIONS.find((option) => option.value === basemap)?.swissOnly ?? false;
-  const outsideCoverage = useMemo(
-    () => swissOnly && route.line.coordinates.length > 0 && !touchesSwitzerland(bounds(route.line.coordinates)),
-    [swissOnly, route.line.coordinates],
-  );
+  const [topoFailed, setTopoFailed] = useState(false);
+  const [satelliteFailed, setSatelliteFailed] = useState(false);
+  useEffect(() => {
+    setTopoFailed(false);
+    setSatelliteFailed(false);
+  }, [basemap, stage.id]);
+  const imageryMissing = basemap === 'aerial' && !satelliteTileJson;
+  const imageryFailed = basemap === 'aerial' && satelliteFailed;
+  const standard = topoFailed ? 'simple' : 'topo';
+  const effectiveBasemap = imageryMissing || imageryFailed || basemap === 'topo' ? standard : basemap;
+  const onBasemapError = useCallback((source: string) => {
+    if (source === 'aerial') setSatelliteFailed(true);
+    else if (source === 'topo') setTopoFailed(true);
+  }, []);
 
   // The plain map hands over to the WebGL map when it has loaded; only the
   // renderer that is still current may clear the surface on its way out.
@@ -124,29 +133,29 @@ export function MapView({ insets, theme, basemap }: { insets: Insets; theme: The
     [insets, noticeHeight],
   );
 
-  const plain = <FallbackMap route={route} insets={free} register={register} onTap={onTap} />;
+  const plain = <FallbackMap route={route} insets={free} register={register} onTap={onTap} devicePosition={devicePosition} />;
 
   return (
-    <div className="map" data-renderer={renderer.kind} data-basemap={renderer.kind === 'webgl' ? basemap : 'none'}>
+    <div className="map" data-renderer={renderer.kind} data-basemap={renderer.kind === 'webgl' ? effectiveBasemap : 'none'}>
       {renderer.kind === 'webgl' ? (
         <MapBoundary onError={onFail}>
           <Suspense fallback={plain}>
-          <MapLibreMap
-            ref={mapHandle}
-            route={route}
-            stageId={stage.id}
-            theme={theme}
-            basemap={basemap}
-            insets={insets}
-            reducedMotion={reducedMotion}
-            camera={camera}
-            slope={slope}
-            onCameraFallback={onCameraFallback}
-            register={register}
-            onTap={onTap}
-            onUserMoved={setUserMoved}
-            onFail={onFail}
-          />
+            <MapLibreMap
+              ref={mapHandle}
+              route={route}
+              stageId={stage.id}
+              theme={theme}
+              basemap={effectiveBasemap}
+              onBasemapError={onBasemapError}
+              insets={insets}
+              reducedMotion={reducedMotion}
+              camera={camera}
+              slope={slope}
+              onCameraFallback={onCameraFallback}
+              register={register}
+              onTap={onTap}
+              onFail={onFail}
+            />
           </Suspense>
         </MapBoundary>
       ) : (
@@ -155,25 +164,38 @@ export function MapView({ insets, theme, basemap }: { insets: Insets; theme: The
 
       {surface && (
         <SurfaceContext value={surface}>
-          <MapOverlay line={route.line} insets={free} />
+          <MapOverlay line={route.line} insets={free} devicePosition={devicePosition} />
         </SurfaceContext>
       )}
 
-      {renderer.kind === 'webgl' && (
-        <TerrainControls camera={camera} slope={slope} fallbackNotice={terrainNotice} onCamera={chooseCamera} onSlope={setSlope} />
+      <div className="map-tools" role="group" aria-label="Kartenwerkzeuge">
+        {renderer.kind === 'webgl' && layerControl}
+        {renderer.kind === 'webgl' && (
+          <TerrainControls camera={camera} slope={slope} fallbackNotice={terrainNotice} onCamera={chooseCamera} onSlope={setSlope} />
+        )}
+        <MapLocation onLocation={(position) => {
+          setDevicePosition(position);
+          mapHandle.current?.showLocation(position);
+        }} />
+        {renderer.kind === 'webgl' && (
+          <button type="button" className="icon-button panel show-route"
+            aria-label="Route zentrieren" title="Route zentrieren" onClick={() => mapHandle.current?.showRoute()}>
+            <CenterRouteIcon />
+          </button>
+        )}
+      </div>
+
+      {renderer.kind === 'webgl' && effectiveBasemap === 'aerial' && (
+        <a className="maptiler-credit" href="https://www.maptiler.com/" target="_blank" rel="noreferrer">
+          <img src="https://api.maptiler.com/resources/logo.svg" alt="MapTiler" width="100" />
+        </a>
       )}
 
-      {renderer.kind === 'webgl' && outsideCoverage && (
+      {renderer.kind === 'webgl' && (imageryMissing || imageryFailed) && (
         <p className="panel basemap-notice" role="status" data-testid="basemap-notice">
-          Swisstopo deckt nur die Schweiz ab. Hier zeigt die Karte Topo (OpenTopoMap).
+          {imageryMissing ? 'Für Satellitenbilder fehlt der MapTiler-Schlüssel. Die Karte zeigt Einfach.'
+            : 'Satellitenbilder konnten nicht geladen werden. Die Karte zeigt Einfach.'}
         </p>
-      )}
-
-      {renderer.kind === 'webgl' && userMoved && (
-        <button type="button" className="panel show-route" onClick={() => mapHandle.current?.showRoute()}>
-          <TargetIcon size={18} />
-          Route zeigen
-        </button>
       )}
 
       {renderer.kind === 'fallback' && showNotice && (

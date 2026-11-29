@@ -1,3 +1,4 @@
+import { registerMapRoutes } from './maps/routes.ts';
 import Fastify from 'fastify';
 import type { FastifyInstance } from 'fastify';
 import type { Tour } from '@wander/contracts';
@@ -20,6 +21,7 @@ import { JsonFileStore } from './community/store.ts';
 // trip-supplies: profile, "Mein Gear", gear tiers and meal plans per account.
 import { registerSuppliesRoutes, type SuppliesDeps } from './supplies/routes.ts';
 import { JsonProfileStore } from './supplies/store.ts';
+import type { TourStore } from './persistence/tours.ts';
 
 /** The shared synthetic example from tour-contract. */
 export function loadExampleTour(): Tour {
@@ -34,7 +36,7 @@ export const PROFILE_STORE_PATH = process.env['PROFILE_STORE_PATH'] ?? new URL('
 
 export function buildApp(
   deps: Partial<ForecastDeps> & { voice?: Partial<VoiceDeps> } = {},
-  access: { auth?: AuthOptions; webDist?: string } = {},
+  access: { auth?: AuthOptions; webDist?: string; tours?: TourStore } = {},
   community: Partial<CommunityDeps> = {},
   supplies: Partial<SuppliesDeps> = {},
 ): FastifyInstance {
@@ -49,6 +51,7 @@ export function buildApp(
   if (access.auth) registerAuth(app, access.auth); // private-access: guards every later route
   if (access.webDist) serveWeb(app, access.webDist);
   app.get('/health', async () => ({ ok: true }));
+  registerMapRoutes(app);
   registerForecastRoutes(app, {
     tour: deps.tour ?? loadExampleTour(),
     fetch: deps.fetch ?? ((url, init) => fetch(url, init)),
@@ -56,7 +59,7 @@ export function buildApp(
     recordedDir: deps.recordedDir ?? RECORDED_DIR,
   });
   // route-planning
-  registerPlanningRoutes(app, { config: configFromEnv(), fetch: (url, init) => fetch(url, init), now: deps.now ?? Date.now });
+  registerPlanningRoutes(app, { config: configFromEnv(), fetch: (url, init) => fetch(url, init), now: deps.now ?? Date.now }, access.tours);
   registerVoiceRoutes(app, { apiKey: deps.voice?.apiKey ?? (() => process.env['GRADIUM_API_KEY']), fetch: deps.voice?.fetch ?? ((url, init) => fetch(url, init)) });
   registerRegionalRoutes(app, {
     // Overpass answers 406 without a User-Agent.
@@ -75,6 +78,7 @@ export function buildApp(
     fetch: supplies.fetch ?? ((url, init) => fetch(url, init)),
     store: supplies.store ?? new JsonProfileStore(PROFILE_STORE_PATH),
     now: supplies.now ?? deps.now ?? Date.now,
+    ...(access.tours ? { tours: access.tours } : {}),
     ...(supplies.maxResearch ? { maxResearch: supplies.maxResearch } : {}),
   });
   return app;

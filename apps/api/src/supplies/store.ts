@@ -4,8 +4,9 @@ import type { ProfileDocument } from '@wander/supplies';
 
 /** Profile and "Mein Gear" per account id. */
 export interface ProfileStore {
-  get(userId: string): ProfileDocument;
-  put(userId: string, document: ProfileDocument): void;
+  get(userId: string): ProfileDocument | Promise<ProfileDocument>;
+  put(userId: string, document: ProfileDocument): void | Promise<void>;
+  patch(userId: string, update: Partial<ProfileDocument>): ProfileDocument | Promise<ProfileDocument>;
 }
 
 export class MemoryProfileStore implements ProfileStore {
@@ -13,6 +14,12 @@ export class MemoryProfileStore implements ProfileStore {
 
   get(userId: string): ProfileDocument {
     return this.docs.get(userId) ?? { profile: {}, gear: [] };
+  }
+
+  patch(userId: string, update: Partial<ProfileDocument>): ProfileDocument {
+    const document = { ...this.get(userId), ...update };
+    this.put(userId, document);
+    return document;
   }
 
   put(userId: string, document: ProfileDocument): void {

@@ -77,9 +77,10 @@ export async function loadSlopeTile(url: string, signal: AbortSignal): Promise<A
   const context = canvas.getContext('2d', { willReadFrequently: true });
   if (!context) throw new Error('No 2D canvas for slope tiles');
   context.drawImage(bitmap, 0, 0);
-  const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
-  const coloured = renderSlope(data, bitmap.width, bitmap.height, metresPerPixel(z, y, bitmap.width), slopePalette(theme));
-  context.putImageData(new ImageData(coloured, bitmap.width, bitmap.height), 0, 0);
+  bitmap.close();
+  const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+  const coloured = renderSlope(data, canvas.width, canvas.height, metresPerPixel(z, y, canvas.width), slopePalette(theme));
+  context.putImageData(new ImageData(coloured, canvas.width, canvas.height), 0, 0);
   const png = await canvas.convertToBlob({ type: 'image/png' });
   return png.arrayBuffer();
 }

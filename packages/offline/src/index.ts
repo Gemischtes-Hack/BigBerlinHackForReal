@@ -31,3 +31,5 @@ export { createPack } from './build.ts';
 export type { BuiltPack, PackFile, PackInput } from './build.ts';
 export { ageMs, freshnessOf } from './freshness.ts';
 export type { Freshness, ValidInterval } from './freshness.ts';
+
+export * from './corridor.ts';

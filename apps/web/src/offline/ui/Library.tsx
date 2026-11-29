@@ -1,10 +1,15 @@
+import { ActionIcon, DownloadAction, offlineMapHash } from '../SaveOffline.tsx';
 import { useState } from 'react';
+import { useStartNotice } from '../../ui/Notifications.tsx';
+import { SavedTourSuppliesButton } from '../../supplies/SuppliesDialog.tsx';
+import { fieldHash, mergeSavedTours, useSavedAccountTours } from './saved-tours.ts';
+import { deleteAccountTour, isAccountRoute } from '../../planning/client.ts';
+import { forgetPlannedTour, mapHash } from '../../tour/planned.ts';
 
-import type { TransferReason, VerifyReport } from '@wander/offline';
+import type { TransferReason } from '@wander/offline';
 
 import {
   cancelDownload,
-  checkTour,
   dropTransfer,
   getProgress,
   isRunning,
@@ -16,7 +21,7 @@ import {
   saveRequestFor,
   saveTour,
 } from '../client.ts';
-import type { CatalogTour, LibraryRow } from '../client.ts';
+import type { CatalogTour, LibraryRow, SaveRequest } from '../client.ts';
 import { formatBytes, formatInstant, formatKm, formatMetres } from './format.ts';
 import { useOfflineValue, useOnline } from './useOffline.ts';
 
@@ -30,6 +35,22 @@ export const REASON_TEXT: Record<TransferReason, string> = {
   interrupted: 'Der Download wurde durch Schließen der App unterbrochen.',
   storage: 'Das Gerät konnte die Daten nicht speichern.',
 };
+
+function useInstallCatalogTour() {
+  const startNotice = useStartNotice();
+  return async (tour: CatalogTour, origin: SaveRequest['origin'], updating: boolean) => {
+    if (isRunning(tour.tourId)) return;
+    const finish = startNotice(updating ? 'Offline-Karte wird aktualisiert …' : 'Offline-Karte wird geladen …');
+    try {
+      const result = await saveTour(saveRequestFor(tour, origin));
+      if (result.status === 'failed') finish(REASON_TEXT[result.reason], 'error');
+      else if (result.status === 'up-to-date') finish('Offline-Karte ist bereits aktuell');
+      else finish(updating ? 'Offline-Karte aktualisiert' : 'Download abgeschlossen');
+    } catch {
+      finish('Die Offline-Karte konnte nicht gespeichert werden.', 'error');
+    }
+  };
+}
 
 function ConfirmButton({ label, confirmLabel, onConfirm, testId }: { label: string; confirmLabel: string; onConfirm: () => void; testId?: string }) {
   const [armed, setArmed] = useState(false);
@@ -53,6 +74,7 @@ function ConfirmButton({ label, confirmLabel, onConfirm, testId }: { label: stri
 }
 
 function TransferNotice({ row, catalogTour }: { row: LibraryRow; catalogTour: CatalogTour | undefined }) {
+  const install = useInstallCatalogTour();
   const { entry } = row;
   const transfer = entry.transfer;
   if (!transfer) return null;
@@ -63,7 +85,8 @@ function TransferNotice({ row, catalogTour }: { row: LibraryRow; catalogTour: Ca
     const done = progress?.bytesDone ?? transfer.bytesDone;
     const total = progress?.bytesTotal ?? transfer.bytesTotal;
     return (
-      <div className="notice" role="status" data-testid="transfer-running">
+      <details className="notice" data-testid="transfer-running">
+        <summary>Download-Details</summary>
         <p>
           {entry.active ? 'Aktualisierung wird geladen' : 'Tour wird gespeichert'}
           {total ? `: ${formatBytes(done)} von ${formatBytes(total)}` : ' …'}
@@ -72,7 +95,7 @@ function TransferNotice({ row, catalogTour }: { row: LibraryRow; catalogTour: Ca
         <button type="button" className="button button--quiet" onClick={() => cancelDownload(entry.tourId)}>
           Abbrechen
         </button>
-      </div>
+      </details>
     );
   }
 
@@ -109,7 +132,7 @@ function TransferNotice({ row, catalogTour }: { row: LibraryRow; catalogTour: Ca
             type="button"
             className="button"
             data-testid="retry"
-            onClick={() => void saveTour(saveRequestFor(catalogTour, entry.origin))}
+            onClick={() => void install(catalogTour, entry.origin, Boolean(entry.active))}
           >
             Erneut versuchen
           </button>
@@ -122,13 +145,15 @@ function TransferNotice({ row, catalogTour }: { row: LibraryRow; catalogTour: Ca
   );
 }
 
-function SavedTour({ row, catalogTour, online }: { row: LibraryRow; catalogTour: CatalogTour | undefined; online: boolean }) {
+function SavedTour({ row, catalogTour, online, account, deleteAccount }: { row: LibraryRow; catalogTour: CatalogTour | undefined; online: boolean; account: boolean; deleteAccount: () => void }) {
+  const install = useInstallCatalogTour();
   const { entry, health } = row;
   const active = entry.active;
-  const [report, setReport] = useState<VerifyReport | undefined>();
+  const hasMap = active?.manifest.assets.some(({ path }) => path === 'map.json');
   const updateAvailable =
     active && catalogTour && (catalogTour.packId !== active.manifest.packId || catalogTour.packVersion > active.manifest.packVersion);
   const busy = isRunning(entry.tourId);
+  const accountRoute = account || isAccountRoute(entry.tourId);
 
   return (
     <li className="card" data-testid={`saved-${entry.tourId}`} data-version={active?.manifest.packVersion ?? ''} data-health={health.state}>
@@ -136,8 +161,7 @@ function SavedTour({ row, catalogTour, online }: { row: LibraryRow; catalogTour:
       {active ? (
         <>
           <p className="meta">
-            <span className="tag tag--ok">Offline verfügbar</span>{' '}
-            <span className="tag">{entry.origin === 'prepared' ? 'Vorbereitet' : 'Selbst gespeichert'}</span>
+            <span className="tag tag--ok">{health.state === 'complete' ? hasMap ? 'Heruntergeladen' : 'Tourdatei gespeichert' : 'Download unvollständig'}</span>
           </p>
           <p className="meta">
             Gespeichert {formatInstant(active.installedAt)} · Datenstand {formatInstant(active.manifest.createdAt)} · {formatBytes(active.manifest.totalBytes)} ·
@@ -158,46 +182,49 @@ function SavedTour({ row, catalogTour, online }: { row: LibraryRow; catalogTour:
 
       <TransferNotice row={row} catalogTour={catalogTour} />
 
-      {report ? (
-        <p className={report.ok ? 'notice' : 'notice notice--hazard'} role="status" data-testid="verify-report">
-          {report.ok
-            ? `Alle Dateien geprüft (${formatBytes(report.checkedBytes)}), Prüfsummen stimmen.`
-            : `${report.corrupt.length} beschädigt, ${report.missing.length} fehlend. Bitte erneut speichern.`}
-        </p>
-      ) : null}
-
       <div className="actions">
+        {(health.state === 'complete' || accountRoute && online) && <a className="button button--primary" href={fieldHash(entry.tourId)}><ActionIcon kind="start" /> Starten</a>}
+        {accountRoute && online && <a className="button" href={mapHash(entry.tourId)}>Tour ansehen</a>}
         {active ? (
-          <a className="button button--primary" href={`#/tour/${entry.tourId}`} data-testid="open">
-            Öffnen
+          <a className="tour-offline-link" href={offlineMapHash(entry.tourId)} data-testid="open">
+            <ActionIcon kind="map" /> {hasMap ? 'Offline-Karte ansehen' : 'Offline-Details ansehen'}
           </a>
         ) : null}
-        {active && catalogTour && (updateAvailable || health.state === 'damaged') && !busy && entry.transfer?.state !== 'failed' ? (
-          <button type="button" className="button" data-testid="refresh" onClick={() => void saveTour(saveRequestFor(catalogTour, entry.origin))}>
-            {health.state === 'damaged' ? 'Erneut speichern' : 'Aktualisieren'}
-          </button>
+        {active && catalogTour && online && !busy && entry.transfer?.state !== 'failed' ? (
+          <button type="button" className="download-icon" data-testid="refresh" aria-label="Download aktualisieren" title="Download aktualisieren"
+            onClick={() => void install(catalogTour, entry.origin, true)}><ActionIcon kind="update" /></button>
         ) : null}
-        {active ? (
-          <button type="button" className="button button--quiet" data-testid="verify" disabled={busy} onClick={() => void checkTour(entry.tourId).then(setReport)}>
-            Prüfen
-          </button>
-        ) : null}
-        {active && !busy ? (
-          <ConfirmButton label="Löschen" confirmLabel="Vom Gerät löschen" onConfirm={() => void removeTour(entry.tourId)} testId="delete" />
+        {accountRoute ? <DownloadAction tourId={entry.tourId} /> : active && !busy ? (
+          <ConfirmButton label="Download entfernen" confirmLabel="Vom Gerät löschen" onConfirm={() => void removeTour(entry.tourId)} testId="delete" />
         ) : null}
       </div>
+      {accountRoute && <div className="actions"><SavedTourSuppliesButton routeId={entry.tourId} title={entry.title} online={online} /></div>}
+      {account && online && <details className="tour-library-manage">
+        <summary>Verwalten</summary>
+        <ConfirmButton label="Tour löschen" confirmLabel="Tour löschen" onConfirm={deleteAccount} />
+      </details>}
       {updateAvailable && !entry.transfer ? <p className="meta">Neuer Datenstand verfügbar: {formatInstant(catalogTour.createdAt)}.</p> : null}
     </li>
   );
 }
 
 export function Library() {
+  const install = useInstallCatalogTour();
   const online = useOnline();
   const library = useOfflineValue(loadLibrary, []);
   const catalog = useOfflineValue(loadCatalog, [online]);
   const device = useOfflineValue(readDeviceState, []);
 
   const rows = library.value ?? [];
+  const saved = useSavedAccountTours(online);
+  const merged = mergeSavedTours(saved.tours, rows);
+  const [failure, setFailure] = useState<string>();
+  const deleteSaved = (id: string) => {
+    void deleteAccountTour(id).then(() => {
+      forgetPlannedTour(id);
+      return removeTour(id);
+    }).catch((error: Error) => setFailure(error.message));
+  };
   const savedIds = new Set(rows.map((row) => row.entry.tourId));
   const catalogById = new Map((catalog.value ?? []).map((tour) => [tour.tourId, tour]));
   const notSaved = (catalog.value ?? []).filter((tour) => !savedIds.has(tour.tourId));
@@ -205,26 +232,42 @@ export function Library() {
   return (
     <main className="page">
       <section aria-labelledby="saved-heading">
-        <h2 id="saved-heading">Auf diesem Gerät</h2>
+        <h2 id="saved-heading">Gespeicherte Touren</h2>
+        {saved.error && <p role="status" className="notice">{saved.error}</p>}
+        {failure && <p role="alert" className="notice notice--hazard">{failure}</p>}
         {library.error ? (
           <p className="notice notice--hazard" role="alert">
             Die Bibliothek konnte nicht gelesen werden: {library.error}
           </p>
         ) : null}
-        {rows.length === 0 && !library.loading && !library.error ? (
+        {merged.length === 0 && !library.loading && !library.error ? (
           <p className="empty" data-testid="library-empty">
-            Noch keine Tour gespeichert. Gespeicherte Touren lassen sich ohne Empfang öffnen.
+            Noch keine Tour gespeichert.
           </p>
         ) : null}
         <ul className="cards" data-testid="library">
-          {rows.map((row) => (
-            <SavedTour key={row.entry.tourId} row={row} catalogTour={catalogById.get(row.entry.tourId)} online={online} />
-          ))}
+          {merged.map(({ id, title, account, pack }) => pack
+            ? <SavedTour key={id} row={pack} catalogTour={catalogById.get(id)} online={online} account={Boolean(account)} deleteAccount={() => deleteSaved(id)} />
+            : <li className="card" key={id}>
+                <h3>{title}</h3>
+                {online ? <>
+                  <div className="actions">
+                    <a className="button button--primary" href={fieldHash(id)}><ActionIcon kind="start" /> Starten</a>
+                    <a className="button" href={mapHash(id)}>Tour ansehen</a>
+                    <DownloadAction tourId={id} />
+                  </div>
+                  <div className="actions"><SavedTourSuppliesButton routeId={id} title={title} online={online} /></div>
+                  <details className="tour-library-manage">
+                    <summary>Verwalten</summary>
+                    <ConfirmButton label="Tour löschen" confirmLabel="Tour löschen" onConfirm={() => deleteSaved(id)} />
+                  </details>
+                </> : <p className="meta">Für diese Tour ist eine Verbindung nötig.</p>}
+              </li>)}
         </ul>
       </section>
 
-      <section aria-labelledby="catalog-heading">
-        <h2 id="catalog-heading">Vorbereitete Touren</h2>
+      <details className="example-tours">
+        <summary>Beispieltouren</summary>
         {catalog.error ? (
           <p className="notice" role="status" data-testid="catalog-unreachable">
             Der Katalog ist gerade nicht erreichbar. Gespeicherte Touren bleiben verfügbar.
@@ -248,7 +291,7 @@ export function Library() {
                       type="button"
                       className="button button--primary"
                       data-testid="save"
-                      onClick={() => void saveTour(saveRequestFor(tour, 'prepared'))}
+                      onClick={() => void install(tour, 'prepared', false)}
                     >
                       Für unterwegs speichern
                     </button>
@@ -256,7 +299,7 @@ export function Library() {
                 </li>
               ))}
         </ul>
-      </section>
+      </details>
 
       <section aria-labelledby="storage-heading">
         <h2 id="storage-heading">Speicher</h2>
@@ -268,7 +311,7 @@ export function Library() {
             ? 'Der Browser hat zugesagt, gespeicherte Touren nicht selbst zu entfernen.'
             : 'Der Browser kann gespeicherte Touren bei Platzmangel entfernen.'}
         </p>
-        <p className="meta">Gespeicherte Touren sind auf diesem Gerät ohne Anmeldung lesbar. Löschen entfernt sie vollständig.</p>
+        <p className="meta">Heruntergeladene Touren lassen sich auf diesem Gerät ohne Verbindung öffnen.</p>
         {rows.length > 0 ? (
           <div className="actions">
             <ConfirmButton label="Alle Offline-Daten löschen" confirmLabel="Alles vom Gerät löschen" onConfirm={() => void removeAllTours()} testId="delete-all" />

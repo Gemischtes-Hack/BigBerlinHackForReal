@@ -90,7 +90,7 @@ interface Flag extends Omit<TerrainFinding, 'fromM' | 'toM'> {
 const OSM_NOTE = 'Quelle: OpenStreetMap, Kartenstand ungeprüft.';
 
 /** Rules for one point. Weather-dependent hazards belong to the forecast lane. */
-export function flagsFor(facts: PointFacts, demResolutionM: number | null): Flag[] {
+export function flagsFor(facts: PointFacts, demResolutionM: number | null, winter = false): Flag[] {
   const flags: Flag[] = [];
   if (facts.sac >= 4) {
     flags.push({
@@ -126,7 +126,7 @@ export function flagsFor(facts: PointFacts, demResolutionM: number | null): Flag
     });
   }
   const slope = facts.slopeDeg;
-  if (slope !== null && !facts.road && slope >= SLOPE_CAUTION_DEG) {
+  if (slope !== null && (!facts.road || winter) && slope >= SLOPE_CAUTION_DEG) {
     const steep = slope >= SLOPE_HAZARD_DEG;
     const grid = demResolutionM === null ? '' : ` (Rasterweite etwa ${Math.round(demResolutionM)} m)`;
     flags.push({
@@ -136,7 +136,7 @@ export function flagsFor(facts: PointFacts, demResolutionM: number | null): Flag
       rank: slope,
       source: 'dem',
       title: steep ? `Sehr steiles Gelände (bis ${Math.round(slope)}°)` : `Steiles Gelände (bis ${Math.round(slope)}°)`,
-      detail: `Das Gelände am Weg ist laut Höhenmodell${grid} bis zu ${Math.round(slope)}° steil. Gemessen ist der Hang, nicht der Weg selbst. Bei Nässe, Schnee oder Eis steigt die Absturzgefahr deutlich.`,
+      detail: `Das Gelände ${winter ? 'bis etwa 40 m neben dem Weg' : 'am Weg'} ist laut Höhenmodell${grid} bis zu ${Math.round(slope)}° steil. Gemessen ist der Hang, nicht der Weg selbst. Bei Nässe, Schnee oder Eis steigt die Absturzgefahr deutlich.`,
     });
   }
   const area = facts.area;
@@ -173,7 +173,7 @@ const MIN_LENGTH_M: Partial<Record<TerrainFinding['key'], number>> = { slope: 75
 const BRIDGE_POINTS = 2;
 
 /** Joins flagged neighbouring points into stretches; the worst point names the stretch. */
-export function mergeFlags(samples: readonly LineSample[], flagsPerPoint: readonly Flag[][], extras: { visibilityBad: boolean[] }): TerrainFinding[] {
+export function mergeFlags(samples: readonly LineSample[], flagsPerPoint: readonly Flag[][], extras: { visibilityBad: boolean[]; winter?: boolean }): TerrainFinding[] {
   type Open = Flag & { first: number; last: number };
   const open = new Map<string, Open>();
   const done: Open[] = [];
@@ -206,7 +206,7 @@ export function mergeFlags(samples: readonly LineSample[], flagsPerPoint: readon
         toM: Math.min(lineEnd, (samples[last] as LineSample).alongM + half),
       };
     })
-    .filter((finding) => finding.toM - finding.fromM >= (MIN_LENGTH_M[finding.key] ?? 0) && finding.toM > finding.fromM)
+    .filter((finding) => finding.toM - finding.fromM >= (extras.winter && finding.key === 'slope' ? TERRAIN_SPACING_M / 2 : MIN_LENGTH_M[finding.key] ?? 0) && finding.toM > finding.fromM)
     .sort((a, b) => a.fromM - b.fromM || a.toM - b.toM);
 }
 
@@ -233,6 +233,7 @@ export interface TerrainInput {
   /** Slope in degrees at each sample, null where the elevation model has no value; null when it was not reached. */
   slopes: (number | null)[] | null;
   demResolutionM: number | null;
+  winter?: boolean;
 }
 
 /** The points at which a line is judged; slopes must be given for exactly these. */
@@ -263,8 +264,8 @@ export function assessTerrain(samples: readonly LineSample[], input: TerrainInpu
   const facts = pointFacts(samples, input);
   return mergeFlags(
     samples,
-    facts.map((entry) => flagsFor(entry, input.demResolutionM)),
-    { visibilityBad: facts.map((entry) => entry.visibilityBad) },
+    facts.map((entry) => flagsFor(entry, input.demResolutionM, input.winter)),
+    { visibilityBad: facts.map((entry) => entry.visibilityBad), winter: input.winter === true },
   );
 }
 

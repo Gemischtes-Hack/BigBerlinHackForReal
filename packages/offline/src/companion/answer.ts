@@ -678,6 +678,21 @@ function weather(c: Context, command: CommandOf<'wetter'>): Partial<Answer> {
       }
     }
   }
+  const sampleStage = t.tour.stages[pointAt(t, command.wann === 'ende' ? pts.length - 1 : h.i).stageIndex];
+  for (const snapshot of t.tour.weatherSnapshots ?? []) {
+    if (snapshot.stageId !== sampleStage?.id) continue;
+    const source = sources.find(({ id }) => id === snapshot.evidenceId);
+    if (!source || (source.status !== 'ok' && source.status !== 'stale')) continue;
+    cite(c, snapshot.evidenceId);
+    const place = `km ${m.n(snapshot.distanceM / 1000, 1)} · ${stamp(snapshot.at, zone, m)}`;
+    const wind = snapshot.windType === 'gust' ? 'Böen (Ensemble-Median)' : 'mittlerer Wind';
+    const enWind = snapshot.windType === 'gust' ? 'gusts (ensemble median)' : 'mean wind';
+    const temperature = `${m.n(snapshot.temperatureC, 0)} °C`;
+    const windSpeed = `${m.n(snapshot.windKmh, 0)} km/h`;
+    const precipitation = snapshot.precipitationMmPerH === null ? '' : ` · ${m.n(snapshot.precipitationMmPerH, 1)} mm/h`;
+    lines.push(m.lang === 'de' ? `Gespeicherte Wetterstichprobe · ${place} · ${temperature} · ${wind}: ${windSpeed}${precipitation}`
+      : `Saved forecast sample · ${place} · ${temperature} · ${enWind}: ${windSpeed}${precipitation}`);
+  }
   for (const source of sources) {
     cite(c, source.id);
     const model = source.model?.name ?? source.provider.name;

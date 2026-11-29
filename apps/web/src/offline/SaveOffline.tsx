@@ -1,70 +1,121 @@
+import { FORECAST_HORIZON_DAYS, type SeasonalOutlook } from '@wander/forecast';
 import type { Tour } from '@wander/contracts';
-import { useEffect, useState } from 'react';
-import { openTour, saveBuiltTour, subscribe } from './client.ts';
+import { useRef, useState } from 'react';
+import { isAccountRoute, openAccountTour } from '../planning/client.ts';
+import { applyVerdict, fetchStart } from '../forecast/overlay.ts';
+import { rememberPlannedTrip } from '../tour/planned.ts';
+import { prepareDownloadMap } from './map-download.ts';
+import { openTour, removeTour, saveBuiltTour, type LibraryRow } from './client.ts';
+import { useStartNotice } from '../ui/Notifications.tsx';
+import { useOfflineValue, useOnline } from './ui/useOffline.ts';
 
-type State = { kind: 'checking' } | { kind: 'unsaved' } | { kind: 'saving' } | { kind: 'saved' } | { kind: 'failed'; message: string };
+export const offlineMapHash = (id: string) => `#karte/${encodeURIComponent(id)}/offline`;
 
-/**
- * „Offline speichern“ for a planned tour on the map. Once the pack is on the
- * device it links to the saved copy, which opens without network.
- */
-export function SaveOffline({ tour, ready }: { tour: Tour; ready: boolean }) {
-  const [state, setState] = useState<State>({ kind: 'checking' });
+export function ActionIcon({ kind }: { kind: 'save' | 'download' | 'start' | 'update' | 'check' | 'map' }) {
+  const paths = {
+    save: 'M6 3.5h12v17l-6-4-6 4z',
+    download: 'M12 3v12m-4-4 4 4 4-4M4 17v3h16v-3',
+    start: 'm4 10 16-6-6 16-2-8z',
+    update: 'M20 4v6h-6M4 20v-6h6M20 10a8 8 0 0 0-14-4m-2 8a8 8 0 0 0 14 4',
+    map: 'm3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15',
+    check: 'm5 12 4 4L19 6',
+  };
+  return <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[kind]} /></svg>;
+}
 
-  useEffect(() => {
-    let live = true;
-    const check = () =>
-      void openTour(tour.id)
-        .then((row) => live && setState((s) => (s.kind === 'saving' ? s : { kind: row?.entry.active ? 'saved' : 'unsaved' })))
-        .catch(() => live && setState({ kind: 'unsaved' }));
-    check();
-    const stop = subscribe(check);
-    return () => {
-      live = false;
-      stop();
-    };
-  }, [tour.id]);
+interface DownloadSnapshot { tour: Tour; seasonal?: SeasonalOutlook | undefined }
 
-  const save = async () => {
-    setState({ kind: 'saving' });
+async function loadSnapshot(id: string): Promise<DownloadSnapshot> {
+  const signal = AbortSignal.timeout(50_000);
+  const { tour, trip } = await openAccountTour(id, signal);
+  rememberPlannedTrip(id, trip);
+  const post = async <T,>(path: string): Promise<T> => {
+    const response = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, signal, body: JSON.stringify({ tour }) });
+    if (!response.ok) throw new Error('Tourbedingungen konnten nicht geladen werden.');
+    return await response.json() as T;
+  };
+  const { tour: enriched } = await post<{ tour: Tour }>('/api/planning/enrich');
+  const outsideForecast = Date.parse(tour.stages[0]!.departureAt) > Date.now() + FORECAST_HORIZON_DAYS * 86_400_000;
+  const [forecast, seasonal] = await Promise.all([
+    fetchStart(0, signal, enriched),
+    outsideForecast ? post<SeasonalOutlook>('/api/forecast/seasonal').catch(() => undefined) : undefined,
+  ]);
+  return { tour: applyVerdict(enriched, forecast.verdict), seasonal };
+}
+
+function hasDownloadedMap(row: LibraryRow | undefined) {
+  return row?.health.state === 'complete' && row.entry.active?.manifest.assets.some(({ path }) => path === 'map.json');
+}
+
+export function DownloadedMapBadge({ tourId }: { tourId: string }) {
+  const { value } = useOfflineValue(() => openTour(tourId), [tourId]);
+  if (value?.entry.tourId !== tourId || !hasDownloadedMap(value)) return null;
+  return <a className="badge download-badge" href={offlineMapHash(tourId)} title="Offline-Karte ansehen" data-testid="saved-offline">Heruntergeladen</a>;
+}
+
+/** Account saving is independent of the copy installed on this device. */
+export function DownloadAction({ tourId, snapshot, ready = true }: {
+  tourId: string; snapshot?: DownloadSnapshot; ready?: boolean;
+}) {
+  const row = useOfflineValue(() => openTour(tourId), [tourId]);
+  const online = useOnline();
+  const [busy, setBusy] = useState(false);
+  const startNotice = useStartNotice();
+  const active = useRef(false);
+  const downloaded = hasDownloadedMap(row.value);
+
+  const change = async (action: 'download' | 'remove' | 'update') => {
+    if (active.current) return;
+    active.current = true;
+    setBusy(true);
+    const finish = startNotice(action === 'remove' ? 'Download wird entfernt …' : action === 'update' ? 'Download wird aktualisiert …' : 'Offline-Karte wird geladen …');
     try {
-      const result = await saveBuiltTour(tour);
-      setState(result.status === 'failed' ? { kind: 'failed', message: 'Speichern fehlgeschlagen. Ist genug Speicher frei?' } : { kind: 'saved' });
+      if (action === 'remove') await removeTour(tourId);
+      else {
+        const current = snapshot && (action !== 'update' || !isAccountRoute(tourId)) ? snapshot : await loadSnapshot(tourId);
+        const map = await prepareDownloadMap(current.tour);
+        const result = await saveBuiltTour(current.tour, map, current.seasonal);
+        if (result.status === 'failed') throw new Error(result.reason === 'quota' ? 'Zu wenig Speicherplatz für die Offline-Karte.' : 'Der Download wurde nicht abgeschlossen.');
+      }
+      row.reload();
+      finish(action === 'remove' ? 'Download entfernt' : action === 'update' ? 'Download aktualisiert' : 'Download abgeschlossen');
     } catch (error) {
-      setState({ kind: 'failed', message: `Speichern fehlgeschlagen (${error instanceof Error ? error.message : String(error)}).` });
+      finish(error instanceof Error ? error.message : 'Offline-Aktion fehlgeschlagen.', 'error');
+    } finally {
+      active.current = false;
+      setBusy(false);
     }
   };
 
-  if (state.kind === 'saved') {
-    return (
-      <a className="save-offline save-offline--done" href={`#/tour/${encodeURIComponent(tour.id)}`} data-testid="saved-offline">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M5 12.5l4.5 4.5L19 7.5" />
-        </svg>
-        Offline gespeichert
-      </a>
-    );
-  }
   return (
-    <span className="save-offline-wrap">
-      <button
-        type="button"
-        className="save-offline"
-        disabled={!ready || state.kind === 'saving' || state.kind === 'checking'}
-        onClick={() => void save()}
-        title={ready ? 'Tour mit Wetterstand auf diesem Gerät speichern' : 'Wetter wird noch geprüft'}
-      >
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" />
-        </svg>
-        <span className="save-offline-label">{state.kind === 'saving' ? 'Speichert …' : 'Offline speichern'}</span>
-        <span className="save-offline-short">{state.kind === 'saving' ? '…' : 'Offline'}</span>
-      </button>
-      {state.kind === 'failed' ? (
-        <span className="save-offline-error" role="alert">
-          {state.message}
-        </span>
-      ) : null}
-    </span>
+    <div className="download-actions">
+      <div className="download-controls" aria-busy={busy}>
+        <button className="download-icon" type="button" aria-label="Offline-Download" aria-pressed={Boolean(downloaded)}
+          title={downloaded ? 'Download vom Gerät entfernen' : 'Offline herunterladen'}
+          disabled={busy || row.loading || (!downloaded && (!online || !ready))}
+          onClick={() => void change(downloaded ? 'remove' : 'download')}>
+          <ActionIcon kind={downloaded ? 'check' : 'download'} />
+        </button>
+        {downloaded && <button className="download-icon" type="button" aria-label="Download aktualisieren" title="Download aktualisieren"
+          disabled={busy || !online || !ready} onClick={() => void change('update')}><ActionIcon kind="update" /></button>}
+      </div>
+    </div>
+  );
+}
+
+export function SaveTourButton({ saved, onSave }: { saved: boolean; onSave(): Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  return (
+    <div className="tour-save">
+      <button className="save-offline" type="button" disabled={saved || busy} onClick={async () => {
+        setBusy(true);
+        setError('');
+        try { await onSave(); }
+        catch (error) { setError(error instanceof Error ? error.message : 'Speichern fehlgeschlagen.'); }
+        finally { setBusy(false); }
+      }}><ActionIcon kind={saved ? 'check' : 'save'} /> {saved ? 'Gespeichert' : busy ? 'Speichert …' : 'Speichern'}</button>
+      {error && <p className="download-message" role="alert">{error}</p>}
+    </div>
   );
 }

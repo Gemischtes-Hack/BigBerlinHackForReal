@@ -2,6 +2,7 @@ import type { StartResponse } from '../forecast/overlay.ts';
 import { timedHazards } from '../forecast/overlay.ts';
 import { useSelection } from '../state/SelectionProvider.tsx';
 import * as format from '../tour/format.ts';
+import { LoadingIndicator } from '../ui/Notifications.tsx';
 import { SeverityIcon } from '../ui/icons.tsx';
 
 export const SHIFT_STEP_MIN = 15;
@@ -22,8 +23,8 @@ const OUTCOME_LABEL: Record<string, string> = {
 };
 
 /** The start answer for the example: proposal or why not, the departure shift and what the forecast saw. */
-export function ForecastPanel({ state, shiftMin, onShift }: { state: ForecastState; shiftMin: number; onShift: (min: number) => void }) {
-  const { tour, selection, dispatch } = useSelection();
+export function ForecastPanel({ state, shiftMin, onShift, farOut = false }: { state: ForecastState; shiftMin: number; onShift: (min: number) => void; farOut?: boolean }) {
+  const { tour, selection, stage, dispatch } = useSelection();
   const data = state.data;
   const verdict = data?.verdict ?? null;
   const zone = tour.timeZone;
@@ -37,6 +38,8 @@ export function ForecastPanel({ state, shiftMin, onShift }: { state: ForecastSta
     );
   }
 
+  const independent = verdict?.weatherSnapshots?.filter((sample) => sample.stageId === stage.id && sample.windType === 'mean') ?? [];
+  const rateLimited = verdict?.models.some((model) => model.reason?.includes('429'));
   const timed = verdict ? timedHazards(verdict) : [];
   const passages = new Map(verdict?.passages.map((p) => [p.hazardId, p]) ?? []);
   const shiftLabel = shiftMin === 0 ? 'geplant' : `${shiftMin > 0 ? '+' : '−'}${Math.abs(shiftMin)} min`;
@@ -52,11 +55,22 @@ export function ForecastPanel({ state, shiftMin, onShift }: { state: ForecastSta
     >
       <p className="forecast-answer" data-testid="forecast-answer" aria-live="polite">
         {verdict === null
-          ? 'Startprüfung wird geladen …'
+          ? <><LoadingIndicator /> Startprüfung wird geladen …</>
           : verdict.suggested
             ? `Startvorschlag ${format.shortDate(verdict.departureAt, zone)} ${format.clock(verdict.departureAt, zone)} Uhr`
-            : `Kein Vorschlag, weil ${verdict.reasons.map((reason) => reason.text.replace(/\.$/, '')).join('; ')}.`}
+            : farOut
+              ? 'Dein Termin liegt außerhalb des Prognosefensters.'
+              : verdict.reasons.some(({ code }) => code === 'no_reaching_ensemble')
+                ? rateLimited ? 'Open-Meteo hat sein Abruflimit erreicht. Die Startzeit kann derzeit nicht geprüft werden.'
+                  : 'Für die Startprüfung fehlen Prognosedaten entlang der Tour.'
+                : 'Keine Startempfehlung. Hinweise stehen unter Modelle, Lücken und Quelle.'}
       </p>
+      {state.status === 'loading' && verdict && <p className="forecast-meta" role="status"><LoadingIndicator /> Startprüfung wird aktualisiert …</p>}
+      {independent.map((sample) => (
+        <p className="forecast-meta" key={sample.evidenceId}>
+          MET Norway · km {format.km(sample.distanceM)} · {Math.round(sample.temperatureC)} °C · Wind Ø {Math.round(sample.windKmh)} km/h · {format.stamp(sample.at, zone)} Uhr
+        </p>
+      ))}
       {verdict?.weakest && (
         <p className="forecast-meta">
           Schwächstes Ensemble {verdict.weakest.modelName}: {verdict.weakest.okRuns} von {verdict.weakest.runs} Läufen in den Grenzen. Anteil
@@ -64,10 +78,8 @@ export function ForecastPanel({ state, shiftMin, onShift }: { state: ForecastSta
         </p>
       )}
 
-      <div className="forecast-shift">
-        <button type="button" className="shift-button" onClick={() => set(shiftMin - SHIFT_STEP_MIN)} disabled={shiftMin <= SHIFT_MIN}>
-          −15
-        </button>
+      <details className="forecast-details">
+        <summary>Start {format.clock(verdict?.departureAt ?? tour.stages[0]!.departureAt, zone)} Uhr · ändern</summary>
         <label className="forecast-slider">
           <span>
             Start {verdict ? format.clock(verdict.departureAt, zone) : '…'} <span className="forecast-shift-value">({shiftLabel})</span>
@@ -83,10 +95,7 @@ export function ForecastPanel({ state, shiftMin, onShift }: { state: ForecastSta
             onChange={(event) => set(Number(event.currentTarget.value))}
           />
         </label>
-        <button type="button" className="shift-button" onClick={() => set(shiftMin + SHIFT_STEP_MIN)} disabled={shiftMin >= SHIFT_MAX}>
-          +15
-        </button>
-      </div>
+      </details>
 
       {timed.length > 0 && (
         <ul className="forecast-timed" aria-label="Zeitgebundene Hinweise" data-testid="timed-hazards">
@@ -131,6 +140,7 @@ export function ForecastPanel({ state, shiftMin, onShift }: { state: ForecastSta
       {verdict && (
         <details className="forecast-details">
           <summary>Modelle, Lücken und Quelle</summary>
+          {!verdict.suggested && <ul>{verdict.reasons.map((reason) => <li key={reason.text}>{reason.text}</li>)}</ul>}
           <ul className="forecast-models" data-testid="forecast-models">
             {verdict.models.map((model) => (
               <li key={model.evidenceId} data-outcome={model.outcome}>
@@ -154,10 +164,10 @@ export function ForecastPanel({ state, shiftMin, onShift }: { state: ForecastSta
 
       {data && (
         <p className="forecast-meta" data-testid="forecast-source">
-          <strong>Quelle:</strong> Open-Meteo-Ensembles, SLF-Bulletin ·{' '}
+          <strong>Quelle:</strong> Open-Meteo-Ensembles, SLF-Bulletin{verdict?.evidence.some((entry) => entry.provider.id === 'met-no') ? ', MET Norway' : ''} ·{' '}
           {data.source === 'recorded' && data.recordedAt
             ? `Aufzeichnung vom ${format.stamp(data.recordedAt, zone)} Uhr, nicht aktuell`
-            : `live, abgefragt ${format.stamp(verdict?.evidence.find((e) => e.kind === 'weather')?.checkedAt ?? new Date().toISOString(), zone)} Uhr`}
+            : `abgerufen ${format.stamp(verdict?.evidence.find((e) => e.kind === 'weather')?.checkedAt ?? new Date().toISOString(), zone)} Uhr`}
           {data.fallbackReason && ` (${data.fallbackReason})`}
         </p>
       )}

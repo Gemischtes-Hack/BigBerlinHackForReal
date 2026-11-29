@@ -1,55 +1,25 @@
-/*
- * Styles of the offline-tours screens, scoped to .offline-app so they cannot
- * leak into the map workspace. The colour roles repeat docs/design.md and
- * move to packages/theme once that package is on main.
- */
 .offline-app {
-  color-scheme: light dark;
-  --land: #e8ebde;
-  --contour: #afbea6;
-  --inspector: #fafbf6;
-  --text: #17231e;
-  --text-secondary: #505e55;
-  --route: #1c6c50;
-  --on-route: #ffffff;
-  --caution: #925300;
-  --hazard: #bd3033;
-  --caution-wash: #f6ead6;
-  --hazard-wash: #f8dfde;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  font-size: 17px;
-  line-height: 1.45;
+  --land: var(--color-land);
+  --contour: var(--color-contour);
+  --inspector: var(--color-inspector);
+  --text: var(--color-text-primary);
+  --text-secondary: var(--color-text-secondary);
+  --route: var(--color-route);
+  --on-route: var(--color-inspector);
+  --caution: var(--color-caution);
+  --hazard: var(--color-hazard);
+  --caution-wash: color-mix(in srgb, var(--color-caution) 15%, var(--color-inspector));
+  --hazard-wash: color-mix(in srgb, var(--color-hazard) 15%, var(--color-inspector));
+  font: var(--font-size-body)/1.45 var(--font-family);
   -webkit-text-size-adjust: 100%;
-}
-
-@media (prefers-color-scheme: dark) {
-  .offline-app {
-    --land: #202b27;
-    --contour: #506457;
-    --inspector: #17221e;
-    --text: #eef4ec;
-    --text-secondary: #b6c6ba;
-    --route: #77d7ae;
-    --on-route: #10231b;
-    --caution: #ffc166;
-    --hazard: #ff8181;
-    --caution-wash: #3a2f1a;
-    --hazard-wash: #3f2324;
-  }
 }
 
 .offline-app * {
   box-sizing: border-box;
 }
 
-/*
- * The offline screens scroll inside their own box: the map workspace's global
- * stylesheet locks the page itself (body { overflow: hidden }).
- */
 .offline-app {
-  height: 100dvh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  min-height: 100%;
   background: var(--land);
   color: var(--text);
 }
@@ -255,68 +225,127 @@ body:has(> #root > .offline-app) {
   gap: 1rem;
 }
 
-.offline-app .offline-map {
-  position: relative;
-  height: min(52vh, 28rem);
-  border: 1px solid var(--contour);
-  border-radius: 12px;
-  overflow: hidden;
-  background: #e8ebde;
+.offline-app .offline-tour-heading {
+  display: grid;
+  gap: 0.45rem;
 }
 
-.offline-app .offline-map__canvas {
+.offline-app .offline-tour-heading h2 { margin: 0; }
+
+.offline-app .tour-offline-link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding-inline: 0.4rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.offline-app .tour-offline-link:hover {
+  color: var(--route);
+  text-decoration: underline;
+}
+
+.offline-app .offline-tour-gaps summary {
+  cursor: pointer;
+  font-weight: var(--font-weight-medium);
+}
+
+.offline-app .offline-tour-gaps li + li { margin-top: 0.25rem; }
+
+:is(.offline-app, .companion) .offline-map {
+  position: relative;
+  height: min(52vh, 28rem);
+  border: 1px solid var(--color-contour);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--color-land);
+}
+
+:is(.offline-app, .companion) .offline-map__canvas {
   position: absolute;
   inset: 0;
 }
 
-.offline-app .offline-map__relief {
+:is(.offline-app, .companion) .offline-map__actions {
   position: absolute;
   top: 0.6rem;
   left: 0.6rem;
-  background: #fafbf6;
-  border-color: #afbea6;
-  color: #17231e;
+  display: flex;
+  gap: 4px;
 }
 
-.offline-app .offline-map__relief[aria-pressed='true'] {
-  background: #1c6c50;
-  border-color: #1c6c50;
-  color: #ffffff;
+:is(.offline-app, .companion) .offline-map__relief {
+  background: var(--color-inspector);
+  border-color: var(--color-contour);
+  color: var(--color-text-primary);
 }
 
-.offline-app .offline-map__warning {
+:is(.offline-app, .companion) .offline-map__relief[aria-pressed='true'] {
+  background: var(--color-route);
+  border-color: var(--color-route);
+  color: var(--color-inspector);
+}
+
+:is(.offline-app, .companion) .offline-map__warning {
   position: absolute;
   left: 0.6rem;
   bottom: 0.6rem;
   right: 3rem;
 }
 
-.offline-app .offline-map-pin {
+:is(.offline-app, .companion) .offline-map-pin {
   display: grid;
   place-items: center;
   min-width: 1.5rem;
   height: 1.5rem;
   padding: 0 0.35rem;
-  border: 2px solid #fafbf6;
+  border: 2px solid var(--color-inspector);
   border-radius: 999px;
-  background: #1c6c50;
-  color: #ffffff;
+  background: var(--color-route);
+  color: var(--color-inspector);
   font-size: 0.75rem;
   font-weight: 700;
 }
 
-.offline-app .offline-map-pin--end {
-  background: #17231e;
+:is(.offline-app, .companion) .offline-map-pin--end {
+  background: var(--color-text-primary);
+  color: var(--color-inspector);
 }
 
-.offline-app .offline-map-pin--cursor {
+:is(.offline-app, .companion) .offline-map-pin--cursor {
   min-width: 1rem;
   width: 1rem;
   height: 1rem;
   padding: 0;
-  background: #fafbf6;
-  border: 4px solid #17231e;
+  background: var(--color-inspector);
+  border: 4px solid var(--color-text-primary);
 }
+
+.offline-map .maplibregl-ctrl-group,
+.offline-map .maplibregl-ctrl-attrib {
+  background: var(--color-inspector);
+  color: var(--color-text-primary);
+}
+
+.offline-map .maplibregl-ctrl-group button {
+  color: var(--color-text-primary);
+  background: transparent;
+}
+
+:root[data-theme='dark'] .offline-map .maplibregl-ctrl-icon,
+:root[data-theme='dark'] .offline-map .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .offline-map .maplibregl-ctrl-icon,
+  :root:not([data-theme]) .offline-map .maplibregl-ctrl-attrib-button { filter: invert(1); }
+}
+
+.offline-map .maplibregl-ctrl-attrib a { color: var(--color-text-secondary); }
 
 .offline-app .offline-profile {
   display: grid;
@@ -525,4 +554,14 @@ body:has(> #root > .offline-app) {
   fill: var(--inspector);
   stroke: currentColor;
   stroke-width: 1.4;
+}
+
+.offline-map .map-callout { max-width: min(304px, calc(100% - 16px)); }
+
+.tour-library-manage summary {
+  width: fit-content;
+  cursor: pointer;
+  padding: 6px 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
 }

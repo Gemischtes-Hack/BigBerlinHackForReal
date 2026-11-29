@@ -126,7 +126,7 @@ export function parseSlf(body: unknown, tour: Tour, checkedAtMs: number, identit
         status: 'unsupported_region',
         issuedAt: null,
         valid: null,
-        detail: 'Für diese Tour liegt kein SLF-Lawinenbulletin vor (ausserhalb der Schweiz oder ohne Schnee).',
+        detail: 'Das SLF-Bulletin enthält für diese Route keine räumlich passende Meldung. Das sagt nichts über die Schneelage aus.',
       },
       entries,
     };

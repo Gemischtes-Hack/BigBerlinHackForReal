@@ -3,10 +3,16 @@
  * downloads packs from the host and tells the UI and the service worker when
  * the library changes.
  */
+import type { SeasonalOutlook } from '@wander/forecast';
+import { loadAccount, localAccountId } from '../account.ts';
+import { isAccountRoute } from '../planning/client.ts';
+import { plannedTrip } from '../tour/planned.ts';
+import { tripFromTour } from '../supplies/trip.ts';
+import { loadTourSupplies } from '../supplies/client.ts';
+import { downloadMapFiles, type DownloadMap } from './map-download.ts';
 import { toGeoJson, type SourcePermission, type Tour as ContractTour } from '@wander/contracts';
 import {
   createPack,
-  deleteAllPacks,
   deletePack,
   discardTransfer,
   inspectPack,
@@ -227,33 +233,69 @@ const PLANNED_SOURCES: SourcePermission[] = [
   },
 ];
 
+const MET_PERMISSION: SourcePermission = {
+  providerId: 'met-no', providerName: 'MET Norway',
+  attribution: 'Wetterdaten vom Norwegischen Meteorologischen Institut',
+  license: 'CC BY 4.0', offlineUse: 'permitted', termsUrl: 'https://api.met.no/doc/License',
+};
+
+const SLF_PERMISSION: SourcePermission = {
+  providerId: 'slf', providerName: 'WSL-Institut für Schnee- und Lawinenforschung SLF',
+  attribution: '© WSL-Institut für Schnee- und Lawinenforschung SLF',
+  license: 'CC BY 4.0', offlineUse: 'permitted', termsUrl: 'https://www.slf.ch/',
+};
+
+const SUPPLY_PERMISSION: SourcePermission = {
+  providerId: 'wander-supplies', providerName: 'Wander', attribution: 'Wander · persönlicher Tourenplan',
+  license: 'Private device copy', offlineUse: 'permitted', termsUrl: null,
+};
+
 const encodeJson = (value: unknown) => new TextEncoder().encode(`${JSON.stringify(value, null, 2)}\n`);
 
 /**
  * „Für unterwegs speichern“ for a tour built in this browser (from the planner):
  * the pack is assembled on the device and installed like a downloaded one.
- * It carries the tour and its route; no base map tiles yet.
+ * Account routes carry the selected licensed map and exportable snapshots.
  */
-export async function saveBuiltTour(tour: ContractTour): Promise<InstallResult> {
-  const previous = (await listLibrary(deps)).find((entry) => entry.tourId === tour.id)?.active?.manifest.packVersion ?? 0;
-  const pack = await createPack({
-    packId: `pack-${tour.id}`,
-    tourId: tour.id,
-    packVersion: previous + 1,
-    createdAt: tour.generatedAt,
-    files: [
-      { path: PACK_PATHS.tour, data: encodeJson(tour), kind: 'tour', mediaType: 'application/json', permissions: PLANNED_SOURCES },
-      { path: PACK_PATHS.route, data: encodeJson(toGeoJson(tour)), kind: 'route_overlay', mediaType: 'application/geo+json', permissions: PLANNED_SOURCES },
-    ],
-  });
-  running.set(tour.id, { progress: undefined, controller: new AbortController() });
+export async function saveBuiltTour(tour: ContractTour, map?: DownloadMap, seasonal?: SeasonalOutlook): Promise<InstallResult> {
+  if (running.has(tour.id)) throw new Error('Für diese Tour läuft bereits ein Download.');
+  const account = isAccountRoute(tour.id) ? await loadAccount() : null;
+  if (isAccountRoute(tour.id) && (!account || !map)) throw new Error('Bitte melde dich an und lade die Karte für diese Tour.');
+  const state = { progress: undefined, controller: new AbortController() };
+  if (running.has(tour.id)) throw new Error('Für diese Tour läuft bereits ein Download.');
+  running.set(tour.id, state);
   announceChange();
   try {
+    const previous = (await listLibrary(deps)).find((entry) => entry.tourId === tour.id)?.active?.manifest.packVersion ?? 0;
     await requestPersistence();
+    const signal = state.controller.signal;
+    const [mapFiles, supplies] = await Promise.all([
+      map ? downloadMapFiles(map, signal) : [],
+      account ? loadTourSupplies(tour.id).catch(async () => {
+        const cached = await readPackJson(tour.id, PACK_PATHS.supplies).catch(() => undefined);
+        return (cached as { results?: Awaited<ReturnType<typeof loadTourSupplies>> } | undefined)?.results ?? {};
+      }) : {},
+    ]);
+    const providers = new Set(tour.evidence.map((evidence) => evidence.provider.id));
+    const sources = [...PLANNED_SOURCES, ...[SLF_PERMISSION, MET_PERMISSION].filter((permission) => providers.has(permission.providerId))];
+    const pack = await createPack({
+      packId: account ? `pack-${account.id}-${tour.id}` : `pack-${tour.id}`,
+      tourId: tour.id,
+      packVersion: previous + 1,
+      createdAt: tour.generatedAt,
+      files: [
+        { path: PACK_PATHS.tour, data: encodeJson(tour), kind: 'tour', mediaType: 'application/json', permissions: sources },
+        { path: PACK_PATHS.route, data: encodeJson(toGeoJson(tour)), kind: 'route_overlay', mediaType: 'application/geo+json', permissions: sources },
+        ...mapFiles,
+        ...(Object.keys(supplies).length ? [{ path: PACK_PATHS.supplies, data: encodeJson({ results: supplies, trip: tripFromTour(tour, plannedTrip(tour.id)) }), kind: 'other' as const, mediaType: 'application/json', permissions: [SUPPLY_PERMISSION] }] : []),
+        ...(seasonal ? [{ path: PACK_PATHS.seasonal, data: encodeJson(seasonal), kind: 'other' as const, mediaType: 'application/json', permissions: [PLANNED_SOURCES[1]!] }] : []),
+      ],
+    });
     return await installPack(deps, {
       tourId: tour.id,
       title: tour.title,
       origin: 'saved',
+      signal,
       loadManifest: async () => JSON.parse(JSON.stringify(pack.manifest)) as unknown,
       fetchAsset: async (asset) => {
         const data = pack.files.get(asset.path);
@@ -262,6 +304,7 @@ export async function saveBuiltTour(tour: ContractTour): Promise<InstallResult> 
       },
     });
   } finally {
+    state.controller.abort();
     running.delete(tour.id);
     announceChange();
   }
@@ -281,12 +324,18 @@ function withUnrecordedFailure(tourId: string, entry: LibraryEntry | undefined):
   return { ...(entry ?? { tourId, title: failure.title, origin: failure.origin }), transfer: failure.transfer };
 }
 
+function canOpen(entry: LibraryEntry, owner: string | undefined): boolean {
+  if (!isAccountRoute(entry.tourId)) return true;
+  return Boolean(owner && entry.active?.manifest.packId === `pack-${owner}-${entry.tourId}`);
+}
+
 export async function loadLibrary(): Promise<LibraryRow[]> {
   const rows: LibraryRow[] = [];
   const stored = await listLibrary(deps);
+  const owner = stored.some((entry) => isAccountRoute(entry.tourId)) ? await localAccountId() : undefined;
   const known = new Set(stored.map((entry) => entry.tourId));
   const unstored = [...unrecordedFailures.keys()].filter((tourId) => !known.has(tourId)).map((tourId) => withUnrecordedFailure(tourId, undefined)!);
-  for (const entry of [...stored, ...unstored]) {
+  for (const entry of [...stored, ...unstored].filter((candidate) => canOpen(candidate, owner))) {
     rows.push({ entry: withUnrecordedFailure(entry.tourId, entry)!, health: (await inspectPack(deps, entry.tourId)).health });
   }
   return rows;
@@ -295,16 +344,17 @@ export async function loadLibrary(): Promise<LibraryRow[]> {
 export async function openTour(tourId: string): Promise<LibraryRow | undefined> {
   const { entry, health } = await inspectPack(deps, tourId);
   const merged = withUnrecordedFailure(tourId, entry);
-  return merged ? { entry: merged, health } : undefined;
+  return merged && (!isAccountRoute(tourId) || canOpen(merged, await localAccountId())) ? { entry: merged, health } : undefined;
 }
 
 export async function removeTour(tourId: string): Promise<void> {
+  if (isAccountRoute(tourId) && !await openTour(tourId)) return;
   await deletePack(deps, tourId);
   announceChange();
 }
 
 export async function removeAllTours(): Promise<void> {
-  await deleteAllPacks(deps);
+  for (const { entry } of await loadLibrary()) await deletePack(deps, entry.tourId);
   announceChange();
 }
 
@@ -322,8 +372,18 @@ export async function checkTour(tourId: string): Promise<VerifyReport | undefine
 
 /** Reads a JSON document of the active pack straight from device storage. Undefined when the pack has no such file. */
 export async function readPackJson(tourId: string, path: string): Promise<unknown> {
+  if (isAccountRoute(tourId) && !await openTour(tourId)) return undefined;
   const found = await readAsset(deps, tourId, path);
   return found ? (JSON.parse(new TextDecoder().decode(found.data)) as unknown) : undefined;
+}
+
+/** Reads a tile without depending on a service worker controlling this page. */
+export async function readPackTile(tourId: string, path: string): Promise<ArrayBuffer> {
+  const entry = await deps.library.get(tourId);
+  if (!entry || (isAccountRoute(tourId) && !canOpen(entry, await localAccountId()))) throw new Error('Offlinekarte nicht verfügbar.');
+  const found = await readAsset(deps, tourId, path);
+  if (!found) throw new Error('Kachel fehlt im Download.');
+  return new Uint8Array(found.data).buffer;
 }
 
 /** Catalog entry → request for saveTour. */

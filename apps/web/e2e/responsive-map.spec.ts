@@ -74,7 +74,7 @@ test.describe('Requirement: Responsive map', () => {
     await attachScreenshot(page, testInfo, 'phone-dark-sheet-collapsed');
   });
 
-  test('desktop floats the inspector at the left, layer controls at the top right and the profile along the route', async ({ page }, testInfo) => {
+  test('desktop aligns the route panels and keeps the map controls in a single row', async ({ page }, testInfo) => {
     test.skip(isCompact(page), 'Wide layout only');
     await openExample(page);
     const viewport = page.viewportSize()!;
@@ -82,11 +82,15 @@ test.describe('Requirement: Responsive map', () => {
     // Positions are measured in the map area below the app header.
     const area = await box(page.locator('.app'));
     const inspector = await box(page.locator('.inspector'));
-    const controls = await box(page.locator('.display-controls'));
+    const controls = await box(page.getByRole('group', { name: 'Kartenwerkzeuge' }));
     const profile = await box(page.locator('.profile-card'));
     expect(inspector.x).toBeLessThan(40);
     expect(controls.y - area.y).toBeLessThan(40);
     expect(viewport.width - (controls.x + controls.width)).toBeLessThan(40);
+    expect(controls.x + controls.width).toBe(profile.x + profile.width);
+    const nav = await box(page.locator('.maplibregl-ctrl-top-right .maplibregl-ctrl-group'));
+    expect(nav.y).toBeGreaterThan(controls.y + controls.height);
+    expect(nav.x + nav.width).toBe(controls.x + controls.width);
     expect(profile.x).toBeGreaterThan(inspector.x + inspector.width);
     expect(viewport.height - (profile.y + profile.height)).toBeLessThan(40);
     await expect(page.getByTestId('sheet')).toHaveCount(0);
@@ -98,22 +102,27 @@ test.describe('Requirement: Responsive map', () => {
     await attachScreenshot(page, testInfo, 'desktop-light');
   });
 
-  test('the sheet has collapsed, metrics and detail positions reachable by buttons, drag and keys', async ({ page }) => {
+  test('the sheet has collapsed, metrics and detail positions reachable by tapping, dragging and using keys', async ({ page }) => {
     test.skip(!isCompact(page), 'Sheet layout only');
     await openExample(page);
     const sheet = page.getByTestId('sheet');
     const height = async () => (await box(sheet)).height;
 
-    // Buttons
+    // Tap the single grip to open the sheet in steps.
     await setSheet(page, 'collapsed');
     const collapsed = await height();
-    await setSheet(page, 'metrics');
+    const handle = page.locator('.sheet-handle');
+    await handle.tap();
+    await expect(sheet).toHaveAttribute('data-position', 'metrics');
+    await settle(page);
     const metrics = await height();
-    await setSheet(page, 'detail');
+    await handle.tap();
+    await expect(sheet).toHaveAttribute('data-position', 'detail');
+    await settle(page);
     const detail = await height();
     expect(collapsed).toBeLessThan(metrics);
     expect(metrics).toBeLessThan(detail);
-    await expect(page.getByRole('button', { name: 'Blatt vergrößern' })).toBeDisabled();
+    await expect(page.locator('[data-sheet-step]')).toHaveCount(0);
     // The map keeps a usable strip even at the tallest position.
     expect(page.viewportSize()!.height - detail).toBeGreaterThanOrEqual(240);
 
@@ -284,7 +293,7 @@ test.describe('Requirement: Responsive map', () => {
       await page.keyboard.press('ArrowRight');
       await expect.poll(async () => (await box(page.getByTestId('pin-start'))).x).not.toBe(before.x);
       // After a manual move the workspace offers the way back to the whole route.
-      await page.getByRole('button', { name: 'Route zeigen' }).click();
+      await page.getByRole('button', { name: 'Route zentrieren' }).click();
       await settle(page);
       await expectRouteVisible(page);
     }

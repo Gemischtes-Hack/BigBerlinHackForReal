@@ -39,6 +39,7 @@ function scaleBar(metresPerPixel: number): { metres: number; pixels: number; lab
 export interface FallbackMapProps {
   route: RouteParts;
   insets: Insets;
+  devicePosition?: LngLat | undefined;
   register(surface: Surface): () => void;
   onTap(point: Point): void;
 }
@@ -48,7 +49,7 @@ export interface FallbackMapProps {
  * scale. No tiles and no network, so it also carries the workspace while the
  * WebGL map is still loading.
  */
-export function FallbackMap({ route, insets, register, onTap }: FallbackMapProps) {
+export function FallbackMap({ route, insets, register, onTap, devicePosition }: FallbackMapProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
 
@@ -63,8 +64,8 @@ export function FallbackMap({ route, insets, register, onTap }: FallbackMapProps
   }, []);
 
   const projection = useMemo(
-    () => fitProjection(route.line.coordinates, size.width, size.height, insets),
-    [route.line, size.width, size.height, insets.top, insets.right, insets.bottom, insets.left],
+    () => fitProjection(devicePosition ? [...route.line.coordinates, devicePosition] : route.line.coordinates, size.width, size.height, insets),
+    [route.line, devicePosition, size.width, size.height, insets.top, insets.right, insets.bottom, insets.left],
   );
 
   const emitter = useMemo(createEmitter, []);

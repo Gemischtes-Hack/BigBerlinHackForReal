@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { exampleTour } from '@wander/contracts/fixtures';
+import type { GearResult, MealsResult, TourSupplyResults } from '@wander/supplies';
 import { signIn } from './support.ts';
 
 // trip-supplies: profile, "Mein Gear" and the TripSupplies Probelauf against a stubbed API.
@@ -91,4 +93,71 @@ test('the account menu links to Profil & Gear', async ({ page }) => {
   await page.getByRole('menuitem', { name: 'Profil & Gear' }).click();
   await expect(page).toHaveURL(/#profil$/);
   await expect(page.getByRole('heading', { name: 'Profil & Gear', level: 1 })).toBeVisible();
+});
+
+test('saved tour plans reopen from Meine Touren and can be revised with comments', async ({ page }) => {
+  const id = 'a3012917-8ed4-4da2-a72a-31cbfb87bf98';
+  const tour = { ...exampleTour, id };
+  const generatedAt = tour.generatedAt;
+  const mealsResult: MealsResult = {
+    plan: { strategy: 'Gespeicherter Verpflegungsplan', days: [], shopping: [], fuel: [], notes: [] },
+    energy: [], packKg: 5, groupSize: 1, assumptions: [], balance: [], sources: [],
+    totals: { carriedWeightG: 0, totalEur: 0, confirmedEur: 0 }, cost: gearResult.cost,
+  };
+  const stored: TourSupplyResults = { gear: { result: gearResult as GearResult, generatedAt }, meals: { result: mealsResult, generatedAt } };
+  const revisions: string[] = [];
+  await signIn(page);
+  await page.route((url) => url.pathname === '/api/tours', (route) => route.fulfill({
+    json: { tours: [{ id, title: tour.title, savedAt: generatedAt }], next: null },
+  }));
+  await page.route(`**/api/tours/${id}`, (route) => route.fulfill({
+    json: { tour, trip: { days: tour.stages.length, groupSize: 1, children: false }, savedAt: generatedAt },
+  }));
+  await page.route(`**/api/tours/${id}/supplies`, (route) => route.fulfill({ json: stored }));
+  await page.route('**/api/profile', (route) => route.fulfill({ json: { profile: {}, gear: [] } }));
+  await page.route('**/api/supplies/gear', (route) => {
+    revisions.push(route.request().postDataJSON().comment);
+    return route.fulfill({ status: 503, json: { error: 'unavailable', message: 'Testweise nicht verfügbar.' } });
+  });
+  await page.route('**/api/supplies/meals', (route) => {
+    revisions.push(route.request().postDataJSON().comment);
+    const result = { ...mealsResult, plan: { ...mealsResult.plan, strategy: 'Aktualisierter Verpflegungsplan' } };
+    stored.meals = { result, generatedAt };
+    return route.fulfill({ contentType: 'application/x-ndjson', body: JSON.stringify({ type: 'result', result, generatedAt }) + '\n' });
+  });
+
+  await page.goto('/#/');
+  const open = page.getByRole('button', { name: 'Ausrüstung & Essen' });
+  await open.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('dein Vaude Regenjacke')).toBeVisible();
+  await dialog.getByLabel('Änderungswunsch für Ausrüstung').fill('Leichtere Regenjacke');
+  await dialog.getByRole('button', { name: 'Ausrüstung anpassen' }).click();
+  await expect(dialog.getByText('Testweise nicht verfügbar.')).toBeVisible();
+  await expect(dialog.getByText('dein Vaude Regenjacke')).toBeVisible();
+  await dialog.getByRole('tab', { name: 'Verpflegung' }).click();
+  await expect(dialog.getByText('Gespeicherter Verpflegungsplan')).toBeVisible();
+  await dialog.getByLabel('Änderungswunsch für Verpflegung').fill('Mehr Haferflocken');
+  await dialog.getByRole('button', { name: 'Verpflegung anpassen' }).click();
+  await expect(dialog.getByText('Aktualisierter Verpflegungsplan')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Schließen' }).click();
+
+  await page.reload();
+  await open.click();
+  await expect(dialog.getByText('dein Vaude Regenjacke')).toBeVisible();
+  await dialog.getByRole('tab', { name: 'Verpflegung' }).click();
+  await expect(dialog.getByText('Aktualisierter Verpflegungsplan')).toBeVisible();
+  expect(revisions).toEqual(['Leichtere Regenjacke', 'Mehr Haferflocken']);
+
+  await dialog.getByRole('button', { name: 'Schließen' }).click();
+  delete stored.meals;
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await open.click();
+  await dialog.getByRole('tab', { name: 'Verpflegung' }).click();
+  const profile = dialog.getByRole('link', { name: 'Profil ergänzen' });
+  await expect(profile).toBeVisible();
+  expect(await profile.evaluate((link) => {
+    const { color, backgroundColor } = getComputedStyle(link);
+    return color === backgroundColor;
+  })).toBe(false);
 });

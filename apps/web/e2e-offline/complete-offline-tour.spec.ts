@@ -3,7 +3,7 @@
  * WHEN the user selects Für unterwegs speichern, closes the app and relaunches in airplane mode
  * THEN map, terrain, route, profile, cached weather and bulletin remain navigable with timestamps.
  */
-import { EXAMPLE, expect, openSaved, saveExample, test } from './support/fixtures.ts';
+import { EXAMPLE, expect, openExamples, openSaved, saveExample, test } from './support/fixtures.ts';
 
 const DATE_TIME = /\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}/;
 
@@ -24,8 +24,9 @@ test('a saved tour reopens after the app is closed, with the host gone and the n
   });
 
   await expect(page.getByTestId('network')).toHaveText('Offline');
-  await expect(page.getByTestId(`saved-${EXAMPLE}`)).toContainText('Offline verfügbar');
+  await expect(page.getByTestId(`saved-${EXAMPLE}`)).toContainText('Heruntergeladen');
   await expect(page.getByTestId(`saved-${EXAMPLE}`)).toContainText(DATE_TIME);
+  await openExamples(page);
   await expect(page.getByTestId('catalog-unreachable')).toBeVisible();
 
   // Map and terrain: every tile comes from the pack on the device.
@@ -36,13 +37,19 @@ test('a saved tour reopens after the app is closed, with the host gone and the n
   await page.getByTestId('relief').click();
   await expect(page.getByTestId('relief')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('map')).toHaveAttribute('data-failed-tiles', '0');
+  if (browserName === 'chromium') {
+    await page.context().grantPermissions(['geolocation']);
+    await page.context().setGeolocation({ latitude: 46.021, longitude: 7.749, accuracy: 12 });
+    await page.getByRole('button', { name: 'Aktuellen Standort anzeigen' }).click();
+    await expect(page.getByRole('img', { name: 'Aktueller Standort' })).toBeVisible();
+  }
 
   // The stored conditions sit below the map: the screen has to scroll for the user, not only for a script.
-  const screen = page.locator('.offline-app');
+  const screen = page.locator('.shell-main');
   expect(await screen.evaluate((element) => getComputedStyle(element).overflowY === 'auto' && element.scrollHeight > element.clientHeight)).toBe(true);
   if (browserName === 'chromium') {
-    // Away from the map, which takes the wheel for zooming.
-    await page.getByTestId('tour-copy').hover();
+    // An unmodified wheel scroll over the embedded map must scroll the page.
+    await page.getByTestId('map').locator('canvas').hover();
     const before = await screen.evaluate((element) => element.scrollTop);
     await page.mouse.wheel(0, 400);
     await expect.poll(() => screen.evaluate((element) => element.scrollTop)).toBeGreaterThan(before);
@@ -66,7 +73,11 @@ test('a saved tour reopens after the app is closed, with the host gone and the n
   await expect(weather).toContainText('veraltet');
   await expect(page.getByTestId('weather-stage-3')).toContainText('nicht geprüft');
   await expect(page.getByTestId('unassessed-stage-3')).toContainText('Wetter für diesen Abschnitt nicht geprüft');
-  await expect(page.getByTestId('gaps')).toContainText('Beispielmodell A: teilweise geprüft');
+  const gaps = page.getByTestId('gaps');
+  await expect(gaps).toHaveJSProperty('open', false);
+  await gaps.locator('summary').click();
+  await expect(gaps).toHaveJSProperty('open', true);
+  await expect(gaps).toContainText('Beispielmodell A: teilweise geprüft');
   await expect(page.getByTestId('evidence-ev-weather-a')).toHaveAttribute('data-status', 'stale');
   await expect(page.getByTestId('evidence-ev-weather-b')).toHaveAttribute('data-status', 'unavailable');
   await expect(page.getByTestId('evidence-ev-weather-b')).toContainText('nicht geprüft');

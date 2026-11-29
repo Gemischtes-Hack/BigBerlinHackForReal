@@ -73,6 +73,8 @@ test('a draft is validated: broken itineraries are dropped and the last night is
   assert.equal(draft.warnings.length, 1);
   assert.deepEqual(draft.assumptions, ['Trittsicher']);
   assert.throws(() => validateDraft({ itineraries: [] }, 1));
+  const route = raw.itineraries[0]!;
+  assert.throws(() => validateDraft({ itineraries: [{ ...route, stages: [...route.stages, ...route.stages] }] }, 2), /4 gültige Etappen statt 2/);
 });
 
 test('every day is measured from its own geometry; a failed day is flagged, not guessed', () => {

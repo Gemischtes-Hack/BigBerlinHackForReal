@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { RECORDED_DIR, loadExampleTour } from '../src/app.ts';
 import { readGzipJson } from '../src/forecast/inputs.ts';
-import { ENSEMBLE_MODELS, ProviderError, anchorsFor, ensembleUrl, parseEnsemble } from '../src/providers/open-meteo.ts';
+import { ENSEMBLE_MODELS, ProviderError, anchorsFor, ensembleUrl, fetchEnsembles, parseEnsemble } from '../src/providers/open-meteo.ts';
 import { parseSlf } from '../src/providers/slf.ts';
 
 const tour = loadExampleTour();
@@ -75,4 +75,41 @@ test('the recorded SLF bulletin places the tour in Zermatt with its rating and p
 test('a bulletin without entries for the tour is unsupported region, malformed input is rejected', () => {
   assert.equal(parseSlf({ type: 'FeatureCollection', features: [] }, tour, NOW).evidence.status, 'unsupported_region');
   assert.throws(() => parseSlf({ nope: true }, tour, NOW), ProviderError);
+});
+
+test('forecast requests share one in-flight burst and honor the rate-limit cooldown', async () => {
+  let calls = 0;
+  const fetch = async () => {
+    calls++;
+    return new Response('{}', { status: 429, headers: { 'retry-after': '120' } });
+  };
+  const [a, b] = await Promise.all([fetchEnsembles(tour, { fetch, nowMs: NOW }), fetchEnsembles(tour, { fetch, nowMs: NOW })]);
+  assert.ok(calls <= 2);
+  assert.ok(a.every(({ input }) => input.evidence.status === 'unavailable' && input.evidence.detail?.includes('429')));
+  assert.deepEqual(a, b);
+  const after = calls;
+  await fetchEnsembles(tour, { fetch, nowMs: NOW + 60_000 });
+  assert.equal(calls, after);
+  await fetchEnsembles(tour, { fetch, nowMs: NOW + 60_000, departureMs: NOW + 180 * 86_400_000 });
+  assert.equal(calls, after);
+});
+
+test('a planned tour fetches the global ensemble first and queries only route days plus icing history', async () => {
+  const requests: URL[] = [];
+  const fetch = async (request: string) => {
+    requests.push(new URL(request));
+    return new Response(JSON.stringify({ reason: 'Daily API request limit exceeded.' }), { status: 429 });
+  };
+  const departure = NOW + 7 * 86_400_000;
+  const options = { fetch, nowMs: NOW, departureMs: departure, arrivalMs: departure + 86_400_000 };
+  const models = await fetchEnsembles(tour, options);
+  assert.equal(requests.length, 1);
+  const params = requests[0]!.searchParams;
+  assert.equal(params.get('models'), 'ecmwf_ifs025_ensemble');
+  assert.equal(params.get('start_date'), new Date(departure - 86_400_000).toISOString().slice(0, 10));
+  assert.equal(params.get('end_date'), new Date(options.arrivalMs + 3_600_000).toISOString().slice(0, 10));
+  assert.equal(params.has('forecast_days'), false);
+  assert.match(models.find(({ model }) => model.key === 'ecmwf')?.input.evidence.detail ?? '', /Tageskontingent/);
+  await fetchEnsembles(tour, { ...options, nowMs: NOW + 15 * 60_000 });
+  assert.equal(requests.length, 1);
 });

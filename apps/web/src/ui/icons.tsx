@@ -68,6 +68,12 @@ export const SlidersIcon = (p: IconProps) => (
   </Icon>
 );
 
+export const CenterRouteIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M2.5 7V3h4m7 0h4v4m0 6v4h-4m-7 0h-4v-4M6 12.5l3-5 3 4 2-3" {...stroke} />
+  </Icon>
+);
+
 export const TargetIcon = (p: IconProps) => (
   <Icon {...p}>
     <circle cx="10" cy="10" r="5.5" {...stroke} />

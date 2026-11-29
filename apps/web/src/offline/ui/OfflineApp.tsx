@@ -21,10 +21,12 @@ function useHashRoute(): string {
  * (`#/`, `#/tour/<id>`, `#/diagnose`). Self-contained: its styles are scoped
  * to `.offline-app` and it brings its own header.
  */
-export function OfflineApp() {
+export function OfflineApp({ mapTourId }: { mapTourId?: string } = {}) {
   const route = useHashRoute();
   const online = useOnline();
   const tour = /^\/tour\/([A-Za-z0-9][A-Za-z0-9._-]{0,63})$/.exec(route);
+
+  if (mapTourId) return <div className="offline-app"><TourScreen key={mapTourId} tourId={mapTourId} fromMap /></div>;
 
   return (
     <div className="offline-app">

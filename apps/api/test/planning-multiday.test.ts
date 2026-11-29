@@ -18,7 +18,8 @@ function brouterAnswer(url: string) {
   const pairs = (new URL(url).searchParams.get('lonlats') ?? '').split('|').map((p) => p.split(',').map(Number) as [number, number]);
   const a = pairs[0]!;
   const b = pairs[pairs.length - 1]!;
-  const mid = [(a[0] + b[0]) / 2 + 0.01, (a[1] + b[1]) / 2];
+  const option = Number(new URL(url).searchParams.get('alternativeidx'));
+  const mid = [(a[0] + b[0]) / 2 + 0.01 + option * 0.02, (a[1] + b[1]) / 2];
   return json({ features: [{ geometry: { coordinates: [[...a, 1000], [...mid, 2200], [...b, 1500]] } }] });
 }
 
@@ -32,7 +33,7 @@ test('the agent plans two days with Gemini function calling; the app re-measures
       const body = JSON.parse(String(init?.body));
       geminiBodies.push(body);
       if (!body.tools) {
-        return json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ region: 'Stubaital', days: 2, groupSize: 4, destinations: [] }) }] } }] });
+        return json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ region: 'Stubaital', days: 4, groupSize: 4, destinations: [] }) }] } }] });
       }
       agentTurn += 1;
       if (agentTurn === 1) {
@@ -99,7 +100,8 @@ test('the agent plans two days with Gemini function calling; the app re-measures
   assert.equal(plan.planner.kind, 'agent');
   assert.equal(plan.planner.geminiCalls, 3);
   assert.deepEqual([plan.intent.days.value, plan.intent.groupSize.value, plan.intent.date.value], [2, 4, '2026-12-12']);
-  assert.equal(plan.itineraries.length, 1);
+  assert.equal(plan.itineraries.length, 3);
+  assert.ok(plan.itineraries.every((candidate: { days: unknown[] }) => candidate.days.length === 2));
   const it = plan.itineraries[0];
   assert.equal(it.days.length, 2);
   assert.deepEqual(it.days.map((d: { date: string }) => d.date), ['2026-12-12', '2026-12-13']);
@@ -112,15 +114,15 @@ test('the agent plans two days with Gemini function calling; the app re-measures
   const second = geminiBodies.filter((b) => b.tools).at(1)!;
   assert.equal(second.contents[1]!.parts[0]!['thoughtSignature'], 'sig-1');
   assert.equal((second.contents[2]!.parts[0]!['functionResponse'] as { id: string }).id, 'c1');
-  // Day 1 was routed by the agent's check and reused; day 2 once for the measurement.
-  assert.equal(plan.planner.routerCalls, 2);
+  // Both base stages and two alternate tracks per stage are measured once.
+  assert.equal(plan.planner.routerCalls, 6);
 
   const made = await app.inject({ method: 'POST', url: '/planning/tour', payload: { plan, itineraryId: it.id } });
   assert.equal(made.statusCode, 200, made.body);
   const { tour, trip } = made.json();
   assert.notEqual(parseTour(tour).outcome, 'invalid');
   assert.deepEqual(trip, { days: 2, groupSize: 4, children: false });
-  assert.equal(tour.timeZone, 'Europe/Zurich');
+  assert.equal(tour.timeZone, 'Europe/Vienna');
   assert.deepEqual(tour.stages.map((s: { name: string }) => s.name), ['Tag 1: Neustift → Starkenburger Hütte', 'Tag 2: Starkenburger Hütte → Fulpmes']);
   assert.deepEqual(tour.stages.map((s: { departureAt: string }) => s.departureAt), ['2026-12-12T07:00:00Z', '2026-12-13T07:00:00Z']);
 
@@ -161,7 +163,7 @@ test('without keys a three-day request is planned by rules: one day after the ot
   assert.equal(made.json().trip.groupSize, 4);
 });
 
-test('form fields win over the sentence; a failed day is flagged and cannot become a tour', async () => {
+test('form fields win over the sentence and a failed route is retried before it becomes a tour', async () => {
   let routed = 0;
   const f = async (url: string) => {
     if (url.includes('generativelanguage') || url.includes('tavily')) throw new TypeError('fetch failed');
@@ -179,9 +181,7 @@ test('form fields win over the sentence; a failed day is flagged and cannot beco
   const plan = lines(res.body).at(-1).plan;
   assert.deepEqual([plan.intent.days.value, plan.intent.days.source, plan.intent.groupSize.value, plan.intent.children.value], [2, 'explicit', 3, true]);
   const it = plan.itineraries[0];
-  assert.deepEqual(it.failedDays, [2]);
-  assert.ok(it.days[1].routingError.includes('BRouter HTTP 400'));
-  const made = await app.inject({ method: 'POST', url: '/planning/tour', payload: { plan, itineraryId: it.id } });
-  assert.equal(made.statusCode, 422);
-  assert.match(made.json().error, /Tag 2/);
+  assert.deepEqual(it.failedDays, []);
+  assert.equal(it.days.length, 2);
+  assert.ok(routed > 2);
 });

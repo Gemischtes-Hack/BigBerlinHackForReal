@@ -94,6 +94,8 @@ export interface TripMeta {
   days: number;
   groupSize: number;
   children: boolean;
+  overnights?: OvernightType[];
+  region?: string;
 }
 
 export const tripMeta = (intent: Intent): TripMeta => ({
@@ -149,14 +151,13 @@ export function validateDraft(raw: unknown, wantedDays: number): { draft: PlanDr
         ...(notes ? { notes } : {}),
       });
     }
-    if (stages.length === 0) {
-      problems.push(`Variante ${i + 1}: keine gültige Etappe`);
+    if (stagesRaw.length !== wantedDays || stages.length !== wantedDays) {
+      problems.push(`Variante ${i + 1}: ${stages.length} gültige Etappen statt ${wantedDays} Tage`);
       return;
     }
     // The last day ends the trip; an overnight there would be invented.
     const last = stages[stages.length - 1] as StageDraft;
     if (stages.length === wantedDays && last.overnight.type !== 'none') last.overnight = { type: 'none', name: '' };
-    if (stages.length !== wantedDays) problems.push(`Variante ${i + 1}: ${stages.length} statt ${wantedDays} Tage geplant`);
     itineraries.push({ title: text(it['title'], 160) || `Variante ${i + 1}`, summary: text(it['summary'], 800), stages });
   });
   if (itineraries.length === 0) throw new DraftError(problems[0] ?? 'Plan ohne Varianten');

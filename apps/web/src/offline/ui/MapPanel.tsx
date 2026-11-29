@@ -1,41 +1,74 @@
 import { useEffect, useRef, useState } from 'react';
+import { colors, type ThemeName } from '@wander/theme';
+import { Anchored, Callout } from '../../map/MapAnchors.tsx';
+import { MapLocation } from '../../map/MapLocation.tsx';
+import { deviceMarker } from '../../map/deviceMarker.ts';
+import { buildStyle as buildSharedStyle } from '../../map/style.ts';
+import { createEmitter, SurfaceContext, type Surface } from '../../map/surface.ts';
+import { isPoiOverview, visiblePois } from '../../map/visiblePois.ts';
+import type { LngLat } from '../../tour/model.ts';
+import { CenterRouteIcon } from '../../ui/icons.tsx';
+import { usePreferences } from '../../ui/hooks.ts';
 
-import { AttributionControl, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl';
-import type { GeoJSONSourceSpecification, StyleSpecification } from 'maplibre-gl';
+import { addProtocol, AttributionControl, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl';
+import type { GeoJSONSource, GeoJSONSourceSpecification, LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 
-import { packAssetUrl } from '../client.ts';
-import type { Tour, TourFeatureCollection } from '@wander/contracts';
+import { packAssetUrl, readPackTile } from '../client.ts';
+import type { Poi, Tour, TourFeatureCollection } from '@wander/contracts';
 
 import type { MapDescriptor } from '../pack-documents.ts';
+import { CloseIcon } from '../../ui/icons.tsx';
+import { PoiMarker, PoiReadout } from '../../ui/poi.tsx';
 import { routeBounds } from '../tour-distance.ts';
 
-/**
- * PLACEHOLDER map for the offline tour view. The map workspace (lane A) owns the
- * map; its component replaces this one and keeps reading tiles through
- * `packAssetUrl` and the pack's map descriptor.
- */
-
-// The worker script is a build asset, so the service worker can serve it without a network.
+// Published builds normally serve tiles through the worker. Vite development
+// and the first page before worker activation can already read installed tiles.
 setWorkerUrl(workerUrl);
+addProtocol('wander-pack', async ({ url }, controller) => {
+  const path = new URL(url);
+  const data = await readPackTile(path.hostname, path.pathname.slice(1));
+  controller.signal.throwIfAborted();
+  return { data };
+});
+const tileUrl = (id: string, path: string) => navigator.serviceWorker?.controller
+  ? packAssetUrl(id, path)
+  : `wander-pack://${id}/${path}`;
 
 interface Props {
   tourId: string;
   tour: Tour;
   /** Stage lines, hazard stretches, waypoints and stops: the pack's route overlay. */
   overlay: TourFeatureCollection;
-  descriptor: MapDescriptor;
+  descriptor?: MapDescriptor | undefined;
+  online?: boolean;
   attribution: string[];
   /** Position highlighted from the profile. */
   marker: [number, number] | undefined;
+  location?: [number, number] | undefined;
 }
 
-/** Colours are the light-theme roles of docs/design.md; they move to packages/theme with the map workspace. */
-function buildStyle({ tourId, overlay, descriptor }: Props): StyleSpecification {
-  const dem = {
+const emptyRoute = { line: { coordinates: [], at: [], totalM: 0 }, others: [], intervals: [], selected: null };
+
+/** The stored source supplies the tiles; the common style supplies the cartography. */
+function buildStyle({ tourId, overlay, descriptor, online }: Props, theme: ThemeName, relief = false): StyleSpecification {
+  const c = colors[theme];
+  const vector = descriptor?.basemap.format === 'vector';
+  const shared = buildSharedStyle({ theme, basemap: vector ? 'simple' : 'topo', route: emptyRoute, contours: null });
+  const basemap: SourceSpecification | undefined = descriptor ? {
+    type: vector ? 'vector' : 'raster',
+    tiles: [tileUrl(tourId, descriptor.basemap.tiles)],
+    minzoom: descriptor.basemap.minzoom, maxzoom: descriptor.basemap.maxzoom, bounds: descriptor.bounds,
+    ...(vector ? {} : { tileSize: descriptor.basemap.tileSize }),
+  } : online ? shared.sources.topo : undefined;
+  const baseId = vector ? 'basemap' : 'topo';
+  // Without a glyph URL, MapLibre draws labels using local fonts.
+  const baseLayers = shared.layers.filter((layer) => 'source' in layer && layer.source === baseId);
+  const layer = (id: string) => shared.layers.find((entry) => entry.id === id) as Extract<LayerSpecification, { type: 'line' }>;
+  const dem = descriptor?.terrain && {
     type: 'raster-dem' as const,
-    tiles: [packAssetUrl(tourId, descriptor.terrain.tiles)],
+    tiles: [tileUrl(tourId, descriptor.terrain.tiles)],
     tileSize: descriptor.terrain.tileSize,
     minzoom: descriptor.terrain.minzoom,
     maxzoom: descriptor.terrain.maxzoom,
@@ -44,32 +77,26 @@ function buildStyle({ tourId, overlay, descriptor }: Props): StyleSpecification 
   };
   return {
     version: 8,
+    ...(dem && relief ? { terrain: { source: 'terrain', exaggeration: 1.3 } } : {}),
     sources: {
-      basemap: {
-        type: 'raster',
-        tiles: [packAssetUrl(tourId, descriptor.basemap.tiles)],
-        tileSize: descriptor.basemap.tileSize,
-        minzoom: descriptor.basemap.minzoom,
-        maxzoom: descriptor.basemap.maxzoom,
-        bounds: descriptor.bounds,
-      },
+      ...(basemap ? { [baseId]: basemap } : {}),
       // MapLibre wants separate sources for shading and for the 3D surface.
-      hillshade: dem,
-      terrain: dem,
+      ...(dem ? { hillshade: dem, terrain: dem } : {}),
       // Handed over as an object read from device storage, so the map's worker needs no network path of its own.
       tour: { type: 'geojson', data: overlay as unknown as GeoJSONSourceSpecification['data'] },
     },
     layers: [
-      { id: 'land', type: 'background', paint: { 'background-color': '#E8EBDE' } },
-      { id: 'basemap', type: 'raster', source: 'basemap' },
-      { id: 'hillshade', type: 'hillshade', source: 'hillshade', paint: { 'hillshade-exaggeration': 0.3, 'hillshade-shadow-color': '#506457' } },
+      { id: 'land', type: 'background', paint: { 'background-color': c.land } },
+      ...(basemap ? baseLayers.filter((entry) => entry.type !== 'symbol') : []),
+      ...(dem ? [{ id: 'hillshade', type: 'hillshade' as const, source: 'hillshade', paint: { 'hillshade-exaggeration': 0.3, 'hillshade-shadow-color': c.contour } }] : []),
+      ...(basemap ? baseLayers.filter((entry) => entry.type === 'symbol') : []),
       {
         id: 'route-casing',
         type: 'line',
         source: 'tour',
         filter: ['==', ['get', 'feature'], 'stage'],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#FAFBF6', 'line-width': 8 },
+        paint: layer('route-casing').paint,
       },
       {
         id: 'route',
@@ -77,7 +104,7 @@ function buildStyle({ tourId, overlay, descriptor }: Props): StyleSpecification 
         source: 'tour',
         filter: ['==', ['get', 'feature'], 'stage'],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#1C6C50', 'line-width': 4 },
+        paint: layer('route-line').paint,
       },
       {
         id: 'hazards',
@@ -85,22 +112,14 @@ function buildStyle({ tourId, overlay, descriptor }: Props): StyleSpecification 
         source: 'tour',
         filter: ['==', ['get', 'feature'], 'hazard'],
         layout: { 'line-cap': 'butt' },
-        paint: { 'line-color': ['match', ['get', 'severity'], 'hazard', '#BD3033', '#925300'], 'line-width': 6, 'line-dasharray': [1, 0.6] },
-      },
-      // Places along the route, from tour.json; the list below names them.
-      {
-        id: 'pois',
-        type: 'circle',
-        source: 'tour',
-        filter: ['==', ['get', 'feature'], 'poi'],
-        paint: { 'circle-radius': 4, 'circle-color': '#FAFBF6', 'circle-stroke-color': '#505E55', 'circle-stroke-width': 1.5 },
+        paint: { 'line-color': ['match', ['get', 'severity'], 'hazard', c.hazard, c.caution], 'line-width': 6, 'line-dasharray': [1, 0.6] },
       },
       {
         id: 'stops',
         type: 'circle',
         source: 'tour',
         filter: ['==', ['get', 'feature'], 'stop'],
-        paint: { 'circle-radius': 5, 'circle-color': '#FAFBF6', 'circle-stroke-color': '#17231E', 'circle-stroke-width': 2 },
+        paint: { 'circle-radius': 5, 'circle-color': c.inspector, 'circle-stroke-color': c.textPrimary, 'circle-stroke-width': 2 },
       },
     ],
   };
@@ -113,14 +132,72 @@ function pin(className: string, label: string): HTMLElement {
   return element;
 }
 
+const POI_INSETS = { top: 0, left: 0, right: 0, bottom: 0 };
+
+function OfflineMapPlaces({ map, surface, tour }: { map: MapLibreMap; surface: Surface; tour: Tour }) {
+  const [view, setView] = useState<{ pois: Poi[]; overview: boolean }>({ pois: [], overview: false });
+  const [selected, setSelected] = useState<string>();
+  const selectedPoi = tour.pois?.find(({ id }) => id === selected);
+
+  useEffect(() => {
+    const update = () => {
+      const { clientWidth: width, clientHeight: height } = map.getContainer();
+      const candidates = (tour.pois ?? []).filter((poi) => {
+        const { x, y } = surface.project(poi.position);
+        return x >= 0 && x <= width && y >= 0 && y <= height;
+      });
+      const taken = [...tour.stages.map((stage) => stage.from.position), tour.stages.at(-1)!.to.position].map(surface.project);
+      const metresPerPixel = 40_075_017 * Math.cos(map.getCenter().lat * Math.PI / 180) / (512 * 2 ** map.getZoom());
+      setView({ pois: visiblePois(candidates, surface.project, taken, metresPerPixel, selected), overview: isPoiOverview(metresPerPixel) });
+    };
+    update();
+    map.on('moveend', update);
+    map.on('resize', update);
+    return () => { map.off('moveend', update); map.off('resize', update); };
+  }, [map, surface, selected, tour.pois, tour.stages]);
+
+  useEffect(() => {
+    const close = () => setSelected(undefined);
+    map.on('click', close);
+    return () => { map.off('click', close); };
+  }, [map]);
+
+  return (
+    <SurfaceContext value={surface}>
+      <div className="map-overlay">
+        {view.pois.map((poi) => (
+          <Anchored key={poi.id} lngLat={poi.position} className="poi-anchor">
+            <PoiMarker poi={poi} compact={view.overview} selected={poi.id === selected} onClick={() => setSelected(poi.id === selected ? undefined : poi.id)} />
+          </Anchored>
+        ))}
+        {selectedPoi && (
+          <Callout lngLat={selectedPoi.position} insets={POI_INSETS}>
+            <PoiReadout poi={selectedPoi} />
+            <button type="button" className="icon-button callout-close" aria-label="Ort schließen" onClick={() => setSelected(undefined)}>
+              <CloseIcon size={16} />
+            </button>
+          </Callout>
+        )}
+      </div>
+    </SurfaceContext>
+  );
+}
+
 export function MapPanel(props: Props) {
+  const { theme } = usePreferences();
+  const renderedTheme = useRef(theme);
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | undefined>(undefined);
   const markerRef = useRef<Marker | undefined>(undefined);
+  const liveMarker = useRef<Marker | undefined>(undefined);
   const [state, setState] = useState<'loading' | 'ready' | 'unsupported'>('loading');
   const [failedTiles, setFailedTiles] = useState(0);
   const [relief, setRelief] = useState(false);
-  const { tour, descriptor, attribution, marker } = props;
+  const [surface, setSurface] = useState<Surface>();
+  const [requestedPosition, setRequestedPosition] = useState<LngLat>();
+  const [isBeyondDownload, setIsBeyondDownload] = useState(false);
+  const { tour, descriptor, attribution, marker, location } = props;
+  const devicePosition = location ?? requestedPosition;
 
   useEffect(() => {
     if (!container.current) return undefined;
@@ -128,16 +205,18 @@ export function MapPanel(props: Props) {
     try {
       map = new MapLibreMap({
         container: container.current,
-        style: buildStyle(props),
+        style: buildStyle(props, theme),
         bounds: routeBounds(tour),
         fitBoundsOptions: { padding: 48 },
-        maxBounds: [
-          [descriptor.bounds[0], descriptor.bounds[1]],
-          [descriptor.bounds[2], descriptor.bounds[3]],
-        ],
-        minZoom: descriptor.basemap.minzoom,
-        maxZoom: descriptor.basemap.maxzoom + 1.5,
+        ...(descriptor ? { maxBounds: [[descriptor.bounds[0], descriptor.bounds[1]], [descriptor.bounds[2], descriptor.bounds[3]]],
+          minZoom: descriptor.basemap.minzoom, maxZoom: descriptor.basemap.maxzoom + 1.5 } : {}),
         attributionControl: false,
+        cooperativeGestures: true,
+        locale: {
+          'CooperativeGesturesHandler.WindowsHelpText': 'Strg + Scrollen zum Zoomen',
+          'CooperativeGesturesHandler.MacHelpText': '⌘ + Scrollen zum Zoomen',
+          'CooperativeGesturesHandler.MobileHelpText': 'Karte mit zwei Fingern verschieben',
+        },
         dragRotate: false,
       });
     } catch {
@@ -146,27 +225,52 @@ export function MapPanel(props: Props) {
       return undefined;
     }
     mapRef.current = map;
+    const emitter = createEmitter();
+    setSurface({
+      project: ([lng, lat]) => map.project([lng, lat]),
+      subscribe: emitter.subscribe,
+    });
+    map.on('move', emitter.emit);
+    map.on('resize', emitter.emit);
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
     map.addControl(new AttributionControl({ compact: true, customAttribution: attribution }), 'bottom-right');
     map.on('error', (event) => {
       if ('sourceId' in event) setFailedTiles((count) => count + 1);
     });
     map.once('idle', () => setState('ready'));
+    const observer = new ResizeObserver(() => map.resize());
+    observer.observe(container.current);
 
-    // Labels are DOM markers: a text layer would need glyph files in every pack.
+    // Keep stage markers as HTML so they use the same styling as the map controls.
     tour.stages.forEach((stage, index) => {
       new Marker({ element: pin('offline-map-pin', String(index + 1)), anchor: 'center' }).setLngLat(stage.from.position).addTo(map);
     });
     new Marker({ element: pin('offline-map-pin offline-map-pin--end', 'Ziel'), anchor: 'center' }).setLngLat(tour.stages.at(-1)!.to.position).addTo(map);
 
     return () => {
+      observer.disconnect();
       mapRef.current = undefined;
       markerRef.current = undefined;
+      liveMarker.current = undefined;
       map.remove();
     };
     // The panel is remounted (keyed by pack version) when the tour changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || renderedTheme.current === theme) return;
+    renderedTheme.current = theme;
+    map.setStyle(buildStyle(props, theme, relief), { diff: true });
+    // Other map changes are handled through the existing layer and pack lifecycle.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [theme]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (state === 'ready') map?.getSource<GeoJSONSource>('tour')?.setData(props.overlay as unknown as GeoJSONSourceSpecification['data']);
+  }, [props.overlay, state]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -179,6 +283,19 @@ export function MapPanel(props: Props) {
     markerRef.current ??= new Marker({ element: pin('offline-map-pin offline-map-pin--cursor', ''), anchor: 'center' }).setLngLat(marker).addTo(map);
     markerRef.current.setLngLat(marker);
   }, [marker]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (!devicePosition) {
+      liveMarker.current?.remove();
+      liveMarker.current = undefined;
+      return;
+    }
+    const [longitude, latitude] = devicePosition;
+    liveMarker.current ??= deviceMarker(devicePosition).addTo(map);
+    liveMarker.current.setLngLat([longitude, latitude]);
+  }, [devicePosition]);
 
   const toggleRelief = () => {
     const map = mapRef.current;
@@ -200,12 +317,43 @@ export function MapPanel(props: Props) {
   return (
     <div className="offline-map" data-testid="map" data-map-state={state} data-failed-tiles={failedTiles}>
       <div ref={container} className="offline-map__canvas" role="region" aria-label={`Karte der Tour ${tour.title}`} />
-      <button type="button" className="button offline-map__relief" aria-pressed={relief} onClick={toggleRelief} data-testid="relief">
-        Gelände 3D
-      </button>
+      {state === 'ready' && surface && mapRef.current && <OfflineMapPlaces tour={tour} map={mapRef.current} surface={surface} />}
+      {state === 'ready' && (
+        <div className="offline-map__actions">
+          {descriptor?.terrain && <button type="button" className="button offline-map__relief" aria-pressed={relief} onClick={toggleRelief} data-testid="relief">
+            Gelände 3D
+          </button>}
+          <button type="button" className="icon-button panel offline-map__relief" aria-label="Route zentrieren" title="Route zentrieren" onClick={() => {
+            const map = mapRef.current;
+            if (!map) return;
+            if (isBeyondDownload && descriptor) {
+              const [west, south, east, north] = descriptor.bounds;
+              map.setMaxBounds([[west, south], [east, north]]);
+              setIsBeyondDownload(false);
+            }
+            map.fitBounds(routeBounds(tour), { padding: 48, duration: 0 });
+          }}><CenterRouteIcon /></button>
+        </div>
+      )}
+      <MapLocation onLocation={([longitude, latitude]) => {
+        const map = mapRef.current;
+        if (!map) return;
+        setRequestedPosition([longitude, latitude]);
+        const bounds = descriptor?.bounds;
+        const isOutside = bounds && (longitude < bounds[0] || latitude < bounds[1] || longitude > bounds[2] || latitude > bounds[3]);
+        if (isOutside) {
+          map.setMaxBounds(null);
+          setIsBeyondDownload(true);
+        }
+        map.easeTo({
+          center: [longitude, latitude],
+          duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450,
+        });
+        return isOutside ? 'Dein Standort liegt außerhalb der heruntergeladenen Karte.' : undefined;
+      }} />
       {failedTiles > 0 ? (
         <p className="notice notice--caution offline-map__warning" role="status">
-          Einige Kartenkacheln fehlen auf dem Gerät.
+          {descriptor ? 'Einige Kartenkacheln fehlen auf dem Gerät.' : 'Einige Kartenkacheln konnten nicht geladen werden.'}
         </p>
       ) : null}
     </div>

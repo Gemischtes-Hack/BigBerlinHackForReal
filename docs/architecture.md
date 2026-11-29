@@ -1,22 +1,25 @@
 # Architecture and ownership
 
-| Workspace | Planned stack | Responsibility |
+| Workspace | Stack | Responsibility |
 |---|---|---|
-| apps/web | React, TypeScript, Vite, MapLibre GL JS, Radix UI | Responsive map, planning controls and installable offline shell |
-| apps/api | Node, TypeScript, Fastify | Authenticated endpoints, provider credentials, routing jobs, evidence and downloadable packs |
-| apps/ios | Expo, React Native, React Native Paper | Conditional native client after offline pack feasibility test |
-| packages/contracts | TypeScript, Zod | Versioned tour and provider evidence schemas plus shared fixtures |
-| packages/theme | Semantic design tokens | Color, spacing, typography and state roles mapped to web and native primitives |
-| packages/offline | Portable TypeScript | Pack validation, deterministic answer handlers and storage interfaces |
+| apps/web | React, TypeScript, Vite, MapLibre GL JS, Radix UI | Planning, map, account UI, offline storage and field companion |
+| apps/api | Node, TypeScript, Fastify | Accounts, persistence, routing, provider calls and evidence |
+| apps/ios | SwiftUI and Swift Package Manager | Native fixture-pack spike and macOS check |
+| packages/contracts | TypeScript, Zod | Versioned tour and evidence schemas and shared fixtures |
+| packages/planning, forecast, regional, supplies | TypeScript | Route measurement, evidence assessment and gear and meal rules |
+| packages/theme | Semantic design tokens | Colors, typography, spacing and state roles |
+| packages/offline | Portable TypeScript | Pack validation, storage interfaces and local answer logic |
 
-Only the planning CLI is installed today. Add each runtime dependency in its owning change. Use npm workspaces from the root and commit the root lockfile. Keep browser and device storage adapters in their clients.
+Use npm workspaces from the root and commit the root lockfile. Keep browser and device storage adapters in the client. See [Product status](product-status.md) for the behaviors available on main.
 
-## One tour from request to trail
+## Route and storage
 
-The API converts a request into editable fields. After confirmation, routing and elevation providers supply geometry and measurements. The planner attaches evidence to stage distances and predicted arrival times. The web client renders the same stage IDs in the map, inspector and elevation profile. The offline exporter snapshots those records with licensed assets and source times. The field companion reads the snapshot locally. Emergency controls use fixed rules independent of the model.
+The API extracts trip constraints and measures routes on the trail network. A chosen itinerary becomes a versioned tour with stages, profile, geometry and evidence references. The map and offline pack reuse those stage identities. Hosted mode stores account data in PostgreSQL. Credential-free loopback development can use ignored JSON files. The web app stores installed packs in IndexedDB and Cache Storage.
 
-Keep third-party responses behind provider adapters. At adapter boundaries validate payloads, region, validity period and units. A fallback carries its own source identity. Preserve unknowns through rendering and export. Handle location consent on-device and keep raw coordinates, GPX, voice, health data and credentials out of routine logs.
+## Account and download design
 
-## Configuration
+The [tour planning change](../openspec/changes/tour-planning-reliability/proposal.md) groups measured alternatives under persistent plan IDs. A route and its last gear and meal results reopen from the account. The download is a device-local snapshot with licensed map, profile and eligible evidence. Provision the tile source before enabling planned-route downloads in the hosted environment.
 
-For future live API work, copy the root .env.example to apps/api/.env.local and fill only the provider keys needed for your change. The API bootstrap change must load this file explicitly and validate configuration. Production injects equivalent values from the host secret store. Keep credentials out of client builds and fixtures. Document attribution, terms and offline redistribution rights before shipping any map or forecast pack.
+## Providers and configuration
+
+Use the root `.env.example` and the [README's API instructions](../README.md#api-and-signed-in-web-demo). Hosted deployments inject secrets through the host secret store. Validate provider model identity, region, validity and units at the adapter boundary. Preserve stale and missing data through the map, exported snapshots and field answers. Handle field location consent on-device, and exclude personal coordinates, GPX, voice, health data and credentials from routine logs. Document offline distribution rights for each asset before enabling downloads.

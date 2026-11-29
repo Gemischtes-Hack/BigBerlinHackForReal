@@ -14,6 +14,7 @@ import {
   matchOwned,
   missingForEnergy,
   parseTrip,
+  parseSupplyComment,
   PRICE_DOMAINS,
   priceAppears,
   priceFromResults,
@@ -37,12 +38,14 @@ import {
 } from '@wander/supplies';
 import type { Fetch, PlanningConfig } from '../planning/providers.ts';
 import { S, geminiJson, sourcesBlock, tavilySearch, type Usage } from './providers.ts';
+import { isRouteId, type TourStore } from '../persistence/tours.ts';
 import type { ProfileStore } from './store.ts';
 
 export interface SuppliesDeps {
   config: PlanningConfig;
   fetch: Fetch;
   store: ProfileStore;
+  tours?: TourStore;
   now: () => number;
   /** Missing items researched per run (cost cap). */
   maxResearch?: number;
@@ -111,7 +114,7 @@ class Cache<T> {
   }
 }
 
-const GEAR_SYSTEM = `Du bist erfahrene:r Bergführer:in und stellst die Ausrüstung für eine Wanderung zusammen. Antworte knapp, auf Deutsch, als JSON nach Schema.`;
+const GEAR_SYSTEM = `Du bist erfahrene:r Bergführer:in und stellst die Ausrüstung für eine Wanderung zusammen. Antworte knapp, auf Deutsch, als JSON nach Schema. Berücksichtige einen Änderungswunsch bei sinnvollen zusätzlichen Teilen und eindeutigen Zuordnungen. Die Grundausstattung bleibt erhalten. Suchanfragen enthalten nur Angaben zum Produkt, keine persönlichen Daten.`;
 
 const TIER_SYSTEM = `Du empfiehlst Outdoor-Produkte ausschließlich anhand der mitgelieferten Suchergebnisse.
 Regeln, die nie gebrochen werden:
@@ -132,7 +135,7 @@ Der Plan:
 - Letzter Tag ohne Übernachtung: Das Abendessen findet nach der Tour zu Hause oder im Tal statt (origin "unterwegs kaufen"), es wird nicht eingepackt und nicht eingekauft. Das Frühstück am ersten Tag gibt es vor dem Start (origin "mitnehmen").
 - Getragenes Essen kaloriendicht (Richtwert mindestens 400 kcal pro 100 g). Warme Mahlzeiten aus eigenem Vorrat nur bei Zeltübernachtung (Kocher).
 - Unterwegs: bei mehr als zwei Stunden Anstrengung 30–60 g Kohlenhydrate pro Stunde. Gels nur bei langen, steilen Anstiegen oder als Reserve; sag ehrlich, wenn sie nicht nötig sind.
-- Ernährungsweise und Allergien aus dem Profil sind verbindlich.
+- Ernährungsweise und Allergien aus dem Profil sind verbindlich. Berücksichtige einen Änderungswunsch nur im Rahmen dieser Regeln. Erhalte passende Teile eines bisherigen Plans.
 - Passe an Fitness und Anstrengung jedes Tages an.
 
 Einkauf in Deutschland vor der Abreise:
@@ -254,41 +257,49 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
     );
   }
 
+  if (deps.tours) {
+    const tours = deps.tours;
+    app.get<{ Params: { id: string } }>('/tours/:id/supplies', async (request, reply) => {
+      const account = accountOf(request);
+      if (!account) return unauthenticated(reply);
+      if (!isRouteId(request.params.id) || !await tours.get(account.id, request.params.id)) return reply.code(404).send({ error: 'Tour nicht gefunden' });
+      return reply.header('cache-control', 'no-store').send(await tours.supplies(account.id, request.params.id));
+    });
+  }
+
   // --- Profile and "Mein Gear" -------------------------------------------------
 
   app.get('/profile', async (request, reply) => {
     const account = accountOf(request);
     if (!account) return unauthenticated(reply);
-    return reply.header('cache-control', 'no-store').send(store.get(account.id));
+    return reply.header('cache-control', 'no-store').send(await store.get(account.id));
   });
 
   app.put<{ Body: { profile?: unknown } }>('/profile', { schema: { body: { type: 'object', required: ['profile'] } } }, async (request, reply) => {
     const account = accountOf(request);
     if (!account) return unauthenticated(reply);
-    const doc = { ...store.get(account.id), profile: sanitizeProfile(request.body.profile), updatedAt: new Date(now()).toISOString() };
-    store.put(account.id, doc);
+    const doc = await store.patch(account.id, { profile: sanitizeProfile(request.body.profile), updatedAt: new Date(now()).toISOString() });
     return reply.header('cache-control', 'no-store').send(doc);
   });
 
   app.get('/gear', async (request, reply) => {
     const account = accountOf(request);
     if (!account) return unauthenticated(reply);
-    return reply.header('cache-control', 'no-store').send({ gear: store.get(account.id).gear });
+    return reply.header('cache-control', 'no-store').send({ gear: (await store.get(account.id)).gear });
   });
 
   app.put<{ Body: { gear?: unknown } }>('/gear', { schema: { body: { type: 'object', required: ['gear'] } } }, async (request, reply) => {
     const account = accountOf(request);
     if (!account) return unauthenticated(reply);
-    const doc = { ...store.get(account.id), gear: sanitizeGear(request.body.gear, newId), updatedAt: new Date(now()).toISOString() };
-    store.put(account.id, doc);
+    const doc = await store.patch(account.id, { gear: sanitizeGear(request.body.gear, newId), updatedAt: new Date(now()).toISOString() });
     return reply.header('cache-control', 'no-store').send({ gear: doc.gear });
   });
 
   // --- Gear for a trip -----------------------------------------------------------
 
-  async function researchItem(line: GearLine, trip: TripSummary, meter: Meter, abort: AbortSignal, progress: Progress): Promise<GearResearch> {
+  async function researchItem(line: GearLine, trip: TripSummary, meter: Meter, abort: AbortSignal, progress: Progress, comment: string): Promise<GearResearch> {
     const key = line.query.toLowerCase().trim();
-    const cached = tiers.get(key);
+    const cached = comment ? undefined : tiers.get(key);
     if (cached) {
       meter.cost.cachedSearches += 1;
       progress('recherchiert', line.name);
@@ -303,7 +314,7 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
         deps.fetch,
         {
           system: TIER_SYSTEM,
-          prompt: `Gesucht: ${line.name} (${line.category}). Zweck: ${line.why}\nTour: ${trip.title}, ${trip.days.length} Tag(e), höchster Punkt ${Math.max(...trip.days.map((d) => d.maxElevationM))} m.\n\nSuchergebnisse:\n${sourcesBlock(results)}`,
+          prompt: `Gesucht: ${line.name} (${line.category}). Zweck: ${line.why}\nTour: ${trip.title}, ${trip.days.length} Tag(e), höchster Punkt ${Math.max(...trip.days.map((d) => d.maxElevationM))} m.${comment ? `\nÄnderungswunsch zur Auswahl geeigneter Produkte: ${JSON.stringify(comment)}` : ''}\n\nSuchergebnisse:\n${sourcesBlock(results)}`,
           schema: tierSchema,
           timeoutMs: 40_000,
           temperature: 0,
@@ -316,7 +327,7 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
       const research: GearResearch = picks.length
         ? { status: 'ok', picks, searchedAt }
         : { status: 'keine-treffer', picks: [], searchedAt, reason: 'In den Suchergebnissen stand kein belegbares Produkt.' };
-      tiers.set(key, research);
+      if (!comment) tiers.set(key, research);
       progress('recherchiert', line.name);
       return research;
     } catch (error) {
@@ -325,13 +336,21 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
     }
   }
 
-  app.post<{ Body: { trip?: unknown } }>('/supplies/gear', async (request, reply) => {
+  app.post<{ Body: { trip?: unknown; routeId?: string; comment?: unknown } }>('/supplies/gear', async (request, reply) => {
     const account = accountOf(request);
     if (!account) return unauthenticated(reply);
     const parsed = parseTrip(request.body?.trip);
     if (!parsed.ok) return reply.code(400).send({ error: 'invalid-trip', message: parsed.reason });
     const { trip } = parsed;
-    const { profile, gear: owned } = store.get(account.id);
+    const revision = parseSupplyComment(request.body?.comment);
+    if (!revision.ok) return reply.code(400).send({ error: 'invalid-comment', message: 'Der Änderungswunsch ist zu lang oder ungültig.' });
+    const { comment } = revision;
+    const { profile, gear: owned } = await store.get(account.id);
+
+    const routeId = request.body?.routeId;
+    const generation = deps.tours && isRouteId(routeId) ? await deps.tours.beginSupply(account.id, routeId) : undefined;
+    if (routeId !== undefined && !generation) return reply.code(404).send({ error: 'tour-not-found', message: 'Tour im Konto nicht gefunden.' });
+    if (comment && !config.geminiKey) return reply.code(503).send({ error: 'unavailable', message: 'Änderungswünsche können gerade nicht verarbeitet werden.' });
 
     return stream<GearResult>(reply, async (abort, progress) => {
       const meter = new Meter(now);
@@ -339,6 +358,7 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
       progress('Ausrüstung bestimmen');
       const needs: GearNeed[] = baseGearNeeds(trip);
       const matched = matchOwned(needs, owned);
+      const previous = routeId ? (await deps.tours?.supplies(account.id, routeId))?.gear?.result : undefined;
       let aiAvailable = false;
       if (config.geminiKey) {
         try {
@@ -352,6 +372,8 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
                 `Profil:\n${describeProfile(profile)}`,
                 `Grundausstattung (steht fest):\n${needs.map((n) => `- ${n.id}: ${n.name} (${n.category})`).join('\n')}`,
                 `Eigenes Gear:\n${owned.map((o) => `- ${o.id}: ${o.name} (${o.category}${o.note ? `, ${o.note}` : ''})`).join('\n') || '(nichts eingetragen)'}`,
+                ...(previous && comment ? [`Bisherige Liste:\n${previous.lines.map((line) => `- ${line.name}`).join('\n')}`] : []),
+                ...(comment ? [`Änderungswunsch: ${JSON.stringify(comment)}`] : []),
                 `Aufgaben:\n1. extra: Was braucht genau diese Tour zusätzlich, das in der Grundausstattung fehlt? Höchstens 5 Teile, keine Dubletten, nur Sinnvolles. ids x1, x2, …\n2. matches: Welches eigene Teil deckt welchen Bedarf (needId aus der Grundausstattung oder x1…)? Nur eindeutige Fälle; jedes eigene Teil höchstens einmal.`,
               ].join('\n\n'),
               schema: gearSchema,
@@ -386,9 +408,11 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
           }
         } catch (error) {
           if (abort.aborted) throw error;
+          if (comment || previous) throw new Error('Die Ausrüstungsliste konnte gerade nicht überarbeitet werden.');
           notes.push(`KI nicht erreichbar (${(error as Error).message}): nur Grundausstattung nach festen Regeln.`);
         }
       } else {
+        if (previous?.aiAvailable) throw new Error('Die Ausrüstungsliste konnte gerade nicht überarbeitet werden.');
         notes.push('Gemini nicht konfiguriert: nur Grundausstattung nach festen Regeln.');
       }
 
@@ -397,7 +421,7 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
       const chosen = new Set(toResearch(lines, maxResearch).map((l) => l.id));
       if (searchAvailable && chosen.size > 0) {
         progress('Produkte recherchieren', `${chosen.size} fehlende Teile`);
-        const results = await Promise.all(lines.filter((l) => chosen.has(l.id)).map((l) => researchItem(l, trip, meter, abort, progress).then((r) => [l.id, r] as const)));
+        const results = await Promise.all(lines.filter((l) => chosen.has(l.id)).map((l) => researchItem(l, trip, meter, abort, progress, comment).then((r) => [l.id, r] as const)));
         const byId = new Map(results);
         for (const line of lines) {
           const research = byId.get(line.id);
@@ -410,22 +434,31 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
         if (!line.owned && !line.research) line.research = { status: 'nicht-recherchiert', picks: [], reason: searchAvailable ? `Pro Lauf werden höchstens ${maxResearch} fehlende Teile recherchiert.` : 'Produktsuche nicht verfügbar.' };
       }
       notes.push('Preise stammen aus den verlinkten Quellen zum Suchzeitpunkt und können sich geändert haben.');
-      return { lines, aiAvailable, searchAvailable, notes, cost: meter.done() };
+      const result: GearResult = { lines, aiAvailable, searchAvailable, notes, cost: meter.done() };
+      abort.throwIfAborted();
+      return routeId && generation ? await deps.tours!.putSupply(account.id, routeId, 'gear', generation, result) as GearResult : result;
     });
   });
 
   // --- Meals for a trip ----------------------------------------------------------
 
-  app.post<{ Body: { trip?: unknown } }>('/supplies/meals', async (request, reply) => {
+  app.post<{ Body: { trip?: unknown; routeId?: string; comment?: unknown } }>('/supplies/meals', async (request, reply) => {
     const account = accountOf(request);
     if (!account) return unauthenticated(reply);
     const parsed = parseTrip(request.body?.trip);
     if (!parsed.ok) return reply.code(400).send({ error: 'invalid-trip', message: parsed.reason });
     const { trip } = parsed;
-    const profile: Profile = store.get(account.id).profile;
+    const revision = parseSupplyComment(request.body?.comment);
+    if (!revision.ok) return reply.code(400).send({ error: 'invalid-comment', message: 'Der Änderungswunsch ist zu lang oder ungültig.' });
+    const { comment } = revision;
+    const profile: Profile = (await store.get(account.id)).profile;
     const missing = missingForEnergy(profile);
     if (missing) return reply.code(400).send({ error: 'profile-incomplete', message: `${missing} Bitte im Profil ergänzen, dann lässt sich der Bedarf pro Tag berechnen.` });
     if (!config.geminiKey) return reply.code(503).send({ error: 'unavailable', message: 'Der Verpflegungsplan braucht Gemini, das auf diesem Server nicht eingerichtet ist.' });
+
+    const routeId = request.body?.routeId;
+    const generation = deps.tours && isRouteId(routeId) ? await deps.tours.beginSupply(account.id, routeId) : undefined;
+    if (routeId !== undefined && !generation) return reply.code(404).send({ error: 'tour-not-found', message: 'Tour im Konto nicht gefunden.' });
 
     return stream<MealsResult>(reply, async (abort, progress) => {
       const meter = new Meter(now);
@@ -455,6 +488,7 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
         const carbs = e.carbsOnTrailG ? `, unterwegs ${e.carbsOnTrailG.min}–${e.carbsOnTrailG.max} g Kohlenhydrate` : '';
         return `Tag ${d.day}: Bedarf ${e.totalKcal} kcal pro Person${carbs}.`;
       });
+      const previous = routeId && comment ? (await deps.tours?.supplies(account.id, routeId))?.meals?.result : undefined;
       const { data, usage } = await geminiJson(
         config,
         deps.fetch,
@@ -465,6 +499,9 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
             `Energiebedarf (berechnet, Rucksack ${energy.packKg} kg):\n${dayLines.join('\n')}`,
             `Gruppe: ${trip.groupSize} Person(en)`,
             `Profil:\n${describeProfile(profile)}`,
+            ...(previous ? [`Bisherige Mahlzeiten:\n${previous.plan.days.map((day) =>
+              `Tag ${day.day}: ${day.meals.map((meal) => `${meal.slot} – ${meal.items.map((item) => item.name).join(', ')}`).join('; ')}`).join('\n')}`] : []),
+            ...(comment ? [`Änderungswunsch: ${JSON.stringify(comment)}`] : []),
             sources.length ? `Suchergebnisse zu Produkten:\n${sourcesBlock(sources)}` : 'Keine Suchergebnisse verfügbar: example und sourceUrl leer lassen, Preise schätzen.',
           ].join('\n\n'),
           schema: mealSchema,
@@ -482,7 +519,7 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
         priceInSource: (url, price) => priceAppears(price, byUrl.get(url) ?? ''),
       });
       const cited = new Set([...plan.shopping, ...plan.fuel].flatMap((s) => (s.sourceUrl ? [s.sourceUrl] : [])));
-      return {
+      const result: MealsResult = {
         energy: energy.days,
         packKg: energy.packKg,
         groupSize: trip.groupSize,
@@ -493,6 +530,8 @@ export function registerSuppliesRoutes(app: FastifyInstance, deps: SuppliesDeps)
         sources: sources.filter((s) => cited.has(s.url)).map((s) => ({ title: s.title, url: s.url })),
         cost: meter.done(),
       };
+      abort.throwIfAborted();
+      return routeId && generation ? await deps.tours!.putSupply(account.id, routeId, 'meals', generation, result) as MealsResult : result;
     });
   });
 }

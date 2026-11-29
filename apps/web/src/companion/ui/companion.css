@@ -184,3 +184,31 @@
 .companion-position {
   font-size: var(--font-size-label);
 }
+
+.companion > .companion-map { max-width: 960px; }
+.companion-map label { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-bottom: var(--space-sm); }
+.companion-map .offline-map { height: clamp(210px, 43dvh, 540px); }
+
+.companion-map .companion-tour-picker {
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-inspector);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
+}
+
+.companion-tour-picker select {
+  min-width: 0;
+  width: 100%;
+  min-height: var(--touch-target);
+  padding-inline: var(--space-sm);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-tile);
+  color: var(--color-text-primary);
+  background: var(--tile-surface);
+  font: inherit;
+}

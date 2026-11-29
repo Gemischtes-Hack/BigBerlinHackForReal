@@ -142,6 +142,7 @@ button {
 /* ───────────── Layout ───────────── */
 
 .app {
+  --desktop-rail-width: clamp(290px, 28vw, 392px);
   position: fixed;
   inset: 0;
   overflow: hidden;
@@ -157,6 +158,17 @@ button {
 .map-canvas {
   width: 100%;
   height: 100%;
+}
+
+.maptiler-credit {
+  position: absolute;
+  left: calc(var(--inset-left, 0px) + 8px);
+  bottom: calc(var(--inset-bottom, 0px) + 8px);
+}
+
+.maptiler-credit img {
+  display: block;
+  height: auto;
 }
 
 .map-fallback {
@@ -191,10 +203,29 @@ button {
 .tour-header {
   display: grid;
   gap: 1px;
-  width: 380px;
+  width: var(--desktop-rail-width);
   min-height: 56px;
   padding: var(--space-sm) var(--space-lg);
 }
+
+.tour-header-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.tour-header-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.tour-header-extra {
+  display: grid;
+  gap: 5px;
+}
+
+.tour-header-extra[hidden] { display: none; }
+.tour-header-toggle { flex: none; }
 
 .tour-header h1 {
   flex: 1;
@@ -321,13 +352,13 @@ button {
 
 .inspector {
   position: absolute;
-  top: var(--inset-top);
+  top: var(--inspector-top);
   bottom: max(var(--edge), var(--safe-bottom));
   left: max(var(--edge), var(--safe-left));
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
-  width: 380px;
+  width: var(--desktop-rail-width);
   padding: var(--space-lg);
   overflow-y: auto;
 }
@@ -336,7 +367,7 @@ button {
   position: absolute;
   right: max(var(--edge), var(--safe-right));
   bottom: max(var(--edge), var(--safe-bottom));
-  left: calc(max(var(--edge), var(--safe-left)) + 380px + var(--space-md));
+  left: calc(max(var(--edge), var(--safe-left)) + var(--desktop-rail-width) + var(--space-md));
   padding: var(--space-md) var(--space-lg) var(--space-sm);
 }
 
@@ -927,19 +958,42 @@ button {
   height: 36px;
 }
 
-.show-route {
+.map-tools {
   position: absolute;
-  top: var(--inset-top);
-  left: calc(var(--inset-left) + var(--space-xs));
+  z-index: 6;
+  top: var(--map-toolbar-top);
+  left: max(var(--edge), var(--safe-left));
+  right: max(var(--edge), var(--safe-right));
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  height: var(--touch-target);
-  padding: 0 var(--space-lg) 0 var(--space-md);
-  border-radius: var(--radius-pill);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
+  justify-content: flex-end;
+  gap: 4px;
+  pointer-events: none;
 }
+
+.map-tools > *, .map-tools .terrain-controls > * { pointer-events: auto; }
+
+.app .map .map-tools .map-location {
+  position: relative;
+  inset: auto;
+}
+
+.map-tools .terrain-feedback {
+  position: absolute;
+  display: grid;
+  gap: var(--space-xs);
+  top: calc(100% + var(--space-sm));
+  right: calc(var(--touch-target) + var(--space-sm));
+  width: min(205px, calc(100% - var(--touch-target) - var(--space-sm)));
+}
+
+.app[data-layout='wide'] .map-tools {
+  top: max(var(--edge), var(--safe-top));
+  left: auto;
+  gap: var(--space-xs);
+}
+
+.app[data-layout='wide'] .map-tools .segmented { padding-block: 0; }
 
 .map-notice {
   position: absolute;
@@ -1015,11 +1069,11 @@ button {
 /* The .map prefix outranks MapLibre's own stylesheet, which loads later with the map chunk. */
 .map .maplibregl-ctrl-top-right {
   top: var(--inset-top);
-  right: calc(var(--inset-right) - 10px);
+  right: calc(max(var(--edge), var(--safe-right)) - 10px);
 }
 
 .map .maplibregl-ctrl-bottom-right {
-  right: calc(var(--inset-right) - 10px);
+  right: calc(max(var(--edge), var(--safe-right)) - 10px);
   bottom: var(--inset-bottom);
   transition: bottom var(--motion);
 }
@@ -1047,6 +1101,7 @@ button {
 
 .map .maplibregl-ctrl-scale {
   border-color: var(--color-text-secondary);
+  pointer-events: none;
 }
 
 .map .maplibregl-ctrl-attrib.maplibregl-compact {
@@ -1111,10 +1166,8 @@ button {
   min-width: 0;
 }
 
-.app[data-layout='compact'] .display-trigger {
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-panel);
+.app[data-layout='compact'] .tour-header {
+  padding-inline: var(--space-md) var(--space-xs);
 }
 
 .app[data-layout='compact'] .readout[data-view='profile'] {
@@ -1170,25 +1223,16 @@ button {
   transition: none;
 }
 
-.sheet-grip {
-  display: flex;
-  flex: none;
-  align-items: center;
-  height: var(--touch-target);
-  margin: 0 calc(var(--space-sm) * -1);
-  touch-action: none;
-  cursor: grab;
-}
-
 .sheet-handle {
   display: grid;
-  flex: 1;
+  flex: none;
   place-items: center;
   height: var(--touch-target);
   padding: 0;
   border: 0;
   border-radius: var(--radius-control);
   background: transparent;
+  touch-action: none;
   cursor: grab;
 }
 
@@ -1337,27 +1381,11 @@ button {
 /* ───────────── Planned tour: save for offline use ───────────── */
 
 .tour-header[data-has-action] {
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: var(--space-md);
-  width: 460px;
+  gap: 5px;
+  min-width: 0;
 }
 
-.tour-header[data-has-action] h1,
-.tour-header[data-has-action] .tour-when {
-  grid-column: 1;
-}
-
-.tour-header-action {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  align-self: center;
-}
-
-.save-offline-wrap {
-  display: grid;
-  justify-items: end;
-  gap: 4px;
-}
+.tour-header-action { min-width: 0; }
 
 .save-offline {
   display: inline-flex;
@@ -1381,32 +1409,7 @@ button {
   cursor: default;
 }
 
-.save-offline--done {
-  background: color-mix(in srgb, var(--color-route) 14%, transparent);
-  color: var(--color-route);
-}
-
-.save-offline-error {
-  max-width: 200px;
-  color: var(--color-hazard);
-  font-size: var(--font-size-caption);
-  white-space: normal;
-  text-align: right;
-}
-
-.save-offline-short {
-  display: none;
-}
-
-.app[data-layout='compact'] .save-offline-label {
-  display: none;
-}
-
-.app[data-layout='compact'] .save-offline-short {
-  display: inline;
-}
-
-/* ------------------------------------------------------------------
+.app[data-layout='compact'] /* ------------------------------------------------------------------
  * map-basemaps: basemap switcher, free 3D camera and their hints
  * (openspec/changes/map-basemaps). Appended so the sections above stay as they were.
  * ------------------------------------------------------------------ */
@@ -1426,11 +1429,6 @@ button {
 /* The compass only means something when the camera can turn and tilt. */
 .map-canvas[data-camera='2d'] .maplibregl-ctrl-compass {
   display: none;
-}
-
-/* In 3D the compass joins the zoom buttons, so the terrain buttons move down by one button. */
-.map:has(.map-canvas[data-camera='3d']) .terrain-controls {
-  top: calc(var(--inset-top) + 108px + var(--touch-target));
 }
 
 .map-canvas.camera-turning,
@@ -1479,19 +1477,21 @@ button {
 /* trip-supplies: gear & meals next to "Offline speichern" in the tour header. */
 .tour-actions {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
-.tour-header[data-has-action] {
-  width: 600px;
-  max-width: calc(100vw - 2 * var(--edge) - 220px);
-}
-
 .app[data-layout='compact'] .tour-actions .supplies-open {
-  width: 36px;
+  width: var(--touch-target);
   padding: 0;
 }
+
+.app[data-layout='compact'] .tour-actions :is(.save-offline, .supplies-open, .download-icon) {
+  height: var(--touch-target);
+}
+
+.app[data-layout='compact'] .tour-actions .download-icon { width: var(--touch-target); }
 
 .app[data-layout='compact'] .tour-actions .supplies-open span {
   position: absolute;
@@ -1499,4 +1499,101 @@ button {
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+.app[data-layout='compact'] .tour-header[data-has-action] {
+  max-width: none;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.plan-optional { margin: 0; color: var(--color-text-secondary); font-size: var(--font-size-caption); }
+
+.tour-start {
+  background: var(--color-text-primary);
+  color: var(--color-inspector);
+}
+
+.download-actions, .tour-save { min-width: 0; }
+.download-controls { display: inline-flex; align-items: center; gap: 5px; }
+.download-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.download-icon[aria-pressed='true'] { color: var(--color-route); background: color-mix(in srgb, var(--color-route) 14%, transparent); }
+.download-icon:disabled { cursor: default; opacity: 0.5; }
+.tour-header .download-badge {
+  justify-self: start;
+  border-color: var(--color-route);
+  color: var(--color-route);
+  text-decoration: none;
+}
+.tour-header .download-badge:hover { background: color-mix(in srgb, var(--color-route) 14%, transparent); }
+.download-message { margin: 4px 0 0; color: var(--color-text-secondary); font-size: var(--font-size-caption); }
+
+.offline-app .actions .button { display: inline-flex; align-items: center; gap: 6px; }
+
+.loading-indicator {
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-inline-end: 0.25rem;
+  border-radius: 50%;
+  background: var(--color-route);
+  vertical-align: 0.12em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .loading-indicator { animation: loading-pulse 1.5s ease-in-out infinite alternate; }
+}
+
+@keyframes loading-pulse {
+  from { opacity: 0.4; }
+  to { opacity: 1; }
+}
+
+.action-toasts {
+  position: fixed;
+  z-index: 60;
+  inset-inline-end: max(0.625rem, env(safe-area-inset-right));
+  top: calc(var(--shell-height) + env(safe-area-inset-top, 0px) + 0.5rem);
+  display: grid;
+  justify-items: end;
+  gap: 0.25rem;
+  max-width: min(19rem, calc(100vw - 1.25rem));
+  pointer-events: none;
+}
+
+.action-toast {
+  padding: 0.25rem 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--color-contour) 60%, transparent);
+  border-radius: var(--radius-pill);
+  background: var(--color-inspector);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.action-toast[data-state='error'] { color: var(--color-caution); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .action-toast {
+    animation: action-toast-in 120ms ease-out;
+    transition: opacity 140ms ease-out;
+  }
+
+  .action-toast[data-leaving='true'] { opacity: 0; }
+}
+
+@keyframes action-toast-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }

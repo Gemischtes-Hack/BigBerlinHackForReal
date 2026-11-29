@@ -23,12 +23,14 @@ export async function openExample(page: Page, { query = '', now = WHILE_VALID }:
   if (!ONLINE) {
     await page.route(
       (url) => url.hostname !== 'localhost',
-      (route) => route.abort(),
+      (route) => /\/(?:ch\.swisstopo\.swissimage|\d+\/\d+\/\d+\.png)(?:\/|$)/.test(new URL(route.request().url()).pathname) &&
+        /opentopomap\.org|wmts\.geo\.admin\.ch/.test(new URL(route.request().url()).hostname)
+        ? route.fulfill({ path: 'public/icons/icon-192.png', contentType: 'image/png' }) : route.abort(),
     );
   }
   await signIn(page);
   await page.clock.setFixedTime(now);
-  await page.goto(`/${query}`);
+  await page.goto(`/${query || '?example=shared'}`);
   await expect(page.getByTestId('pin-start')).toBeVisible();
   await expect(page.getByTestId('pin-end')).toBeVisible();
   // The map fits the route once the panels have been measured.
@@ -130,7 +132,7 @@ export async function setSheet(page: Page, position: 'collapsed' | 'metrics' | '
     const current = (await sheet.getAttribute('data-position'))!;
     if (current === position) break;
     const up = order.indexOf(position) > order.indexOf(current);
-    await page.getByRole('button', { name: up ? 'Blatt vergrößern' : 'Blatt verkleinern' }).click();
+    await page.locator('.sheet-handle').press(up ? 'ArrowUp' : 'ArrowDown');
   }
   await expect(sheet).toHaveAttribute('data-position', position);
   await settle(page);

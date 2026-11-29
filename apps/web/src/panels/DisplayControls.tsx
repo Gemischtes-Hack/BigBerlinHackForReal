@@ -1,7 +1,6 @@
 import { Popover, Switch, ToggleGroup } from 'radix-ui';
-import { AppLinks } from '../nav.tsx';
 import { SlidersIcon } from '../ui/icons.tsx';
-import type { Basemap, ThemePreference, usePreferences } from '../ui/hooks.ts';
+import { usePreferences, type Basemap, type ThemePreference } from '../ui/hooks.ts';
 import { BASEMAP_OPTIONS } from '../map/basemaps.ts';
 
 type Preferences = ReturnType<typeof usePreferences>;
@@ -50,14 +49,32 @@ export function DisplayControls({ preferences, mapHasLayers, compact }: DisplayC
     <div className="display-controls">
       {mapHasLayers && !compact && <LayerToggle preferences={preferences} className="segmented panel" />}
 
-      <Popover.Root>
-        <Popover.Trigger className="icon-button panel display-trigger" aria-label="Darstellung">
-          <SlidersIcon />
+      {mapHasLayers && compact && <Popover.Root>
+        <Popover.Trigger className="icon-button panel display-trigger" aria-label="Kartenebene">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+            <path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5" />
+          </svg>
         </Popover.Trigger>
         <Popover.Portal>
-          <Popover.Content className="panel popover" align="end" sideOffset={8} collisionPadding={12}>
-            <h2 className="popover-title">Darstellung</h2>
-            {mapHasLayers && compact && <LayerToggle preferences={preferences} className="segmented segmented-full basemap-grid" />}
+          <Popover.Content className="panel popover" align="end" sideOffset={8}>
+            <LayerToggle preferences={preferences} className="segmented segmented-full basemap-grid" />
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>}
+    </div>
+  );
+}
+
+export function AppearanceMenu() {
+  const preferences = usePreferences();
+  return (
+    <Popover.Root>
+      <Popover.Trigger className="shell-appearance" aria-label="Darstellung">
+        <SlidersIcon />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content className="panel popover shell-appearance-popover" align="end" sideOffset={8}>
+          <h2 className="popover-title">Darstellung</h2>
             <ToggleGroup.Root
               className="segmented segmented-full"
               type="single"
@@ -86,10 +103,8 @@ export function DisplayControls({ preferences, mapHasLayers, compact }: DisplayC
                 <Switch.Thumb className="switch-thumb" />
               </Switch.Root>
             </label>
-            <AppLinks />
-          </Popover.Content>
-        </Popover.Portal>
-      </Popover.Root>
-    </div>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }

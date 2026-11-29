@@ -1,6 +1,6 @@
 # Project brief
 
-The primary track is Going Offline by Distil Labs. The field demo should show the question, device, downloaded tour, network state, answer source and latency. Side challenges have concrete entry points on the delivery board: Vonage verifies the second factor, Gradium transcribes spoken trip requests, Tavily discovers source pages for stops, and Gemini extracts editable constraints. A separate research spike can compare DeepMind longer-range weather with operational forecasts where accessible.
+The primary track is Going Offline by Distil Labs. The field demo should show the downloaded map, device and network state, a question, answer source and latency. Side challenge entry points include Vonage for account verification, Gradium for speech transcription, Tavily for sources and Gemini for planning. See [Product status](product-status.md) for available capabilities and [the weather decision](../openspec/changes/tour-planning-reliability/design.md#weather-decision) for the proposed dated and seasonal evidence.
 
 ## Evidence from the November 25–26 prototype
 
@@ -10,4 +10,4 @@ The prototype README describes Photon, BRouter, Overpass and Open-Meteo, a strea
 
 ## Field decision language
 
-Use “nicht geprüft” for missing coverage and “unbekannt” for uncertain opening times. Show where, when and from which source a condition was obtained. An eligible start time reflects the configured criteria and evidence. Never label a tour “sicher”. A regional avalanche bulletin is one input to local terrain assessment. Keep shorter-range forecasts, model disagreement and speculative future terrain visibly distinguishable.
+Use “nicht geprüft” for missing coverage and “unbekannt” for uncertain opening times. Show where, when and from which source a condition was obtained. An eligible start time reflects the configured criteria and dated evidence. Never label a tour “sicher”. A regional avalanche bulletin is one input to local terrain assessment. Label historical seasonal estimates with their reference period and coverage.

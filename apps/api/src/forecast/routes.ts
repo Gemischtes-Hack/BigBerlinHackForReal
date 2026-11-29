@@ -1,8 +1,11 @@
+import { routeAlbina } from '../regional/warning.ts';
+import { seasonalForTour } from '../providers/seasonal.ts';
 import type { FastifyInstance } from 'fastify';
 import { parseTour, type Tour } from '@wander/contracts';
 import type { Pace } from '@wander/forecast';
-import { addDays, assessStart, findWindows, localClock, localDate, zonedToUtc } from '@wander/forecast';
+import { addDays, buildTimeline, assessStart, findWindows, localClock, localDate, zonedToUtc } from '@wander/forecast';
 import type { Fetch } from '../providers/open-meteo.ts';
+import { metNorway } from '../providers/met-norway.ts';
 import { loadInputs } from './inputs.ts';
 import type { ForecastInputs, SourceMode } from './inputs.ts';
 
@@ -28,6 +31,7 @@ function sourceInfo(inputs: ForecastInputs) {
 /** Forecast endpoints for the example tour. A POST for arbitrary tours follows once tour-contract parsing is merged. */
 export function registerForecastRoutes(app: FastifyInstance, deps: ForecastDeps): void {
   const { tour } = deps;
+  const localForecast = metNorway(deps.fetch);
   const plannedLocal = localClock(Date.parse(tour.stages[0]?.departureAt ?? tour.generatedAt), tour.timeZone);
 
   app.get<{
@@ -84,19 +88,31 @@ export function registerForecastRoutes(app: FastifyInstance, deps: ForecastDeps)
       const parsed = parseTour(request.body.tour);
       if (parsed.outcome !== 'complete' && parsed.outcome !== 'partial') return reply.code(422).send({ error: 'invalid-tour', outcome: parsed.outcome });
       const given = parsed.tour;
-      const inputs = await loadInputs(given, { mode: 'live', fetch: deps.fetch, nowMs: deps.now(), recordedDir: deps.recordedDir });
-      const verdict = assessStart(
-        { tour: given, models: inputs.models, bulletins: inputs.bulletins },
-        {
-          departureAt: Date.parse(given.stages[0]?.departureAt ?? given.generatedAt),
-          departureShiftMin: request.body.departureShiftMin ?? 0,
-          pace: request.body.pace ?? 'normal',
-          now: inputs.nowMs,
-        },
-      );
+      const departureMs = Date.parse(given.stages[0]?.departureAt ?? given.generatedAt);
+      const shift = request.body.departureShiftMin ?? 0;
+      const now = deps.now();
+      const options = { departureAt: departureMs, departureShiftMin: shift, pace: request.body.pace ?? 'normal', now } as const;
+      const timeline = buildTimeline(given, options);
+      const [inputs, localWeather] = await Promise.all([
+        loadInputs(given, { mode: 'live', fetch: deps.fetch, nowMs: now, recordedDir: deps.recordedDir, departureMs: timeline.departureMs, arrivalMs: timeline.arrivalMs }),
+        given.synthetic ? [] : localForecast(given, options, now),
+      ]);
+      const verdict = assessStart({ tour: given, models: inputs.models, bulletins: inputs.bulletins, localWeather }, options);
       return { ...sourceInfo(inputs), synthetic: given.synthetic, tourId: given.id, verdict };
     },
   );
+
+  app.post<{ Body: { tour?: unknown } }>('/forecast/region', { bodyLimit: 2 * 1024 * 1024 }, async (request, reply) => {
+    const parsed = parseTour(request.body?.tour);
+    if (parsed.outcome !== 'complete' && parsed.outcome !== 'partial') return reply.code(422).send({ error: 'invalid-tour' });
+    return reply.header('cache-control', 'no-store').send(await routeAlbina(deps.fetch, parsed.tour, deps.now()));
+  });
+
+  app.post<{ Body: { tour?: unknown } }>('/forecast/seasonal', { bodyLimit: 2 * 1024 * 1024 }, async (request, reply) => {
+    const parsed = parseTour(request.body?.tour);
+    if (parsed.outcome !== 'complete' && parsed.outcome !== 'partial') return reply.code(422).send({ error: 'invalid-tour' });
+    return reply.header('cache-control', 'no-store').send(await seasonalForTour(parsed.tour, deps.fetch, deps.now()));
+  });
 
   app.get<{ Querystring: { source: SourceMode; pace: Pace; days: number } }>(
     '/forecast/example/windows',

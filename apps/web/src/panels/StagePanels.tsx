@@ -1,30 +1,43 @@
-import type { ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useSelection } from '../state/SelectionProvider.tsx';
 import * as format from '../tour/format.ts';
 import { evidenceFor, stageDurationS } from '../tour/model.ts';
 import { ChevronIcon, SeverityIcon } from '../ui/icons.tsx';
 
 /** Tour title with the departure in route-local time. */
-export function TourHeader({ action }: { action?: ReactNode }) {
+export function TourHeader({ action, status, compact = false }: { action?: ReactNode; status?: ReactNode; compact?: boolean }) {
   const { tour, stage } = useSelection();
+  const [expanded, setExpanded] = useState(false);
+  const detailsId = useId();
+  const canCollapse = compact && Boolean(action || status);
   const date = format.shortDate(stage.departureAt, tour.timeZone);
   const time = format.clock(stage.departureAt, tour.timeZone);
   const zone = format.zoneName(stage.departureAt, tour.timeZone);
   return (
     <header className="tour-header panel" data-has-action={action ? 'true' : undefined}>
-      <h1>{tour.title}</h1>
-      {action ? <div className="tour-header-action">{action}</div> : null}
-      <p className="tour-when">
-        <span>
-          {date} · {time} <span className="visually-hidden">Ortszeit der Route, </span>
-          {zone}
-        </span>
-        {tour.synthetic && (
-          <span className="badge" data-testid="synthetic-badge" title="Erzeugte Beispieldaten ohne Messung oder Vorhersage">
-            Beispieldaten
-          </span>
-        )}
-      </p>
+      <div className="tour-header-summary">
+        <div className="tour-header-title">
+          <h1>{tour.title}</h1>
+          <p className="tour-when">
+            <span>
+              {date} · {time} <span className="visually-hidden">Ortszeit der Route, </span>
+              {zone}
+            </span>
+            {tour.synthetic && (
+              <span className="badge" data-testid="synthetic-badge" title="Erzeugte Beispieldaten ohne Messung oder Vorhersage">
+                Beispieldaten
+              </span>
+            )}
+          </p>
+        </div>
+        {canCollapse && <button type="button" className="icon-button tour-header-toggle" aria-expanded={expanded}
+          aria-controls={detailsId} aria-label={expanded ? 'Touraktionen einklappen' : 'Touraktionen ausklappen'}
+          onClick={() => setExpanded(!expanded)}><ChevronIcon direction={expanded ? 'up' : 'down'} /></button>}
+      </div>
+      {(action || status) && <div className="tour-header-extra" id={detailsId} hidden={canCollapse && !expanded}>
+        {status}
+        {action && <div className="tour-header-action">{action}</div>}
+      </div>}
     </header>
   );
 }
@@ -139,7 +152,9 @@ export function HazardList() {
       )}
 
       {stage.unassessed.length > 0 && (
-        <ul className="unassessed-list" aria-label="Nicht geprüfte Abschnitte" data-testid="unassessed">
+        <details className="forecast-details">
+          <summary>{stage.unassessed.length} ungeprüfte Abschnitte und Themen</summary>
+          <ul className="unassessed-list" aria-label="Nicht geprüfte Abschnitte" data-testid="unassessed">
           {stage.unassessed.map((entry) => (
             <li key={`${entry.evidenceId}-${entry.fromM}-${entry.categories.join(",")}`}>
               <strong>Nicht geprüft · {format.kmRange(entry.fromM, entry.toM)}</strong>
@@ -147,7 +162,8 @@ export function HazardList() {
               <span>{entry.reason}</span>
             </li>
           ))}
-        </ul>
+          </ul>
+        </details>
       )}
     </>
   );
@@ -156,7 +172,7 @@ export function HazardList() {
 /** Every weather source of the tour with its own model and status, plus map credits. */
 export function EvidenceNote({ mapSources }: { mapSources: string | null }) {
   const { tour } = useSelection();
-  const weather = Object.values(tour.evidence).filter((evidence) => evidence.kind === 'weather');
+  const weather = Object.values(tour.evidence).filter((evidence) => evidence.kind === 'weather' && !evidence.detail?.startsWith('Für geplante Touren werden keine Einzelwerte'));
   return (
     <footer className="evidence-note" data-testid="weather-evidence">
       {weather.length === 0 && (
@@ -164,12 +180,15 @@ export function EvidenceNote({ mapSources }: { mapSources: string | null }) {
           <strong>Wetter:</strong> {format.NOT_CHECKED}
         </p>
       )}
-      {weather.map((evidence) => (
+      {weather.length > 0 && <details className="forecast-details">
+        <summary>Wetterquellen</summary>
+        {weather.map((evidence) => (
         <p key={evidence.id} data-status={evidence.statusNow} data-testid={`evidence-${evidence.id}`}>
           <strong>Wetter:</strong> {format.evidenceLine(evidence, tour.timeZone)}
           {evidence.detail && <span className="evidence-detail"> {evidence.detail}</span>}
         </p>
-      ))}
+        ))}
+      </details>}
       {tour.notices.map((notice) => (
         <p key={notice}>{notice}</p>
       ))}

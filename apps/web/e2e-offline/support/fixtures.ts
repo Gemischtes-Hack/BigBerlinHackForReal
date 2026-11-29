@@ -94,10 +94,16 @@ export async function shellReady(page: Page): Promise<void> {
   await page.waitForFunction(() => navigator.serviceWorker?.controller != null, undefined, { timeout: 20_000 });
 }
 
+export async function openExamples(page: Page): Promise<void> {
+  const examples = page.locator('.example-tours');
+  if (await examples.getAttribute('open') === null) await examples.locator('summary').click();
+}
+
 export async function saveExample(page: Page, tourId = EXAMPLE): Promise<void> {
   await shellReady(page);
+  await openExamples(page);
   await page.getByTestId(`catalog-${tourId}`).getByTestId('save').click();
-  await expect(page.getByTestId(`saved-${tourId}`)).toContainText('Offline verfügbar', { timeout: 30_000 });
+  await expect(page.getByTestId(`saved-${tourId}`)).toContainText('Heruntergeladen', { timeout: 30_000 });
 }
 
 /** Opens a saved tour and waits for the map to finish drawing from device storage. */

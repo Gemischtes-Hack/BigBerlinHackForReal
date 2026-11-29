@@ -179,3 +179,50 @@ export function poiWebsite(poi: Poi): string | null {
     return null;
   }
 }
+
+export function PoiMarker({ poi, selected, compact, onClick }: { poi: Poi; selected: boolean; compact: boolean; onClick(): void }) {
+  return (
+    <button
+      type="button"
+      className="poi-marker"
+      data-kind={poi.kind}
+      data-compact={compact || undefined}
+      data-testid={`poi-marker-${poi.id}`}
+      aria-pressed={selected}
+      aria-label={`${poiTitle(poi)}${poi.name ? `, ${POI_LABEL[poi.kind]}` : ''}, ${poiKm(poi.distanceM)}`}
+      title={poiTitle(poi)}
+      onClick={onClick}
+    >
+      <PoiIcon kind={poi.kind} size={compact ? 13 : 15} />
+    </button>
+  );
+}
+
+/** What the map says about one place, in the callout. */
+export function PoiReadout({ poi }: { poi: Poi }) {
+  const website = poiWebsite(poi);
+  return (
+    <div className="poi-readout" data-testid="poi-readout">
+      <p className="poi-readout-title">
+        <PoiIcon kind={poi.kind} size={18} />
+        <strong>{poiTitle(poi)}</strong>
+      </p>
+      <p className="poi-readout-where">
+        {poiKm(poi.distanceM)} · {offRouteText(poi.offRouteM)}
+      </p>
+      {poiFacts(poi).map((fact) => (
+        <p key={fact} className="poi-readout-fact">
+          {fact}
+        </p>
+      ))}
+      {website && (
+        <p className="poi-readout-fact">
+          <a href={website} target="_blank" rel="noreferrer noopener">
+            Website
+          </a>
+        </p>
+      )}
+      <p className="poi-readout-source">Quelle: OpenStreetMap, nicht vor Ort geprüft</p>
+    </div>
+  );
+}

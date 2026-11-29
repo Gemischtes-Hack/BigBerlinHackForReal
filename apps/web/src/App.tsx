@@ -1,7 +1,16 @@
+import type { RouteBulletinSummary } from '@wander/regional';
+import { FORECAST_HORIZON_DAYS, type SeasonalOutlook } from '@wander/forecast';
+import { SeasonalCard } from './forecast/SeasonalCard.tsx';
+import type { Tour } from '@wander/contracts';
+import { fieldHash } from './offline/ui/saved-tours.ts';
+import { isAccountRoute, openAccountTour, saveAccountTour } from './planning/client.ts';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { Tour as ContractTour } from '@wander/contracts';
 import { applyVerdict, fetchStart, forecastTourView } from './forecast/overlay.ts';
-import { SaveOffline } from './offline/SaveOffline.tsx';
+import { openTour } from './offline/client.ts';
+import { OfflineApp } from './offline/ui/OfflineApp.tsx';
+import { ActionIcon, DownloadAction, DownloadedMapBadge, SaveTourButton } from './offline/SaveOffline.tsx';
+import { LoadingIndicator } from './ui/Notifications.tsx';
 import { SuppliesButton } from './supplies/SuppliesDialog.tsx';
 import { tripFromTour } from './supplies/trip.ts';
 import { ForecastPanel, type ForecastState } from './panels/ForecastPanel.tsx';
@@ -13,7 +22,7 @@ import { Sheet, type SheetPosition } from './panels/Sheet.tsx';
 import { EvidenceNote, HazardList, Metrics, StageSwitcher, TourHeader } from './panels/StagePanels.tsx';
 import { PoiList } from './panels/PoiList.tsx';
 import { SelectionProvider, useSelection } from './state/SelectionProvider.tsx';
-import { latestPlannedTour, plannedTour, plannedTrip } from './tour/planned.ts';
+import { rememberFieldTour, rememberPlannedTour, rememberPlannedTrip, latestPlannedTour, plannedTour, plannedTrip } from './tour/planned.ts';
 import { isExampleName, loadExampleTour, readTour, type TourProblem } from './tour/source.ts';
 import { COMPACT_QUERY, useMediaQuery, usePreferences } from './ui/hooks.ts';
 import { canUseWebGL } from './map/webgl.ts';
@@ -23,6 +32,7 @@ const EDGE_WIDE = 24;
 const EDGE_COMPACT = 12;
 const GAP = 12;
 const ZOOM_CONTROL_WIDTH = 52;
+const TOOLBAR_HEIGHT = 52;
 
 interface Box {
   width: number;
@@ -38,7 +48,7 @@ function useBox(ref: RefObject<HTMLElement | null>, active: boolean): Box {
     if (!element || !active) return;
     const measure = () => {
       const rect = element.getBoundingClientRect();
-      const next = { width: Math.round(rect.width), height: Math.round(rect.height), bottom: Math.round(rect.bottom) };
+      const next = { width: Math.round(rect.width), height: Math.round(rect.height), bottom: Math.round(rect.bottom - (element.offsetParent?.getBoundingClientRect().top ?? 0)) };
       setBox((previous) =>
         previous.width === next.width && previous.height === next.height && previous.bottom === next.bottom ? previous : next,
       );
@@ -55,7 +65,7 @@ function useBox(ref: RefObject<HTMLElement | null>, active: boolean): Box {
   return box;
 }
 
-function Workspace({ forecast, action }: { forecast: ReactNode; action?: ReactNode }) {
+function Workspace({ forecast, action, status }: { forecast: ReactNode; action?: ReactNode; status?: ReactNode }) {
   const preferences = usePreferences();
   const compact = useMediaQuery(COMPACT_QUERY);
   const { dispatch } = useSelection();
@@ -72,18 +82,19 @@ function Workspace({ forecast, action }: { forecast: ReactNode; action?: ReactNo
 
   // The space the panels leave free. The map fits the route into it and keeps
   // attribution and controls out from under the panels.
+  const toolbarTop = top.bottom + GAP;
   const insets = useMemo<Insets>(
     () =>
       compact
         ? // The zoom buttons sit at the right edge of the free space; keep the route beside them.
-          { top: top.bottom + GAP, right: EDGE_COMPACT + (webgl ? ZOOM_CONTROL_WIDTH : 0), bottom: sheetHeight, left: EDGE_COMPACT }
+          { top: toolbarTop + TOOLBAR_HEIGHT, right: EDGE_COMPACT + (webgl ? ZOOM_CONTROL_WIDTH : 0), bottom: sheetHeight, left: EDGE_COMPACT }
         : {
-            top: top.bottom + GAP,
-            right: EDGE_WIDE,
+            top: EDGE_WIDE + TOOLBAR_HEIGHT,
+            right: EDGE_WIDE + (webgl ? ZOOM_CONTROL_WIDTH : 0),
             bottom: profile.height + EDGE_WIDE + GAP,
             left: inspector.width + EDGE_WIDE + GAP,
           },
-    [compact, webgl, top.bottom, sheetHeight, profile.height, inspector.width],
+    [compact, webgl, toolbarTop, sheetHeight, profile.height, inspector.width],
   );
 
   useEffect(() => {
@@ -97,6 +108,8 @@ function Workspace({ forecast, action }: { forecast: ReactNode; action?: ReactNo
   const onSheetHeight = useCallback((height: number) => setSheetHeight(height), []);
 
   const insetStyle = {
+    '--map-toolbar-top': `${toolbarTop}px`,
+    '--inspector-top': `${toolbarTop}px`,
     '--inset-top': `${insets.top}px`,
     '--inset-right': `${insets.right}px`,
     '--inset-bottom': `${insets.bottom}px`,
@@ -105,11 +118,11 @@ function Workspace({ forecast, action }: { forecast: ReactNode; action?: ReactNo
 
   return (
     <div className="app" data-layout={compact ? 'compact' : 'wide'} style={insetStyle}>
-      <MapView insets={insets} theme={preferences.theme} basemap={preferences.basemap} />
+      <MapView insets={insets} theme={preferences.theme} basemap={preferences.basemap}
+        layerControl={webgl ? <DisplayControls preferences={preferences} mapHasLayers compact={compact} /> : undefined} />
 
       <div className="top-bar" ref={topRef}>
-        <TourHeader action={action} />
-        <DisplayControls preferences={preferences} mapHasLayers={webgl} compact={compact} />
+        <TourHeader action={action} status={status} compact={compact} />
       </div>
 
       {compact ? (
@@ -161,13 +174,16 @@ function TourProblemScreen({ problem }: { problem: TourProblem }) {
 /** Asks the API for the start verdict at the shifted departure; keeps the last answer while the next one loads. */
 function useStartForecast(enabled: boolean, shiftMin: number, tour?: ContractTour): ForecastState {
   const [state, setState] = useState<ForecastState>({ status: 'loading', data: null });
+  const source = useRef(tour);
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
-    setState((previous) => ({ status: 'loading', data: previous.data }));
+    const sameRoute = source.current === tour;
+    source.current = tour;
+    setState((previous) => ({ status: 'loading', data: sameRoute ? previous.data : null }));
     const timer = window.setTimeout(() => {
       fetchStart(shiftMin, controller.signal, tour)
-        .then((data) => setState({ status: 'ready', data }))
+        .then((data) => { if (!controller.signal.aborted) setState({ status: 'ready', data }); })
         .catch((error: unknown) => {
           if (controller.signal.aborted) return;
           setState({
@@ -182,7 +198,7 @@ function useStartForecast(enabled: boolean, shiftMin: number, tour?: ContractTou
       window.clearTimeout(timer);
     };
   }, [enabled, shiftMin, tour]);
-  return state;
+  return source.current === tour ? state : { status: 'loading', data: null };
 }
 
 /**
@@ -192,9 +208,57 @@ function useStartForecast(enabled: boolean, shiftMin: number, tour?: ContractTou
  */
 export function App({ tourId }: { tourId?: string | undefined }) {
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
-  const planned = useMemo(() => (tourId ? plannedTour(tourId) : params.get('example') === null ? latestPlannedTour() : undefined), [tourId, params]);
+  const cached = useMemo(() => (tourId ? plannedTour(tourId) : params.get('example') === null ? latestPlannedTour() : undefined), [tourId, params]);
+  const [remote, setRemote] = useState<Tour | undefined>();
+  const [routeError, setRouteError] = useState<string>();
+  const [saved, setSaved] = useState(false);
+  const [offlineFallback, setOfflineFallback] = useState(false);
+  const planned = remote ?? cached;
+  useEffect(() => {
+    if (!tourId || !isAccountRoute(tourId)) return;
+    const controller = new AbortController();
+    void openAccountTour(tourId, controller.signal).then(({ tour, trip, savedAt }) => {
+      if (controller.signal.aborted) return;
+      setSaved(Boolean(savedAt));
+      rememberPlannedTrip(tour.id, trip);
+      if (!cached) {
+        rememberPlannedTour(tour);
+        setRemote(tour);
+      }
+    }).catch(async (error: Error) => {
+      const pack = await openTour(tourId).catch(() => undefined);
+      if (controller.signal.aborted) return;
+      if (pack?.entry.active) setOfflineFallback(true);
+      else setRouteError(error.message);
+    });
+    return () => controller.abort();
+  }, [tourId, cached]);
+  const [enriched, setEnriched] = useState<Tour>();
+  const [regional, setRegional] = useState<RouteBulletinSummary>();
+  const [checkingTerrain, setCheckingTerrain] = useState(false);
+  const [terrainComplete, setTerrainComplete] = useState(false);
+  useEffect(() => {
+    if (!planned || !isAccountRoute(planned.id)) return;
+    const controller = new AbortController();
+    setCheckingTerrain(true);
+    setTerrainComplete(false);
+    const post = (path: string) => fetch(path, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tour: planned }),
+      signal: controller.signal,
+    }).then(async (response) => { if (response.ok) return response.json() as Promise<unknown>; });
+    void post('/api/planning/enrich').then((body) => {
+      if (!controller.signal.aborted && body) setEnriched((body as { tour: Tour }).tour);
+    }).catch(() => undefined).finally(() => {
+      if (!controller.signal.aborted) { setCheckingTerrain(false); setTerrainComplete(true); }
+    });
+    void post('/api/forecast/region').then((body) => {
+      if (!controller.signal.aborted && body) setRegional(body as RouteBulletinSummary);
+    }).catch(() => undefined);
+    return () => controller.abort();
+  }, [planned]);
+  const assessedRoute = enriched?.id === planned?.id ? enriched : planned;
   const loaded = useMemo(() => {
-    if (planned) return readTour(planned);
+    if (assessedRoute) return readTour(assessedRoute);
     if (tourId) {
       return {
         ok: false as const,
@@ -203,24 +267,73 @@ export function App({ tourId }: { tourId?: string | undefined }) {
     }
     const name = params.get('example');
     return loadExampleTour(isExampleName(name) ? name : 'shared');
-  }, [planned, tourId, params]);
+  }, [assessedRoute, tourId, params]);
   const withForecast = planned !== undefined || (params.get('forecast') === '1' && params.get('example') === null);
   const [shiftMin, setShiftMin] = useState(0);
-  const forecast = useStartForecast(withForecast, shiftMin, planned);
-  const forecastTour = useMemo(() => (forecast.data ? forecastTourView(forecast.data.verdict, planned) : null), [forecast.data, planned]);
+  const forecast = useStartForecast(withForecast && !checkingTerrain && (!planned || !isAccountRoute(planned.id) || terrainComplete), shiftMin, assessedRoute);
+  const farOut = Boolean(planned && Date.parse(planned.stages[0]!.departureAt) > Date.now() + FORECAST_HORIZON_DAYS * 86_400_000);
+  const [seasonal, setSeasonal] = useState<SeasonalOutlook>();
+  const [seasonalRequested, setSeasonalRequested] = useState(false);
+  const [seasonalError, setSeasonalError] = useState(false);
+  useEffect(() => {
+    if (!planned || (!farOut && !seasonalRequested)) return;
+    const controller = new AbortController();
+    setSeasonalError(false);
+    void fetch('/api/forecast/seasonal', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tour: planned }),
+      signal: controller.signal,
+    }).then(async (response) => {
+      if (!response.ok) throw new Error('Saisonwerte derzeit nicht verfügbar');
+      return await response.json() as SeasonalOutlook;
+    }).then((data) => {
+      if (!controller.signal.aborted) setSeasonal(data);
+    }).catch(() => { if (!controller.signal.aborted) setSeasonalError(true); });
+    return () => controller.abort();
+  }, [planned, farOut, seasonalRequested]);
+  const forecastTour = useMemo(() => (forecast.data ? forecastTourView(forecast.data.verdict, assessedRoute) : null), [forecast.data, assessedRoute]);
   // What gets saved: the planned tour with the forecast it was checked against.
-  const toSave = useMemo(() => (planned && forecast.data ? applyVerdict(planned, forecast.data.verdict) : planned), [planned, forecast.data]);
-  if (!loaded.ok) return <TourProblemScreen problem={loaded.problem} />;
+  const toSave = useMemo(() => (assessedRoute && forecast.data ? applyVerdict(assessedRoute, forecast.data.verdict) : assessedRoute), [assessedRoute, forecast.data]);
+  if (offlineFallback && tourId) return <OfflineApp mapTourId={tourId} />;
+  if (tourId && isAccountRoute(tourId) && !planned && !routeError) return <p role="status"><LoadingIndicator /> Tour wird geladen …</p>;
+  if (!loaded.ok) return <TourProblemScreen problem={routeError ? { ...loaded.problem, explanation: routeError } : loaded.problem} />;
   return (
     <SelectionProvider tour={forecastTour ?? loaded.tour}>
       <Workspace
-        forecast={withForecast ? <ForecastPanel state={forecast} shiftMin={shiftMin} onShift={setShiftMin} /> : null}
+        status={toSave && <DownloadedMapBadge tourId={toSave.id} />}
+        forecast={withForecast ? <>
+          <ForecastPanel state={forecast} shiftMin={shiftMin} onShift={setShiftMin} farOut={farOut} />
+          {checkingTerrain && <p role="status"><LoadingIndicator /> Gelände und Orte entlang der Route werden geprüft …</p>}
+          {regional && regional.status !== 'unsupported_region' && <details className="forecast-details">
+            <summary>{regional.stages.length ? 'Regionales Lawinenbulletin' : 'Regionales Lawinenbulletin nicht geprüft'}</summary>
+            {regional.status === 'unavailable' && <p>Der regionale Lawinenwarndienst ist gerade nicht erreichbar.</p>}
+            {regional.status === 'not_checked' && <p>Für diese Etappen und Zeiten liegt keine passende regionale Meldung vor.</p>}
+            {regional.stages.length > 0 && <ul>{regional.stages.map((stage) =>
+              <li key={stage.id}>Etappe {(planned?.stages.findIndex((candidate) => candidate.id === stage.id) ?? -1) + 1}: regionale Stufe {stage.maxLevel}/5, gültig bis {new Date(stage.validUntil).toLocaleString('de-DE', { timeZone: planned?.timeZone })}. Die lokale Hanglage kann abweichen.</li>)}</ul>}
+            <a href={regional.sourceUrl}>{regional.providerName}</a>
+          </details>}
+          {seasonal ? <SeasonalCard data={seasonal} /> : planned && (farOut || seasonalRequested) ? (
+            <p role="status">{seasonalError ? 'Saisonwerte sind derzeit nicht verfügbar.' : <><LoadingIndicator /> Saisonwerte werden geladen …</>}</p>
+          ) : planned && forecast.data?.verdict.reasons.some(({ code }) => code === 'no_reaching_ensemble') ? (
+            <button type="button" className="segment" onClick={() => setSeasonalRequested(true)}>Historische Saisonwerte anzeigen</button>
+          ) : null}
+        </> : null}
         action={
           toSave ? (
-            <span className="tour-actions">
-              <SuppliesButton trip={tripFromTour(toSave, planned ? plannedTrip(planned.id) : undefined)} />
-              <SaveOffline tour={toSave} ready={forecast.status !== 'loading'} />
-            </span>
+            <div className="tour-actions">
+              <SuppliesButton routeId={isAccountRoute(toSave.id) ? toSave.id : undefined} trip={tripFromTour(toSave, plannedTrip(toSave.id))} />
+              {isAccountRoute(toSave.id) && <SaveTourButton saved={saved} onSave={async () => {
+                await saveAccountTour(toSave.id);
+                setSaved(true);
+                setRouteError(undefined);
+              }} />}
+              <button className="save-offline tour-start" type="button" onClick={() => {
+                rememberFieldTour(toSave);
+                location.hash = fieldHash(toSave.id);
+              }}><ActionIcon kind="start" /> Tour starten</button>
+              {routeError && <span role="alert">{routeError}</span>}
+              <DownloadAction tourId={toSave.id} snapshot={{ tour: toSave, seasonal }}
+                ready={forecast.status !== 'loading' && !checkingTerrain && (!(farOut || seasonalRequested) || Boolean(seasonal || seasonalError))} />
+            </div>
           ) : null
         }
       />

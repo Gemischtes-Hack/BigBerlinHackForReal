@@ -52,19 +52,29 @@ export function anchorsFor(tour: Tour): Anchor[] {
   }));
 }
 
-export function ensembleUrl(model: OpenMeteoModel, anchors: readonly Anchor[]): string {
+export function ensembleUrl(model: OpenMeteoModel, anchors: readonly Anchor[], dates?: { start: string; end: string }): string {
   const params = new URLSearchParams({
     latitude: anchors.map((a) => a.position[1]).join(','),
     longitude: anchors.map((a) => a.position[0]).join(','),
     elevation: anchors.map((a) => a.elevationM).join(','),
     hourly: VARIABLES.map((v) => v.name).join(','),
     models: model.id,
-    past_days: '1',
-    forecast_days: '16',
+    ...(dates ? { start_date: dates.start, end_date: dates.end } : { past_days: '1', forecast_days: '16' }),
     timeformat: 'unixtime',
     timezone: 'GMT',
   });
-  return `${OPEN_METEO_ENSEMBLE_URL}?${params.toString()}`;
+  return openMeteoUrl(OPEN_METEO_ENSEMBLE_URL, params);
+}
+
+export function openMeteoUrl(endpoint: string, params: URLSearchParams): string {
+  const url = new URL(endpoint);
+  const key = process.env['OPEN_METEO_API_KEY'];
+  if (key) {
+    url.hostname = `customer-${url.hostname}`;
+    params.set('apikey', key);
+  }
+  url.search = params.toString();
+  return url.href;
 }
 
 export class ProviderError extends Error {}
@@ -194,10 +204,10 @@ export function parseEnsemble(
           ...base,
           coverage: fullCoverage(tour),
           status: 'ok',
-          // Open-Meteo does not state the run time; the first hour is the earliest it could be.
-          issuedAt: toInstant(hoursMs[0] as number),
+          // Older readers require a timestamp. Keep the retrieval time and label the missing run time in detail.
+          issuedAt: toInstant(checkedAtMs),
           valid: { from: toInstant(hoursMs[0] as number), until: toInstant(until) },
-          detail: identity.detail ?? `${model.runs} Läufe. Reicht bis ${toInstant(until)}.`,
+          detail: `${identity.detail ?? `${model.runs} Läufe. Reicht bis ${toInstant(until)}.`} Modelllaufzeit nicht angegeben. Zeitstempel ist der Abruf.`,
         };
   return { evidence, hoursMs, anchors: modelAnchors };
 }
@@ -224,7 +234,7 @@ export function unavailableModel(model: OpenMeteoModel, checkedAtMs: number, rea
   };
 }
 
-export type Fetch = (url: string, init?: { signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
+export type Fetch = (url: string, init?: { signal?: AbortSignal; headers?: Record<string, string> }) => Promise<{ ok: boolean; status: number; headers?: Pick<Headers, 'get'>; json(): Promise<unknown> }>;
 
 export interface FetchedModel {
   model: OpenMeteoModel;
@@ -234,27 +244,126 @@ export interface FetchedModel {
   failed: boolean;
 }
 
+const MINUTE = 60_000;
+const DAY = 86_400_000;
+const utcDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+export const FORECAST_HORIZON_HOURS = 15 * 24;
+const horizonHours: Record<string, number> = { ch1: 33, ch2: 120, d2: 48, eu: 120, ecmwf: FORECAST_HORIZON_HOURS };
+
+/** Loose outer bounds. Actual model coverage is still validated at each anchor. */
+function outsideRegion(model: OpenMeteoModel, anchors: Anchor[]): boolean {
+  if (model.key === 'ecmwf') return false;
+  const [west, south, east, north] = model.key === 'eu' ? [-40, 20, 75, 80] : [-12, 35, 38, 65];
+  return anchors.some(({ position: [lon, lat] }) => lon < west! || lon > east! || lat < south! || lat > north!);
+}
+
+interface StoredResponse { checkedAt: number; body: unknown }
+class ForecastRequests {
+  readonly stored = new Map<string, StoredResponse>();
+  readonly active = new Map<string, Promise<StoredResponse>>();
+  readonly waiting: (() => void)[] = [];
+  running = 0;
+  cooldownUntil = 0;
+
+  async fetch(url: string, options: { fetch: Fetch; nowMs: number; timeoutMs?: number }, validate: (entry: StoredResponse) => void): Promise<StoredResponse> {
+    const cached = this.stored.get(url);
+    if (cached && options.nowMs - cached.checkedAt < 10 * MINUTE) return cached;
+    const pending = this.active.get(url);
+    if (pending) return pending;
+    if (this.waiting.length >= 25) throw new ProviderError('Vorhersageabruf ausgelastet');
+
+    const job = this.run(url, options, validate);
+    this.active.set(url, job);
+    try {
+      return await job;
+    } finally {
+      this.active.delete(url);
+    }
+  }
+
+  private async run(url: string, options: { fetch: Fetch; nowMs: number; timeoutMs?: number }, validate: (entry: StoredResponse) => void) {
+    if (this.running >= 2) await new Promise<void>((resolve) => this.waiting.push(resolve));
+    else this.running++;
+    try {
+      if (options.nowMs < this.cooldownUntil) throw new ProviderError('HTTP 429, Abruf vorübergehend pausiert');
+      const response = await options.fetch(url, { signal: AbortSignal.timeout(options.timeoutMs ?? 6_000) });
+      if (response.status === 429) {
+        const header = response.headers?.get('retry-after');
+        const seconds = header ? Number(header) : NaN;
+        const until = !header ? NaN : Number.isFinite(seconds) ? options.nowMs + seconds * 1000 : Date.parse(header);
+        const body = await response.json().catch(() => null);
+        const daily = isRecord(body) && typeof body['reason'] === 'string' && /daily/i.test(body['reason']);
+        const reset = daily ? Math.floor(options.nowMs / DAY) * DAY + DAY : options.nowMs + 5 * MINUTE;
+        this.cooldownUntil = Math.max(this.cooldownUntil, options.nowMs + MINUTE, Number.isFinite(until) ? until : reset);
+        throw new ProviderError(daily ? 'HTTP 429, Tageskontingent ausgeschöpft' : 'HTTP 429');
+      }
+      if (!response.ok) throw new ProviderError(`HTTP ${response.status}`);
+      const entry = { body: await response.json(), checkedAt: options.nowMs };
+      validate(entry);
+      this.stored.delete(url);
+      this.stored.set(url, entry);
+      if (this.stored.size > 24) this.stored.delete(this.stored.keys().next().value!);
+      return entry;
+    } finally {
+      const next = this.waiting.shift();
+      if (next) next();
+      else this.running--;
+    }
+  }
+}
+
+const providers = new WeakMap<Fetch, ForecastRequests>();
+
 export async function fetchEnsembles(
   tour: Tour,
-  options: { fetch: Fetch; nowMs: number; timeoutMs?: number },
+  options: { fetch: Fetch; nowMs: number; timeoutMs?: number; departureMs?: number; arrivalMs?: number; },
 ): Promise<FetchedModel[]> {
   const anchors = anchorsFor(tour);
-  return Promise.all(
-    ENSEMBLE_MODELS.map(async (model): Promise<FetchedModel> => {
-      try {
-        const response = await options.fetch(ensembleUrl(model, anchors), {
-          signal: AbortSignal.timeout(options.timeoutMs ?? 15_000),
-        });
-        if (!response.ok) throw new ProviderError(`HTTP ${response.status}`);
-        const body = await response.json();
-        return { model, input: parseEnsemble(body, model, tour, anchors, options.nowMs), body, failed: false };
-      } catch (error) {
-        const reason =
-          error instanceof ProviderError
-            ? `Antwort von Open-Meteo nicht verwendbar (${error.message}).`
-            : 'Open-Meteo war beim Abruf nicht erreichbar.';
-        return { model, input: unavailableModel(model, options.nowMs, reason), body: null, failed: true };
+  const requests = providers.get(options.fetch) ?? new ForecastRequests();
+  providers.set(options.fetch, requests);
+  // Get the global model into the limited provider queue ahead of regional requests.
+  const ordered = options.departureMs === undefined ? ENSEMBLE_MODELS
+    : [...ENSEMBLE_MODELS.slice(-1), ...ENSEMBLE_MODELS.slice(0, -1)];
+  const results = await Promise.all(ordered.map(async (model): Promise<FetchedModel> => {
+    const unavailable = (reason: string, status: Evidence['status'] = 'unavailable'): FetchedModel => {
+      const input = unavailableModel(model, options.nowMs, reason);
+      return { model, input: { ...input, evidence: { ...input.evidence, status } } as ModelInput, body: null, failed: status === 'unavailable' };
+    };
+    if (options.departureMs !== undefined) {
+      if (outsideRegion(model, anchors)) return unavailable('Route außerhalb der Modellregion.', 'unsupported_region');
+      if (options.departureMs > options.nowMs + (horizonHours[model.key] ?? FORECAST_HORIZON_HOURS) * 3_600_000) {
+        return unavailable('Abfahrt außerhalb des Prognosehorizonts.', 'not_checked');
       }
-    }),
-  );
+    }
+    const horizonMs = (horizonHours[model.key] ?? FORECAST_HORIZON_HOURS) * 3_600_000;
+    const dates = options.departureMs === undefined ? undefined : {
+      start: utcDay(Math.max(options.nowMs - DAY, options.departureMs - DAY)),
+      end: utcDay(Math.min((options.arrivalMs ?? options.departureMs) + 3_600_000, options.nowMs + horizonMs)),
+    };
+    if (dates && dates.end < dates.start) return unavailable('Tourzeit liegt vor dem verfügbaren Prognosefenster.', 'not_checked');
+    const url = ensembleUrl(model, anchors, dates);
+    const parse = (entry: StoredResponse) => parseEnsemble(entry.body, model, tour, anchors, entry.checkedAt);
+    try {
+      const entry = await requests.fetch(url, options, parse);
+      return { model, input: parse(entry), body: entry.body, failed: false };
+    } catch (error) {
+      const reason = error instanceof ProviderError
+        ? `Antwort von Open-Meteo nicht verwendbar (${error.message}).`
+        : 'Open-Meteo war beim Abruf nicht erreichbar.';
+      const cached = requests.stored.get(url);
+      if (cached) {
+        const input = parse(cached);
+        const valid = input.evidence.valid;
+        const expired = !valid?.until || Date.parse(valid.until) < Math.max(options.nowMs, options.departureMs ?? options.nowMs);
+        if (input.evidence.status === 'ok') return {
+          model,
+          input: { ...input, evidence: { ...input.evidence, status: expired ? 'stale' : 'ok', detail: `Gespeicherter Abruf. ${reason}` } } as ModelInput,
+          body: cached.body,
+          failed: false,
+        };
+      }
+      return unavailable(reason);
+    }
+  }));
+  return ENSEMBLE_MODELS.map((model) => results.find((entry) => entry.model === model)!);
 }

@@ -1,3 +1,4 @@
+import type { LngLat } from '../tour/model.ts';
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -9,7 +10,6 @@ import type { Basemap } from '../ui/hooks.ts';
 import { attachMetaDrag, isApplePlatform, type MetaDrag } from './cameraGestures.ts';
 import type { RouteParts } from './routeData.ts';
 import { buildStyle, SOURCES } from './style.ts';
-import { registerSwissTiles } from './swissTiles.ts';
 import { createEmitter, type Insets, type Surface } from './surface.ts';
 import { watchFrames } from './terrain/performance.ts';
 import { loadSlopeTile, SLOPE_PROTOCOL, withTerrain, type Camera } from './terrain/terrainStyle.ts';
@@ -29,7 +29,6 @@ const elevation = new mlcontour.DemSource({
 });
 elevation.setupMaplibre(maplibregl);
 
-registerSwissTiles();
 
 // Slope classes are coloured in the browser from the same keyless elevation tiles.
 maplibregl.addProtocol(SLOPE_PROTOCOL, async (params, abort) => ({ data: await loadSlopeTile(params.url, abort.signal) }));
@@ -93,6 +92,7 @@ const CREDITS_ROOM_PX = 52;
 export interface MapHandle {
   /** Bring the whole active stage back into the space the panels leave free. */
   showRoute(): void;
+  showLocation(position: LngLat): void;
 }
 
 export interface MapLibreMapProps {
@@ -109,8 +109,8 @@ export interface MapLibreMapProps {
   onCameraFallback(): void;
   register(surface: Surface): () => void;
   onTap(point: Point): void;
-  onUserMoved(moved: boolean): void;
   onFail(reason: string): void;
+  onBasemapError(source: string): void;
 }
 
 function padding(map: maplibregl.Map, insets: Insets) {
@@ -136,10 +136,11 @@ function padding(map: maplibregl.Map, insets: Insets) {
 }
 
 export default function MapLibreMap(props: MapLibreMapProps) {
-  const { ref, route, stageId, theme, basemap, insets, reducedMotion, camera, slope, register, onTap, onUserMoved, onFail } = props;
+  const { ref, route, stageId, theme, basemap, insets, reducedMotion, camera, slope, register, onTap, onFail } = props;
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const userMovedRef = useRef(false);
+  const imagery = useRef({ loaded: false, failed: false });
   /** What the map's current style was built from, so unchanged inputs do not rebuild it. */
   const drawnRef = useRef<{ theme: ThemeName; basemap: Basemap; route: RouteParts; camera: Camera; slope: boolean } | null>(null);
   /** The 2D view to return to when 3D ends; cleared when a new stage comes into view. */
@@ -159,15 +160,14 @@ export default function MapLibreMap(props: MapLibreMapProps) {
     withTerrain(buildStyle({ ...input, contours: CONTOURS }), { ...input, demTiles: CONTOURS.demTiles });
 
   // Values the long-lived map callbacks read at call time.
-  const latest = useRef({ route, insets, reducedMotion, onTap, onUserMoved, onFail, onCameraFallback: props.onCameraFallback });
-  latest.current = { route, insets, reducedMotion, onTap, onUserMoved, onFail, onCameraFallback: props.onCameraFallback };
+  const latest = useRef({ route, insets, reducedMotion, onTap, onFail, onCameraFallback: props.onCameraFallback, onBasemapError: props.onBasemapError });
+  latest.current = { route, insets, reducedMotion, onTap, onFail, onCameraFallback: props.onCameraFallback, onBasemapError: props.onBasemapError };
 
   const fit = (animate: boolean) => {
     const map = mapRef.current;
     if (!map) return;
     const [west, south, east, north] = bounds(latest.current.route.line.coordinates);
     userMovedRef.current = false;
-    latest.current.onUserMoved(false);
     map.fitBounds(
       [
         [west, south],
@@ -177,7 +177,19 @@ export default function MapLibreMap(props: MapLibreMapProps) {
     );
   };
 
-  useImperativeHandle(ref, () => ({ showRoute: () => fit(true) }));
+  useImperativeHandle(ref, () => ({
+    showRoute: () => fit(true),
+    showLocation([longitude, latitude]) {
+      const map = mapRef.current;
+      if (!map) return;
+      userMovedRef.current = true;
+      map.easeTo({
+        center: [longitude, latitude],
+        padding: padding(map, latest.current.insets),
+        duration: latest.current.reducedMotion ? 0 : 450,
+      });
+    },
+  }));
 
   useEffect(() => {
     const container = containerRef.current;
@@ -256,12 +268,20 @@ export default function MapLibreMap(props: MapLibreMapProps) {
     const moved = (event: { originalEvent?: unknown }) => {
       if (!event.originalEvent || userMovedRef.current) return;
       userMovedRef.current = true;
-      latest.current.onUserMoved(true);
     };
     map.on('movestart', moved);
 
-    // A tile or glyph that fails to load must never take the route down with it.
-    map.on('error', (event) => console.debug('[map]', event.error?.message ?? event));
+    map.on('sourcedata', (event) => {
+      if (event.sourceId === 'aerial' && event.coord) imagery.current.loaded = true;
+    });
+    map.on('error', (event) => {
+      if (!('sourceId' in event) || typeof event.sourceId !== 'string') return;
+      if (event.sourceId === 'aerial') imagery.current.failed = true;
+      else latest.current.onBasemapError(event.sourceId);
+    });
+    map.on('idle', () => {
+      if (imagery.current.failed && !imagery.current.loaded) latest.current.onBasemapError('aerial');
+    });
     map.once('load', () => container.setAttribute('data-map-state', 'ready'));
 
     fit(false);
@@ -285,6 +305,7 @@ export default function MapLibreMap(props: MapLibreMapProps) {
       (drawn && drawn.theme === theme && drawn.basemap === basemap && drawn.route === route && drawn.camera === camera && drawn.slope === slope)
     )
       return;
+    if (drawn?.basemap !== basemap) imagery.current = { loaded: false, failed: false };
     drawnRef.current = { theme, basemap, route, camera, slope };
     map.setStyle(style({ theme, basemap, route, camera, slope }), { diff: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps

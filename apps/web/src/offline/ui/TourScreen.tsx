@@ -1,9 +1,15 @@
+import { fieldHash } from './saved-tours.ts';
+import type { TourSupplyResults, TripSummary } from '@wander/supplies';
+import type { SeasonalOutlook } from '@wander/forecast';
+import { SeasonalCard } from '../../forecast/SeasonalCard.tsx';
+import { TripSupplies } from '../../supplies/TripSupplies.tsx';
 import { useState } from 'react';
 
 import { hazardPassage, isEvidenceAvailable, parseTour, toGeoJson } from '@wander/contracts';
 import type { Evidence, Stage, Tour, TourFeatureCollection, TourParseResult } from '@wander/contracts';
 import { ageMs, attributions, freshnessOf } from '@wander/offline';
 
+import { ActionIcon } from '../SaveOffline.tsx';
 import { openTour, readPackJson } from '../client.ts';
 import { PACK_PATHS, readBulletin, readMapDescriptor } from '../pack-documents.ts';
 import type { MapDescriptor, PackBulletin } from '../pack-documents.ts';
@@ -165,6 +171,8 @@ interface PackDocuments {
   overlay: TourFeatureCollection | undefined;
   descriptor: MapDescriptor | undefined;
   bulletin: PackBulletin | undefined;
+  supplies: { results: TourSupplyResults; trip: TripSummary } | undefined;
+  seasonal: SeasonalOutlook | undefined;
   /** Pack documents that are present but unreadable. */
   problems: string[];
 }
@@ -186,11 +194,13 @@ async function readDocuments(tourId: string): Promise<PackDocuments> {
     overlay: await optional(PACK_PATHS.route, (raw) => raw as TourFeatureCollection),
     descriptor: await optional(PACK_PATHS.map, readMapDescriptor),
     bulletin: await optional(PACK_PATHS.bulletin, readBulletin),
+    supplies: await optional(PACK_PATHS.supplies, (raw) => raw as NonNullable<PackDocuments['supplies']>),
+    seasonal: await optional(PACK_PATHS.seasonal, (raw) => raw as SeasonalOutlook),
     problems,
   };
 }
 
-export function TourScreen({ tourId }: { tourId: string }) {
+export function TourScreen({ tourId, fromMap = false }: { tourId: string; fromMap?: boolean }) {
   const online = useOnline();
   const now = useNow();
   const row = useOfflineValue(() => openTour(tourId), [tourId]);
@@ -224,16 +234,18 @@ export function TourScreen({ tourId }: { tourId: string }) {
 
   return (
     <main className="page page--tour" data-testid="tour" data-version={active.manifest.packVersion} data-evidence={parsed?.outcome ?? ''}>
-      <a className="back" href="#/">
-        ← Bibliothek
-      </a>
-      <h2>{tour?.title ?? entry.title}</h2>
-      <p className="meta" data-testid="tour-copy">
-        <span className="tag tag--ok">Gespeicherte Kopie</span> <span className="tag">{online ? 'Gerät online' : 'Gerät offline'}</span> Gespeichert{' '}
-        <time dateTime={active.installedAt}>{formatInstant(active.installedAt)}</time> · Datenstand{' '}
-        <time dateTime={active.manifest.createdAt}>{formatInstant(active.manifest.createdAt)}</time> ({formatAge(ageMs(active.manifest.createdAt, now))}) ·{' '}
-        {formatBytes(active.manifest.totalBytes)} · Paketversion {active.manifest.packVersion}
-      </p>
+      <header className="offline-tour-heading">
+        <a className="back" href="#/">← Meine Touren</a>
+        <h2>{tour?.title ?? entry.title}</h2>
+        <p className="meta" data-testid="tour-copy">
+          <span className="tag tag--ok">Gespeicherte Kopie</span> <span className="tag">{online ? 'Gerät online' : 'Gerät offline'}</span> Datenstand{' '}
+          <time dateTime={active.manifest.createdAt}>{formatInstant(active.manifest.createdAt)}</time> ({formatAge(ageMs(active.manifest.createdAt, now))})
+        </p>
+        <div className="actions">
+          {readable && row.value?.health.state === 'complete' && <a className="button button--primary" href={fieldHash(tourId)}><ActionIcon kind="start" /> Tour starten</a>}
+          {fromMap && online && <a className="tour-offline-link" href={`#karte/${encodeURIComponent(tourId)}`}><ActionIcon kind="map" /> Live-Karte ansehen</a>}
+        </div>
+      </header>
 
       {transfer?.state === 'failed' ? (
         <p className="notice notice--caution" role="status" data-testid="tour-transfer-incomplete">
@@ -279,21 +291,6 @@ export function TourScreen({ tourId }: { tourId: string }) {
               {notice.explanation}
             </p>
           ))}
-          {readable.outcome === 'partial' ? (
-            <div className="notice notice--caution" data-testid="gaps">
-              <p>
-                <strong>Nicht alles konnte geprüft werden.</strong>
-              </p>
-              <ul>
-                {readable.gaps.map((gap) => (
-                  <li key={gap.evidenceId}>
-                    {EVIDENCE_KIND_DE[gap.kind]}, {gap.model?.name ?? gap.provider.name}: {gap.label}. {gap.detail}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-
           {loaded.descriptor ? (
             <>
               <MapPanel
@@ -309,21 +306,47 @@ export function TourScreen({ tourId }: { tourId: string }) {
             </>
           ) : (
             <p className="notice notice--caution" data-testid="map-absent">
-              Dieses Paket enthält keine Karte. Route, Profil und Bedingungen stehen unten.
+              Diese gespeicherte Tour enthält noch keine Offline-Karte. Öffne sie bei Empfang in der Live-Karte und starte den Download.
             </p>
           )}
+
+          {readable.outcome === 'partial' ? (
+            <details className="offline-tour-gaps notice notice--caution" data-testid="gaps">
+              <summary>Nicht alles konnte geprüft werden</summary>
+              <ul>
+                {readable.gaps.map((gap) => (
+                  <li key={gap.evidenceId}>
+                    {EVIDENCE_KIND_DE[gap.kind]}, {gap.model?.name ?? gap.provider.name}: {gap.label}. {gap.detail}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
 
           <section aria-labelledby="profile-heading">
             <h3 id="profile-heading">Höhenprofil</h3>
             <Profile tour={tour} distanceM={distanceM} onDistance={setDistanceM} />
           </section>
 
+          {loaded.seasonal && <SeasonalCard data={loaded.seasonal} />}
+          {loaded.supplies && <TripSupplies key={active.manifest.packVersion} trip={loaded.supplies.trip} snapshot={loaded.supplies.results} />}
           <PoiSection tour={tour} onDistance={setDistanceM} />
 
           <section aria-labelledby="stages-heading">
             <h3 id="stages-heading">Etappen und Wetter</h3>
             <p className="meta">Alle Zeiten in der Zeitzone der Route ({tour.timeZone}).</p>
             <ol className="cards">
+              {tour.weatherSnapshots?.map((sample) => {
+                const source = tour.evidence.find(({ id }) => id === sample.evidenceId);
+                const stage = tour.stages.find(({ id }) => id === sample.stageId);
+                return <p className="card" key={`${sample.stageId}-${sample.evidenceId}`}>
+                  <strong>{stage?.name} · Wetterstichprobe</strong>{' '}
+                  bei km {formatNumber(sample.distanceM / 1000)} · {formatInstant(sample.at, tour.timeZone)} ·{' '}
+                  {formatNumber(sample.temperatureC)} °C · {sample.windType === 'gust' ? 'Böen (Ensemble-Median)' : 'Wind im Mittel'} {formatNumber(sample.windKmh)} km/h
+                  {sample.precipitationMmPerH !== null && ` · Niederschlag ${formatNumber(sample.precipitationMmPerH)} mm/h`}
+                  {source && <><br />{source.model?.name ?? source.provider.name} · {evidenceStanding(source, now).label}</>}
+                </p>;
+              })}
               {tour.stages.map((stage, index) => (
                 <StageCard key={stage.id} stage={stage} index={index} tour={tour} now={now} />
               ))}
@@ -391,6 +414,9 @@ export function TourScreen({ tourId }: { tourId: string }) {
       ) : null}
 
       <section aria-labelledby="sources-heading" data-testid="sources">
+        <p className="meta">
+          Gespeichert <time dateTime={active.installedAt}>{formatInstant(active.installedAt)}</time> · {formatBytes(active.manifest.totalBytes)} · Paketversion {active.manifest.packVersion}
+        </p>
         <h3 id="sources-heading">Offline-Rechte der gespeicherten Daten</h3>
         <ul className="sources">
           {sources.map((source) => (

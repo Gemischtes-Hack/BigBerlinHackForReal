@@ -12,19 +12,17 @@ test.describe('Requirement: Basemaps for planning', () => {
     test.skip(testInfo.project.name === 'phone-no-webgl', 'The plain map has no layers');
   });
 
-  test('opens on Topo and offers Swisstopo, Luftbild and Einfach with the route on top of each', async ({ page }, testInfo) => {
+  test('opens on Einfach and offers Satellit with the route on top', async ({ page }, testInfo) => {
     await openExample(page);
     const theme = testInfo.project.use.colorScheme === 'dark' ? 'dark' : 'light';
     const map = page.locator('.map');
     await expect(map).toHaveAttribute('data-basemap', 'topo');
 
     for (const [label, value] of [
-      ['Swisstopo', 'swisstopo'],
-      ['Luftbild', 'aerial'],
-      ['Einfach', 'simple'],
-      ['Topo', 'topo'],
+      ['Satellit', 'aerial'],
+      ['Einfach', 'topo'],
     ] as const) {
-      if (isCompact(page)) await page.getByRole('button', { name: 'Darstellung' }).click();
+      if (isCompact(page)) await page.getByRole('button', { name: 'Kartenebene' }).click();
       const option = page.getByRole('radio', { name: label, exact: true });
       await expect(option).toHaveAttribute('title', /.+/);
       await option.click();
@@ -35,14 +33,14 @@ test.describe('Requirement: Basemaps for planning', () => {
       expect(await countMapPixels(page, colors[theme].route), `route pixels on ${label}`).toBeGreaterThan(300);
     }
 
-    // The example lies in Switzerland, so swisstopo needs no coverage notice.
+    // The example lies in Switzerland, so the default imagery has coverage.
     await expect(page.getByTestId('basemap-notice')).toHaveCount(0);
 
     // The choice is kept for the next visit.
-    if (isCompact(page)) await page.getByRole('button', { name: 'Darstellung' }).click();
-    await page.getByRole('radio', { name: 'Swisstopo', exact: true }).click();
+    if (isCompact(page)) await page.getByRole('button', { name: 'Kartenebene' }).click();
+    await page.getByRole('radio', { name: 'Satellit', exact: true }).click();
     await page.reload();
-    await expect(map).toHaveAttribute('data-basemap', 'swisstopo');
+    await expect(map).toHaveAttribute('data-basemap', 'aerial');
   });
 
   test('3D frees the camera: compass, turn-and-tilt hint and ⌘+drag; 2D returns flat and north-up', async ({ page }) => {

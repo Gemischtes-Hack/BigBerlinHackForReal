@@ -9,6 +9,7 @@ import {
   pixelSizeM,
   runningLengthsM,
   slopeAt,
+  slopeProbes,
   terrainSamples,
   terrariumHeight,
   tilesFor,
@@ -42,6 +43,8 @@ export const OVERPASS_ENDPOINTS = [
 /** Serves Switzerland only, but fast; asked first for Swiss routes. */
 const SWISS_ENDPOINT = 'https://overpass.osm.ch/api/interpreter';
 const HEDGE_MS = 4000;
+const FAILURE_RETRY_MS = 60_000;
+const mapFailures = new Map<string, { until: number; result: MapData }>();
 
 function overpassEndpoints([w, s, e, n]: [number, number, number, number]): string[] {
   const swiss = w > 5.9 && e < 10.5 && s > 45.8 && n < 47.85;
@@ -214,8 +217,11 @@ async function fetchMapData(deps: EnrichDeps, lines: readonly Position[][]): Pro
 async function askOverpass(deps: EnrichDeps, lines: readonly Position[][]): Promise<MapData> {
   const query = corridorQuery(lines);
   const key = createHash('sha256').update(query).digest('hex');
+  const recent = mapFailures.get(key);
+  if (recent && deps.now() < recent.until) return recent.result;
   const [w, s, e, n] = bboxOf(lines.flat());
-  const endpoints = overpassEndpoints([w, s, e, n]);
+  const preferred = process.env['WANDER_OVERPASS_URL'];
+  const endpoints = [...new Set([...(preferred ? [preferred] : []), ...overpassEndpoints([w, s, e, n])])];
   return remember(mapCache, key, deps.now(), 40, async () => {
     const budget = AbortSignal.timeout(deps.timeoutMs);
     const stop = new AbortController();
@@ -261,7 +267,11 @@ async function askOverpass(deps: EnrichDeps, lines: readonly Position[][]): Prom
     try {
       return await Promise.any(attempts);
     } catch {
-      return { error: errors.length > 0 ? errors.join('; ') : 'Zeitbudget aufgebraucht' };
+      const result = { error: errors.length > 0 ? errors.join('; ') : 'Zeitbudget aufgebraucht' };
+      mapFailures.delete(key);
+      mapFailures.set(key, { until: deps.now() + FAILURE_RETRY_MS, result });
+      if (mapFailures.size > 40) mapFailures.delete(mapFailures.keys().next().value!);
+      return result;
     }
   }, (result) => !('error' in result));
 }
@@ -297,10 +307,11 @@ async function pool<T>(items: readonly T[], width: number, run: (item: T) => Pro
 }
 
 /** Slopes at the terrain sample points of each line, keyed by stage id. */
-async function fetchSlopes(deps: EnrichDeps, lines: readonly { stageId: string; coordinates: Position[] }[]): Promise<SlopeData> {
+async function fetchSlopes(deps: EnrichDeps, lines: readonly { stageId: string; coordinates: Position[] }[], winter: boolean): Promise<SlopeData> {
   const signal = AbortSignal.timeout(deps.timeoutMs);
   const samples = lines.map((line) => ({ stageId: line.stageId, points: terrainSamples(line.coordinates).map((sample) => sample.position) }));
-  const needed = tilesFor(samples.flatMap((entry) => entry.points), DEM_ZOOM, DEM_SIZE);
+  const probesFor = (point: Position) => winter ? [point, ...slopeProbes(point, 40)] : [point];
+  const needed = tilesFor(samples.flatMap((entry) => entry.points.flatMap(probesFor)), DEM_ZOOM, DEM_SIZE);
   if (needed.length > 400) return { error: `Route zu lang für die Hangprüfung (${needed.length} Kacheln)` };
   const tiles = new Map<string, Float32Array>();
   await pool(needed, 8, async ({ x, y }) => {
@@ -318,8 +329,9 @@ async function fetchSlopes(deps: EnrichDeps, lines: readonly { stageId: string; 
   const slopes: Record<string, (number | null)[]> = {};
   for (const entry of samples) {
     slopes[entry.stageId] = entry.points.map((point) => {
-      const value = slopeAt(point, DEM_ZOOM, DEM_SIZE, pixel);
-      return value === null ? null : Math.round(value * 10) / 10;
+      const values = probesFor(point).map((probe) => slopeAt(probe, DEM_ZOOM, DEM_SIZE, pixel));
+      if (values.some((value) => value === null)) return null;
+      return Math.round(Math.max(...values as number[]) * 10) / 10;
     });
   }
   const lat = samples[0]?.points[0]?.[1] ?? 46;
@@ -331,6 +343,7 @@ async function fetchSlopes(deps: EnrichDeps, lines: readonly { stageId: string; 
 /** Forgets cached map answers and tiles (tests, or after a provider outage). */
 export function clearEnrichCaches(): void {
   mapCache.clear();
+  mapFailures.clear();
   recentGood.splice(0);
   tileCache.clear();
 }
@@ -345,12 +358,12 @@ export interface EnrichTiming {
 /** The latest timings, for logs and the delivery report. */
 export let lastEnrichTiming: EnrichTiming | null = null;
 
-async function gather(deps: EnrichDeps, lines: { stageId: string; coordinates: Position[] }[]): Promise<EnrichmentData> {
+async function gather(deps: EnrichDeps, lines: { stageId: string; coordinates: Position[] }[], winter = false): Promise<EnrichmentData> {
   const started = Date.now();
   const timed = <T,>(work: Promise<T>) => work.then((value) => ({ value, ms: Date.now() - started }));
   const [map, dem] = await Promise.all([
     timed(fetchMapData(deps, lines.map((line) => line.coordinates)).catch((error: unknown): MapData => ({ error: message(error) }))),
-    timed(fetchSlopes(deps, lines).catch((error: unknown): SlopeData => ({ error: message(error) }))),
+    timed(fetchSlopes(deps, lines, winter).catch((error: unknown): SlopeData => ({ error: message(error) }))),
   ]);
   lastEnrichTiming = {
     mapMs: map.ms,
@@ -369,11 +382,11 @@ async function gather(deps: EnrichDeps, lines: { stageId: string; coordinates: P
  */
 export async function enrichTour(tour: Tour, deps: EnrichDeps): Promise<Tour> {
   try {
-    const data = await gather(deps, tour.stages.map((stage) => ({ stageId: stage.id, coordinates: stage.geometry.coordinates })));
+    const data = await gather(deps, tour.stages.map((stage) => ({ stageId: stage.id, coordinates: stage.geometry.coordinates })), tour.winter === true);
     const enriched = enrichWith(tour, data);
     const check = parseTour(JSON.parse(JSON.stringify(enriched)));
     if (check.outcome === 'invalid' || check.outcome === 'incompatible') {
-      console.warn('[enrich] result does not validate, tour left unchanged', JSON.stringify(check).slice(0, 400));
+      console.warn('[enrich] result does not validate, tour left unchanged');
       return tour;
     }
     return enriched;
