@@ -23,6 +23,18 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(checkEmergency("keiner verletzt").negated, ["verletzt"])
     }
 
+    func testWeatherAndLostPersonEmergencies() {
+        for s in ["My friend was struck by lightning", "Blitz eingeschlagen, einer ist verletzt",
+                  "Caught in a storm and my partner is hypothermic", "Whiteout, we don't know where we are",
+                  "Ive been wandering for hours and recognize nothing", "Wir wissen nicht mehr wo wir sind"] {
+            XCTAssertTrue(isEmergency(s), s)
+        }
+        for s in ["We lost the trail for a moment, found it again", "we're not lost", "Is lightning a risk on the pass?",
+                  "Wo ist die Gletscherspalte eingezeichnet?"] {
+            XCTAssertFalse(isEmergency(s), s)
+        }
+    }
+
     func testMinutes() {
         let cases: [(String, Int?)] = [("eine halbe Stunde", 30), ("ne Dreiviertelstunde", 45), ("40 min", 40), ("zwanzig Minuten", 20),
                                        ("anderthalb Stunden", 90), ("zweieinhalb Stunden", 150), ("eine Stunde", 60), ("2 Stunden", 120), ("ein bisschen", nil)]

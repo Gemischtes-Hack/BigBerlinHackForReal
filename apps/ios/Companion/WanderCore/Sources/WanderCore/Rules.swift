@@ -84,6 +84,18 @@ private let EMERGENCY: [Re] = [
     #"\bbroken (leg|arm|ankle|wrist|bone)\b|\bbroke (his|her|my) \w+"#,
     #"\b(heart attack|stroke|chest pain|seizure|hypothermia|frostbite|avalanche|buried)\b"#,
     #"\b(we are|were|i am|im) (lost|stuck)\b|\bgot lost\b|\bmissing\b"#,
+    // a lost person (as in packages/offline): someone is lost, no idea where, nothing familiar for hours
+    #"\b(friend|partner|wife|husband|son|daughter|child|kid|he|she|they|someone|somebody) (is|are|got|has got) lost\b"#,
+    #"\blost in (the )?(fog|whiteout|snow|storm|dark|darkness)\b"#,
+    #"\b(dont|do not|no longer) know where (we|i) (are|am)\b|\brecogni[sz]e nothing\b|\bnothing looks familiar\b"#,
+    #"\b(cant|cannot|can not) find (him|her|them|my \w+|our \w+)\b|\b(hasnt|has not|havent|have not) (returned|come back)\b"#,
+    #"\b(wissen|weiss) (nicht|nicht mehr) wo (wir|ich) (sind|bin)\b|\berkennen? nichts\b|\b(irren|irre|laufen) seit \w+ stunden\b"#,
+    #"\bfinden (ihn|sie|unseren \w+|unsere \w+|meinen \w+|meine \w+) nicht\b|\bnicht zurueckgekommen\b"#,
+    // weather: lightning, crevasse, swept away
+    #"\b(struck|hit) by lightning\b|\blightning (struck|hit)\b|\bblitz\w* (eingeschlagen|getroffen)\b|\bvom blitz\b"#,
+    #"\b(in|into) a crevasse\b|\b(in|in eine|in die|in der) gletscherspalte\b|\bswept away\b|\bmitgerissen\b"#,
+    #"\bhypothermic\b|\bchest pains\b|\b(wont|will not|doesnt|does not) wake up\b|\ballergic reaction\b"#,
+    #"\b(send|need|needs) (medical )?(assistance|aid)\b|\b(badly|seriously) ill\b|\bill badly\b"#,
 ].map(Re.init)
 
 private let NEGATOR = Re(#"^(kein|keine|keiner|keinen|niemand|niemanden|nicht|nix|nichts|ohne|no|not|nobody|none|noone|never|isnt|arent|wasnt|werent|dont|didnt|without)$"#)
