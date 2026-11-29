@@ -46,9 +46,26 @@ public func negationWins(_ model: Command, _ emergency: EmergencyCheck) -> Bool 
     model.befehl == "notfall" && !emergency.emergency && !emergency.negated.isEmpty
 }
 
+private let DAYLIGHT_WORDS = Re(#"\b(dark|darkness|sunset|sundown|nightfall|daylight|before night|dunkel\w*|finster|sonnenuntergang|tageslicht)\b"#)
+private let DAYLIGHT_ARRIVAL = Re(#"\b(before|by) (it gets |its |it is |the )?(dark|darkness|sunset|sundown|nightfall|night)\b|\bin (the )?daylight\b|\b(make it|get there|arrive|reach|be there|be back|get back|be down)\b.*\b(dark|sunset|sundown|night)\b|\bvor (der )?dunkelheit\b|\bvor sonnenuntergang\b|\bbevor?s? (es )?dunkel|\bim hellen\b|\bbei tageslicht\b"#)
+/** another question that only mentions the dark: left to the model */
+private let DAYLIGHT_OTHER = Re(#"\b(way down|get down|descend|descent|bail out|abort|quickest|fastest|shortest|turn back|turn around|go back|weather|forecast|rain|storm|avalanche|hut|water|train|bus|station|headlamp|torch|runter|abstieg|umkehr|zurueck|wetter|huette|wasser|zug|stirnlampe)\b"#)
+
+/**
+ "are we gonna make it before sunset": the 1.2B r13s7 sends this to the arrival. A question with a
+ daylight word (dark, sunset, daylight, before night) and no other subject goes to the daylight
+ answer before the model: "before dark" and "make it ... sunset" ask about arriving in daylight.
+ */
+public func daylightFirst(_ sentence: String) -> Command? {
+    let s = normalize(sentence)
+    guard DAYLIGHT_WORDS.test(s), !DAYLIGHT_OTHER.test(s) else { return nil }
+    return Command("tageslicht", ["frage": .s(DAYLIGHT_ARRIVAL.test(s) ? "ankunft" : "dunkel")])
+}
+
 public func understand(_ sentence: String, engine: LlamaEngine?, lang: Lang? = nil) -> (command: Command, source: String, raw: String?, overridden: Command?, note: String?, gen: Generation?) {
     let emergency = checkEmergency(sentence)
     if emergency.emergency { return (Command("notfall"), "regeln", nil, nil, "Notfallwörter erkannt: \(emergency.hits.joined(separator: ", "))", nil) }
+    if let d = daylightFirst(sentence) { return (d, "regeln", nil, nil, "Daylight words, fixed rules.", nil) }
     guard let engine else { return (ruleParser(sentence), "regeln", nil, nil, "Kein Sprachmodell, feste Regeln.", nil) }
     do {
         let g = try engine.generate(sentence)
