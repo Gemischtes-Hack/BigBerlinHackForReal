@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { GradiumError, transcribePcm, type VoiceFetch } from './gradium.ts';
+import { GradiumError, speakText, transcribePcm, type VoiceFetch } from './gradium.ts';
 
 export interface VoiceDeps {
   /** Read at request time; never sent to the client or logged. */
@@ -31,6 +31,20 @@ export function registerVoiceRoutes(app: FastifyInstance, deps: VoiceDeps): void
       } catch (error) {
         const status = error instanceof GradiumError ? error.status : 502;
         return reply.code(status).send({ error: 'provider_failed', message: 'Spracherkennung nicht verfügbar.' });
+      }
+    });
+    // Reads a companion answer aloud; the page falls back to silence when this fails.
+    scope.post<{ Body: { text?: string; lang?: string } }>('/voice/speak', async (request, reply) => {
+      const apiKey = deps.apiKey();
+      if (!apiKey) return reply.code(503).send({ error: 'voice_unconfigured' });
+      const text = String(request.body?.text ?? '').trim().slice(0, 600);
+      if (!text) return reply.code(400).send({ error: 'no_text' });
+      try {
+        const wav = await speakText(text, { apiKey, lang: request.body?.lang === 'en' ? 'en' : 'de', fetch: deps.fetch });
+        return reply.type('audio/wav').header('cache-control', 'no-store').send(Buffer.from(wav));
+      } catch (error) {
+        const status = error instanceof GradiumError ? error.status : 502;
+        return reply.code(status).send({ error: 'provider_failed' });
       }
     });
   });

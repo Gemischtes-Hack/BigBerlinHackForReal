@@ -212,3 +212,92 @@
   background: var(--tile-surface);
   font: inherit;
 }
+
+/* Press to speak: green to start, red with a pulsing dot while recording. */
+.companion-voice {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.companion-mic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-md);
+  width: 100%;
+  min-height: 76px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-route);
+  color: var(--color-inspector);
+  font: inherit;
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--color-route) 35%, transparent);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.companion-mic:active {
+  transform: scale(0.98);
+}
+
+.companion-mic[data-phase='recording'] {
+  background: var(--color-hazard);
+  box-shadow: 0 2px 14px color-mix(in srgb, var(--color-hazard) 45%, transparent);
+}
+
+.companion-mic:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.companion-pulse {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: companion-pulse 1s ease-in-out infinite;
+}
+
+.companion-thinking .companion-pulse {
+  color: var(--color-route);
+}
+
+@keyframes companion-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .companion-pulse {
+    animation: none;
+  }
+}
+
+.companion-asked,
+.companion-thinking {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-md) var(--space-lg);
+  font-size: var(--font-size-label);
+}
+
+.companion-asked strong {
+  flex: none;
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-medium);
+}
+
+.companion-speak {
+  justify-self: start;
+}
