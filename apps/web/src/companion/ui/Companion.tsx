@@ -9,7 +9,7 @@ import { MapPanel } from '../../offline/ui/LazyMapPanel.tsx';
 import { fieldHash, mergeSavedTours, useSavedAccountTours } from '../../offline/ui/saved-tours.ts';
 import { useNow, useOfflineValue, useOnline } from '../../offline/ui/useOffline.ts';
 import { isAccountRoute, openAccountTour } from '../../planning/client.ts';
-import { fieldTour, plannedTour, rememberFieldTour } from '../../tour/planned.ts';
+import { fieldTour, plannedTour, rememberFieldTour, rememberActiveTour } from '../../tour/planned.ts';
 import { KeyboardIcon, MicIcon } from '../../ui/icons.tsx';
 import { COMPACT_QUERY, useMediaQuery } from '../../ui/hooks.ts';
 import { Sheet, type SheetPosition } from '../../panels/Sheet.tsx';
@@ -338,6 +338,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
     const fallback = tourId === KESCH_DOCUMENT_ID ? KESCH_TOUR_ID : tourId ? undefined : defaultFieldTour();
     if (fallback) window.location.replace(fieldHash(fallback));
   }, [tourId]);
+  useEffect(() => { if (tourId && tourId !== KESCH_DOCUMENT_ID) rememberActiveTour(tourId); }, [tourId]);
   const bundled = tourId === KESCH_TOUR_ID;
   const online = useOnline();
   const library = useOfflineValue(loadLibrary, []);

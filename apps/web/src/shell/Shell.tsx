@@ -9,6 +9,7 @@ import { InstallHint } from './InstallHint.tsx';
 import { isStandalone } from './standalone.ts';
 import './shell.css';
 import './standalone.css';
+import { activeTourId } from '../tour/planned.ts';
 
 export type Section = 'plan' | 'map' | 'library' | 'companion';
 /** Pages reached from the account menu, not from the section nav. */
@@ -20,6 +21,12 @@ const ICONS: Record<Section, ReactNode> = {
   library: <path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 17v2.5A1.5 1.5 0 005.5 21h13a1.5 1.5 0 001.5-1.5V17" />,
   companion: <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0C18.5 15.4 12 21 12 21zm0-8.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z" />,
 };
+
+/** The Map tab opens the active tour (the one on the trail or last opened), else the latest planned one. */
+function mapHref(): string {
+  const id = activeTourId();
+  return id ? `#karte/${encodeURIComponent(id)}` : '#karte';
+}
 
 const ITEMS: { id: Section; label: string; href: string }[] = [
   { id: 'plan', label: 'Plan', href: '#plan' },
@@ -110,7 +117,7 @@ export function Shell({ active, routeKey, children }: { active: Section | Accoun
         </a>
         <nav className="shell-nav" aria-label="Sections">
           {ITEMS.map((item) => (
-            <a key={item.id} href={item.href} aria-current={item.id === active ? 'page' : undefined}>
+            <a key={item.id} href={item.id === 'map' ? mapHref() : item.href} aria-current={item.id === active ? 'page' : undefined}>
               <Icon>{ICONS[item.id]}</Icon>
               <span>{item.label}</span>
             </a>
