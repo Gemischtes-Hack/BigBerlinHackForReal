@@ -394,6 +394,18 @@
   border-radius: 0;
 }
 
+.companion-map-start {
+  align-content: center;
+  gap: var(--space-md);
+}
+.companion-map-start > p { margin: 0; }
+.companion-map-start .button {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: var(--touch-target); padding: 0.4rem 1rem; border-radius: 10px;
+  border: 1px solid var(--color-route); color: var(--color-text-primary);
+  font-weight: 600; text-decoration: none;
+}
+.companion-map-start .button--primary { background: var(--color-route); color: var(--color-inspector); }
 .companion-map-off {
   height: 100%;
   display: grid;

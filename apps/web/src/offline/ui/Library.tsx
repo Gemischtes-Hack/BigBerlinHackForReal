@@ -286,6 +286,13 @@ export function Library() {
         ) : null}
         {!catalog.error && !catalog.loading && notSaved.length === 0 ? <p className="empty">All prepared tours are saved.</p> : null}
         <ul className="cards" data-testid="catalog">
+          <li className="card" data-testid="catalog-kesch-demo">
+            <h3>Kesch-Trek demo: Flüelapass → Preda</h3>
+            <p className="meta">Three-day trek with real data, ready on the trail without a download.</p>
+            <div className="actions">
+              <a className="button button--primary" href={fieldHash('kesch')}><ActionIcon kind="start" /> Open the Kesch-Trek demo</a>
+            </div>
+          </li>
           {catalog.error
             ? null
             : notSaved.map((tour) => (

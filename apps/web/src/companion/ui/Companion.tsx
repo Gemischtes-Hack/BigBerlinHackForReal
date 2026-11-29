@@ -435,7 +435,8 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
   // a tapped heads-up shows its stretch until the next answer
   const [shownNote, setShownNote] = useState<string | null>(null);
   useEffect(() => setShownNote(null), [exchange]);
-  const note = companion.notes[0] ?? null;
+  // without a tour there is nothing to warn about
+  const note = tourId ? companion.notes[0] ?? null : null;
   const noteFocus = note && shownNote === note.text ? note.focus : null;
   const focus =
     noteFocus ?? (exchange && !companion.busy ? (exchange.answer.focus ?? companion.baseFocus) : companion.baseFocus);
@@ -839,8 +840,14 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
               ? <MapPanel key={`${tourId}-${online}`} tourId={activeLive.id} tour={activeLive} overlay={currentOverlay} online={online} attribution={[]} marker={undefined} location={position} focus={shownFocus} directGestures {...trek} />
               : bundled && tour && bundledOverlay
                 ? <MapPanel key={`${tourId}-${tour.id}-${companion.stages?.index ?? 0}`} tourId={tour.id} tour={tour} overlay={bundledOverlay} online={online} attribution={[]} marker={undefined} location={position} focus={shownFocus} directGestures {...trek} />
-                : !library.loading && <p className="companion-map-off">{!tourId ? 'Choose a tour to start.'
-                  : bundled ? 'Opening route …'
+                : !tourId ? (
+                  <div className="companion-map-off companion-map-start" data-testid="companion-start">
+                    <p>Choose a tour to start.</p>
+                    <a className="button button--primary" href={fieldHash(KESCH_TOUR_ID)}>Open the Kesch-Trek demo</a>
+                    <a className="button" href="#/">My tours</a>
+                  </div>
+                )
+                : !library.loading && <p className="companion-map-off">{bundled ? 'Opening route …'
                   : missing ? 'Tour not found. Choose a saved tour above.'
                   : loadFailed || !online ? 'This tour is not available here right now. Download it in My tours before you start.'
                   : 'Opening route …'}</p>}
