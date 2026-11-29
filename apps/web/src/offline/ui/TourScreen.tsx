@@ -3,6 +3,8 @@ import type { TourSupplyResults, TripSummary } from '@wander/supplies';
 import type { SeasonalOutlook } from '@wander/forecast';
 import { SeasonalCard } from '../../forecast/SeasonalCard.tsx';
 import { TripSupplies } from '../../supplies/TripSupplies.tsx';
+import { BriefingPanel } from '../../briefing/BriefingPanel.tsx';
+import type { Briefings } from '../../briefing/client.ts';
 import { useState } from 'react';
 
 import { hazardPassage, isEvidenceAvailable, parseTour, toGeoJson } from '@wander/contracts';
@@ -173,6 +175,7 @@ interface PackDocuments {
   bulletin: PackBulletin | undefined;
   supplies: { results: TourSupplyResults; trip: TripSummary } | undefined;
   seasonal: SeasonalOutlook | undefined;
+  briefings: Briefings | undefined;
   /** Pack documents that are present but unreadable. */
   problems: string[];
 }
@@ -196,6 +199,7 @@ async function readDocuments(tourId: string): Promise<PackDocuments> {
     bulletin: await optional(PACK_PATHS.bulletin, readBulletin),
     supplies: await optional(PACK_PATHS.supplies, (raw) => raw as NonNullable<PackDocuments['supplies']>),
     seasonal: await optional(PACK_PATHS.seasonal, (raw) => raw as SeasonalOutlook),
+    briefings: await optional(PACK_PATHS.briefing, (raw) => (raw as { briefings?: Briefings }).briefings),
     problems,
   };
 }
@@ -326,6 +330,11 @@ export function TourScreen({ tourId, fromMap = false }: { tourId: string; fromMa
           <section aria-labelledby="profile-heading">
             <h3 id="profile-heading">Höhenprofil</h3>
             <Profile tour={tour} distanceM={distanceM} onDistance={setDistanceM} />
+          </section>
+
+          <section aria-labelledby="briefing-heading" data-testid="offline-briefing">
+            <h3 id="briefing-heading">Briefing</h3>
+            <BriefingPanel key={active.manifest.packVersion} tourId={tourId} tour={tour} stored={loaded.briefings} />
           </section>
 
           {loaded.seasonal && <SeasonalCard data={loaded.seasonal} />}
