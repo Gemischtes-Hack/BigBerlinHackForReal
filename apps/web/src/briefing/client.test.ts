@@ -47,4 +47,16 @@ describe('briefing on the device', () => {
     expect(fetch.mock.calls[0]![0]).toBe('/api/briefing');
     expect(deviceBriefings(exampleTour.id).en?.generatedAt).toBe('2026-10-10T07:00:00Z');
   });
+
+  it('shows the template draft before the rephrased briefing arrives', async () => {
+    const draft = briefing('de', '2026-10-10T07:00:00Z');
+    const final = { ...briefing('de', '2026-10-10T07:00:00Z'), method: 'gemini' as const };
+    const body = `${JSON.stringify({ type: 'draft', briefing: draft })}\n${JSON.stringify({ type: 'result', briefing: final, stored: false })}\n`;
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(body, { headers: { 'content-type': 'application/x-ndjson' } })));
+    const drafts: string[] = [];
+    const result = await requestBriefing(exampleTour, 'de', { onDraft: (entry) => drafts.push(entry.method) });
+    expect(drafts).toEqual(['template']);
+    expect(result.method).toBe('gemini');
+    expect(deviceBriefings(exampleTour.id).de?.method).toBe('gemini');
+  });
 });

@@ -3,6 +3,7 @@ import { isTourBriefing, speechChunks, type BriefingLang, type BulletinSummary, 
 import { isAccountRoute } from '../planning/client.ts';
 import { playBlob, stopPlayback, unlockAudio } from '../voice/player.ts';
 import { offlineSpeaker } from '../voice/offline-speaker.ts';
+import { hasAudioContext, PcmStreamPlayer } from '../voice/pcm-stream.ts';
 
 /** Same-origin API; Gemini and Gradium keys stay in apps/api. */
 const API = '/api';
@@ -41,13 +42,17 @@ export function newestBriefings(...sets: (Briefings | undefined)[]): Briefings {
   return result;
 }
 
-export async function requestBriefing(tour: Tour, lang: BriefingLang, options: { bulletin?: BulletinSummary | undefined; signal?: AbortSignal } = {}): Promise<TourBriefing> {
+/**
+ * Asks the API for a briefing. The template arrives first (`onDraft`) so the
+ * text shows at once; the rephrased briefing follows when Gemini answers.
+ */
+export async function requestBriefing(tour: Tour, lang: BriefingLang, options: { bulletin?: BulletinSummary | undefined; signal?: AbortSignal; onDraft?: (draft: TourBriefing) => void } = {}): Promise<TourBriefing> {
   let response: Response;
   try {
     response = await fetch(`${API}/briefing`, {
       method: 'POST',
       credentials: 'same-origin',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', accept: 'application/x-ndjson' },
       body: JSON.stringify({ tour, lang, ...(isAccountRoute(tour.id) ? { routeId: tour.id } : {}), ...(options.bulletin ? { bulletin: options.bulletin } : {}) }),
       ...(options.signal ? { signal: options.signal } : {}),
     });
@@ -56,7 +61,24 @@ export async function requestBriefing(tour: Tour, lang: BriefingLang, options: {
     throw new Error('Keine Verbindung zum Server. Das Briefing braucht für die Erstellung Netz.');
   }
   if (!response.ok) throw new Error(response.status === 422 ? 'Die Tour lässt sich nicht lesen.' : `Der Server antwortet mit Fehler ${response.status}.`);
-  const { briefing } = (await response.json()) as { briefing: TourBriefing };
+  let briefing: TourBriefing | undefined;
+  if (response.headers.get('content-type')?.includes('ndjson') && response.body) {
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (value) buffer += value;
+      let end: number;
+      while ((end = buffer.indexOf('\n')) >= 0) {
+        const line = JSON.parse(buffer.slice(0, end)) as { type: 'draft' | 'result'; briefing: TourBriefing };
+        buffer = buffer.slice(end + 1);
+        if (line.type === 'draft') options.onDraft?.(line.briefing);
+        else briefing = line.briefing;
+      }
+      if (done) break;
+    }
+  } else briefing = ((await response.json()) as { briefing: TourBriefing }).briefing;
+  if (!briefing) throw new Error('Die Antwort kam unvollständig an. Bitte erneut versuchen.');
   rememberBriefing(briefing);
   return briefing;
 }
@@ -80,7 +102,39 @@ export async function speakChunk(text: string, lang: BriefingLang, signal: Abort
   return response.blob();
 }
 
+async function speechStream(text: string, lang: BriefingLang, signal: AbortSignal): Promise<Response> {
+  const response = await fetch(`${API}/voice/speak/stream`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ text, lang }),
+    signal,
+  });
+  if (!response.ok) throw new Error(response.status === 503 ? 'Die Sprachausgabe ist nicht eingerichtet.' : 'Die Sprachausgabe ist gerade nicht erreichbar.');
+  return response;
+}
+
+/** Asks the server to prepare the first sentence while the text is on screen; best effort. */
+export function prepareSpeech(briefing: TourBriefing): void {
+  const first = briefing.sentences[0]?.text;
+  if (!first) return;
+  void fetch(`${API}/voice/speak/prepare`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ text: first, lang: briefing.lang }),
+  }).catch(() => undefined);
+}
+
 export type Speech = 'gradium' | 'device' | null;
+
+export interface ReadProgress {
+  /** Sentence being queued, 1-based. */
+  part: number;
+  total: number;
+  /** Milliseconds from the tap to the first audio on the device; set once. */
+  firstAudioMs?: number;
+}
+
+const streamPlayer = new PcmStreamPlayer();
 
 /** How this device can read the text right now. */
 export function speechFor(lang: BriefingLang, online: boolean): Speech {
@@ -93,7 +147,8 @@ export function speechFor(lang: BriefingLang, online: boolean): Speech {
  * chunk loads while one plays), offline with the device voice when present.
  * Call inside the tap so iOS allows audio.
  */
-export async function readAloud(briefing: TourBriefing, online: boolean, signal: AbortSignal, onChunk?: (index: number, total: number) => void): Promise<void> {
+export async function readAloud(briefing: TourBriefing, online: boolean, signal: AbortSignal, onProgress?: (progress: ReadProgress) => void): Promise<void> {
+  const tapped = performance.now();
   const speech = speechFor(briefing.lang, online);
   if (speech === 'device') {
     const speaker = offlineSpeaker(briefing.lang)!;
@@ -102,6 +157,33 @@ export async function readAloud(briefing: TourBriefing, online: boolean, signal:
     return;
   }
   if (speech === null) throw new Error('Vorlesen braucht eine Verbindung. Der Text bleibt auf dem Gerät lesbar.');
+  // Sentence by sentence as PCM streams: playback starts with the first audio message,
+  // the next sentence loads while the queue plays. The first sentence of a new briefing is prepared on the server.
+  if (hasAudioContext()) {
+    let player: PcmStreamPlayer | null = streamPlayer;
+    try {
+      player.unlock();
+    } catch {
+      player = null;
+    }
+    if (player) {
+      const active = player;
+      signal.addEventListener('abort', () => active.stop(), { once: true });
+      const texts = [...briefing.sentences.map((sentence) => sentence.text), briefing.closing];
+      let heard = false;
+      for (const [index, text] of texts.entries()) {
+        if (signal.aborted) return;
+        onProgress?.({ part: index + 1, total: texts.length });
+        await active.queue(await speechStream(text, briefing.lang, signal), signal, () => {
+          if (heard) return;
+          heard = true;
+          onProgress?.({ part: index + 1, total: texts.length, firstAudioMs: Math.round(performance.now() - tapped) });
+        });
+      }
+      if (!signal.aborted) await active.ended;
+      return;
+    }
+  }
   unlockAudio();
   signal.addEventListener('abort', () => stopPlayback(), { once: true });
   // The first sentence goes alone so speech starts after one short request.
@@ -117,7 +199,7 @@ export async function readAloud(briefing: TourBriefing, online: boolean, signal:
     const clip = await next;
     if (index + 1 < chunks.length) next = load(index + 1);
     if (signal.aborted) return;
-    onChunk?.(index, chunks.length);
+    onProgress?.({ part: index + 1, total: chunks.length, ...(index === 0 ? { firstAudioMs: Math.round(performance.now() - tapped) } : {}) });
     await playBlob(clip);
   }
 }

@@ -7,7 +7,7 @@ import { isAccountRoute, openAccountTour } from '../planning/client.ts';
 import { LoadingIndicator } from '../ui/Notifications.tsx';
 import { SuppliesDialog } from '../supplies/SuppliesDialog.tsx';
 import { useOnline } from '../offline/ui/useOffline.ts';
-import { accountBriefings, deviceBriefings, newestBriefings, readAloud, requestBriefing, speechFor, type Briefings } from './client.ts';
+import { accountBriefings, deviceBriefings, newestBriefings, prepareSpeech, readAloud, requestBriefing, speechFor, type Briefings } from './client.ts';
 import '../supplies/supplies.css';
 import './briefing.css';
 
@@ -64,6 +64,7 @@ export function BriefingPanel({ tourId, tour, bulletin, stored }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [speaking, setSpeaking] = useState<string>();
+  const [firstAudioMs, setFirstAudioMs] = useState<number>();
   const [checkedAccount, setCheckedAccount] = useState(!isAccountRoute(tourId));
   const playback = useRef<AbortController | null>(null);
   const attempted = useRef(new Set<BriefingLang>());
@@ -86,7 +87,11 @@ export function BriefingPanel({ tourId, tour, bulletin, stored }: {
     setBusy(true);
     setError('');
     try {
-      const created = await requestBriefing(tour, lang, { bulletin, signal: AbortSignal.timeout(60_000) });
+      const created = await requestBriefing(tour, lang, {
+        bulletin, signal: AbortSignal.timeout(60_000),
+        // the template shows at once; the rephrased text replaces it
+        onDraft: (draft) => setBriefings((current) => ({ ...current, [draft.lang]: draft })),
+      });
       setBriefings((current) => ({ ...current, [created.lang]: created }));
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Das Briefing konnte nicht erstellt werden.');
@@ -101,6 +106,12 @@ export function BriefingPanel({ tourId, tour, bulletin, stored }: {
     void generate();
   }, [lang, briefing, canCreate, checkedAccount]);
 
+  // While the text is read, the server prepares its first sentence for „Vorlesen“.
+  const firstSentence = busy ? undefined : briefing?.sentences[0]?.text;
+  useEffect(() => {
+    if (online && briefing && firstSentence) prepareSpeech(briefing);
+  }, [firstSentence, online]);
+
   const speech = speechFor(lang, online);
   const toggleSpeech = () => {
     if (!briefing) return;
@@ -112,8 +123,12 @@ export function BriefingPanel({ tourId, tour, bulletin, stored }: {
     }
     const controller = (playback.current = new AbortController());
     setSpeaking('Wird geladen …');
+    setFirstAudioMs(undefined);
     setError('');
-    void readAloud(briefing, online, controller.signal, (index, total) => setSpeaking(total > 1 ? `Liest vor · Teil ${index + 1} von ${total}` : 'Liest vor'))
+    void readAloud(briefing, online, controller.signal, ({ part, total, firstAudioMs: heardAfter }) => {
+      if (heardAfter !== undefined) setFirstAudioMs(heardAfter);
+      setSpeaking(total > 1 ? `Liest vor · Satz ${part} von ${total}` : 'Liest vor');
+    })
       .catch((failure: unknown) => { if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : 'Vorlesen nicht möglich.'); })
       .finally(() => {
         if (playback.current === controller) playback.current = null;
@@ -122,7 +137,7 @@ export function BriefingPanel({ tourId, tour, bulletin, stored }: {
   };
 
   return (
-    <div className="briefing" data-testid="briefing">
+    <div className="briefing" data-testid="briefing" data-first-audio-ms={firstAudioMs}>
       <div className="segmented segmented-full briefing-lang" role="group" aria-label="Sprache des Briefings">
         {(['de', 'en'] as const).map((code) => (
           <button key={code} type="button" className="segment" data-state={lang === code ? 'on' : 'off'} aria-pressed={lang === code}
@@ -132,7 +147,7 @@ export function BriefingPanel({ tourId, tour, bulletin, stored }: {
         ))}
       </div>
 
-      {busy && <p role="status" className="briefing-status"><LoadingIndicator /> Briefing wird aus den gespeicherten Daten erstellt …</p>}
+      {busy && <p role="status" className="briefing-status"><LoadingIndicator /> {briefing ? 'Gemini formuliert die Fakten um. Bis dahin steht hier die feste Vorlage.' : 'Briefing wird aus den gespeicherten Daten erstellt …'}</p>}
       {error && <p role="alert" className="briefing-error">{error}</p>}
       {!briefing && !busy && !canCreate && (
         <p className="briefing-status" data-testid="briefing-empty">
@@ -167,7 +182,7 @@ export function BriefingPanel({ tourId, tour, bulletin, stored }: {
           {tour && Date.parse(tour.generatedAt) > Date.parse(briefing.dataAsOf) && (
             <p className="briefing-meta" data-testid="briefing-older">Die Tourdaten sind neuer als dieses Briefing. „Neu erstellen“ übernimmt den aktuellen Stand.</p>
           )}
-          {briefing.fallbackReason && briefing.fallbackReason !== 'Gemini nicht konfiguriert' && (
+          {!busy && briefing.fallbackReason && briefing.fallbackReason !== 'Gemini nicht konfiguriert' && (
             <details className="briefing-meta"><summary>Warum die Vorlage?</summary>{briefing.fallbackReason}</details>
           )}
           <Sources briefing={briefing} />
