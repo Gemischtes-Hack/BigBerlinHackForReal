@@ -5,13 +5,16 @@ import { parseTour, type Position, type Tour } from '@wander/contracts';
 import { isRouteId, TOUR_PAGE_SIZE, type TourStore } from '../persistence/tours.ts';
 import { annotateLine, enrichTour } from './enrich.ts';
 import { plan, plannedTour, replan, revise, type PlanResult, type PlanningDeps, type Progress } from './plan.ts';
+import { timedFetch } from './timings.ts';
 
 /**
  * Streams NDJSON: {type:"progress"} lines, then one {type:"result"} or {type:"error"}.
  * Closing the connection cancels provider calls.
  */
-async function stream(request: FastifyRequest, reply: FastifyReply, run: (abort: AbortSignal, progress: Progress) => Promise<PlanResult>, store?: TourStore) {
+async function stream(request: FastifyRequest, reply: FastifyReply, deps: PlanningDeps, run: (deps: PlanningDeps, abort: AbortSignal, progress: Progress) => Promise<PlanResult>, store?: TourStore) {
   const controller = new AbortController();
+  const timing = timedFetch(deps.fetch);
+  const started = performance.now();
   reply.raw.on('close', () => {
     if (!reply.raw.writableFinished) controller.abort();
   });
@@ -19,7 +22,7 @@ async function stream(request: FastifyRequest, reply: FastifyReply, run: (abort:
   reply.raw.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' });
   const write = (line: unknown) => reply.raw.write(`${JSON.stringify(line)}\n`);
   try {
-    const result = await run(controller.signal, (step, detail) => write({ type: 'progress', step, ...(detail === undefined ? {} : { detail }) }));
+    const result = await run({ ...deps, fetch: timing.fetch }, controller.signal, (step, detail) => write({ type: 'progress', step, ...(detail === undefined ? {} : { detail }) }));
     const requestedId = request.headers['x-wander-request-id'];
     const recorded = store && request.account
       ? await store.recordPlan(request.account.id, isRouteId(requestedId) ? requestedId : randomUUID(), result)
@@ -29,6 +32,7 @@ async function stream(request: FastifyRequest, reply: FastifyReply, run: (abort:
     write({ type: 'error', message: controller.signal.aborted ? 'abgebrochen' : (error as Error).message });
   }
   reply.raw.end();
+  console.log(`[planung] ${request.routeOptions.url ?? request.url} · ${timing.summary(performance.now() - started)}`);
 }
 
 const tripSchema = {
@@ -73,8 +77,8 @@ export function registerPlanningRoutes(app: FastifyInstance, deps: PlanningDeps,
       },
     },
     (request, reply) =>
-      stream(request, reply, (abort, progress) =>
-        plan(deps, { sentence: request.body.sentence, ...(request.body.trip ? { trip: request.body.trip } : {}), ...(request.body.profile ? { profile: request.body.profile } : {}) }, abort, progress), store,
+      stream(request, reply, deps, (timed, abort, progress) =>
+        plan(timed, { sentence: request.body.sentence, ...(request.body.trip ? { trip: request.body.trip } : {}), ...(request.body.profile ? { profile: request.body.profile } : {}) }, abort, progress), store,
       ),
   );
 
@@ -82,8 +86,8 @@ export function registerPlanningRoutes(app: FastifyInstance, deps: PlanningDeps,
     '/planning/replan',
     { schema: { body: { type: 'object', required: ['intent', 'revision'], properties: { sentence: { type: 'string', maxLength: 500 }, profile: profileSchema } } } },
     (request, reply) =>
-      stream(request, reply, (abort, progress) =>
-        replan(deps, request.body.intent, request.body.revision, abort, progress, { sentence: request.body.sentence, profile: request.body.profile }), store,
+      stream(request, reply, deps, (timed, abort, progress) =>
+        replan(timed, request.body.intent, request.body.revision, abort, progress, { sentence: request.body.sentence, profile: request.body.profile }), store,
       ),
   );
 
@@ -95,7 +99,7 @@ export function registerPlanningRoutes(app: FastifyInstance, deps: PlanningDeps,
         body: { type: 'object', required: ['plan', 'action'], properties: { action: { type: 'string', enum: ['shorter', 'reverse', 'meal'] } } },
       },
     },
-    (request, reply) => stream(request, reply, (abort, progress) => revise(deps, request.body.plan, request.body.action, abort, progress), store),
+    (request, reply) => stream(request, reply, deps, (timed, abort, progress) => revise(timed, request.body.plan, request.body.action, abort, progress), store),
   );
 
   if (store) {
