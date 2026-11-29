@@ -12,7 +12,8 @@
 
 .companion > * {
   width: 100%;
-  max-width: 560px;
+  /* the same column width as the library (44rem inside its padding) */
+  max-width: 44rem;
   margin-inline: auto;
 }
 
@@ -382,7 +383,7 @@
   flex: none;
   display: grid;
   gap: var(--space-xs);
-  max-width: none;
+  max-width: 44rem;
 }
 
 /* in the field the picker is the heading: it names the open tour and switches it */
