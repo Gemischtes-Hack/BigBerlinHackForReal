@@ -313,10 +313,15 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
   const activeLive = live?.id === tourId ? live : undefined;
   const currentOverlay = useMemo(() => activeLive ? toGeoJson(activeLive) : undefined, [activeLive]);
   useEffect(() => {
+    setLoadFailed(false);
     if (!tourId || bundled || map.loading || useDeviceMap) return;
     const cached = fieldTour(tourId) ?? plannedTour(tourId);
     if (cached) setLive(cached);
-    if (!online || !isAccountRoute(tourId)) return;
+    // not on the device, not in this browser and no account tour to fetch: say so instead of waiting
+    if (!online || !isAccountRoute(tourId)) {
+      if (!cached) setLoadFailed(true);
+      return;
+    }
     const controller = new AbortController();
     setLoadFailed(false);
     void openAccountTour(tourId, controller.signal).then(async ({ tour }) => {
@@ -350,7 +355,8 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
   const tour = companion.active?.state === 'ready' ? companion.active.tour : null;
   const timeZone = tour?.timeZone;
   const offline = !online;
-  const questionsReady = Boolean(tourId && companion.origin && companion.origin.kind !== 'example');
+  const missing = Boolean(tourId && !bundled && loadFailed && !activeLive && !useDeviceMap);
+  const questionsReady = Boolean(tourId && !missing && companion.origin && companion.origin.kind !== 'example');
   const [asked, setAsked] = useState<{ text: string; spoken: boolean } | null>(null);
   // A spoken question gets a spoken answer.
   const readAloud = useRef(false);
@@ -432,14 +438,14 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
     <main className="app companion companion-field">
       <header className="panel companion-header">
         <div className="companion-heading">
-          <h1 className="visually-hidden">{tourId ? (companion.origin?.title ?? 'Tour wird gelesen …') : 'Tour auswählen'}</h1>
+          <h1 className="visually-hidden">{missing ? 'Tour nicht gefunden' : tourId ? (companion.origin?.title ?? 'Tour wird gelesen …') : 'Tour auswählen'}</h1>
           <label className="companion-tour-picker">
             <span className="visually-hidden">Gespeicherte Tour</span>
             <select value={tourId ?? ''} onChange={(event) => {
               window.location.hash = event.currentTarget.value ? fieldHash(event.currentTarget.value) : '#/unterwegs';
             }} disabled={companion.busy}>
               <option value="">Tour auswählen</option>
-              {tourId && !bundled && !available.some(({ id }) => id === tourId) && <option value={tourId}>{companion.origin?.title ?? 'Aktive Tour'}</option>}
+              {tourId && !bundled && !available.some(({ id }) => id === tourId) && <option value={tourId}>{missing ? 'Tour nicht gefunden' : companion.origin?.title ?? 'Aktive Tour'}</option>}
               {available.map(({ id, title, pack }) => <option value={id} key={id} disabled={!online && !pack && id !== tourId}>{title}{pack?.entry.active?.manifest.assets.some(({ path }) => path === 'map.json') ? ' · Heruntergeladen' : ''}</option>)}
               <option value={KESCH_TOUR_ID}>{KESCH_LABEL}</option>
             </select>
@@ -498,6 +504,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
                 ? <MapPanel key={`${tourId}-${tour.id}-${companion.stages?.index ?? 0}`} tourId={tour.id} tour={tour} overlay={bundledOverlay} online={online} attribution={[]} marker={undefined} location={position} focus={shownFocus} />
                 : !library.loading && <p className="companion-map-off">{!tourId ? 'Wähle eine Tour aus, um zu starten.'
                   : bundled ? 'Route wird geöffnet …'
+                  : missing ? 'Tour nicht gefunden. Wähle oben eine gespeicherte Tour.'
                   : loadFailed || !online ? 'Diese Tour ist hier gerade nicht verfügbar. Lade sie vor dem Start in Meine Touren herunter.'
                   : 'Route wird geöffnet …'}</p>}
           {(focus?.daylight || focus?.profile) && (
