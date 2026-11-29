@@ -30,6 +30,7 @@ import { MemoryShareStore, type ShareStore } from './persistence/shares.ts';
 import type { TourStore } from './persistence/tours.ts';
 // tour-briefing: Gemini rephrases stored facts; the template answers otherwise.
 import { registerBriefingRoutes, type BriefingDeps } from './briefing/routes.ts';
+import { registerSecurityHeaders } from './security-headers.ts';
 
 /** The shared synthetic example from tour-contract. */
 export function loadExampleTour(): Tour {
@@ -56,6 +57,7 @@ export function buildApp(
       return url.startsWith('/api/') && !url.startsWith('/api/auth/') && url.split('?')[0] !== BETA_ACCESS_PATH ? url.slice(4) : url;
     },
   });
+  registerSecurityHeaders(app);
   if (access.beta) registerBetaAccess(app, access.beta);
   if (access.auth) registerAuth(app, access.auth); // private-access: guards every later route
   if (access.webDist) serveWeb(app, access.webDist);
