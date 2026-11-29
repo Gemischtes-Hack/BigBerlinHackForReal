@@ -346,21 +346,6 @@
   cursor: pointer;
 }
 
-.companion-tour-choice {
-  display: grid;
-  gap: var(--space-xs);
-  font-size: var(--font-size-label);
-}
-
-.companion-tour-choice select {
-  min-height: var(--touch-target);
-  border: 1px solid var(--panel-border);
-  border-radius: var(--radius-control);
-  background: var(--color-inspector);
-  color: var(--color-text-primary);
-  font: inherit;
-}
-
 /* Field layout, as in the native app: header, map with the answer's part of
    the tour, the answer below, and the mic pinned at the bottom. */
 .companion-field {
@@ -386,19 +371,59 @@
 .companion-mapcard {
   position: relative;
   flex: 0 0 auto;
-  height: 32dvh;
-  min-height: 200px;
+  height: 28dvh;
+  min-height: 170px;
   overflow: hidden;
   border-radius: var(--radius-panel);
   background: var(--color-land);
 }
 
-.companion-map {
+.companion-field > .companion-map {
+  flex: none;
+  display: grid;
+  gap: var(--space-xs);
+  max-width: none;
+}
+
+/* in the field the picker is the heading: it names the open tour and switches it */
+.companion-field .companion-heading .companion-tour-picker {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.companion-field .companion-heading .companion-tour-picker select {
+  min-height: 36px;
+  padding-inline: 0 var(--space-lg);
+  border: 0;
+  background-color: transparent;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-metric);
+  font-weight: var(--font-weight-bold);
+  text-overflow: ellipsis;
+}
+
+.companion-field .companion-position {
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the shared route map fills the card; the answer's part of the tour is drawn on it */
+.companion-mapcard .offline-map {
   position: absolute;
   inset: 0;
+  height: auto;
+  border: 0;
+  border-radius: 0;
 }
 
 .companion-map-off {
+  height: 100%;
   display: grid;
   place-items: center;
   padding: var(--space-lg);
@@ -545,12 +570,6 @@
 
 .companion-scroll {
   overflow-x: hidden;
-}
-
-.companion-tour-choice,
-.companion-tour-choice select {
-  width: 100%;
-  min-width: 0;
 }
 
 .companion-stage {

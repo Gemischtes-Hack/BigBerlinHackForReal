@@ -1,69 +1,52 @@
+import type { Tour } from '@wander/contracts';
 import { exampleTour } from '@wander/contracts/fixtures';
 import { tourSource, type StoredDocument, type TourSource } from '@wander/offline/companion';
-import { loadLibrary, PACK_PATHS, readPackJson } from '../../offline/index.ts';
+import { openTour, PACK_PATHS, readPackJson } from '../../offline/index.ts';
 import { keschForCompanion, type KeschDocument } from '../kesch.ts';
 
 export interface SavedTourOrigin {
-  /** "device": saved for the trail through offline-tours; "example": the shared example, not saved. */
-  kind: 'device' | 'example';
+  /**
+   * "device": saved for the trail through offline-tours; "online": the account tour, read live;
+   * "bundled": a real route shipped with the app (Kesch-Trek); "example": the shared example, not saved.
+   */
+  kind: 'device' | 'online' | 'bundled' | 'example';
   title: string;
 }
 
-/** Which tour the companion answers from: the saved one (or the shared example), or a bundled real route. */
-export type TourChoice = 'saved' | 'kesch';
-
-export const TOUR_CHOICES: readonly { id: TourChoice; label: string }[] = [
-  { id: 'saved', label: 'Gespeicherte Tour (sonst Beispiel Zermatt)' },
-  { id: 'kesch', label: 'Kesch-Trek, Flüelapass → Preda (echte Daten)' },
-];
-
-/** Shipped with the app shell, so it opens without network once the shell is installed. */
+/** The Kesch-Trek ships with the app shell, so `#/unterwegs/kesch` opens without network once installed. */
+export const KESCH_TOUR_ID = 'kesch';
+export const KESCH_LABEL = 'Kesch-Trek, Flüelapass → Preda (echte Daten)';
 const KESCH_URL = '/examples/kesch-trek.tour.json';
 
-const CHOICE_KEY = 'wander-companion-tour';
-
-/** `?tour=kesch` wins, then the last choice on this device, then VITE_COMPANION_DEFAULT_TOUR. */
-export function readTourChoice(): TourChoice {
-  const asked = new URLSearchParams(location.search).get('tour');
-  if (asked === 'kesch' || asked === 'saved') return asked;
-  // a local demo can start on the Kesch-Trek; the app's own default stays the saved tour
-  const fallback: TourChoice = import.meta.env.VITE_COMPANION_DEFAULT_TOUR === 'kesch' ? 'kesch' : 'saved';
-  try {
-    const stored = localStorage.getItem(CHOICE_KEY);
-    return stored === 'kesch' || stored === 'saved' ? stored : fallback;
-  } catch {
-    return fallback;
-  }
+/** Without a tour in the address: `?tour=kesch`, then VITE_COMPANION_DEFAULT_TOUR (a local demo). */
+export function defaultFieldTour(): string | undefined {
+  const asked = new URLSearchParams(location.search).get('tour') ?? import.meta.env.VITE_COMPANION_DEFAULT_TOUR;
+  return asked === KESCH_TOUR_ID ? KESCH_TOUR_ID : undefined;
 }
 
-export function writeTourChoice(choice: TourChoice): void {
-  try {
-    localStorage.setItem(CHOICE_KEY, choice);
-  } catch {
-    // private mode: the choice lasts for this visit
-  }
-}
-
-/**
- * The tour the companion answers from: the first complete pack saved on this
- * device, read from device storage without network; otherwise the shared example.
- * With the Kesch-Trek chosen, that bundled route instead.
- */
-export function savedTourSource(onOrigin: (origin: SavedTourOrigin) => void, choice: TourChoice = 'saved'): TourSource {
+/** The field view supplies live evidence for routes without a downloaded map. */
+export function savedTourSource(onOrigin: (origin: SavedTourOrigin | null) => void, tourId?: string, live?: Tour): TourSource {
   return tourSource(async (): Promise<StoredDocument | null> => {
-    if (choice === 'kesch') {
+    if (tourId === KESCH_TOUR_ID) {
       const document = (await (await fetch(KESCH_URL)).json()) as KeschDocument;
-      onOrigin({ kind: 'example', title: document.title ?? 'Kesch-Trek' });
+      onOrigin({ kind: 'bundled', title: document.title ?? 'Kesch-Trek' });
       return { document: keschForCompanion(document), savedAt: document.generatedAt };
     }
-    const rows = await loadLibrary().catch(() => []);
-    for (const row of rows) {
-      const active = row.entry.active;
-      if (row.health.state !== 'complete' || !active) continue;
-      const document = await readPackJson(row.entry.tourId, PACK_PATHS.tour);
-      if (document === undefined) continue;
-      onOrigin({ kind: 'device', title: row.entry.title });
-      return { document, savedAt: active.installedAt };
+    if (live?.id === tourId && live) {
+      onOrigin({ kind: 'online', title: live.title });
+      return { document: live, savedAt: live.generatedAt };
+    }
+    const row = tourId ? await openTour(tourId).catch(() => undefined) : undefined;
+    if (row?.health.state === 'complete' && row.entry.active && tourId) {
+      const document = await readPackJson(tourId, PACK_PATHS.tour);
+      if (document) {
+        onOrigin({ kind: 'device', title: row.entry.title });
+        return { document, savedAt: row.entry.active.installedAt };
+      }
+    }
+    if (tourId) {
+      onOrigin(null);
+      return null;
     }
     onOrigin({ kind: 'example', title: exampleTour.title });
     return { document: exampleTour, savedAt: exampleTour.generatedAt };

@@ -1,4 +1,4 @@
-import { localTime } from '@wander/contracts';
+import { localTime, type Tour } from '@wander/contracts';
 import {
   answer,
   createCompanion,
@@ -19,7 +19,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { readCompanionConfig } from '../config.ts';
 import { watchLocation, type LocationReading } from '../position.ts';
 import { createWllamaEngine } from '../wllama-engine.ts';
-import { readTourChoice, savedTourSource, writeTourChoice, type SavedTourOrigin, type TourChoice } from './saved-tour.ts';
+import { savedTourSource, type SavedTourOrigin } from './saved-tour.ts';
 
 const config = readCompanionConfig(import.meta.env as Record<string, string | undefined>, wasmUrl);
 
@@ -29,7 +29,7 @@ function readStage(): number {
   return Number.isInteger(asked) && asked >= 1 ? asked - 1 : 0;
 }
 
-export function useCompanion() {
+export function useCompanion(tourId?: string, live?: Tour) {
   const [origin, setOrigin] = useState<SavedTourOrigin | null>(null);
   const [reading, setReading] = useState<LocationReading>({ location: null, status: 'pending' });
   const [model, setModel] = useState<LoadState>({ state: 'idle' });
@@ -37,7 +37,6 @@ export function useCompanion() {
   const [busy, setBusy] = useState(false);
   const engine = useRef<CompanionEngine | null>(null);
 
-  const [choice, setChoiceState] = useState<TourChoice>(readTourChoice);
   const [active, setActive] = useState<ActiveTour | null>(null);
   /** Demo: "you are here" set by hand along the route, in km; null follows GPS or the plan. */
   const [manualKm, setManualKm] = useState<number | null>(null);
@@ -47,7 +46,7 @@ export function useCompanion() {
   const stageRef = useRef(stage);
   stageRef.current = stage;
   const opened = useRef(Date.now());
-  const saved = useMemo(() => savedTourSource(setOrigin, choice), [choice]);
+  const saved = useMemo(() => savedTourSource(setOrigin, tourId, live), [tourId, live]);
   const source = useMemo<TourSource>(
     () => ({
       async active() {
@@ -71,11 +70,11 @@ export function useCompanion() {
 
   // Name the tour right away instead of after the first question.
   useEffect(() => {
-    let live = true;
-    void saved.active().then((tour) => live && setFull(tour));
-    void source.active().then((tour) => live && setActive(tour));
+    let current = true;
+    void saved.active().then((tour) => current && setFull(tour)).catch(() => undefined);
+    void source.active().then((tour) => current && setActive(tour)).catch(() => undefined);
     return () => {
-      live = false;
+      current = false;
     };
   }, [saved, source, stage]);
 
@@ -87,14 +86,13 @@ export function useCompanion() {
     setManualKm(null);
   }, []);
 
-  const setChoice = useCallback((next: TourChoice) => {
-    writeTourChoice(next);
-    setChoiceState(next);
+  // Another tour starts without the last answer and the hand-set position.
+  useEffect(() => {
     setExchange(null);
     setManualKm(null);
     setActive(null);
     setFull(null);
-  }, []);
+  }, [tourId]);
 
   useEffect(() => watchLocation(setReading), []);
 
@@ -102,14 +100,14 @@ export function useCompanion() {
   // downloaded once while online. Offline without a stored model the rules answer.
   useEffect(() => {
     // an engine that was disposed (remount, React's dev double effect) must not report "ready" for the new one
-    let live = true;
+    let current = true;
     const created = createWllamaEngine(config);
     engine.current = created;
     void created.isCached().then((cached) => {
-      if (live && (cached || navigator.onLine)) created.load((state) => live && setModel(state)).catch(() => {});
+      if (current && (cached || navigator.onLine)) created.load((state) => current && setModel(state)).catch(() => {});
     });
     return () => {
-      live = false;
+      current = false;
       void created.dispose();
     };
   }, []);
@@ -193,8 +191,7 @@ export function useCompanion() {
     active,
     baseFocus,
     notes,
-    choice,
-    setChoice,
+    tourId,
     manualKm,
     setManualKm,
     /** Set for a trek walked by day: its stages, the one being walked and whether the clock is a demo clock. */

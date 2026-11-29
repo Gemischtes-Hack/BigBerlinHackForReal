@@ -1,12 +1,20 @@
+import { toGeoJson, type Tour } from '@wander/contracts';
 import type { Answer, AnswerFocus, EmergencyInfo, LoadState } from '@wander/offline/companion';
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { useOnline } from '../../offline/ui/useOffline.ts';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { applyVerdict, fetchStart } from '../../forecast/overlay.ts';
+import { loadLibrary } from '../../offline/index.ts';
+import { loadCompanionMap } from '../../offline/ui/companion-map.ts';
+import { MapPanel } from '../../offline/ui/MapPanel.tsx';
+import { fieldHash, mergeSavedTours, useSavedAccountTours } from '../../offline/ui/saved-tours.ts';
+import { useNow, useOfflineValue, useOnline } from '../../offline/ui/useOffline.ts';
+import { isAccountRoute, openAccountTour } from '../../planning/client.ts';
+import { fieldTour, plannedTour, rememberFieldTour } from '../../tour/planned.ts';
 import { MicIcon } from '../../ui/icons.tsx';
 import type { VoiceStore } from '../../voice/offline/offline.ts';
 import { thinkingChime } from '../../voice/player.ts';
 import { CHIPS_BY_STAGE } from '../kesch-chips.ts';
-import { CompanionMap } from './CompanionMap.tsx';
-import { TOUR_CHOICES, type TourChoice } from './saved-tour.ts';
+import { mapFocus } from './map-focus.ts';
+import { defaultFieldTour, KESCH_LABEL, KESCH_TOUR_ID } from './saved-tour.ts';
 import { useCompanion } from './useCompanion.ts';
 import { OFFLINE_VOICE_NOTE, useVoice, type VoicePhase } from './useVoice.ts';
 import './companion.css';
@@ -245,8 +253,55 @@ function EmergencyView({ info, onClose, lang }: { info: EmergencyInfo; onClose: 
   );
 }
 
-export function Companion() {
-  const companion = useCompanion();
+export function Companion({ tourId }: { tourId?: string | undefined }) {
+  // a local demo opens on its default tour instead of the empty picker
+  useEffect(() => {
+    const fallback = tourId ? undefined : defaultFieldTour();
+    if (fallback) window.location.replace(fieldHash(fallback));
+  }, [tourId]);
+  const bundled = tourId === KESCH_TOUR_ID;
+  const online = useOnline();
+  const library = useOfflineValue(loadLibrary, []);
+  const saved = useSavedAccountTours(online);
+  const downloaded = (library.value ?? []).filter((row) => row.health.state === 'complete' && row.entry.active);
+  const available = mergeSavedTours(saved.tours, downloaded);
+  const map = useOfflineValue(() => tourId && !bundled ? loadCompanionMap(tourId) : Promise.resolve(undefined), [tourId]);
+  const localMap = map.value?.tourId === tourId ? map.value : undefined;
+  const useDeviceMap = Boolean(localMap && (localMap.descriptor || !online || !tourId || !isAccountRoute(tourId)));
+  const [live, setLive] = useState<Tour>();
+  const [loadFailed, setLoadFailed] = useState(false);
+  const activeLive = live?.id === tourId ? live : undefined;
+  const currentOverlay = useMemo(() => activeLive ? toGeoJson(activeLive) : undefined, [activeLive]);
+  useEffect(() => {
+    if (!tourId || bundled || map.loading || useDeviceMap) return;
+    const cached = fieldTour(tourId) ?? plannedTour(tourId);
+    if (cached) setLive(cached);
+    if (!online || !isAccountRoute(tourId)) return;
+    const controller = new AbortController();
+    setLoadFailed(false);
+    void openAccountTour(tourId, controller.signal).then(async ({ tour }) => {
+      if (controller.signal.aborted) return;
+      // Keep the inspected conditions available while checking for a refresh.
+      if (!cached) setLive(tour);
+      const enriched = await fetch('/api/planning/enrich', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ tour }), signal: controller.signal,
+      }).then((response) => response.ok ? response.json() as Promise<{ tour: Tour }> : undefined).catch(() => undefined);
+      if (controller.signal.aborted) return;
+      const route = enriched?.tour ?? tour;
+      const forecast = await fetchStart(0, controller.signal, route).catch(() => undefined);
+      if (controller.signal.aborted) return;
+      const refreshed = forecast ? applyVerdict(route, forecast.verdict) : enriched?.tour;
+      if (refreshed) {
+        rememberFieldTour(refreshed);
+        setLive(refreshed);
+      }
+    }).catch(() => { if (!controller.signal.aborted) setLoadFailed(true); });
+    return () => controller.abort();
+  }, [tourId, bundled, map.loading, useDeviceMap, online]);
+  const companion = useCompanion(tourId, useDeviceMap ? undefined : activeLive);
+  const now = useNow();
+  const location = companion.reading.location;
   const [text, setText] = useState('');
   const [emergency, setEmergency] = useState(false);
   const [more, setMore] = useState(false);
@@ -254,7 +309,8 @@ export function Companion() {
   const lang = exchange?.answer.lang ?? 'de';
   const tour = companion.active?.state === 'ready' ? companion.active.tour : null;
   const timeZone = tour?.timeZone;
-  const offline = !useOnline();
+  const offline = !online;
+  const questionsReady = Boolean(tourId && companion.origin && companion.origin.kind !== 'example');
   const [asked, setAsked] = useState<{ text: string; spoken: boolean } | null>(null);
   // A spoken question gets a spoken answer.
   const readAloud = useRef(false);
@@ -289,9 +345,12 @@ export function Companion() {
     noteFocus ?? (exchange && !companion.busy ? (exchange.answer.focus ?? companion.baseFocus) : companion.baseFocus);
   // on the Kesch-Trek the chips the model maps reliably for this stage
   const chips =
-    companion.choice === 'kesch' && companion.stages
+    bundled && companion.stages
       ? (CHIPS_BY_STAGE[companion.stages.index + 1] ?? []).map((chip) => chip.label)
       : CHIPS;
+  const shownFocus = useMemo(() => mapFocus(focus, tour), [focus, tour]);
+  const bundledOverlay = useMemo(() => (bundled && tour ? toGeoJson(tour) : undefined), [bundled, tour]);
+  const position = location?.position.slice(0, 2) as [number, number] | undefined;
   const totalKm = tour ? tour.stages.reduce((sum, stage) => sum + stage.distanceM, 0) / 1000 : 0;
   const hereKm = focus?.here.km ?? 0;
 
@@ -314,9 +373,22 @@ export function Companion() {
     <main className="app companion companion-field">
       <header className="panel companion-header">
         <div className="companion-heading">
-          <h1>{companion.origin ? companion.origin.title : 'Tour wird gelesen …'}</h1>
+          <h1 className="visually-hidden">{tourId ? (companion.origin?.title ?? 'Tour wird gelesen …') : 'Tour auswählen'}</h1>
+          <label className="companion-tour-picker">
+            <span className="visually-hidden">Gespeicherte Tour</span>
+            <select value={tourId ?? ''} onChange={(event) => {
+              window.location.hash = event.currentTarget.value ? fieldHash(event.currentTarget.value) : '#/unterwegs';
+            }} disabled={companion.busy}>
+              <option value="">Tour auswählen</option>
+              {tourId && !bundled && !available.some(({ id }) => id === tourId) && <option value={tourId}>{companion.origin?.title ?? 'Aktive Tour'}</option>}
+              {available.map(({ id, title, pack }) => <option value={id} key={id} disabled={!online && !pack && id !== tourId}>{title}{pack?.entry.active?.manifest.assets.some(({ path }) => path === 'map.json') ? ' · Heruntergeladen' : ''}</option>)}
+              <option value={KESCH_TOUR_ID}>{KESCH_LABEL}</option>
+            </select>
+          </label>
           <p>
-            <span className="badge">{companion.origin?.kind === 'device' ? 'gespeichert' : 'Beispiel'}</span>{' '}
+            {localMap?.descriptor && <span className="badge">Heruntergeladen</span>}
+            {online && !useDeviceMap && companion.origin?.kind === 'online' && <span className="badge">Live</span>}
+            {companion.origin?.kind === 'bundled' && <span className="badge">Beispiel</span>}{' '}
             <span className="companion-net">{offline ? 'Offline now' : 'Works offline'}</span>
           </p>
           {companion.stages && (
@@ -357,15 +429,31 @@ export function Companion() {
         </button>
       )}
 
-      <section className="companion-mapcard">
-        <CompanionMap tour={tour} focus={focus} />
-        {(focus?.daylight || focus?.profile) && (
-          <div className="companion-mapinfo">
-            {focus.daylight && <DaylightBar daylight={focus.daylight} />}
-            {focus.profile && focus.profile.length > 1 && <Profile points={focus.profile} hereKm={hereKm} />}
-          </div>
-        )}
-        {focus?.exits.length ? <p className="companion-maplegend">– – estimated, not walked</p> : null}
+      <section className="companion-map" aria-label="Tourkarte">
+        <div className="companion-mapcard">
+          {useDeviceMap && localMap
+            ? <MapPanel key={`${tourId}-${localMap.version}`} {...localMap} online={online} marker={undefined} location={position} focus={shownFocus} />
+            : activeLive && currentOverlay
+              ? <MapPanel key={`${tourId}-${online}`} tourId={activeLive.id} tour={activeLive} overlay={currentOverlay} online={online} attribution={[]} marker={undefined} location={position} focus={shownFocus} />
+              : bundled && tour && bundledOverlay
+                ? <MapPanel key={`${tourId}-${tour.id}-${companion.stages?.index ?? 0}`} tourId={tour.id} tour={tour} overlay={bundledOverlay} online={online} attribution={[]} marker={undefined} location={position} focus={shownFocus} />
+                : !library.loading && <p className="companion-map-off">{!tourId ? 'Wähle eine Tour aus, um zu starten.'
+                  : bundled ? 'Route wird geöffnet …'
+                  : loadFailed || !online ? 'Diese Tour ist hier gerade nicht verfügbar. Lade sie vor dem Start in Meine Touren herunter.'
+                  : 'Route wird geöffnet …'}</p>}
+          {(focus?.daylight || focus?.profile) && (
+            <div className="companion-mapinfo">
+              {focus.daylight && <DaylightBar daylight={focus.daylight} />}
+              {focus.profile && focus.profile.length > 1 && <Profile points={focus.profile} hereKm={hereKm} />}
+            </div>
+          )}
+          {focus?.exits.length ? <p className="companion-maplegend">– – estimated, not walked</p> : null}
+        </div>
+        <p className="companion-position" role="status">
+          {location ? `Standort vor ${Math.max(0, Math.round((now.getTime() - Date.parse(location.measuredAt ?? now.toISOString())) / 60_000))} min gemessen${location.accuracyM === null ? '' : ` · Genauigkeit ±${Math.round(location.accuracyM)} m`}`
+            : companion.reading.status === 'denied' ? 'Standortfreigabe fehlt.'
+            : companion.reading.status === 'pending' ? 'Standort wird gesucht …' : 'Standort derzeit nicht verfügbar.'}
+        </p>
       </section>
 
       <div className="companion-scroll" ref={scroller}>
@@ -409,6 +497,7 @@ export function Companion() {
                 key={chip}
                 type="button"
                 className="companion-chip"
+                disabled={!questionsReady}
                 onClick={() => {
                   setText(chip);
                   ask(chip);
@@ -428,10 +517,11 @@ export function Companion() {
               value={text}
               onChange={(event) => setText(event.target.value)}
               placeholder="Or type a question"
+              disabled={!questionsReady}
               enterKeyHint="send"
               autoComplete="off"
             />
-            <button type="submit" className="companion-send" disabled={companion.busy || !text.trim()}>
+            <button type="submit" className="companion-send" disabled={!questionsReady || companion.busy || !text.trim()}>
               {companion.busy ? '…' : 'Fragen'}
             </button>
           </div>
@@ -464,16 +554,6 @@ export function Companion() {
                 )}
               </div>
             )}
-            <label className="companion-tour-choice">
-              Tour
-              <select value={companion.choice} onChange={(event) => companion.setChoice(event.target.value as TourChoice)}>
-                {TOUR_CHOICES.map((entry) => (
-                  <option key={entry.id} value={entry.id}>
-                    {entry.label}
-                  </option>
-                ))}
-              </select>
-            </label>
             <p>{modelLine(companion.model, companion.modelName, companion.modelBytes)}</p>
             {(companion.model.state === 'idle' || companion.model.state === 'error') && (
               <button type="button" className="segment" onClick={companion.loadModel}>
@@ -491,7 +571,7 @@ export function Companion() {
           className="companion-mic"
           data-phase={voice.phase}
           aria-pressed={recording}
-          disabled={voice.phase === 'requesting' || thinking}
+          disabled={!questionsReady || voice.phase === 'requesting' || thinking}
           onClick={() => void (recording ? voice.stop() : voice.start())}
         >
           {recording ? <span className="companion-pulse" aria-hidden="true" /> : <MicIcon size={28} />}
