@@ -117,3 +117,20 @@ describe('named places (QA-01, QA-05)', () => {
     expect(ruled('Albula pass how far', 2, 0)).toMatch(/Albulapass is on stage 4/);
   });
 });
+
+describe('stops and places named on the way (QA-37, QA-09)', () => {
+  it('the last train from Preda names the station on stage 4 with its last departure, not the buses nearby', () => {
+    const text = ruled('Wann fährt der letzte Zug ab Preda?', 2, 3);
+    expect(text).toMatch(/Preda \(Bahnhof\) liegt auf Etappe 4/);
+    expect(text).toMatch(/letzte um 22:33 Richtung St\. Moritz/);
+    expect(text).not.toMatch(/Dischma/);
+    expect(ruled('When is the last train from Preda?', 3, 2)).toMatch(/Preda \(Bahnhof\) is on the next stage/);
+  });
+
+  it('a pass or hut the rules cannot read is answered as the way there', () => {
+    expect(ruled('Wo ist der Scalettapass?', 2, 3)).toMatch(/Scalettapass \(2606 m, km 5,2\): 2,2 km/);
+    expect(ruled('when r we at the chamanna digl kesch', 2, 3)).toMatch(/Chamanna digl Kesch: 10\.5 km/);
+    // no place named: still out of scope
+    expect(ruled('Wo ist der Bäcker?', 2, 3)).toMatch(/Dafür bin ich nicht da/);
+  });
+});

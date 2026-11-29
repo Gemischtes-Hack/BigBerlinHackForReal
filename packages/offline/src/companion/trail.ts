@@ -116,6 +116,8 @@ export interface Trail {
   avalanche: (Omit<Avalanche, 'regions'> & { regions: { fromKm: number; toKm: number; name: string }[] }) | null;
   /** The next stage of a trek walked by day (undefined when the tour is not split, null on the last stage). */
   nextStage: TourExtras['nextStage'];
+  /** Huts, passes and stops of the stages after the next one. */
+  laterPlaces: TourExtras['laterPlaces'];
   carried: Extract<FoodEntry, { type: 'carry' }>[];
   startName: string;
   endName: string;
@@ -276,6 +278,7 @@ export function trailOf(tour: Tour, extras: TourExtras = NO_EXTRAS): Trail {
     landmarks: extras.landmarks ?? [],
     avalanche,
     nextStage: extras.nextStage,
+    laterPlaces: extras.laterPlaces,
     points,
     hazards,
     places,

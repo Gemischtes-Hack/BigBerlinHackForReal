@@ -534,6 +534,10 @@ function find(c: Context, command: CommandOf<'finde'>): Partial<Answer> {
   if (!t.savedKinds.has(kind)) {
     return { title: one, lines: [m.placesNotSaved(many)], gaps: [...h.gaps, m.absenceIsNotProof] };
   }
+  if (kind === 'haltestelle' && s.target) {
+    const elsewhere = namedStopElsewhere(c, s.target);
+    if (elsewhere) return elsewhere;
+  }
   const from = s.location !== null && s.manualKm == null ? s.location.position : h.p.position;
   const hits = t.places
     .filter((place) => place.kind === kind)
@@ -541,6 +545,8 @@ function find(c: Context, command: CommandOf<'finde'>): Partial<Answer> {
       command.richtung === 'voraus' ? place.km >= h.p.km : command.richtung === 'zurueck' ? place.km <= h.p.km : true,
     )
     .sort((a, b) => Math.abs(a.km - h.p.km) - Math.abs(b.km - h.p.km))
+    // a stop named in the question comes first
+    .sort((a, b) => Number(b.label === s.target) - Number(a.label === s.target))
     .slice(0, 3);
   const carried =
     kind === 'wasser'
@@ -595,6 +601,37 @@ function find(c: Context, command: CommandOf<'finde'>): Partial<Answer> {
       ...(card?.gaps ?? []),
     ],
   };
+}
+
+/** A stop the question named on a later stage: where it lies and its stored departures. */
+function namedStopElsewhere(c: Context, target: string): Partial<Answer> | null {
+  const { t, h, m, s } = c;
+  const [one] = m.place.haltestelle;
+  if (s.targetLater && t.nextStage) {
+    const t2 = trailOf(t.nextStage.tour, t.nextStage.extras);
+    const stop = t2.places.find((entry) => entry.label === target);
+    if (!stop) return null;
+    cite(c, stop.evidenceId);
+    citeKind(c, 'route');
+    const there = pointAt(t2, nearestByKm(t2, stop.km));
+    const departures = departuresLine(c, stop);
+    return {
+      title: one,
+      lines: [
+        m.onNextStage(target, t.endName, m.dist(lastPoint(t).km - h.p.km + stop.km), m.dur(remainingMin(t, h)), m.dur(there.min - firstPoint(t2).min)),
+        ...(departures ? [departures] : []),
+      ],
+      gaps: [...h.gaps, m.plannedPace, m.nextStageOvernight],
+    };
+  }
+  if (s.targetStage) {
+    const later = t.laterPlaces?.find((entry) => entry.label === target && entry.kind === 'transit_stop');
+    const departures = later?.timetable && later.evidenceId
+      ? departuresLine(c, { label: later.label, evidenceId: later.evidenceId, departures: later.timetable.days } as TrailPlace)
+      : null;
+    return { title: one, lines: [m.onLaterStage(target, s.targetStage), ...(departures ? [departures] : [])], gaps: h.gaps };
+  }
+  return null;
 }
 
 /** A hut or pass the question named that lies on the next stage: the way there, today's part first. */

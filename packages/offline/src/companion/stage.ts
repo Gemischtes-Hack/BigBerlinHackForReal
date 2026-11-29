@@ -71,8 +71,14 @@ export function stageView(
         ? {
             laterPlaces: tour.stages.slice(at + 2).flatMap((_, k) =>
               stageView(tour, extras, at + 2 + k, false)
-                .extras.places.filter((place) => place.kind === 'hut' || place.kind === 'pass')
-                .map((place) => ({ label: place.label, kind: place.kind as 'hut' | 'pass', stage: at + 3 + k })),
+                .extras.places.filter((place) => place.kind === 'hut' || place.kind === 'pass' || place.kind === 'transit_stop')
+                .map((place) => ({
+                  label: place.label,
+                  kind: place.kind as 'hut' | 'pass' | 'transit_stop',
+                  stage: at + 3 + k,
+                  evidenceId: place.evidenceId,
+                  ...(place.timetable ? { timetable: place.timetable } : {}),
+                })),
             ),
           }
         : {}),

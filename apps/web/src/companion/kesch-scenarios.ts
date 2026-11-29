@@ -58,6 +58,11 @@ export const SCENARIOS: Scenario[] = [
   { question: 'Is the winter room at the next hut open?', stage: 3, km: 8, command: { befehl: 'ankunft', ziel: 'huette' }, facts: ["Chamanna d'Es-cha CAS: 6 km, in 3 h 24 min", "Winter room \\(20 places\\)"] },
   { question: 'Where can we shelter from the wind?', stage: 3, km: 3, command: { befehl: 'finde', was: 'unterstand', richtung: 'egal' }, facts: ["Winterraum Keschhütte"] },
   { question: 'Wann wird es dunkel?', stage: 3, km: 5, command: { befehl: 'tageslicht', frage: 'dunkel' }, facts: ["Sonnenuntergang um 16:35"] },
+  // a stop or place named on another stage (QA-37, QA-09)
+  { question: 'Wann fährt der letzte Zug ab Preda?', stage: 2, km: 3, command: { befehl: 'finde', was: 'haltestelle', richtung: 'egal' }, facts: ["Preda \\(Bahnhof\\) liegt auf Etappe 4", "Ab Preda \\(Bahnhof\\): etwa stündlich, letzte um 22:33"] },
+  { question: 'Wann fährt der letzte Zug ab Preda?', stage: 3, km: 2, command: { befehl: 'finde', was: 'haltestelle', richtung: 'egal' }, facts: ["Preda \\(Bahnhof\\) liegt auf der nächsten Etappe", "letzte um 22:33 Richtung St\\. Moritz"] },
+  { question: 'Wo ist der Scalettapass?', stage: 2, km: 3, command: { befehl: 'ankunft', ziel: 'hoechster_punkt' }, facts: ["Scalettapass \\(2606 m, km 5,2\\): 2,2 km, in 1 h 28 min"] },
+  { question: 'when r we at the chamanna digl kesch', stage: 2, km: 3, command: { befehl: 'ankunft', ziel: 'huette' }, facts: ["Chamanna digl Kesch: 10\\.5 km, in 4 h 48 min"] },
   // stage 4: Es-cha-Hütte → Albulapass → Preda
   { question: 'How far to Preda?', stage: 4, km: 5, command: { befehl: 'rest', was: 'strecke' }, facts: ["9\\.4 km left to Preda \\(Bahnhof RhB\\)"] },
   { question: 'When do we arrive in Preda?', stage: 4, km: 5, command: { befehl: 'ankunft', ziel: 'ende' }, facts: ["Preda \\(Bahnhof RhB\\): around 12:41"] },

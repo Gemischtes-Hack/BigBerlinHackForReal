@@ -166,8 +166,8 @@ export interface TourExtras {
   avalanche?: Avalanche;
   /** Set by stageView for a trek walked by day: the next stage as its own view, null on the last stage. */
   nextStage?: { tour: Tour; extras: TourExtras } | null;
-  /** Huts and passes of the stages after the next one (1-based stage numbers), so a question can name them. */
-  laterPlaces?: { label: string; kind: 'hut' | 'pass'; stage: number }[];
+  /** Huts, passes and stops of the stages after the next one (1-based stage numbers), so a question can name them. */
+  laterPlaces?: { label: string; kind: 'hut' | 'pass' | 'transit_stop'; stage: number; evidenceId?: string; timetable?: Place['timetable'] }[];
 }
 
 export const NO_EXTRAS: TourExtras = { places: [], exits: [] };

@@ -19,6 +19,9 @@ export interface NamedPlace {
   stage?: number;
 }
 
+/** "where is …": asked about a saved place, the way there answers it. */
+const WHERE = /\b(where|wo|wohin)\b/i;
+
 /** "how far", "when", "how many metres": the question asks for the way to a place. */
 const TOWARDS =
   /\b(how far|how long|how much further|how many|when|far|distance|wie weit|wie lange|wie viele?|wann|entfernung|bis)\b/i;
@@ -56,8 +59,26 @@ export function namedPlace(sentence: string, extras: TourExtras): NamedPlace | n
   // a place of tomorrow's stage is named, not silently swapped for today's hut
   const later = extras.nextStage ? pick(extras.nextStage.extras) : null;
   if (later) return { kind: later.kind as NamedPlace['kind'], label: later.label, later: true };
-  const far = best(sentence, extras.laterPlaces ?? []);
-  return far ? { kind: far.kind, label: far.label, stage: far.stage } : null;
+  const far = best(sentence, (extras.laterPlaces ?? []).filter((entry) => entry.kind !== 'transit_stop'));
+  return far ? { kind: far.kind as NamedPlace['kind'], label: far.label, stage: far.stage } : null;
+}
+
+/** The saved stop the sentence names ("the last train from Preda"), on this stage or a later one. */
+const TRAIN = /\b(train|trains|rail|railway|station|zug|z[uü]ge|bahn|bahnhof)\b/i;
+const STATION = /bahnhof|station|\bbhf\b/i;
+
+export function namedStop(sentence: string, extras: TourExtras): { label: string; later?: boolean; stage?: number } | null {
+  // asked for a train, a station of that name comes before a bus stop of it
+  const rail = TRAIN.test(sentence);
+  const order = <T extends { label: string }>(items: T[]) =>
+    rail ? [...items].sort((a, b) => Number(STATION.test(b.label)) - Number(STATION.test(a.label))) : items;
+  const stops = (from: TourExtras) => order(from.places.filter((entry) => entry.kind === 'transit_stop'));
+  const here = best(sentence, stops(extras));
+  if (here) return { label: here.label };
+  const next = extras.nextStage ? best(sentence, stops(extras.nextStage.extras)) : null;
+  if (next) return { label: next.label, later: true };
+  const far = best(sentence, order((extras.laterPlaces ?? []).filter((entry) => entry.kind === 'transit_stop')));
+  return far ? { label: far.label, stage: far.stage } : null;
 }
 
 /** The peak, lake or glacier the sentence names. */
@@ -84,8 +105,25 @@ export function withNamedPlace(
 ): { command: Command; target: string | null; later?: boolean; stage?: number } {
   // "is that Piz Kesch": the landmark named in a peak question
   if (command.befehl === 'position' && command.was === 'gipfel') return { command, target: namedLandmark(sentence, extras) };
+  // "the last train from Preda": the stop named, wherever on the trek it is
+  if (command.befehl === 'finde' && command.was === 'haltestelle') {
+    const stop = namedStop(sentence, extras);
+    if (stop)
+      return {
+        command,
+        target: stop.label,
+        ...(stop.later ? { later: true } : {}),
+        ...(stop.stage ? { stage: stop.stage } : {}),
+      };
+  }
   const named = namedPlace(sentence, extras);
+  // "Wo ist der Scalettapass?", "when r we at the chamanna digl kesch": a saved place named, the question not read
+  const unread =
+    (command.befehl === 'unklar' && command.grund !== 'beurteilung') ||
+    // "where is the pass" read as "where are we": only a sentence that starts by asking where the place is
+    (command.befehl === 'position' && command.was === 'ort' && /^\W*(wo (ist|liegt)|where('s| is))\b/i.test(sentence));
   const asksArrival =
+    (named !== null && unread && (TOWARDS.test(sentence) || WHERE.test(sentence))) ||
     command.befehl === 'ankunft' ||
     (command.befehl === 'rest' && (command.was === 'strecke' || command.was === 'zeit' || (named?.later === true && command.was === 'aufstieg'))) ||
     // "how far to the Kesch hut": the way to a hut, not the list of huts nearby
