@@ -9,6 +9,7 @@ import type { ForecastDeps } from './forecast/routes.ts';
 import { registerPlanningRoutes } from './planning/routes.ts';
 import { configFromEnv } from './planning/providers.ts';
 // private-access
+import { BETA_ACCESS_PATH, registerBetaAccess, type BetaOptions } from './auth/beta.ts';
 import { registerAuth, type AuthOptions } from './auth/routes.ts';
 import { serveWeb } from './auth/static.ts';
 // voice-input: Gradium speech-to-text proxy.
@@ -36,7 +37,7 @@ export const PROFILE_STORE_PATH = process.env['PROFILE_STORE_PATH'] ?? new URL('
 
 export function buildApp(
   deps: Partial<ForecastDeps> & { voice?: Partial<VoiceDeps> } = {},
-  access: { auth?: AuthOptions; webDist?: string; tours?: TourStore } = {},
+  access: { auth?: AuthOptions; beta?: BetaOptions; webDist?: string; tours?: TourStore } = {},
   community: Partial<CommunityDeps> = {},
   supplies: Partial<SuppliesDeps> = {},
 ): FastifyInstance {
@@ -45,9 +46,10 @@ export function buildApp(
     logger: false,
     rewriteUrl: (request) => {
       const url = request.url ?? '/';
-      return url.startsWith('/api/') && !url.startsWith('/api/auth/') ? url.slice(4) : url;
+      return url.startsWith('/api/') && !url.startsWith('/api/auth/') && url.split('?')[0] !== BETA_ACCESS_PATH ? url.slice(4) : url;
     },
   });
+  if (access.beta) registerBetaAccess(app, access.beta);
   if (access.auth) registerAuth(app, access.auth); // private-access: guards every later route
   if (access.webDist) serveWeb(app, access.webDist);
   app.get('/health', async () => ({ ok: true }));

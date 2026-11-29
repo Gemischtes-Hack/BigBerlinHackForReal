@@ -17,6 +17,14 @@ The beta deployment SHALL require a shared beta password before online access to
 - **WHEN** the hosted app is started with beta protection enabled and a missing or invalid beta password hash
 - **THEN** it refuses to start before accepting requests
 
+### Requirement: Hosted test accounts behind admission
+The system SHALL require beta protection and hosted PostgreSQL before starting in hosted test mode.
+
+#### Scenario: Use test accounts without SMS
+- **WHEN** an admitted tester signs in with the seeded account credentials
+- **THEN** the individual session starts without a code challenge
+- **AND** admitted testers can create separate accounts using the simulated verification code
+
 ### Requirement: Persistent data and offline beta use
 The 15-day beta SHALL use Render Postgres for account data and shall keep route downloads on the device for offline use.
 

@@ -5,18 +5,26 @@ import { buildApp } from './app.ts';
 import { DEV_CODE, TEST_USER, devVerifier, isLoopback, seedTestUser } from './auth/dev.ts';
 import { connectEmbeddedPostgres, connectPostgres, PostgresProfileStore, PostgresUserStore } from './persistence/postgres.ts';
 import { PostgresTourStore } from './persistence/tours.ts';
+import { isPasswordHash } from './auth/password.ts';
 import { vonageVerifier } from './auth/vonage.ts';
 
 // Reads PORT, HOST, COMMUNITY_STORE_PATH, WANDER_DEV, SESSION_SECRET and the Vonage key/secret.
 const port = Number(process.env['PORT'] ?? 8787);
 const host = process.env['HOST'] ?? '127.0.0.1';
 const dev = process.env['WANDER_DEV'] === '1';
+const hostedDev = process.env['WANDER_HOSTED_DEV'] === '1';
+const betaEnabled = process.env['BETA_ACCESS_REQUIRED'] === '1';
+const betaHash = process.env['BETA_PASSWORD_HASH'] ?? '';
+const sessionSecret = process.env['SESSION_SECRET'] ?? (dev ? randomBytes(32).toString('hex') : '');
+if (hostedDev && (dev || !betaEnabled)) throw new Error('WANDER_HOSTED_DEV=1 requires BETA_ACCESS_REQUIRED=1 and hosted PostgreSQL.');
+if (betaEnabled && (!isPasswordHash(betaHash) || !sessionSecret)) throw new Error('Beta access requires a valid BETA_PASSWORD_HASH and SESSION_SECRET.');
+const beta = betaEnabled ? { passwordHash: betaHash, sessionSecret } : undefined;
 const dataDir = fileURLToPath(new URL('../data/', import.meta.url));
 
 if (dev && !isLoopback(host)) throw new Error('WANDER_DEV=1 only runs on localhost (HOST=127.0.0.1).');
 const databaseUrl = dev ? process.env['WANDER_DEV_DATABASE_URL'] : process.env['DATABASE_URL'];
 if (!dev && !databaseUrl) throw new Error('Missing env: DATABASE_URL (see the root .env.example)');
-const hostedEnv = ['SESSION_SECRET', 'VONAGE_API_KEY', 'VONAGE_API_SECRET'] as const;
+const hostedEnv = hostedDev ? ['SESSION_SECRET'] : ['SESSION_SECRET', 'VONAGE_API_KEY', 'VONAGE_API_SECRET'];
 if (!dev) {
   const missing = hostedEnv.filter((name) => !process.env[name]);
   if (missing.length > 0) throw new Error(`Missing env: ${missing.join(', ')} (see the root .env.example, or run "npm run dev" for the local test mode)`);
@@ -27,27 +35,27 @@ const profiles = new PostgresProfileStore(database);
 const tours = new PostgresTourStore(database);
 
 let auth;
-if (dev) {
-  // Local test mode: no SMS, fixed code, seeded test account. Never reachable from outside this machine.
+if (dev || hostedDev) {
+  // Hosted test behavior is admitted only through the separate beta password gate.
   await seedTestUser(users);
   auth = {
     users,
-    sessionSecret: process.env['SESSION_SECRET'] ?? randomBytes(32).toString('hex'),
-    verifier: devVerifier(),
-    devHint: `Es wird keine SMS gesendet, der Code ist immer ${DEV_CODE}. Testkonto: ${TEST_USER.email} / ${TEST_USER.password}`,
+    sessionSecret,
+    verifier: hostedDev ? devVerifier(() => {}) : devVerifier(),
+    ...(hostedDev ? { skipCodeForUserId: (await users.byEmail(TEST_USER.email))!.id } : {}),
+    devHint: `Testkonto: ${TEST_USER.email} / ${TEST_USER.password}.${hostedDev ? ' Das Testkonto meldet sich direkt an.' : ''} Für die Code-Abfrage gilt ${DEV_CODE}. Es werden keine SMS gesendet.`,
   };
 } else {
   // Hosted demo: refuse to start without the secrets, so a misconfigured server is never open.
-  const env = (name: (typeof hostedEnv)[number]) => process.env[name] as string;
   auth = {
     users,
-    sessionSecret: env('SESSION_SECRET'),
-    verifier: vonageVerifier(env('VONAGE_API_KEY'), env('VONAGE_API_SECRET'), (url, init) => fetch(url, init)),
+    sessionSecret,
+    verifier: vonageVerifier(process.env['VONAGE_API_KEY']!, process.env['VONAGE_API_SECRET']!, (url, init) => fetch(url, init)),
   };
 }
 
 const webDist = process.env['WEB_DIST'] ?? fileURLToPath(new URL('../../web/dist/', import.meta.url));
-const app = buildApp({}, { auth, tours, ...(existsSync(webDist) ? { webDist } : {}) }, {}, { store: profiles });
+const app = buildApp({}, { auth, tours, ...(beta ? { beta } : {}), ...(existsSync(webDist) ? { webDist } : {}) }, {}, { store: profiles });
 app.addHook('onClose', () => database.end());
 await app.listen({ port, host });
 console.log(`api listening on http://${host}:${port}`);

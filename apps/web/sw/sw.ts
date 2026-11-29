@@ -116,7 +116,8 @@ self.addEventListener('fetch', (event) => {
   // Hosted endpoints keep their own responses, so sign-in and pack downloads are never shadowed by the shell.
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/packs/')) return;
   if (request.mode === 'navigate') {
-    event.respondWith(serveShell('/index.html', request));
+    // Honor server access checks when online. Only a transport failure opens the cached app.
+    event.respondWith(fetch(request).catch(() => serveShell('/index.html', request)));
     return;
   }
   if (SHELL_PATHS.has(url.pathname)) {

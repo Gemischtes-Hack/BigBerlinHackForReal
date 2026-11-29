@@ -7,7 +7,7 @@ A small group needs a hosted build to test account sync and offline maps. The cu
 ## What changes
 
 - Use one Render Free Web Service and one Render Free Postgres database in the same region for a 15-day test.
-- Add a server-side beta password gate in front of the same-origin web app and API. Keep the individual Wander account flow behind the gate.
+- Add a server-side beta password gate in front of the same-origin web app and API. Keep the individual Wander account flow behind the gate and use a dedicated hosted test mode with the seeded test account and simulated code verification.
 - Document setup, access checks, test handoff and shutdown in the [Render guide](design.md).
 
 ## Impact

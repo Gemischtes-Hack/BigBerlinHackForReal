@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { BETA_ACCESS_PATH } from './beta.ts';
 import { hashPassword, verifyPassword } from './password.ts';
 import { CHALLENGE_COOKIE, SESSION_COOKIE, cookie, parseCookies, readSession, signSession } from './session.ts';
 import { newUserId, normalizeEmail, normalizePhone, type User, type UserStore } from './users.ts';
@@ -10,8 +11,9 @@ export interface AuthOptions {
   users: UserStore;
   sessionSecret: string;
   verifier: Verifier;
-  /** Local test mode banner text; never set on a hosted demo. */
+  /** Test mode banner displayed behind beta admission when hosted. */
   devHint?: string;
+  skipCodeForUserId?: string;
   now?: () => number;
   sessionTtlMs?: number;
   challengeTtlMs?: number;
@@ -100,7 +102,7 @@ export function registerAuth(app: FastifyInstance, options: AuthOptions): void {
   app.decorateRequest('account', null);
   app.addHook('onRequest', async (request, reply) => {
     const path = request.url.split('?')[0] ?? '/';
-    if (PUBLIC.some((pattern) => pattern.test(path))) return;
+    if (path === BETA_ACCESS_PATH || PUBLIC.some((pattern) => pattern.test(path))) return;
     const found = await sessionUser(request);
     if (found) {
       request.account = { id: found.user.id, email: found.user.email };
@@ -164,6 +166,11 @@ export function registerAuth(app: FastifyInstance, options: AuthOptions): void {
       return html(reply, 401, loginPage(context, 'E-Mail oder Passwort falsch.', email));
     }
     failures.clear();
+    if (user.id === options.skipCodeForUserId) {
+      const { token } = signSession(options.sessionSecret, user.id, now() + sessionTtl);
+      const cookies = [cookie(CHALLENGE_COOKIE, '', 0, secure(request)), cookie(SESSION_COOKIE, token, Math.floor(sessionTtl / 1000), secure(request))];
+      return reply.header('set-cookie', cookies).redirect('/', 303);
+    }
     return startChallenge(request, reply, user.phone, { kind: 'login', userId: user.id }, (text) => loginPage(context, text, email));
   });
 

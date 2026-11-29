@@ -6,6 +6,10 @@ export function hashPassword(password: string): string {
   return `scrypt:${salt.toString('hex')}:${scryptSync(password, salt, 32).toString('hex')}`;
 }
 
+export function isPasswordHash(stored: string): boolean {
+  return /^scrypt:[0-9a-f]{32}:[0-9a-f]{64}$/i.test(stored);
+}
+
 export function verifyPassword(password: string, stored: string): boolean {
   const [scheme, saltHex, hashHex] = stored.split(':');
   if (scheme !== 'scrypt' || !saltHex || !hashHex) return false;

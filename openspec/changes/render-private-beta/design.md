@@ -2,11 +2,11 @@
 
 ## 1. Testerzugang vorbereiten
 
-Der Passwortschutz ist der erste Umsetzungsschritt dieses Plans. Der aktuelle Stand hat bereits Wander-Konten mit SMS-Bestätigung und eine öffentlich erreichbare Registrierung. Stelle erst einen Build mit geprüftem Testerzugang auf Render bereit.
+Der Webdienst benötigt einen Build mit geprüftem Testerzugang. Der Fastify-Guard schützt Registrierung, Anmeldung, Verifizierung, Web-App und API.
 
-Der geplante Fastify-Guard sitzt vor der bestehenden Anmeldung, Registrierung, Verifizierung, Web-App und API. Ein korrektes Testerpasswort setzt ein separates, zeitlich begrenztes und signiertes Cookie mit `Secure`, `HttpOnly` und `SameSite=Lax`. Das Passwort wird als scrypt-Hash in Render hinterlegt. Eine Rotation macht bestehende Tester-Cookies ungültig. Fehlversuche werden serverseitig begrenzt. Ohne Tester-Cookie führt eine Seitennavigation zum Passwortformular und ein direkter API-Abruf erhält eine Zugriffssperre. Öffentlich bleiben nur `GET /health` und das Formular samt Passwortprüfung. Das Passwortformular antwortet mit `Cache-Control: no-store` und wird vom Service Worker beim Offline-Start übersprungen. Auf dem Gerät installierte Touren bleiben nach erfolgreichem Download offline nutzbar.
+Der Fastify-Guard sitzt vor der bestehenden Anmeldung, Registrierung, Verifizierung, Web-App und API. Ein korrektes Testerpasswort setzt ein separates, zeitlich begrenztes und signiertes Cookie mit `Secure`, `HttpOnly` und `SameSite=Strict`. Das Passwort wird als scrypt-Hash in Render hinterlegt. Eine Rotation macht bestehende Tester-Cookies ungültig. Fehlversuche werden serverseitig begrenzt. Ohne Tester-Cookie führt eine Seitennavigation zum Passwortformular und ein direkter API-Abruf erhält eine Zugriffssperre. Öffentlich bleiben nur `GET /health` und das Formular samt Passwortprüfung. Das Passwortformular antwortet mit `Cache-Control: no-store` und wird vom Service Worker beim Offline-Start übersprungen. Auf dem Gerät installierte Touren bleiben nach erfolgreichem Download offline nutzbar.
 
-Der geplante Schalter `BETA_ACCESS_REQUIRED=1` aktiviert den Guard. Die API bricht den Start ab, falls der Schalter aktiv ist und der Hash fehlt oder ungültig ist. Das individuelle Wander-Konto mit SMS-Bestätigung folgt nach dem Testerpasswort. Ein Prozessneustart kann eine laufende SMS-Verifizierung unterbrechen. Die Person kann anschließend einen neuen Code anfordern.
+Der Schalter `BETA_ACCESS_REQUIRED=1` aktiviert den Guard. Die API bricht den Start ab, falls der Schalter aktiv ist und der Hash fehlt oder ungültig ist. Das individuelle Wander-Konto folgt nach dem Testerpasswort. Im gehosteten Testmodus wird das Testkonto `test@wander.local` mit Passwort `wander-test` angelegt und meldet sich direkt an. Neue Konten und spätere Anmeldungen regulärer Konten verwenden den Testcode `000000`. Ein Prozessneustart kann eine laufende Verifizierung unterbrechen. Die Person kann anschließend einen neuen Code anfordern.
 
 ## 2. Free Postgres anlegen
 
@@ -38,17 +38,17 @@ Free Postgres läuft **30 Tage ab Erstellung** und bietet **1 GB** ohne Backups.
 | `HOST` | `0.0.0.0`. `PORT` kommt von Render. |
 | `DATABASE_URL` | Interne Verbindungs-URL des Render-Postgres-Dienstes |
 | `SESSION_SECRET` | Neuer Zufallswert, zum Beispiel aus `openssl rand -hex 32` |
-| `VONAGE_API_KEY`, `VONAGE_API_SECRET` | Server-Secrets für SMS-Verifizierung |
-| `BETA_ACCESS_REQUIRED` | `1`. Diese Variable wird mit dem Testerzugang implementiert. |
-| `BETA_PASSWORD_HASH` | Hash des eigenen Testerpassworts aus dem in diesem Plan vorgesehenen Hash-Tool |
+| `BETA_ACCESS_REQUIRED` | `1` |
+| `WANDER_HOSTED_DEV` | `1`. Aktiviert den Testmodus hinter dem Passwortschutz. |
+| `BETA_PASSWORD_HASH` | scrypt-Hash des Testerpassworts aus `node apps/api/scripts/hash-beta-password.ts` mit dem Passwort auf stdin |
 | `VITE_MAPTILER_KEY` | Optional für Satellit. Die tatsächliche HTTPS-Origin des Render-Dienstes in MapTiler freigeben und danach neu bauen. |
 
-Der gehostete Dienst läuft im normalen Kontomodus. `WANDER_DEV=1` ist nur für localhost. Bewahre Secrets in Render auf. Die Vite-Variable für MapTiler ist dagegen öffentlich im Browser-Build. Fastify liefert die Web-App und API gemeinsam über die `onrender.com`-Adresse aus. Nach 15 Minuten ohne Anfragen pausiert Render den Free Web Service. Beim nächsten Aufruf kann das Hochfahren etwa eine Minute dauern. Render und externe Anbieter haben getrennte Kontingente. [Render Web Services](https://render.com/docs/web-services) · [Render Free](https://render.com/docs/free)
+Der gehostete Testmodus benötigt PostgreSQL und den aktivierten Passwortschutz. `WANDER_DEV=1` ist nur für localhost. Der Testmodus verwendet simulierte Codes ohne Vonage. Im normalen Kontomodus mit echter SMS werden `VONAGE_API_KEY` und `VONAGE_API_SECRET` benötigt. Bewahre Secrets in Render auf. Die Vite-Variable für MapTiler ist dagegen öffentlich im Browser-Build. Fastify liefert die Web-App und API gemeinsam über die `onrender.com`-Adresse aus. Nach 15 Minuten ohne Anfragen pausiert Render den Free Web Service. Beim nächsten Aufruf kann das Hochfahren etwa eine Minute dauern. Render und externe Anbieter haben getrennte Kontingente. [Render Web Services](https://render.com/docs/web-services) · [Render Free](https://render.com/docs/free)
 
 ## 4. Prüfen und freigeben
 
 1. Öffne `/health` und prüfe HTTP 200. Öffne die App danach in einem frischen privaten Fenster. Prüfe den Passwortschutz auch direkt auf der Login- und Registrierungsseite sowie am Session-Endpunkt. Ein falsches Passwort lässt diese Wege gesperrt.
-2. Öffne die freigeschaltete App, registriere zwei Testkonten mit Testdaten und prüfe den SMS-Ablauf. Speichere eine Tour samt Ausrüstung und Essen. Melde dich mit demselben Konto in einem separaten Browser an und prüfe den gespeicherten Stand. Das andere Konto sieht nur seine eigenen Touren. Prüfe auf dem ersten Konto nach einem Webdienst-Neustart erneut, dass die Daten vorhanden sind.
+2. Öffne die freigeschaltete App, melde dich mit dem vorinstallierten Testkonto direkt an und registriere weitere Konten mit Testdaten und dem simulierten Code. Speichere eine Tour samt Ausrüstung und Essen. Melde dich mit demselben Konto in einem separaten Browser an und prüfe den gespeicherten Stand. Das andere Konto sieht nur seine eigenen Touren. Prüfe auf dem ersten Konto nach einem Webdienst-Neustart erneut, dass die Daten vorhanden sind.
 3. Lade die Tour auf einem Telefon über die Render-HTTPS-Adresse herunter. Schließe die App, schalte Flugmodus ein und prüfe den Offline-Start mit Karte, POI und gespeicherten Daten. Halte Gerät, Build, Netzwerkstatus und Ergebnis im Offline-Abnahmeprotokoll fest.
 4. Gib HTTPS-Adresse und Testerpasswort erst nach dem Zugriffstest an die vorgesehenen Personen weiter. Lege den Endtermin auf Tag 15 ab Teststart.
 

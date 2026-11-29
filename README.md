@@ -55,6 +55,8 @@ To use a different source for downloads, set `OFFLINE_MAP_TILE_URL` to a license
 
 ## API and signed-in web demo
 
+The [private Render test guide](openspec/changes/render-private-beta/design.md) covers the tester password, the hosted test account and simulated verification.
+
 For hosted sign-in, copy the API settings you need from the [environment example](.env.example) into the ignored file `apps/api/.env.local`. Put the example’s public browser settings in `apps/web/.env.local`. Set the following API values outside local test mode.
 
 | Variable | Value |
