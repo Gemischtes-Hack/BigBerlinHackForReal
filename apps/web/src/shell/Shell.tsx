@@ -2,6 +2,7 @@ import { AppearanceMenu } from '../panels/DisplayControls.tsx';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { clearLocalAccount, useAccount } from '../account.ts';
 import { PhoneHandoff } from '../handoff/PhoneHandoff.tsx';
+import { useGuestLimit } from '../handoff/guest-session.ts';
 import { useSessionExpired } from '../ui/session.ts';
 import './shell.css';
 
@@ -87,6 +88,7 @@ function AccountMenu({ current }: { current: boolean }) {
 export function Shell({ active, routeKey, children }: { active: Section | AccountPage; routeKey: string; children: ReactNode }) {
   const main = useRef<HTMLDivElement>(null);
   const expired = useSessionExpired();
+  const guestLimit = useGuestLimit();
   useLayoutEffect(() => {
     if (main.current) main.current.scrollTop = 0;
   }, [routeKey]);
@@ -113,7 +115,8 @@ export function Shell({ active, routeKey, children }: { active: Section | Accoun
           <AccountMenu current={active === 'profile'} />
         </div>
       </header>
-      {expired && (
+      {guestLimit && <p className="shell-session" role="alert">{guestLimit}</p>}
+      {!guestLimit && expired && (
         <p className="shell-session" role="alert">
           Deine Anmeldung ist abgelaufen.{' '}
           <a href="/api/auth/login" target="_blank" rel="noopener">Neu anmelden</a>

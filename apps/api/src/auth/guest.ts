@@ -33,16 +33,32 @@ export interface SpendLimits {
   planningPerIpHour: number;
   planningPerDay: number;
   gearPerGuestHour: number;
+  gearPerDay: number;
   voicePerGuestHour: number;
+  voicePerDay: number;
 }
 
+/**
+ * A venue shares one IP (jury and builders on one Wi-Fi), so per-IP caps stay high; the daily totals are the
+ * real cost protection. Per-IP values can be set with GUEST_CREATE_PER_IP_HOUR and PLANNING_PER_IP_HOUR.
+ */
 const DEFAULT_LIMITS: SpendLimits = {
   planningPerGuestHour: 3,
-  planningPerIpHour: 20,
+  planningPerIpHour: envNumber('PLANNING_PER_IP_HOUR', 100),
   planningPerDay: 150,
   gearPerGuestHour: 5,
+  gearPerDay: 150,
   voicePerGuestHour: 10,
+  voicePerDay: 400,
 };
+
+function envNumber(name: string, fallback: number): number {
+  const value = Number(process.env[name]);
+  return Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
+/** Shown when one network made too many new guests; never a "session expired". */
+export const GUEST_LIMIT_MESSAGE = 'Too many new visitors from this network right now. Please try again in a few minutes.';
 
 const HOUR = 60 * 60_000;
 export const GUEST_EMAIL_DOMAIN = 'guest.invalid';
@@ -115,7 +131,7 @@ export function registerGuest(app: FastifyInstance, options: GuestOptions, helpe
   const sessionTtl = options.sessionTtlMs ?? 48 * HOUR;
   const maxAge = options.maxAgeMs ?? 48 * HOUR;
   const handoffTtl = options.handoffTtlMs ?? 10 * 60_000;
-  const maxPerIp = options.maxPerIp ?? 20;
+  const maxPerIp = options.maxPerIp ?? envNumber('GUEST_CREATE_PER_IP_HOUR', 400);
   const limits = { ...DEFAULT_LIMITS, ...options.limits };
   const windows = new Windows(now);
 
@@ -149,10 +165,12 @@ export function registerGuest(app: FastifyInstance, options: GuestOptions, helpe
       if (guest) checks.push([`plan:${guest}`, limits.planningPerGuestHour, HOUR, `${limits.planningPerGuestHour} route plans per hour`]);
       checks.push([`plan-ip:${request.ip}`, limits.planningPerIpHour, HOUR, `${limits.planningPerIpHour} route plans per hour from this network`]);
       checks.push(['plan-day', limits.planningPerDay, 24 * HOUR, 'route plans for today on this demo']);
-    } else if (guest && request.method === 'POST' && /^\/supplies\/gear/.test(path)) {
-      checks.push([`gear:${guest}`, limits.gearPerGuestHour, HOUR, `${limits.gearPerGuestHour} gear checks per hour`]);
-    } else if (guest && (/^\/voice\/speak/.test(path) || /^\/tours\/[^/]+\/briefing$/.test(path))) {
-      checks.push([`voice:${guest}`, limits.voicePerGuestHour, HOUR, `${limits.voicePerGuestHour} spoken briefings per hour`]);
+    } else if (request.method === 'POST' && /^\/supplies\/gear/.test(path)) {
+      if (guest) checks.push([`gear:${guest}`, limits.gearPerGuestHour, HOUR, `${limits.gearPerGuestHour} gear checks per hour`]);
+      checks.push(['gear-day', limits.gearPerDay, 24 * HOUR, 'gear checks for today on this demo']);
+    } else if (/^\/voice\/speak/.test(path) || /^\/tours\/[^/]+\/briefing$/.test(path)) {
+      if (guest) checks.push([`voice:${guest}`, limits.voicePerGuestHour, HOUR, `${limits.voicePerGuestHour} spoken briefings per hour`]);
+      checks.push(['voice-day', limits.voicePerDay, 24 * HOUR, 'spoken briefings for today on this demo']);
     }
     for (const [key, limit, windowMs, what] of checks) {
       const seconds = windows.take(key, limit, windowMs);
