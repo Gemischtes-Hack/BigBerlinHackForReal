@@ -1,6 +1,6 @@
 # Product status
 
-Use this page to see what is available in this checkout and how to try it. [README](../README.md) has startup commands. [Delivery plan](roadmap.md) tracks remaining work. [OpenSpec](../openspec/) contains requirements, scenarios and tasks.
+Use this page to see what is available on `main` and how to try it. The [team handout](tour-planning-handoff.md) summarizes the tour-planning changes and includes two walkthroughs. [README](../README.md) has startup commands. [Delivery plan](roadmap.md) tracks remaining work. [OpenSpec](../openspec/) contains requirements, scenarios and tasks.
 
 | Capability | Current behavior | How to try or verify |
 |---|---|---|
@@ -16,4 +16,4 @@ Use this page to see what is available in this checkout and how to try it. [READ
 
 ## Delivery gates
 
-[tour-planning-reliability](../openspec/changes/tour-planning-reliability/proposal.md) is approved and in implementation. PostgreSQL account isolation and persistence were exercised with synthetic data and independent connections. The hosted MapTiler key and two-browser verification, along with an actual iPhone run, remain delivery gates. Update the table in the same PR that lands a user-visible change or changes its verification status.
+[tour-planning-reliability](../openspec/changes/tour-planning-reliability/proposal.md) is integrated into `main`. PostgreSQL account isolation and persistence were exercised with synthetic data and independent connections. The [Render beta](../openspec/changes/render-private-beta/design.md) is planned. The tester gate, hosted deployment, MapTiler key verification, two-browser account sync and an iPhone airplane-mode run remain open. Update the table in the same PR that lands a user-visible change or changes its verification status.

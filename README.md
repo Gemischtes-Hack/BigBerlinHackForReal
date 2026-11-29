@@ -127,6 +127,7 @@ npm run spec:check
 | To understand | Read |
 |---|---|
 | What works on main and how to try it | [Product status](docs/product-status.md) |
+| What landed in the tour-planning update | [Team handout](docs/tour-planning-handoff.md) |
 | What is proposed and what blocks integration | [Delivery plan](docs/roadmap.md) |
 | Where code belongs and how the clients exchange data | [Architecture](docs/architecture.md) |
 | Map layout, themes and interaction | [Design direction](docs/design.md) |
