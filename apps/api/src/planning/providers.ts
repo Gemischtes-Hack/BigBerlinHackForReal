@@ -17,6 +17,8 @@ export interface PlanningConfig {
   agentMaxSteps: number;
   /** After this long the agent is asked to submit what it has checked. */
   agentBudgetMs: number;
+  /** After this long the agent is stopped and the rules plan; Cloud Run ends requests at 120 s. */
+  agentDeadlineMs: number;
 }
 
 /** Server-only configuration. Key values never leave this module except in provider headers. */
@@ -32,7 +34,8 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): PlanningCon
     timeoutMs: Number(env['PLANNING_TIMEOUT_MS'] || 20000),
     agentTimeoutMs: Number(env['PLANNING_AGENT_TIMEOUT_MS'] || 60000),
     agentMaxSteps: Number(env['PLANNING_AGENT_MAX_STEPS'] || 25),
-    agentBudgetMs: Number(env['PLANNING_AGENT_BUDGET_MS'] || 90000),
+    agentBudgetMs: Number(env['PLANNING_AGENT_BUDGET_MS'] || 60000),
+    agentDeadlineMs: Number(env['PLANNING_AGENT_DEADLINE_MS'] || 80000),
   };
 }
 
@@ -61,13 +64,26 @@ const lowThinking = (model: string) => /^gemini-3/.test(model) ? { thinkingConfi
 
 export async function geminiIntent(cfg: PlanningConfig, f: Fetch, sentence: string, today: string, abort: AbortSignal): Promise<RawIntent> {
   if (!cfg.geminiKey) throw new Error('Gemini not configured');
+  // A cut-off or malformed answer is asked for once more before the rules take over.
+  try {
+    return await geminiIntentOnce(cfg, f, sentence, today, abort);
+  } catch (error) {
+    if (abort.aborted || !(error instanceof IncompleteAnswer)) throw error;
+    return geminiIntentOnce(cfg, f, sentence, today, abort);
+  }
+}
+
+/** Gemini stopped early (token limit) or returned text that is not the JSON asked for. */
+export class IncompleteAnswer extends Error {}
+
+async function geminiIntentOnce(cfg: PlanningConfig, f: Fetch, sentence: string, today: string, abort: AbortSignal): Promise<RawIntent> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${cfg.geminiModel}:generateContent`;
   const res = await f(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.geminiKey },
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.geminiKey ?? '' },
     body: JSON.stringify({
       contents: [{ role: 'user', parts: [{ text: INTENT_PROMPT(sentence, today) }] }],
-      generationConfig: { responseMimeType: 'application/json', temperature: 0, ...lowThinking(cfg.geminiModel) },
+      generationConfig: { responseMimeType: 'application/json', temperature: 0, maxOutputTokens: INTENT_MAX_TOKENS, ...lowThinking(cfg.geminiModel) },
     }),
     signal: signal(abort, cfg.timeoutMs),
   });
@@ -75,13 +91,25 @@ export async function geminiIntent(cfg: PlanningConfig, f: Fetch, sentence: stri
     const detail = ((await res.json().catch(() => ({}))) as { error?: { message?: string } }).error?.message ?? '';
     throw new Error(`Gemini HTTP ${res.status} ${detail.slice(0, 80)}`.trim());
   }
-  const body = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-  const text = body.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error('Gemini gave no answer');
-  const parsed = JSON.parse(text) as unknown;
-  if (typeof parsed !== 'object' || parsed === null) throw new Error('Gemini answer is not an object');
+  const body = (await res.json()) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] }; finishReason?: string }[] };
+  const candidate = body.candidates?.[0];
+  const text = candidate?.content?.parts?.filter((part) => !part.thought).map((part) => part.text ?? '').join('').trim();
+  if (!text) throw new IncompleteAnswer(`Gemini gave no answer${candidate?.finishReason ? ` (${candidate.finishReason})` : ''}`);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new IncompleteAnswer(`Gemini answer was cut off${candidate?.finishReason ? ` (${candidate.finishReason})` : ''}`);
+  }
+  if (typeof parsed !== 'object' || parsed === null) throw new IncompleteAnswer('Gemini answer is not an object');
   return parsed as RawIntent;
 }
+
+/** Generous limits: thinking tokens count against them, and a cut-off answer costs a whole retry. */
+const INTENT_MAX_TOKENS = 4096;
+const TURN_MAX_TOKENS = 32768;
+/** Finish reasons after which the same turn is worth one more try. */
+const RETRY_FINISH = new Set(['MAX_TOKENS', 'MALFORMED_FUNCTION_CALL', 'UNEXPECTED_TOOL_CALL', 'OTHER']);
 
 interface PhotonFeature {
   geometry: { coordinates: [number, number] };
@@ -242,19 +270,36 @@ export async function geminiTurn(
   f: Fetch,
   request: { system: string; contents: GeminiContent[]; tools: FunctionDeclaration[] },
   abort: AbortSignal,
+  timeoutMs = cfg.agentTimeoutMs,
 ): Promise<{ content: GeminiContent; finishReason: string }> {
   if (!cfg.geminiKey) throw new Error('Gemini not configured');
+  try {
+    return await geminiTurnOnce(cfg, f, request, abort, timeoutMs);
+  } catch (error) {
+    if (abort.aborted || !(error instanceof IncompleteAnswer)) throw error;
+    return geminiTurnOnce(cfg, f, request, abort, timeoutMs);
+  }
+}
+
+async function geminiTurnOnce(
+  cfg: PlanningConfig,
+  f: Fetch,
+  request: { system: string; contents: GeminiContent[]; tools: FunctionDeclaration[] },
+  abort: AbortSignal,
+  timeoutMs: number,
+): Promise<{ content: GeminiContent; finishReason: string }> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${cfg.geminiModel}:generateContent`;
   const res = await f(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.geminiKey },
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.geminiKey ?? '' },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: request.system }] },
       contents: request.contents,
       tools: [{ functionDeclarations: request.tools }],
       toolConfig: { functionCallingConfig: { mode: 'AUTO' } },
+      generationConfig: { maxOutputTokens: TURN_MAX_TOKENS },
     }),
-    signal: signal(abort, cfg.agentTimeoutMs),
+    signal: signal(abort, timeoutMs),
   });
   if (!res.ok) {
     const detail = ((await res.json().catch(() => ({}))) as { error?: { message?: string } }).error?.message ?? '';
@@ -262,11 +307,14 @@ export async function geminiTurn(
   }
   const body = (await res.json()) as { candidates?: { content?: GeminiContent; finishReason?: string }[]; promptFeedback?: { blockReason?: string } };
   const candidate = body.candidates?.[0];
-  if (!candidate?.content?.parts?.length) {
-    const why = body.promptFeedback?.blockReason ?? candidate?.finishReason;
-    throw new Error(`Gemini gave no answer${why ? ` (${why})` : ''}`);
+  const finishReason = candidate?.finishReason ?? '';
+  const calls = candidate?.content?.parts?.some((part) => part.functionCall !== undefined) ?? false;
+  if (!candidate?.content?.parts?.length || (!calls && RETRY_FINISH.has(finishReason))) {
+    const why = body.promptFeedback?.blockReason ?? finishReason;
+    if (body.promptFeedback?.blockReason) throw new Error(`Gemini gave no answer (${why})`);
+    throw new IncompleteAnswer(`Gemini gave no answer${why ? ` (${why})` : ''}`);
   }
-  return { content: { role: 'model', parts: candidate.content.parts }, finishReason: candidate.finishReason ?? '' };
+  return { content: { role: 'model', parts: candidate.content.parts }, finishReason };
 }
 
 export interface PlaceHit {
