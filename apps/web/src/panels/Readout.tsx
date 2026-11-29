@@ -27,7 +27,7 @@ export function Readout({ tour, moment, view, selectedHazardId }: ReadoutProps) 
         <span data-field="distance">{format.kmPoint(moment.distanceM)}</span>
         <span aria-hidden="true"> · </span>
         <span data-field="time">
-          {format.clock(moment.at, tour.timeZone)} Uhr <span className="visually-hidden">Ortszeit der Route, </span>
+          {format.clock(moment.at, tour.timeZone)} <span className="visually-hidden">local time on the route, </span>
           <span className="readout-zone">{zone}</span>
         </span>
         <span aria-hidden="true"> · </span>
@@ -37,22 +37,22 @@ export function Readout({ tour, moment, view, selectedHazardId }: ReadoutProps) 
       {weather ? (
         <dl className="readout-values">
           <div>
-            <dt>Temperatur</dt>
+            <dt>Temperature</dt>
             <dd data-field="temperature">{format.temperature(weather.temperatureC)}</dd>
           </div>
           <div>
             <dt>Wind</dt>
             <dd data-field="wind">
               {format.speed(weather.windSpeedKmh)}
-              {weather.windGustKmh !== null && `, Böen ${format.speed(weather.windGustKmh)}`}
+              {weather.windGustKmh !== null && `, gusts ${format.speed(weather.windGustKmh)}`}
             </dd>
           </div>
           <div>
-            <dt>Niederschlag</dt>
+            <dt>Precipitation</dt>
             <dd data-field="precipitation">{format.precipitation(weather.precipitationMmPerH)}</dd>
           </div>
           <div>
-            <dt>Nullgradgrenze</dt>
+            <dt>Freezing level</dt>
             <dd data-field="freezing-level">
               {weather.freezingLevelM !== null ? format.metres(weather.freezingLevelM) : format.NOT_CHECKED}
             </dd>
@@ -60,18 +60,18 @@ export function Readout({ tour, moment, view, selectedHazardId }: ReadoutProps) 
         </dl>
       ) : (
         <p className="readout-missing" data-field="weather">
-          Wetter {format.NOT_CHECKED}
+          Weather {format.NOT_CHECKED}
         </p>
       )}
 
       {weather && evidence?.statusNow === 'stale' && (
         <p className="readout-missing" data-field="weather-age">
-          Wetter veraltet{evidence.issuedAt ? ` · Stand ${format.stamp(evidence.issuedAt, tour.timeZone)}` : ''}
+          Weather out of date{evidence.issuedAt ? ` · as of ${format.stamp(evidence.issuedAt, tour.timeZone)}` : ''}
         </p>
       )}
 
       {moment.hazards.length > 0 ? (
-        <ul className="readout-hazards" data-field="interval" aria-label="Hinweise an dieser Stelle">
+        <ul className="readout-hazards" data-field="interval" aria-label="Hazards at this point">
           {moment.hazards.map((hazard) => (
             <li key={hazard.id} data-severity={hazard.severity} data-selected={hazard.id === selectedHazardId || undefined}>
               <SeverityIcon severity={hazard.severity} size={14} />
@@ -84,7 +84,7 @@ export function Readout({ tour, moment, view, selectedHazardId }: ReadoutProps) 
         </ul>
       ) : (
         <p className="readout-clear" data-field="interval">
-          Kein Hinweis für diese Stelle erfasst
+          No hazard recorded at this point
         </p>
       )}
     </div>

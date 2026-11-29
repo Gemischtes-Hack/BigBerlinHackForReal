@@ -55,7 +55,7 @@ export async function prepareCompanionOffline(): Promise<void> {
   await shared.loaded();
   if ((await voiceStoreState()).state !== 'ready') {
     const voice = await storeVoiceFiles(() => {});
-    if (voice.state !== 'ready') throw new Error('Sprachdateien für ohne Netz nicht vollständig gespeichert.');
+    if (voice.state !== 'ready') throw new Error('Offline voice files not fully saved.');
   }
   try {
     window.localStorage.setItem(READY_KEY, new Date().toISOString());

@@ -5,9 +5,9 @@ export type SheetPosition = 'collapsed' | 'metrics' | 'detail';
 const ORDER: readonly SheetPosition[] = ['collapsed', 'metrics', 'detail'];
 
 const LABEL: Record<SheetPosition, string> = {
-  collapsed: 'eingeklappt',
-  metrics: 'Kennzahlen',
-  detail: 'Details',
+  collapsed: 'collapsed',
+  metrics: 'key figures',
+  detail: 'details',
 };
 
 /** Height of each position for the height below the app header. The map keeps a visible strip at every position. */
@@ -50,7 +50,7 @@ interface SheetProps {
 /**
  * The grip supports dragging, tapping and keyboard changes between the three positions.
  */
-export function Sheet({ position, onPositionChange, onHeight, summary, children, heights: heightsFor = sheetHeights, label = 'Etappe' }: SheetProps) {
+export function Sheet({ position, onPositionChange, onHeight, summary, children, heights: heightsFor = sheetHeights, label = 'Stage' }: SheetProps) {
   const section = useRef<HTMLElement>(null);
   const heights = heightsFor(useAvailableHeight(section));
   const [dragHeight, setDragHeight] = useState<number | null>(null);
@@ -127,7 +127,7 @@ export function Sheet({ position, onPositionChange, onHeight, summary, children,
       <button
         type="button"
         className="sheet-handle"
-        aria-label={`Blatt, Stellung ${LABEL[position]}. Pfeil auf oder ab ändert die Stellung.`}
+        aria-label={`Sheet, position ${LABEL[position]}. Arrow up or down changes the position.`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={(event) => { if (event.isPrimary) endDrag(); }}

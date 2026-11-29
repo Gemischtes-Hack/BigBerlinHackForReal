@@ -1,6 +1,6 @@
 /** Shown next to the checkbox and stored with the contact, so it is clear what was agreed. */
 export const CONSENT_TEXT =
-  'Ich habe diese Person gefragt, ob Wander ihr meine Tourpläne und meine Ankunft per SMS schicken darf. Die Nummer bleibt in meinem Profil und wird nur verwendet, wenn ich einen Tourplan teile.';
+  'I asked this person whether Wander may send them my tour plans and my arrival by SMS. The number stays in my profile and is only used when I share a tour plan.';
 
 export interface EmergencyContact {
   name: string;
@@ -20,11 +20,11 @@ export function sanitizeContact(raw: unknown, now: string): ContactCheck {
   const name = text(input['name'], 60);
   const senderName = text(input['senderName'], 40);
   const typed = text(input['phone'], 30);
-  if (!name) return { ok: false, message: 'Bitte gib den Namen des Kontakts an.' };
-  if (!senderName) return { ok: false, message: 'Bitte gib an, mit welchem Namen die SMS dich nennt.' };
-  if (!/^\+|^00/.test(typed)) return { ok: false, message: 'Bitte die Nummer mit Ländervorwahl eingeben, z. B. +41 79 123 45 67.' };
+  if (!name) return { ok: false, message: 'Please enter the contact\'s name.' };
+  if (!senderName) return { ok: false, message: 'Please enter the name the SMS should use for you.' };
+  if (!/^\+|^00/.test(typed)) return { ok: false, message: 'Please enter the number with country code, e.g. +41 79 123 45 67.' };
   const phone = typed.replace(/[\s()+\-/.]/g, '').replace(/^00/, '');
-  if (!/^[1-9]\d{7,14}$/.test(phone)) return { ok: false, message: 'Diese Telefonnummer ist nicht gültig.' };
-  if (input['consent'] !== true) return { ok: false, message: 'Ohne Zustimmung speichert Wander keinen Notfallkontakt.' };
+  if (!/^[1-9]\d{7,14}$/.test(phone)) return { ok: false, message: 'This phone number is not valid.' };
+  if (input['consent'] !== true) return { ok: false, message: 'Without consent, Wander does not save an emergency contact.' };
   return { ok: true, contact: { name, phone, senderName, consent: { text: CONSENT_TEXT, at: now } } };
 }

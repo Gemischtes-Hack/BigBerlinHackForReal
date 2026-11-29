@@ -97,7 +97,7 @@ test('a missing file is reported at once, not retried', async () => {
     calls += 1;
     return new Response(null, { status: 404 });
   }) as typeof globalThis.fetch;
-  await assert.rejects(downloadInParts('/m.gguf', memorySink().sink, { ...quick, fetch: missing, onProgress: () => {} }), /nicht gefunden \(404\)/);
+  await assert.rejects(downloadInParts('/m.gguf', memorySink().sink, { ...quick, fetch: missing, onProgress: () => {} }), /not found \(404\)/);
   assert.equal(calls, 1);
 });
 
@@ -114,6 +114,6 @@ test('a download that stops sending is cut and retried, then reported', async ()
     )) as typeof globalThis.fetch;
   await assert.rejects(
     downloadInParts('/m.gguf', memorySink().sink, { ...quick, retries: 1, stallMs: 20, fetch: hanging, onProgress: () => {} }),
-    /hängt/,
+    /stalled/,
   );
 });

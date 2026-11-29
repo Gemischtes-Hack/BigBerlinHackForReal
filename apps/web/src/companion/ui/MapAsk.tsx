@@ -20,13 +20,13 @@ export function MapAsk({ tour, onOpen }: { tour?: Tour | undefined; onOpen?: () 
   return (
     <div className="map-ask" data-open={open}>
       {open && (
-        <Suspense fallback={<div className="panel map-ask-panel" role="status">Begleiter wird geladen …</div>}>
+        <Suspense fallback={<div className="panel map-ask-panel" role="status">Loading companion …</div>}>
           <AskPanel tour={tour} onClose={() => setOpen(false)} />
         </Suspense>
       )}
       {!open && (
-        <button type="button" className="map-ask-button" onClick={openPanel} aria-label="Den Begleiter fragen">
-          <MicIcon size={22} /> Fragen
+        <button type="button" className="map-ask-button" onClick={openPanel} aria-label="Ask the companion">
+          <MicIcon size={22} /> Ask
         </button>
       )}
     </div>

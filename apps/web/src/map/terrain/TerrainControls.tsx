@@ -14,7 +14,7 @@ export interface TerrainControlsProps {
 export function TerrainControls({ camera, slope, fallbackNotice, onCamera, onSlope }: TerrainControlsProps) {
   return (
     <div className="terrain-controls" data-testid="terrain-controls">
-      <div className="panel terrain-buttons" role="group" aria-label="Geländeansicht">
+      <div className="panel terrain-buttons" role="group" aria-label="Terrain view">
         <button
           type="button"
           className="terrain-toggle"
@@ -31,7 +31,7 @@ export function TerrainControls({ camera, slope, fallbackNotice, onCamera, onSlo
           data-testid="terrain-slope"
           onClick={() => onSlope(!slope)}
         >
-          Steigung
+          Slope
         </button>
       </div>
 
@@ -39,16 +39,16 @@ export function TerrainControls({ camera, slope, fallbackNotice, onCamera, onSlo
         <div className="terrain-feedback">
           {slope && (
             <div className="panel terrain-legend" data-testid="slope-legend">
-              <p className="terrain-legend-title">Steigung</p>
+              <p className="terrain-legend-title">Slope</p>
               <ul>
                 <li>
-                  <span className="terrain-swatch" data-class="steep" aria-hidden="true" />≥ {SLOPE_STEEP_DEG}° steil
+                  <span className="terrain-swatch" data-class="steep" aria-hidden="true" />≥ {SLOPE_STEEP_DEG}° steep
                 </li>
                 <li>
-                  <span className="terrain-swatch" data-class="very-steep" aria-hidden="true" />≥ {SLOPE_VERY_STEEP_DEG}° sehr steil
+                  <span className="terrain-swatch" data-class="very-steep" aria-hidden="true" />≥ {SLOPE_VERY_STEEP_DEG}° very steep
                 </li>
               </ul>
-              <p className="terrain-legend-note">Aus dem Höhenmodell berechnet, ab Zoom 11. Die Auflösung hängt vom Zoom ab.</p>
+              <p className="terrain-legend-note">Computed from the elevation model, from zoom 11. Resolution depends on zoom.</p>
             </div>
           )}
 

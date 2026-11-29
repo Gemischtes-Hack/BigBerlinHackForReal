@@ -114,11 +114,11 @@ export function registerCommunityRoutes(app: FastifyInstance, deps: CommunityDep
       .filter((route) => canView(route, viewer))
       .map((route) => {
         const f = route.figures;
-        return `<li><strong>${escapeHtml(route.title)}</strong> — ${(f.distanceM / 1000).toFixed(1)} km, ↑ ${Math.round(f.ascentM)} m, ↓ ${Math.round(f.descentM)} m, ${formatDuration(f.durationS)}, Schwierigkeit: ${f.difficulty === null ? 'nicht verfügbar' : escapeHtml(f.difficulty)}${route.synthetic ? ' <em>(Beispieldaten)</em>' : ''}</li>`;
+        return `<li><strong>${escapeHtml(route.title)}</strong> — ${(f.distanceM / 1000).toFixed(1)} km, ↑ ${Math.round(f.ascentM)} m, ↓ ${Math.round(f.descentM)} m, ${formatDuration(f.durationS)}, Difficulty: ${f.difficulty === null ? 'not available' : escapeHtml(f.difficulty)}${route.synthetic ? ' <em>(sample data)</em>' : ''}</li>`;
       })
       .join('\n');
     reply.type('text/html; charset=utf-8');
-    return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Geteilte Routen</title></head><body><main><h1>Geteilte Routen</h1>${rows === '' ? '<p>Noch keine geteilten Routen.</p>' : `<ul>\n${rows}\n</ul>`}</main></body></html>`;
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Shared routes</title></head><body><main><h1>Shared routes</h1>${rows === '' ? '<p>No shared routes yet.</p>' : `<ul>\n${rows}\n</ul>`}</main></body></html>`;
   });
 }
 

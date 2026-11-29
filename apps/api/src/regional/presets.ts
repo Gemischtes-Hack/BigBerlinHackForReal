@@ -31,13 +31,13 @@ export interface Preset {
 export const PRESETS: Record<string, Preset> = {
   example: {
     id: 'example',
-    label: 'Zermatt → Schwarzsee (Beispieltour, Wallis)',
+    label: 'Zermatt → Schwarzsee (example tour, Valais)',
     synthetic: true,
     line: lineFromTour(exampleTour),
   },
   stubai: {
     id: 'stubai',
-    label: 'Mutterbergalm → Dresdner Hütte → Schaufelferner (Stubai, Tirol)',
+    label: 'Mutterbergalm → Dresdner Hütte → Schaufelferner (Stubai, Tyrol)',
     synthetic: true,
     line: {
       timeZone: 'Europe/Vienna',
@@ -58,7 +58,7 @@ export const PRESETS: Record<string, Preset> = {
   },
   seiseralm: {
     id: 'seiseralm',
-    label: 'Compatsch → Plattkofelhütte (Seiser Alm, Südtirol)',
+    label: 'Compatsch → Plattkofelhütte (Seiser Alm, South Tyrol)',
     synthetic: true,
     line: {
       timeZone: 'Europe/Rome',
@@ -67,7 +67,7 @@ export const PRESETS: Record<string, Preset> = {
   },
   montblanc: {
     id: 'montblanc',
-    label: 'Montenvers → Mer de Glace (Mont-Blanc-Massiv, Frankreich)',
+    label: 'Montenvers → Mer de Glace (Mont Blanc massif, France)',
     synthetic: true,
     line: {
       timeZone: 'Europe/Paris',
@@ -76,7 +76,7 @@ export const PRESETS: Record<string, Preset> = {
   },
   berlin: {
     id: 'berlin',
-    label: 'Grunewald → Teufelsberg (Berlin, nicht alpin)',
+    label: 'Grunewald → Teufelsberg (Berlin, not alpine)',
     synthetic: true,
     line: {
       timeZone: 'Europe/Berlin',

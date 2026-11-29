@@ -39,7 +39,7 @@ export async function openExample(page: Page, { query = '', now = WHILE_VALID }:
 
 /** Steps to a stage by its position in the tour and waits for the map to bring it into view. */
 export async function goToStage(page: Page, index: number, name: string): Promise<void> {
-  for (let i = 0; i < index; i++) await page.getByRole('button', { name: 'Nächste Etappe' }).click();
+  for (let i = 0; i < index; i++) await page.getByRole('button', { name: 'Next stage' }).click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(name);
   await settle(page);
 }
@@ -121,7 +121,7 @@ export async function expectSameReadout(page: Page): Promise<Record<string, stri
   const onMap = await readout(page, 'map');
   expect(onMap).toEqual(onProfile);
   expect(onProfile.distance).toMatch(/^km \d+,\d$/);
-  expect(onProfile.time).toMatch(/^\d{2}:\d{2} Uhr/);
+  expect(onProfile.time).toMatch(/^\d{2}:\d{2} /);
   return onProfile;
 }
 

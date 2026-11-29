@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { answer, detectLang, headsUp, plannedAt, readStored, ruleParser, stageView, withNamedPlace } from '@wander/offline/companion';
+import { answer, headsUp, plannedAt, readStored, ruleParser, stageView, withNamedPlace } from '@wander/offline/companion';
 import { describe, expect, it } from 'vitest';
 import { KESCH_DOCUMENT_ID, keschForCompanion, type KeschDocument } from './kesch.ts';
 import { SCENARIOS } from './kesch-scenarios.ts';
@@ -31,7 +31,8 @@ describe('Kesch-Trek scenarios', () => {
 
   for (const scenario of SCENARIOS) {
     it(`stage ${scenario.stage}, km ${scenario.km}: ${scenario.question}`, () => {
-      const { view, situation } = at(scenario.stage, scenario.km, detectLang(scenario.question));
+      // the app answers in English whatever the question's language
+      const { view, situation } = at(scenario.stage, scenario.km, 'en');
       // a place named in the question decides the arrival, as in the companion
       const named = withNamedPlace(scenario.command, scenario.question, view.extras);
       expect(named.command).toEqual(scenario.command);
@@ -92,7 +93,7 @@ describe('Kesch-Trek chips', () => {
 
 /** QA findings: the fixed rules' reading of the sentence, the named place, then the answer. */
 function ruled(question: string, stage: number, km: number): string {
-  const { view, situation } = at(stage, km, detectLang(question));
+  const { view, situation } = at(stage, km, 'en');
   const named = withNamedPlace(ruleParser(question), question, view.extras);
   const result = answer(named.command, view.tour, { ...situation, target: named.target, ...(named.later ? { targetLater: true } : {}), ...(named.stage ? { targetStage: named.stage } : {}), question }, view.extras);
   return [result.title, ...result.lines].join('\n');
@@ -103,14 +104,14 @@ describe('named places (QA-01, QA-05)', () => {
     const text = ruled('How far to the Kesch hut?', 2, 0);
     expect(text).toMatch(/Chamanna digl Kesch: 13\.5 km/);
     expect(text).not.toMatch(/Grialetsch/);
-    expect(ruled('wie weit isses noch bis zur hütte', 2, 0)).toMatch(/Chamanna digl Kesch: 13,5 km/);
+    expect(ruled('wie weit isses noch bis zur hütte', 2, 0)).toMatch(/Chamanna digl Kesch: 13\.5 km/);
   });
 
   it("a hut or pass of the next stage is named as such, with today's part first", () => {
     for (const question of ["Chamanna d'Es-cha wie weit", 'Wie viele Höhenmeter noch bis Es-cha?']) {
       const text = ruled(question, 2, 0);
-      expect(text).toMatch(/Chamanna d'Es-cha CAS liegt auf der nächsten Etappe: .* über Keschhütte/);
-      expect(text).not.toMatch(/^Noch 13,5 km/m);
+      expect(text).toMatch(/Chamanna d'Es-cha CAS is on the next stage: .* via Keschhütte/);
+      expect(text).not.toMatch(/^13\.5 km left/m);
     }
     expect(ruled('Albula pass how far', 3, 2)).toMatch(/Albulapass is on the next stage/);
     // two stages ahead: said, not swapped for today's hut (QA-01)
@@ -121,17 +122,17 @@ describe('named places (QA-01, QA-05)', () => {
 describe('stops and places named on the way (QA-37, QA-09)', () => {
   it('the last train from Preda names the station on stage 4 with its last departure, not the buses nearby', () => {
     const text = ruled('Wann fährt der letzte Zug ab Preda?', 2, 3);
-    expect(text).toMatch(/Preda \(Bahnhof\) liegt auf Etappe 4/);
-    expect(text).toMatch(/letzte um 22:33 Richtung St\. Moritz/);
+    expect(text).toMatch(/Preda \(Bahnhof\) is on stage 4/);
+    expect(text).toMatch(/last at 22:33 towards St\. Moritz/);
     expect(text).not.toMatch(/Dischma/);
     expect(ruled('When is the last train from Preda?', 3, 2)).toMatch(/Preda \(Bahnhof\) is on the next stage/);
   });
 
   it('a pass or hut the rules cannot read is answered as the way there', () => {
-    expect(ruled('Wo ist der Scalettapass?', 2, 3)).toMatch(/Scalettapass \(2606 m, km 5,2\): 2,2 km/);
+    expect(ruled('Wo ist der Scalettapass?', 2, 3)).toMatch(/Scalettapass \(2606 m, km 5\.2\): 2\.2 km/);
     expect(ruled('when r we at the chamanna digl kesch', 2, 3)).toMatch(/Chamanna digl Kesch: 10\.5 km/);
     // no place named: still out of scope
-    expect(ruled('Wo ist der Bäcker?', 2, 3)).toMatch(/Dafür bin ich nicht da/);
+    expect(ruled('Wo ist der Bäcker?', 2, 3)).toMatch(/That is not what I am for/);
   });
 });
 

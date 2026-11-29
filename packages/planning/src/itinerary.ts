@@ -10,11 +10,11 @@ export type OvernightType = 'hut' | 'campsite' | 'hotel' | 'wild' | 'none';
 export const OVERNIGHT_TYPES: readonly OvernightType[] = ['hut', 'campsite', 'hotel', 'wild', 'none'];
 
 export const OVERNIGHT_LABELS: Readonly<Record<OvernightType, string>> = {
-  hut: 'Hütte',
-  campsite: 'Campingplatz',
-  hotel: 'Unterkunft im Ort',
-  wild: 'Biwak / Zelt',
-  none: 'Keine Übernachtung',
+  hut: 'Hut',
+  campsite: 'Campsite',
+  hotel: 'Lodging in town',
+  wild: 'Bivouac / tent',
+  none: 'No overnight',
 };
 
 export interface Overnight {
@@ -113,7 +113,7 @@ function place(raw: unknown): PlaceRef | null {
   const lat = r['lat'];
   const lon = r['lon'];
   if (!finite(lat) || !finite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
-  return { name: text(r['name'], 120) || 'Wegpunkt', lon, lat };
+  return { name: text(r['name'], 120) || 'Waypoint', lon, lat };
 }
 
 export class DraftError extends Error {}
@@ -135,7 +135,7 @@ export function validateDraft(raw: unknown, wantedDays: number): { draft: PlanDr
       const st = (typeof s === 'object' && s !== null ? s : {}) as Record<string, unknown>;
       const waypoints = (Array.isArray(st['waypoints']) ? st['waypoints'] : []).map(place).filter((p): p is PlaceRef => p !== null).slice(0, 12);
       if (waypoints.length < 2) {
-        problems.push(`Variante ${i + 1}, Tag ${stages.length + 1}: weniger als zwei gültige Wegpunkte`);
+        problems.push(`Variant ${i + 1}, day ${stages.length + 1}: fewer than two valid waypoints`);
         continue;
       }
       const o = (typeof st['overnight'] === 'object' && st['overnight'] !== null ? st['overnight'] : {}) as Record<string, unknown>;
@@ -152,15 +152,15 @@ export function validateDraft(raw: unknown, wantedDays: number): { draft: PlanDr
       });
     }
     if (stagesRaw.length !== wantedDays || stages.length !== wantedDays) {
-      problems.push(`Variante ${i + 1}: ${stages.length} gültige Etappen statt ${wantedDays} Tage`);
+      problems.push(`Variant ${i + 1}: ${stages.length} valid stages instead of ${wantedDays} days`);
       return;
     }
     // The last day ends the trip; an overnight there would be invented.
     const last = stages[stages.length - 1] as StageDraft;
     if (stages.length === wantedDays && last.overnight.type !== 'none') last.overnight = { type: 'none', name: '' };
-    itineraries.push({ title: text(it['title'], 160) || `Variante ${i + 1}`, summary: text(it['summary'], 800), stages });
+    itineraries.push({ title: text(it['title'], 160) || `Variant ${i + 1}`, summary: text(it['summary'], 800), stages });
   });
-  if (itineraries.length === 0) throw new DraftError(problems[0] ?? 'Plan ohne Varianten');
+  if (itineraries.length === 0) throw new DraftError(problems[0] ?? 'Plan without variants');
   const warnings: PlanWarning[] = (Array.isArray(r['warnings']) ? r['warnings'] : []).slice(0, 12).flatMap((w): PlanWarning[] => {
     const ww = (typeof w === 'object' && w !== null ? w : {}) as Record<string, unknown>;
     const title = text(ww['title'], 160);
@@ -207,26 +207,26 @@ export function explainItinerary(days: readonly DayStage[], intent: Intent): { m
   const matches: string[] = [];
   const misses: string[] = [];
   const wanted = intent.days.value;
-  if (days.length === wanted) matches.push(wanted === 1 ? 'Eintägig wie gewünscht' : `${wanted} Tage wie gewünscht`);
+  if (days.length === wanted) matches.push(wanted === 1 ? 'One day, as requested' : `${wanted} days, as requested`);
   else misses.push(`${days.length} statt ${wanted} Tage`);
   for (const d of days) {
     if (d.stats === null) {
-      misses.push(`Tag ${d.day} nicht im Wegenetz messbar${d.routingError ? ` (${d.routingError})` : ''}`);
+      misses.push(`Day ${d.day} not measurable in the trail network${d.routingError ? ` (${d.routingError})` : ''}`);
       continue;
     }
-    const prefix = days.length > 1 ? `Tag ${d.day}: ` : '';
+    const prefix = days.length > 1 ? `Day ${d.day}: ` : '';
     if (intent.lengthKm.source === 'explicit') {
       const dev = (d.stats.distanceKm - intent.lengthKm.value) / intent.lengthKm.value;
-      if (Math.abs(dev) <= 0.25) matches.push(`${prefix}Länge ${fmt(d.stats.distanceKm)} km nahe ${intent.lengthKm.value} km`);
-      else misses.push(`${prefix}Länge ${fmt(d.stats.distanceKm)} km statt ${intent.lengthKm.value} km`);
+      if (Math.abs(dev) <= 0.25) matches.push(`${prefix}Length ${fmt(d.stats.distanceKm)} km, close to ${intent.lengthKm.value} km`);
+      else misses.push(`${prefix}Length ${fmt(d.stats.distanceKm)} km instead of ${intent.lengthKm.value} km`);
     }
     if (intent.ascentM.source === 'explicit' && d.stats.ascentM > intent.ascentM.value * 1.2) {
-      misses.push(`${prefix}Aufstieg ${d.stats.ascentM} hm über ${intent.ascentM.value} hm`);
+      misses.push(`${prefix}Ascent ${d.stats.ascentM} m, above ${intent.ascentM.value} m`);
     }
     // Long days for children or anyone: a plain, honest flag from the walking-time rule.
     const limit = intent.children.value ? 300 : 480;
-    if (d.stats.durationMin > limit) misses.push(`${prefix}Gehzeit ${hhmm(d.stats.durationMin)} ist lang${intent.children.value ? ' für Kinder' : ''}`);
-    if (d.transferM !== undefined) misses.push(`${prefix}Start ${fmt(Math.round(d.transferM / 100) / 10)} km vom Vortagesziel (Transfer nötig)`);
+    if (d.stats.durationMin > limit) misses.push(`${prefix}Walking time ${hhmm(d.stats.durationMin)} is long${intent.children.value ? ' for children' : ''}`);
+    if (d.transferM !== undefined) misses.push(`${prefix}Start ${fmt(Math.round(d.transferM / 100) / 10)} km from the previous day's finish (transfer needed)`);
   }
   if (intent.loop.value && intent.loop.source === 'explicit' && days.length > 0) {
     const first = days[0]?.coordinates[0];
@@ -234,14 +234,14 @@ export function explainItinerary(days: readonly DayStage[], intent: Intent): { m
     const last = lastDay?.coordinates[lastDay.coordinates.length - 1];
     if (first && last) {
       const gap = haversineM([first[0], first[1]], [last[0], last[1]]);
-      if (gap <= 500) matches.push('Endet am Ausgangspunkt');
+      if (gap <= 500) matches.push('Ends at the starting point');
       else misses.push(`Endet ${fmt(Math.round(gap / 100) / 10)} km vom Ausgangspunkt`);
     }
   }
   return { matches, misses };
 }
 
-const fmt = (n: number) => n.toLocaleString('de-DE');
+const fmt = (n: number) => n.toLocaleString('en-GB');
 export const hhmm = (minutes: number) => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')} h`;
 
 /**
@@ -285,7 +285,7 @@ export function itineraryFromAlternative(alt: Alternative, intent: Intent, start
   const last = alt.coordinates[alt.coordinates.length - 1];
   const first = alt.coordinates[0];
   const loop = first && last ? haversineM([first[0], first[1]], [last[0], last[1]]) < 300 : false;
-  const endName = loop ? start.name : (places[places.length - 1]?.name ?? 'Ziel');
+  const endName = loop ? start.name : (places[places.length - 1]?.name ?? 'Finish');
   const stats = alt.coordinates.length > 1 ? dayStats(alt.coordinates) : null;
   const day: DayStage = {
     day: 1,
@@ -302,7 +302,7 @@ export function itineraryFromAlternative(alt: Alternative, intent: Intent, start
   return {
     id: alt.id,
     label: alt.label,
-    title: loop ? `Rundweg ab ${start.name}${via ? ` über ${via}` : ''}` : `${start.name} → ${endName}`,
+    title: loop ? `Loop from ${start.name}${via ? ` via ${via}` : ''}` : `${start.name} → ${endName}`,
     summary: '',
     days,
     totals: totals(days),
@@ -321,7 +321,7 @@ export function alternativeFromItinerary(it: Itinerary): Alternative | null {
 }
 
 /** Itinerary labels: Variante A, B, C. */
-export const variantLabel = (i: number) => `Variante ${String.fromCharCode(65 + i)}`;
+export const variantLabel = (i: number) => `Variant ${String.fromCharCode(65 + i)}`;
 
 /** Short German line for one overnight, e.g. "Hütte: Neue Regensburger Hütte". */
 export function overnightLine(o: Overnight): string {

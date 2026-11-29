@@ -38,7 +38,7 @@ export async function geminiJson(
   request: { system: string; prompt: string; schema: Schema; timeoutMs: number; temperature?: number; thinking?: 'minimal' | 'low' | 'medium' | 'high' },
   abort: AbortSignal,
 ): Promise<{ data: unknown; usage: Usage }> {
-  if (!cfg.geminiKey) throw new Error('Gemini nicht konfiguriert');
+  if (!cfg.geminiKey) throw new Error('Gemini not configured');
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${cfg.geminiModel}:generateContent`;
   const call = (thinking: boolean) =>
     f(url, {
@@ -74,11 +74,11 @@ export async function geminiJson(
   };
   const candidate = body.candidates?.[0];
   const text = candidate?.content?.parts?.filter((p) => !p.thought && p.text).map((p) => p.text).join('');
-  if (!text) throw new Error(`Gemini ohne Antwort${candidate?.finishReason ? ` (${candidate.finishReason})` : ''}`);
+  if (!text) throw new Error(`Gemini gave no answer${candidate?.finishReason ? ` (${candidate.finishReason})` : ''}`);
   try {
     return { data: JSON.parse(text) as unknown, usage };
   } catch {
-    throw new Error(candidate?.finishReason === 'MAX_TOKENS' ? 'Gemini-Antwort abgeschnitten' : 'Gemini-Antwort kein JSON');
+    throw new Error(candidate?.finishReason === 'MAX_TOKENS' ? 'Gemini answer cut off' : 'Gemini answer is not JSON');
   }
 }
 
@@ -91,7 +91,7 @@ export async function tavilySearch(
   maxResults = 6,
   options: { domains?: readonly string[]; depth?: 'basic' | 'advanced' } = {},
 ): Promise<SearchResult[]> {
-  if (!cfg.tavilyKey) throw new Error('Tavily nicht konfiguriert');
+  if (!cfg.tavilyKey) throw new Error('Tavily not configured');
   const res = await f('https://api.tavily.com/search', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.tavilyKey}` },
@@ -115,5 +115,5 @@ export async function tavilySearch(
 
 /** Search results as numbered prompt context. */
 export function sourcesBlock(results: SearchResult[]): string {
-  return results.map((r, i) => `[${i + 1}] ${r.title}\nURL: ${r.url}\nAuszug: ${r.content.replace(/\s+/g, ' ').slice(0, 1800)}`).join('\n\n');
+  return results.map((r, i) => `[${i + 1}] ${r.title}\nURL: ${r.url}\nExcerpt: ${r.content.replace(/\s+/g, ' ').slice(0, 1800)}`).join('\n\n');
 }
