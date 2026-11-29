@@ -26,7 +26,7 @@
     "@wander/supplies": "0.0.0",
     "@wander/theme": "0.0.0",
     "fastify": "5.12.8",
-    "pg": "8.16.3",
+    "pg": "8.23.1",
     "tz-lookup": "6.1.25",
     "zod": "4.6.7"
   },
