@@ -728,7 +728,7 @@
   display: grid;
   gap: var(--space-sm);
   width: 100%;
-  max-height: min(32rem, calc(100dvh - var(--inset-bottom, 0px) - var(--inset-top, 0px) - 2 * var(--space-md)));
+  max-height: min(32rem, calc(100dvh - var(--inset-bottom, 0px) - var(--inset-top, 0px) - 3 * var(--space-md)));
   overflow-y: auto;
   padding: var(--space-md);
   background: var(--color-inspector);
@@ -756,3 +756,120 @@
   font-size: var(--font-size-caption);
 }
 
+
+/* on a phone the panel stays low, so the map above it shows the answer's part of the tour */
+[data-layout='compact'] .map-ask:has(.map-ask-panel) {
+  left: max(var(--space-md), var(--safe-left));
+  max-width: none;
+  justify-items: stretch;
+}
+
+[data-layout='compact'] .map-ask .map-ask-panel {
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md) var(--space-md);
+}
+
+[data-layout='compact'] .map-ask-head {
+  margin-block: calc(-1 * var(--space-xs));
+}
+
+[data-layout='compact'] .map-ask-headline {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+[data-layout='compact'] .map-ask-answer > p:not(.map-ask-title, .map-ask-headline, .companion-maplegend) {
+  display: none;
+}
+
+[data-layout='compact'] .map-ask .companion-chips {
+  flex-wrap: nowrap;
+  margin-inline: calc(-1 * var(--space-md));
+  padding-inline: var(--space-md);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+[data-layout='compact'] .map-ask .companion-chip {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* once answered the header carries the answer's title */
+.map-ask-panel:not([data-compose]) .map-ask-title,
+.map-ask-new,
+.map-ask-full {
+  display: none;
+}
+
+.map-ask-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.map-ask-head strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.map-ask-panel:not([data-compose]) .map-ask-head strong {
+  color: var(--color-route);
+}
+
+/* on a phone the answered panel is the answer: suggestions, input and link wait for "Neue Frage" */
+[data-layout='compact'] .map-ask-panel:not([data-compose]) :is(.companion-chips, .companion-typed, .map-ask-more) {
+  display: none;
+}
+
+[data-layout='compact'] .map-ask-new {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  padding-inline: var(--space-md);
+}
+
+[data-layout='compact'] .map-ask-full {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  margin-block: calc(-1 * var(--space-sm));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-route);
+  font: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+[data-layout='compact'] .map-ask-answer[data-full] .map-ask-headline {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+}
+
+[data-layout='compact'] .map-ask-answer[data-full] > p {
+  display: block;
+}
+
+[data-layout='compact'] .map-ask-answer {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+@media (max-height: 700px) {
+  [data-layout='compact'] .map-ask-headline {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}
