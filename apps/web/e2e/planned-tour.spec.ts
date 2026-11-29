@@ -149,6 +149,10 @@ test('a planned variant opens on the map, is saved for offline use and reopens f
       expect(bounds.x).toBeGreaterThanOrEqual(previousRight);
       previousRight = bounds.x + bounds.width;
     }
+    const info = page.locator('.maplibregl-compact .maplibregl-ctrl-attrib-button');
+    await expect(info).toBeVisible();
+    const infoBounds = (await info.boundingBox())!;
+    expect(Math.abs(infoBounds.x + infoBounds.width - previousRight)).toBeLessThanOrEqual(1);
     await page.getByRole('button', { name: 'Touraktionen einklappen' }).tap();
     await expect(download).toBeHidden();
     await expand.tap();
