@@ -4,7 +4,7 @@ import { isAccountRoute, openAccountTour } from '../../planning/client.ts';
 import { fieldTour, plannedTour, rememberFieldTour } from '../../tour/planned.ts';
 import { fieldHash, mergeSavedTours, useSavedAccountTours } from '../../offline/ui/saved-tours.ts';
 import { loadLibrary } from '../../offline/index.ts';
-import { MapPanel } from '../../offline/ui/MapPanel.tsx';
+import { MapPanel } from '../../offline/ui/LazyMapPanel.tsx';
 import { useNow, useOfflineValue, useOnline } from '../../offline/ui/useOffline.ts';
 import { loadCompanionMap } from '../../offline/ui/companion-map.ts';
 import type { Answer, EmergencyInfo, LoadState } from '@wander/offline/companion';

@@ -293,3 +293,10 @@
   height: max(100%, var(--touch-target));
   transform: translate(-50%, -50%);
 }
+
+/* Placeholder while a screen's code loads; it fills the page, so nothing moves when the screen appears. */
+.route-loading {
+  position: absolute;
+  inset: 0;
+  background: var(--color-land);
+}
