@@ -87,7 +87,7 @@ interface Flag extends Omit<TerrainFinding, 'fromM' | 'toM'> {
   rank: number;
 }
 
-const OSM_NOTE = 'Quelle: OpenStreetMap, Kartenstand ungeprüft.';
+const OSM_NOTE = 'Source: OpenStreetMap, map data not verified.';
 
 /** Rules for one point. Weather-dependent hazards belong to the forecast lane. */
 export function flagsFor(facts: PointFacts, demResolutionM: number | null, winter = false): Flag[] {
@@ -99,8 +99,8 @@ export function flagsFor(facts: PointFacts, demResolutionM: number | null, winte
       severity: 'hazard',
       rank: facts.sac,
       source: 'osm',
-      title: `Alpine Route (T${facts.sac})`,
-      detail: `Der Weg ist als Alpinwanderung eingestuft (SAC T${facts.sac}): teils weglos oder ausgesetzt, stellenweise braucht man die Hände, Absturzgefahr. Nur mit alpiner Erfahrung. ${OSM_NOTE}`,
+      title: `Alpine route (T${facts.sac})`,
+      detail: `The path is graded as an alpine hike (SAC T${facts.sac}): partly pathless or exposed, hands needed in places, risk of falling. Only with alpine experience. ${OSM_NOTE}`,
     });
   } else if (facts.sac === 3) {
     flags.push({
@@ -109,8 +109,8 @@ export function flagsFor(facts: PointFacts, demResolutionM: number | null, winte
       severity: 'caution',
       rank: 3,
       source: 'osm',
-      title: 'Anspruchsvoller Bergweg (T3)',
-      detail: `Der Weg ist als anspruchsvoller Bergweg eingestuft (SAC T3): ausgesetzte Stellen mit Absturzgefahr sind möglich. Trittsicherheit und gute Schuhe nötig. ${OSM_NOTE}`,
+      title: 'Demanding mountain path (T3)',
+      detail: `The path is graded as a demanding mountain path (SAC T3): exposed spots with a risk of falling are possible. Sure footing and good boots needed. ${OSM_NOTE}`,
     });
   }
   if (facts.viaFerrata) {
@@ -121,22 +121,22 @@ export function flagsFor(facts: PointFacts, demResolutionM: number | null, winte
       severity: 'hazard',
       rank: 1,
       source: 'osm',
-      title: scale ? `Klettersteig (Schwierigkeit ${scale})` : 'Klettersteig',
-      detail: `Die Route folgt einem gesicherten Klettersteig. Nur mit Klettersteigset, Helm und Erfahrung. ${OSM_NOTE}`,
+      title: scale ? `Via ferrata (grade ${scale})` : 'Via ferrata',
+      detail: `The route follows a protected via ferrata. Only with a via ferrata set, helmet and experience. ${OSM_NOTE}`,
     });
   }
   const slope = facts.slopeDeg;
   if (slope !== null && (!facts.road || winter) && slope >= SLOPE_CAUTION_DEG) {
     const steep = slope >= SLOPE_HAZARD_DEG;
-    const grid = demResolutionM === null ? '' : ` (Rasterweite etwa ${Math.round(demResolutionM)} m)`;
+    const grid = demResolutionM === null ? '' : ` (grid about ${Math.round(demResolutionM)} m)`;
     flags.push({
       key: 'slope',
       category: 'steep_trail',
       severity: steep ? 'hazard' : 'caution',
       rank: slope,
       source: 'dem',
-      title: steep ? `Sehr steiles Gelände (bis ${Math.round(slope)}°)` : `Steiles Gelände (bis ${Math.round(slope)}°)`,
-      detail: `Das Gelände ${winter ? 'bis etwa 40 m neben dem Weg' : 'am Weg'} ist laut Höhenmodell${grid} bis zu ${Math.round(slope)}° steil. Gemessen ist der Hang, nicht der Weg selbst. Bei Nässe, Schnee oder Eis steigt die Absturzgefahr deutlich.`,
+      title: steep ? `Very steep terrain (up to ${Math.round(slope)}°)` : `Steep terrain (up to ${Math.round(slope)}°)`,
+      detail: `According to the elevation model${grid}, the terrain ${winter ? 'up to about 40 m from the path' : 'along the path'} is up to ${Math.round(slope)}° steep. This measures the slope, not the path itself. When wet, snowy or icy, the risk of falling rises sharply.`,
     });
   }
   const area = facts.area;
@@ -147,8 +147,8 @@ export function flagsFor(facts: PointFacts, demResolutionM: number | null, winte
       severity: 'hazard',
       rank: 1,
       source: 'osm',
-      title: area.name ? `Gletscher (${area.name})` : 'Gletscher',
-      detail: `Die Route führt laut Karte über einen Gletscher. Spalten können unter Schnee verborgen sein; wo sie liegen, weiß die App nicht. Nur angeseilt und mit Gletschererfahrung. ${OSM_NOTE}`,
+      title: area.name ? `Glacier (${area.name})` : 'Glacier',
+      detail: `According to the map, the route crosses a glacier. Crevasses can be hidden under snow; the app does not know where they are. Only roped up and with glacier experience. ${OSM_NOTE}`,
     });
   } else if (area !== null && !facts.road) {
     const scree = area.kind === 'scree';
@@ -158,10 +158,10 @@ export function flagsFor(facts: PointFacts, demResolutionM: number | null, winte
       severity: 'caution',
       rank: 1,
       source: 'osm',
-      title: scree ? 'Geröll' : 'Felsgelände',
+      title: scree ? 'Scree' : 'Rocky terrain',
       detail: scree
-        ? `Loses Gestein laut Karte: Man kommt langsamer voran, knickt leichter um, und in steilen Rinnen kann Steinschlag drohen. ${OSM_NOTE}`
-        : `Die Route quert laut Karte offenen Fels: Trittsicherheit nötig, bei Nässe rutschig, Steinschlag möglich. ${OSM_NOTE}`,
+        ? `Loose rock according to the map: progress is slower, ankles turn more easily, and rockfall is possible in steep gullies. ${OSM_NOTE}`
+        : `According to the map, the route crosses bare rock: sure footing needed, slippery when wet, rockfall possible. ${OSM_NOTE}`,
     });
   }
   return flags;
@@ -197,7 +197,7 @@ export function mergeFlags(samples: readonly LineSample[], flagsPerPoint: readon
     .map(({ rank: _rank, first, last, ...flag }): TerrainFinding => {
       let detail = flag.detail;
       if (flag.key === 'sac' && extras.visibilityBad.slice(first, last + 1).some(Boolean)) {
-        detail = `${detail} Der Pfad ist laut Karte stellenweise schlecht erkennbar.`;
+        detail = `${detail} According to the map, the path is hard to see in places.`;
       }
       return {
         ...flag,
