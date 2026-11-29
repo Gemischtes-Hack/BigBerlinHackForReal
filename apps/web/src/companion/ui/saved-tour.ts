@@ -19,6 +19,21 @@ export { KESCH_DOCUMENT_ID } from '../kesch.ts';
 export const KESCH_LABEL = 'Kesch-Trek, Flüelapass → Preda (echte Daten)';
 const KESCH_URL = '/examples/kesch-trek.tour.json';
 
+/** The bundled trek (1.7 MB) is read once per visit; the stage view, the picker and the map share it. */
+let kesch: Promise<KeschDocument> | null = null;
+export function keschDocument(): Promise<KeschDocument> {
+  kesch ??= fetch(KESCH_URL)
+    .then(async (response) => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return (await response.json()) as KeschDocument;
+    })
+    .catch((error: unknown) => {
+      kesch = null;
+      throw error;
+    });
+  return kesch;
+}
+
 /** Without a tour in the address: `?tour=kesch`, then VITE_COMPANION_DEFAULT_TOUR (a local demo). */
 export function defaultFieldTour(): string | undefined {
   const asked = new URLSearchParams(location.search).get('tour') ?? import.meta.env.VITE_COMPANION_DEFAULT_TOUR;
@@ -29,7 +44,7 @@ export function defaultFieldTour(): string | undefined {
 export function savedTourSource(onOrigin: (origin: SavedTourOrigin | null) => void, tourId?: string, live?: Tour): TourSource {
   return tourSource(async (): Promise<StoredDocument | null> => {
     if (tourId === KESCH_TOUR_ID) {
-      const document = (await (await fetch(KESCH_URL)).json()) as KeschDocument;
+      const document = await keschDocument();
       onOrigin({ kind: 'bundled', title: document.title ?? 'Kesch-Trek' });
       return { document: keschForCompanion(document), savedAt: document.generatedAt };
     }
