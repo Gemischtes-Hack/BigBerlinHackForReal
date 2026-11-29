@@ -44,7 +44,7 @@ All test sets were frozen before the training data they guard was generated and 
 | `entwicklung` | 180 | German | German development set | `d95ab07a8a6e944293ab924924ad04478d40d889ba28f42ea4f09064898a2dc7` |
 | `gesperrt` (locked) | 120 | German | Locked set, run exactly once at the end | `fca48f7ac69c0e99203012aa059ccf4c27d0fa1d34b8c225e20c3a3f3ee3e38c` |
 
-`englisch`, `entwicklung` and `gesperrt` are in `tools/companion-training/data/test` (`gesperrt.sha256` next to it). ¹ The copy in this repository differs only in its first comment line (the path of the format description), so its checksum is `e60af74d…`. The other sets were kept in the training workspace and are not part of this repository.
+All sets, including the derived spoken sets and `sprache_de` (165), are in [`tools/companion-training/data/test`](../../tools/companion-training/data/test/README.md) with a checksum manifest `SHA256SUMS` (`gesperrt.sha256` next to it). ¹ The copy of `englisch` in this repository differs only in its first comment line (the path of the format description), so its checksum is `e60af74d…`. The final training data of both shipped models (r11, 8,546 rows; r13, 14,469 rows), the distil labs configs and the round-by-round log are in [`tools/companion-training/data/train`](../../tools/companion-training/data/train/README.md) and [`tools/companion-training/TRAINING.md`](../../tools/companion-training/TRAINING.md).
 
 `englisch`, `englisch2`, `kesch` and `kesch_v2` were used to choose between training runs. Their numbers are therefore development numbers and somewhat optimistic. Only `gesperrt` was never looked at before the final measurement.
 
