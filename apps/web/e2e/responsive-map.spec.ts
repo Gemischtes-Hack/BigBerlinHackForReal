@@ -43,7 +43,7 @@ test.describe('Requirement: Responsive map', () => {
     await expectRouteVisible(page);
     // The first stage of the shared example has no hazard, and says so without calling it clear.
     await setSheet(page, 'detail');
-    await expect(page.getByTestId('no-hazards')).toContainText('keine Aussage über die Verhältnisse');
+    await expect(page.getByTestId('no-hazards')).toContainText('says nothing about conditions');
     await expectRouteVisible(page);
 
     // The stage with the timed hazard.
@@ -82,7 +82,7 @@ test.describe('Requirement: Responsive map', () => {
     // Positions are measured in the map area below the app header.
     const area = await box(page.locator('.app'));
     const inspector = await box(page.locator('.inspector'));
-    const controls = await box(page.getByRole('group', { name: 'Kartenwerkzeuge' }));
+    const controls = await box(page.getByRole('group', { name: 'Map tools' }));
     const profile = await box(page.locator('.profile-card'));
     expect(inspector.x).toBeLessThan(40);
     expect(controls.y - area.y).toBeLessThan(40);
@@ -201,8 +201,8 @@ test.describe('Requirement: Responsive map', () => {
     expect(await cssVariable(page, '--color-inspector')).toBe(colors[other].inspector);
     await page.emulateMedia({ colorScheme: system });
 
-    await page.getByRole('button', { name: 'Darstellung' }).click();
-    await page.getByRole('radio', { name: other === 'dark' ? 'Dunkel' : 'Hell' }).click();
+    await page.getByRole('button', { name: 'Appearance' }).click();
+    await page.getByRole('radio', { name: other === 'dark' ? 'Dark' : 'Light' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', other);
     expect(await cssVariable(page, '--color-route')).toBe(colors[other].route);
     await page.keyboard.press('Escape');
@@ -211,7 +211,7 @@ test.describe('Requirement: Responsive map', () => {
     await expect(page.getByTestId('pin-start')).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme', other);
 
-    await page.getByRole('button', { name: 'Darstellung' }).click();
+    await page.getByRole('button', { name: 'Appearance' }).click();
     await page.getByRole('radio', { name: 'System' }).click();
     await expect(page.locator('html')).not.toHaveAttribute('data-theme');
     expect(await cssVariable(page, '--color-route')).toBe(colors[system].route);
@@ -223,8 +223,8 @@ test.describe('Requirement: Responsive map', () => {
     const surface = () => panel.evaluate((el) => ({ background: getComputedStyle(el).backgroundColor, blur: getComputedStyle(el).backdropFilter }));
     expect((await surface()).blur).toContain('blur');
 
-    await page.getByRole('button', { name: 'Darstellung' }).click();
-    await page.getByRole('switch', { name: /Deckende Tafeln/ }).click();
+    await page.getByRole('button', { name: 'Appearance' }).click();
+    await page.getByRole('switch', { name: /Solid panels/ }).click();
     await page.keyboard.press('Escape');
     const opaque = await surface();
     expect(opaque.blur).toBe('none');
@@ -232,8 +232,8 @@ test.describe('Requirement: Responsive map', () => {
     expect(opaque.background).toMatch(/^rgb\(/);
 
     // The system preference gives the same result without touching the setting.
-    await page.getByRole('button', { name: 'Darstellung' }).click();
-    await page.getByRole('switch', { name: /Deckende Tafeln/ }).click();
+    await page.getByRole('button', { name: 'Appearance' }).click();
+    await page.getByRole('switch', { name: /Solid panels/ }).click();
     await page.keyboard.press('Escape');
     await page.emulateMedia({ contrast: 'more' });
     expect((await surface()).blur).toBe('none');
@@ -243,8 +243,8 @@ test.describe('Requirement: Responsive map', () => {
     test.skip(testInfo.project.name === 'phone-no-webgl', 'The plain map has no layers');
     await openExample(page);
     const theme = testInfo.project.use.colorScheme === 'dark' ? 'dark' : 'light';
-    if (isCompact(page)) await page.getByRole('button', { name: 'Darstellung' }).click();
-    await page.getByRole('radio', { name: 'Luftbild' }).click();
+    if (isCompact(page)) await page.getByRole('button', { name: 'Map layer' }).click();
+    await page.getByRole('radio', { name: 'Satellite' }).click();
     await page.keyboard.press('Escape');
     await expect(page.locator('.map')).toHaveAttribute('data-basemap', 'aerial');
     await settle(page);
@@ -271,29 +271,29 @@ test.describe('Requirement: Responsive map', () => {
     await cursor.focus();
     await page.keyboard.press('End');
     await expect(cursor).toHaveAttribute('aria-valuenow', String(stage.distanceM));
-    await expect(cursor).toHaveAttribute('aria-valuetext', new RegExp(`^${format.kmPoint(stage.distanceM)}, \\d{2}:\\d{2} Uhr Ortszeit`));
+    await expect(cursor).toHaveAttribute('aria-valuetext', new RegExp(`^${format.kmPoint(stage.distanceM)}, \\d{2}:\\d{2} local time`));
     await page.keyboard.press('ArrowLeft');
     await expect(cursor).toHaveAttribute('aria-valuenow', String(stage.distanceM - 50));
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('readout-profile')).toHaveCount(0);
     await expect(page.getByTestId('position-dot')).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Vorherige Etappe' }).focus();
+    await page.getByRole('button', { name: 'Previous stage' }).focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { level: 2 })).toHaveText(tour.stages[icy.index - 1]!.name);
-    await page.getByRole('button', { name: 'Nächste Etappe' }).press('Enter');
+    await page.getByRole('button', { name: 'Next stage' }).press('Enter');
     await expect(page.getByRole('heading', { level: 2 })).toHaveText(stage.name);
     await settle(page);
 
     if (testInfo.project.name !== 'phone-no-webgl') {
       const canvas = page.locator('.maplibregl-canvas');
-      await expect(canvas).toHaveAttribute('aria-label', /Pfeiltasten/);
+      await expect(canvas).toHaveAttribute('aria-label', /Arrow keys/);
       const before = await box(page.getByTestId('pin-start'));
       await canvas.focus();
       await page.keyboard.press('ArrowRight');
       await expect.poll(async () => (await box(page.getByTestId('pin-start'))).x).not.toBe(before.x);
       // After a manual move the workspace offers the way back to the whole route.
-      await page.getByRole('button', { name: 'Route zentrieren' }).click();
+      await page.getByRole('button', { name: 'Centre route' }).click();
       await settle(page);
       await expectRouteVisible(page);
     }
@@ -355,7 +355,7 @@ test.describe('Requirement: Responsive map', () => {
     await goToStage(page, icy.index, stage.name);
     if (isCompact(page)) await setSheet(page, 'detail');
 
-    const list = page.getByRole('list', { name: 'Hinweise entlang der Etappe' });
+    const list = page.getByRole('list', { name: 'Hazards along the stage' });
     await expect(list).toHaveJSProperty('tagName', 'OL');
     await expect(list.getByRole('listitem')).toHaveCount(stage.hazards.length);
     await expect(list.getByRole('button').first()).toHaveAccessibleName(new RegExp(`${stage.hazards[0]!.title}.*${format.severityLabel[stage.hazards[0]!.severity]}`));
@@ -374,8 +374,8 @@ test.describe('Plain map without WebGL', () => {
     await openExample(page);
     await expect(page.locator('.map')).toHaveAttribute('data-renderer', 'fallback');
     await expect(page.locator('.map canvas')).toHaveCount(0);
-    await expect(page.getByTestId('fallback-notice')).toContainText('WebGL ist hier nicht verfügbar');
-    await expect(page.getByRole('img', { name: /Vereinfachte Karte/ })).toBeVisible();
+    await expect(page.getByTestId('fallback-notice')).toContainText('WebGL is not available here');
+    await expect(page.getByRole('img', { name: /Simplified map/ })).toBeVisible();
 
     await expectRouteVisible(page);
     const notice = await box(page.getByTestId('fallback-notice'));
@@ -395,7 +395,7 @@ test.describe('Plain map without WebGL', () => {
     // The notice can be closed to give the route its space back.
     await page.keyboard.press('Escape');
     const before = await box(page.getByTestId('pin-start'));
-    await page.getByRole('button', { name: 'Hinweis zur vereinfachten Karte schließen' }).click();
+    await page.getByRole('button', { name: 'Close simplified map notice' }).click();
     await expect(page.getByTestId('fallback-notice')).toHaveCount(0);
     await settle(page);
     expect((await box(page.getByTestId('pin-start'))).y).toBeLessThan(before.y);

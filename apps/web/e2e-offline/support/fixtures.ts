@@ -103,7 +103,7 @@ export async function saveExample(page: Page, tourId = EXAMPLE): Promise<void> {
   await shellReady(page);
   await openExamples(page);
   await page.getByTestId(`catalog-${tourId}`).getByTestId('save').click();
-  await expect(page.getByTestId(`saved-${tourId}`)).toContainText('Heruntergeladen', { timeout: 30_000 });
+  await expect(page.getByTestId(`saved-${tourId}`)).toContainText('Downloaded', { timeout: 30_000 });
 }
 
 /** Opens a saved tour and waits for the map to finish drawing from device storage. */
