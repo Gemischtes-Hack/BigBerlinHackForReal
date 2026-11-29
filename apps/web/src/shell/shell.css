@@ -203,6 +203,37 @@
   }
 }
 
+/* Narrow phones and 200 % zoom: the logo gives way and long labels wrap; below that only the icons stay visible. */
+@media (max-width: 359px) {
+  .shell-brand {
+    display: none;
+  }
+
+  .shell-nav a {
+    min-width: 0;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.1;
+  }
+}
+
+@media (max-width: 319px) {
+  .shell-header {
+    gap: 4px;
+    padding-left: max(6px, env(safe-area-inset-left, 0px));
+    padding-right: max(6px, env(safe-area-inset-right, 0px));
+  }
+
+  .shell-nav a span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 .shell-actions { display: flex; align-items: center; gap: 6px; flex: none; }
 .shell-appearance {
   display: grid;
