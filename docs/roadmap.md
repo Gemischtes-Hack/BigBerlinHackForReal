@@ -14,6 +14,10 @@
 
 A owns map and interaction, B planning and evidence, C offline and access. Claim an approved change or increment in a private GitHub issue before starting implementation. Put provider calls and secrets in the API. Keep coordinators of dependent contracts informed and use the synthetic Zermatt → Schwarzsee fixture for cross-lane handoff.
 
+## Private hosted test
+
+The proposed [15-day Render beta](../openspec/changes/render-private-beta/design.md) tracks the tester password gate, Free Postgres setup, acceptance and shutdown.
+
 ## Integration
 
 Use merge commits for stacked work. Retarget any open dependent PRs before deleting their base branch. Regenerate a conflicting lockfile with `npm install --package-lock-only --ignore-scripts`. Update the affected row in [product status](product-status.md) with the feature's observed state and link the acceptance evidence. Current device results belong in the [offline acceptance record](offline-acceptance.md).
