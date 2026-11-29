@@ -1,6 +1,6 @@
 # Wander companion on the iPhone (native, offline)
 
-Change `native-field`. A SwiftUI app that answers trail questions completely on the phone: tap to speak (Apple speech recognition on the device, en-US, never Apple's servers), the emergency rules run first, the trained companion GGUF (llama.cpp with Metal) turns the sentence into one of the 13 commands, the answer is computed from the stored tour and read aloud by Gradium Phonon (phonon-31m-en on the Neural Engine). An offline map above the answer shows the part of the tour the answer is about. The app makes no network calls.
+Change `native-field`. A SwiftUI app that answers trail questions completely on the phone: push to talk (Apple speech recognition on the device, en-US, never Apple's servers), the emergency rules run first, the trained companion GGUF (llama.cpp with Metal) turns the sentence into one of the 13 commands, the answer is computed from the stored tour and read aloud by Gradium Phonon (phonon-31m-en on the Neural Engine). An offline map above the answer shows the part of the tour the answer is about. The app makes no network calls.
 
 It sits next to the spike in `apps/ios` (`WanderField`, rules only, no model, no map) and does not change it. It comes from the November prototype (`Gemischtes-Hack/wander-tourenplaner`, branch `bbh/feat-ios`); comments that name `src/lib/...` refer to that prototype's TypeScript.
 
@@ -50,6 +50,12 @@ Nothing of this is in git; the build phase (`scripts/copy-model.sh`) copies what
 
 Other models: `scripts/fetch-models.sh --small` or `scripts/use-model.sh --short <350m.gguf>` (app about 0.45 GB), or any pair with `scripts/use-model.sh --short --fallback <350m.gguf> <1.2b.gguf>` (about 1.1 GB with r13s7). A GGUF already on disk: `WANDER_MODELS_DIR=<folder> scripts/fetch-models.sh` checks it instead of downloading. After a retrained model, run `scripts/sync-prompt.sh <commit>` with the schema commit it was trained on. A model trained on schema v1 (r8, r11) maps none of the v2 questions; they fall back to the keyword rules.
 
+## Listening
+
+- Push to talk is the default. Tap the mic: it listens until 1.2 s of silence (2.2 s when the sentence stops on a word like "is", "the", "make" or on "my friend", or is a single word) or the next tap. Hold the mic: it listens until you let go. The recognizer's final text is awaited (up to 1.5 s) before anything is answered.
+- Hands-free is opt-in for the presenter: the "Hands-free" chip in the presenter bar, or launch with `-handsfree`. It listens again after every answer and does not read answers aloud (it would hear itself).
+- Before an answer (`WanderCore/Utterance.swift`, `screen`): emergency words first, as always, with the negation guard. A sentence that stops on how an emergency starts ("My friend", "please help", "she's", "we're") is not answered as something else: "Did you mean: emergency?" with a big 112 button, and it keeps listening; the rest is joined to it. Emergency words in the partial text show the same 112 offer while you are still speaking; the end of the sentence decides. Then talk that is no question for the tour is left unanswered ("Display LinkedIn", "Cash tag"): too short, low recognizer confidence, or no question word and no word of the trail. Hands-free is stricter (three words or more, confidence 0.5).
+
 ## Presenter scenes
 
 For the live demo and the video. Hidden: long press on the tour or stage title, or launch with `-presenter`; `-scene <n>` jumps to one. Each scene only sets position and demo clock on Kesch-Trek stage 2 (Mon 30 Nov 2026); then ask by voice. `KeschScenarioTests` checks what each one shows.
@@ -68,7 +74,7 @@ The header always says "Demo clock" with the planned tour day; the demo never cl
 
 - Mac, no Xcode project needed: `cd WanderCore && swift test` (rules, answers, 58 Kesch-Trek scenarios: stage, km and clock → the facts in the answer; presenter scenes, banners, chips), and `swift run -c release wander-cli --model <gguf> --short "Wie weit ist es noch?"`.
 - With a model: `WANDER_MODEL_V2=<r13s7.gguf> swift test -c release --filter testV2ChipsWithModel` (every v2 chip in three phrasings); `WANDER_MODEL=<gguf>` also runs every scenario question and chip through the model. Emergency recall on the test sets in `tools/companion-training/data/test`: `WANDER_TESTSETS=$PWD/../../../../tools/companion-training/data/test swift test --filter EmergencySetTests` (rules alone 20/20 emergencies, 0 false alarms in 260 other sentences; the locked `gesperrt.txt` only with `WANDER_LOCKED=1`: rules 24/30, rules + r13s7 29/30). If the model says notfall but every emergency word the rules found is negated ("wir haben uns nicht verlaufen", "no one is hurt"), the rules answer; so do a "no" to an emergency question ("Ist jemand verletzt? Nein."), "fast/almost" right before an event ("fast verlaufen", not "fast bewusstlos") and a denial ("Mein Kind ist nicht weg").
-- Launch flags for checks without tapping: `-stage <n>`, `-km <x>`, `-ask "<question>"`. `-handsfree` listens again after each answer (play questions from a speaker next to the phone and read the `wander voice` lines in the console).
+- Launch flags for checks without tapping: `-stage <n>`, `-km <x>`, `-ask "<question>"`. `-handsfree` starts in hands-free mode (listens again after each answer; read the `wander heard` and `wander voice` lines in the console).
 - `-bench` prints load time, memory and per-question timings: `xcrun devicectl device process launch --console --device <UDID> <bundle id> -bench`.
 
 ## Measured
