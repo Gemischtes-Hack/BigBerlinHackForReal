@@ -198,7 +198,7 @@ test('a new briefing prepares speech for its first sentence', async () => {
   const first = briefing.sentences[0]!.text;
   assert.deepEqual(calls, [first]);
   const response = await app.inject({ method: 'POST', url: '/voice/speak/stream', payload: { text: first, lang: 'de' } });
-  assert.equal(response.headers['x-speech-source'], 'cached');
+  assert.equal(response.headers['x-speech-source'], 'prepared');
   assert.ok(response.rawPayload.length > 0);
   assert.equal(calls.length, 1, 'the prepared audio is replayed, not requested again');
 });
@@ -211,4 +211,25 @@ test('an NDJSON client gets the template at once, then the rephrased briefing', 
   assert.equal(draft!.briefing.method, 'template');
   assert.equal(result!.type, 'result');
   assert.equal(result!.briefing.method, 'gemini');
+});
+
+test('prepared speech is replayed while it is still being produced, by every listener', async () => {
+  const { SpeechCache } = await import('../src/voice/stream.ts');
+  const cache = new SpeechCache();
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  cache.warm('Satz.', 'de', async function* () {
+    yield new Uint8Array([1, 2]);
+    await gate;
+    yield new Uint8Array([3, 4]);
+  });
+  const collect = async () => { const out: number[] = []; for await (const chunk of cache.get('Satz.', 'de')!) out.push(...chunk); return out; };
+  const [a, b] = [collect(), collect()];
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  release();
+  assert.deepEqual(await a, [1, 2, 3, 4]);
+  assert.deepEqual(await b, [1, 2, 3, 4]);
+  cache.warm('Kaputt.', 'de', async function* () { throw new Error('no voice'); });
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.equal(cache.get('Kaputt.', 'de'), undefined);
 });

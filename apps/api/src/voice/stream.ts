@@ -50,12 +50,34 @@ export async function* streamSpeech(
   if (sent === 0) throw new GradiumError('Gradium returned no audio', 502);
 }
 
+/** Speech for one text: chunks so far, and whether Gradium has finished. */
+class Recording {
+  readonly chunks: Uint8Array[] = [];
+  done = false;
+  failed = false;
+  private waiting: (() => void)[] = [];
+  notify(): void {
+    for (const wake of this.waiting.splice(0)) wake();
+  }
+  /** Replays what arrived and follows the rest as it comes in. */
+  async *replay(): AsyncGenerator<Uint8Array> {
+    let index = 0;
+    for (;;) {
+      while (index < this.chunks.length) yield this.chunks[index++]!;
+      if (this.failed) throw new Error('prepared speech failed');
+      if (this.done) return;
+      await new Promise<void>((resolve) => { this.waiting.push(resolve); });
+    }
+  }
+}
+
 /**
- * Speech made ahead of the tap, such as the first sentence of a new briefing.
- * Kept per process for half an hour; a request for the same text replays it.
+ * Speech made ahead of the tap, such as the first sentence of a briefing.
+ * Kept per process for half an hour. A request for the same text replays it,
+ * also while Gradium is still producing it.
  */
 export class SpeechCache {
-  private readonly entries = new Map<string, { at: number; audio: Promise<Uint8Array[]> }>();
+  private readonly entries = new Map<string, { at: number; recording: Recording }>();
   private readonly now: () => number;
   private readonly limit: number;
   constructor(now: () => number = Date.now, limit = 64) {
@@ -67,28 +89,41 @@ export class SpeechCache {
     return `${lang}\u0000${text}`;
   }
 
-  get(text: string, lang: string): Promise<Uint8Array[]> | undefined {
+  /** A replay of prepared speech, or undefined when none is usable. */
+  get(text: string, lang: string): AsyncGenerator<Uint8Array> | undefined {
     const key = this.key(text, lang);
     const hit = this.entries.get(key);
-    if (!hit) return undefined;
-    if (this.now() - hit.at > 30 * 60_000) {
+    if (!hit || hit.recording.failed || this.now() - hit.at > 30 * 60_000) {
       this.entries.delete(key);
       return undefined;
     }
-    return hit.audio;
+    return hit.recording.replay();
   }
 
-  /** Starts speaking `text` in the background; failures only drop the entry. */
+  has(text: string, lang: string): boolean {
+    const hit = this.entries.get(this.key(text, lang));
+    return Boolean(hit && !hit.recording.failed && this.now() - hit.at <= 30 * 60_000);
+  }
+
+  /** Starts speaking `text` in the background; a failure only drops the entry. */
   warm(text: string, lang: 'de' | 'en', speak: () => AsyncGenerator<Uint8Array>): void {
+    if (this.has(text, lang)) return;
     const key = this.key(text, lang);
-    if (this.get(text, lang)) return;
-    const audio = (async () => {
-      const chunks: Uint8Array[] = [];
-      for await (const chunk of speak()) chunks.push(chunk);
-      return chunks;
-    })();
-    audio.catch(() => this.entries.delete(key));
-    this.entries.set(key, { at: this.now(), audio });
+    const recording = new Recording();
+    this.entries.set(key, { at: this.now(), recording });
     if (this.entries.size > this.limit) this.entries.delete(this.entries.keys().next().value as string);
+    void (async () => {
+      try {
+        for await (const chunk of speak()) {
+          recording.chunks.push(chunk);
+          recording.notify();
+        }
+        recording.done = true;
+      } catch {
+        recording.failed = true;
+        this.entries.delete(key);
+      }
+      recording.notify();
+    })();
   }
 }

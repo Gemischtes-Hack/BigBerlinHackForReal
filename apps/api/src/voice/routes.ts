@@ -52,14 +52,18 @@ export function registerVoiceRoutes(app: FastifyInstance, deps: VoiceDeps): void
       const lang = request.body?.lang === 'en' ? 'en' : 'de';
       const controller = new AbortController();
       reply.raw.on('close', () => { if (!reply.raw.writableFinished) controller.abort(); });
-      const prepared = await deps.cache?.get(text, lang)?.catch(() => undefined);
-      const source = prepared ? 'cached' : 'live';
-      const chunks = prepared
-        ? (async function* () { yield* prepared; })()
-        : streamSpeech(text, { apiKey, lang, fetch: deps.fetch, signal: controller.signal });
-      let first: IteratorResult<Uint8Array>;
+      const live = () => streamSpeech(text, { apiKey, lang, fetch: deps.fetch, signal: controller.signal });
+      let source = 'prepared';
+      let chunks = deps.cache?.get(text, lang);
+      let first: IteratorResult<Uint8Array> | undefined;
+      if (chunks) first = await chunks.next().catch(() => undefined);
       try {
-        first = await chunks.next();
+        if (!chunks || !first) {
+          // nothing prepared, or the preparation failed before any audio
+          source = 'live';
+          chunks = live();
+          first = await chunks.next();
+        }
       } catch (error) {
         const status = error instanceof GradiumError ? error.status : 502;
         return reply.code(status).send({ error: 'provider_failed' });
@@ -73,7 +77,8 @@ export function registerVoiceRoutes(app: FastifyInstance, deps: VoiceDeps): void
       });
       try {
         if (!first.done) reply.raw.write(first.value);
-        for await (const chunk of { [Symbol.asyncIterator]: () => chunks }) {
+        const rest = chunks;
+        for await (const chunk of { [Symbol.asyncIterator]: () => rest }) {
           if (controller.signal.aborted) break;
           reply.raw.write(chunk);
         }
@@ -81,6 +86,14 @@ export function registerVoiceRoutes(app: FastifyInstance, deps: VoiceDeps): void
         // the client hears what arrived; a cut stream ends early
       }
       reply.raw.end();
+    });
+    // tour-briefing: prepares speech while the briefing is on screen, so the tap on „Vorlesen“ plays at once.
+    scope.post<{ Body: { text?: string; lang?: string } }>('/voice/speak/prepare', async (request, reply) => {
+      if (!deps.apiKey()) return reply.code(503).send({ error: 'voice_unconfigured' });
+      const text = String(request.body?.text ?? '').trim();
+      if (!text) return reply.code(400).send({ error: 'no_text' });
+      warmSpeech(deps, text, request.body?.lang === 'en' ? 'en' : 'de');
+      return reply.code(202).send({ prepared: true });
     });
     // Reads a companion answer aloud; the page falls back to silence when this fails.
     scope.post<{ Body: { text?: string; lang?: string } }>('/voice/speak', async (request, reply) => {
