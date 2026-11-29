@@ -247,6 +247,13 @@ function make(lang: Lang) {
     arriveAt: (name: string, at: string) => (de ? `${name}: gegen ${at}.` : `${name}: around ${at}.`),
     arriveIn: (name: string, dist: string, d: string, at: string) =>
       de ? `${name}: ${dist}, in ${d}, gegen ${at}.` : `${name}: ${dist}, in ${d}, around ${at}.`,
+    onNextStage: (name: string, end: string, dist: string, today: string, tomorrow: string) =>
+      de
+        ? `${name} liegt auf der nächsten Etappe: ${dist} von hier über ${end}. Bis ${end} noch ${today}, dann etwa ${tomorrow}.`
+        : `${name} is on the next stage: ${dist} from here via ${end}. ${today} to ${end}, then about ${tomorrow}.`,
+    nextStageOvernight: de
+      ? 'Die Zeit für die nächste Etappe ist die geplante Gehzeit ab ihrem Start, ohne Übernachtung.'
+      : 'The time for the next stage is its planned walking time from its start, without the night in between.',
     highest: (ele: number, km: number) =>
       de ? `Höchster Punkt (${ele} m, km ${n(km)})` : `Highest point (${ele} m, km ${n(km)})`,
     winterRoom: (status: 'available' | 'unavailable' | 'unknown', places: number | null, confirmed: boolean) => {

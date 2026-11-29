@@ -595,8 +595,37 @@ function find(c: Context, command: CommandOf<'finde'>): Partial<Answer> {
   };
 }
 
+/** A hut or pass the question named that lies on the next stage: the way there, today's part first. */
+function laterArrival(c: Context, target: string): Partial<Answer> | null {
+  const { t, h, m } = c;
+  if (!t.nextStage) return null;
+  const t2 = trailOf(t.nextStage.tour, t.nextStage.extras);
+  const place = t2.places.find((entry) => entry.label === target);
+  if (!place) return null;
+  cite(c, place.evidenceId);
+  citeKind(c, 'route');
+  const there = pointAt(t2, nearestByKm(t2, place.km));
+  return {
+    title: m.arrivalTitle,
+    lines: [
+      m.onNextStage(
+        target,
+        t.endName,
+        m.dist(lastPoint(t).km - h.p.km + place.km),
+        m.dur(remainingMin(t, h)),
+        m.dur(there.min - firstPoint(t2).min),
+      ),
+    ],
+    gaps: [...h.gaps, m.plannedPace, m.nextStageOvernight],
+  };
+}
+
 function arrival(c: Context, command: CommandOf<'ankunft'>): Partial<Answer> {
   const { t, h, m } = c;
+  if (c.s.target && c.s.targetLater) {
+    const later = laterArrival(c, c.s.target);
+    if (later) return later;
+  }
   if (command.ziel === 'ende') {
     citeKind(c, 'route');
     const arrive = arrivalAtEnd(t, h);

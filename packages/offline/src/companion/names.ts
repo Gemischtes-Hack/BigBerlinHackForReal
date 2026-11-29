@@ -13,14 +13,21 @@ const fold = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, 
 export interface NamedPlace {
   kind: 'pass' | 'hut';
   label: string;
+  /** Not on this stage but on the next one. */
+  later?: boolean;
 }
+
+/** "how far", "when", "how many metres": the question asks for the way to a place. */
+const TOWARDS =
+  /\b(how far|how long|how much further|how many|when|far|distance|wie weit|wie lange|wie viele?|wann|entfernung|bis)\b/i;
 
 /**
  * How well the sentence names this label: the share of its distinctive words
  * mentioned (the first six letters suffice: "Albula pass"), 0 when none is.
  */
 function mentions(sentence: string, label: string): number {
-  const said = fold(sentence).replace(/[-']/g, '');
+  // "d'Es-cha": the elision splits like the label does, the hyphen joins
+  const said = fold(sentence).replace(/['’]/g, ' ').replace(/-/g, '');
   const words = fold(label)
     .split(/[\s,()/']+/)
     .map((word) => word.replace(/[^\p{L}]/gu, ''))
@@ -41,11 +48,12 @@ function best<T extends { label: string }>(sentence: string, items: readonly T[]
 
 /** The saved pass or hut the sentence names. */
 export function namedPlace(sentence: string, extras: TourExtras): NamedPlace | null {
-  const place = best(
-    sentence,
-    extras.places.filter((entry) => entry.kind === 'pass' || entry.kind === 'hut'),
-  );
-  return place ? { kind: place.kind as NamedPlace['kind'], label: place.label } : null;
+  const pick = (from: TourExtras) => best(sentence, from.places.filter((entry) => entry.kind === 'pass' || entry.kind === 'hut'));
+  const place = pick(extras);
+  if (place) return { kind: place.kind as NamedPlace['kind'], label: place.label };
+  // a place of tomorrow's stage is named, not silently swapped for today's hut
+  const later = extras.nextStage ? pick(extras.nextStage.extras) : null;
+  return later ? { kind: later.kind as NamedPlace['kind'], label: later.label, later: true } : null;
 }
 
 /** The peak, lake or glacier the sentence names. */
@@ -69,14 +77,22 @@ export function withNamedPlace(
   command: Command,
   sentence: string,
   extras: TourExtras,
-): { command: Command; target: string | null } {
+): { command: Command; target: string | null; later?: boolean } {
   // "is that Piz Kesch": the landmark named in a peak question
   if (command.befehl === 'position' && command.was === 'gipfel') return { command, target: namedLandmark(sentence, extras) };
   const named = namedPlace(sentence, extras);
   const asksArrival =
-    command.befehl === 'ankunft' || (command.befehl === 'rest' && (command.was === 'strecke' || command.was === 'zeit'));
+    command.befehl === 'ankunft' ||
+    (command.befehl === 'rest' && (command.was === 'strecke' || command.was === 'zeit' || (named?.later === true && command.was === 'aufstieg'))) ||
+    // "how far to the Kesch hut": the way to a hut, not the list of huts nearby
+    (command.befehl === 'finde' && command.was === 'huette' && TOWARDS.test(sentence));
   if (named && asksArrival)
-    return { command: { befehl: 'ankunft', ziel: named.kind === 'pass' ? 'hoechster_punkt' : 'huette' }, target: named.label };
+    return {
+      command: { befehl: 'ankunft', ziel: named.kind === 'pass' ? 'hoechster_punkt' : 'huette' },
+      target: named.label,
+      ...(named.later ? { later: true } : {}),
+    };
+  if (asksArrival && command.befehl === 'finde') return { command: { befehl: 'ankunft', ziel: 'huette' }, target: null };
   const aboutRoom =
     WINTER_ROOM.test(sentence) &&
     ((command.befehl === 'unklar' && command.grund !== 'beurteilung') ||

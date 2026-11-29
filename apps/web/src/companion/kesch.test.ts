@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { answer, detectLang, headsUp, plannedAt, readStored, stageView, withNamedPlace } from '@wander/offline/companion';
+import { answer, detectLang, headsUp, plannedAt, readStored, ruleParser, stageView, withNamedPlace } from '@wander/offline/companion';
 import { describe, expect, it } from 'vitest';
 import { keschForCompanion, type KeschDocument } from './kesch.ts';
 import { SCENARIOS } from './kesch-scenarios.ts';
@@ -30,7 +30,7 @@ describe('Kesch-Trek scenarios', () => {
       // a place named in the question decides the arrival, as in the companion
       const named = withNamedPlace(scenario.command, scenario.question, view.extras);
       expect(named.command).toEqual(scenario.command);
-      const result = answer(named.command, view.tour, { ...situation, target: named.target, question: scenario.question }, view.extras);
+      const result = answer(named.command, view.tour, { ...situation, target: named.target, ...(named.later ? { targetLater: true } : {}), question: scenario.question }, view.extras);
       const text = [result.title, ...result.lines].join('\n');
       for (const fact of scenario.facts) expect(text).toMatch(new RegExp(fact));
       // answers describe what is saved; they never call anything safe
@@ -82,5 +82,31 @@ describe('Kesch-Trek chips', () => {
         expect(result.lines.join(' ')).not.toMatch(/after midnight/);
       }
     }
+  });
+});
+
+/** QA findings: the fixed rules' reading of the sentence, the named place, then the answer. */
+function ruled(question: string, stage: number, km: number): string {
+  const { view, situation } = at(stage, km, detectLang(question));
+  const named = withNamedPlace(ruleParser(question), question, view.extras);
+  const result = answer(named.command, view.tour, { ...situation, target: named.target, ...(named.later ? { targetLater: true } : {}), question }, view.extras);
+  return [result.title, ...result.lines].join('\n');
+}
+
+describe('named places (QA-01, QA-05)', () => {
+  it('"How far to the Kesch hut?" at the start of stage 2 goes to the Kesch hut, not the hut just left', () => {
+    const text = ruled('How far to the Kesch hut?', 2, 0);
+    expect(text).toMatch(/Chamanna digl Kesch: 13\.5 km/);
+    expect(text).not.toMatch(/Grialetsch/);
+    expect(ruled('wie weit isses noch bis zur hütte', 2, 0)).toMatch(/Chamanna digl Kesch: 13,5 km/);
+  });
+
+  it("a hut or pass of the next stage is named as such, with today's part first", () => {
+    for (const question of ["Chamanna d'Es-cha wie weit", 'Wie viele Höhenmeter noch bis Es-cha?']) {
+      const text = ruled(question, 2, 0);
+      expect(text).toMatch(/Chamanna d'Es-cha CAS liegt auf der nächsten Etappe: .* über Keschhütte/);
+      expect(text).not.toMatch(/^Noch 13,5 km/m);
+    }
+    expect(ruled('Albula pass how far', 3, 2)).toMatch(/Albulapass is on the next stage/);
   });
 });

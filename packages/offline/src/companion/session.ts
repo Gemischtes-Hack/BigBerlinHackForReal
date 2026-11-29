@@ -64,6 +64,7 @@ export function createCompanion(options: CompanionOptions): Companion {
           lang,
           ...(stored ? { savedAt: stored.savedAt } : {}),
           ...(named?.target ? { target: named.target } : {}),
+          ...(named?.later ? { targetLater: true } : {}),
           question: sentence,
         },
         stored?.extras,
