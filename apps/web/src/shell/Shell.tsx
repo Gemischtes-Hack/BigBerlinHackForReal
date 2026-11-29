@@ -117,7 +117,13 @@ export function Shell({ active, routeKey, children }: { active: Section | Accoun
         </a>
         <nav className="shell-nav" aria-label="Sections">
           {ITEMS.map((item) => (
-            <a key={item.id} href={item.id === 'map' ? mapHref() : item.href} aria-current={item.id === active ? 'page' : undefined}>
+            <a
+              key={item.id}
+              href={item.id === 'map' ? mapHref() : item.href}
+              aria-current={item.id === active ? 'page' : undefined}
+              // the active tour is often set after this bar rendered (on the trail): read it at the tap
+              onClick={item.id === 'map' ? (event) => { event.currentTarget.href = mapHref(); } : undefined}
+            >
               <Icon>{ICONS[item.id]}</Icon>
               <span>{item.label}</span>
             </a>
