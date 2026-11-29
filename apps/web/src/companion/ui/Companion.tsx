@@ -326,6 +326,8 @@ function EmergencyView({ info, onClose, lang }: { info: EmergencyInfo; onClose: 
 }
 
 export function Companion({ tourId }: { tourId?: string | undefined }) {
+  // the map library loads while the route is read, not after it (the map shows sooner)
+  useEffect(() => void import('../../offline/ui/MapPanel.tsx').catch(() => undefined), []);
   // a local demo opens on its default tour instead of the empty picker
   useEffect(() => {
     // the Kesch-Trek's saved copy opens as the Kesch-Trek, with its extras from the bundled file
