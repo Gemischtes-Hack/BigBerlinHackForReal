@@ -1,4 +1,5 @@
 import AVFoundation
+import Combine
 import CoreLocation
 import Foundation
 import Network
@@ -33,7 +34,7 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
     /** demo scrubber or set by hand: the position on the route in km; wins over GPS */
     @Published var manualKm: Double? { didSet { refresh() } }
     @Published var watchState = "–"
-    @Published var emergencyShown = false
+    @Published var emergencyShown = false { didSet { if !emergencyShown { resumeListening() } } }
     /** what the map shows for the last answer */
     @Published var scene: MapScene!
     @Published var speakAnswers = true
@@ -92,6 +93,13 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
             if !handsFree, listener.state == .listening { listener.cancel() }
         }
     }
+    private var idleWatch: AnyCancellable?
+
+    /** Hands-free: back to listening when nothing else is going on. Push to talk: the mic is simply ready again. */
+    func resumeListening() {
+        guard handsFree, listener.state == .idle, !busy, !emergencyShown else { return }
+        talk()
+    }
     /** what was heard but not answered, and why; shown under the mic button */
     @Published var voiceNote: String?
     /** a sentence cut off on an emergency start ("My friend"): "Did you mean: emergency?" with 112, still listening */
@@ -114,6 +122,13 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
         tour = first.stage(first.stages == nil ? 0 : 1)
         super.init()
         listener.handsFree = handsFree
+        // hands-free never stays deaf: whenever listening ends (an answer, nothing heard, a recognizer error), it starts again
+        idleWatch = listener.$state.removeDuplicates().filter { $0 == .idle }.sink { [weak self] _ in
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(1.6))
+                self?.resumeListening()
+            }
+        }
         scene = MapScene.overview(tour: tour, situation: situation)
     }
 
@@ -324,7 +339,7 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
                 return
             }
             voiceNote = "\(why) Heard “\(h.text)”, not answered.\(handsFree ? "" : " Tap and ask again.")"
-            if handsFree { listenOn(after: 0.3) }
+            if handsFree { resumeListening() }
         }
     }
 
@@ -348,7 +363,7 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
         if handsFree {
             // presenter mode: no voice (it would hear itself), listen again for the next question
             try? await Task.sleep(for: .seconds(1.5))
-            if handsFree { talk() }
+            resumeListening()
             return
         }
         guard speakAnswers else { return }
