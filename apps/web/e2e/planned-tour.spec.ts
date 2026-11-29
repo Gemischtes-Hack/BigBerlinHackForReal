@@ -85,7 +85,7 @@ function responseGate() {
 test('a planned variant opens on the map, is saved for offline use and reopens from the library', async ({ page }) => {
   test.skip(test.info().project.name === 'phone-no-webgl', 'This flow checks the live map controls.');
   const mobile = test.info().project.name === 'phone-dark';
-  if (mobile) await page.setViewportSize({ width: 320, height: 568 });
+  await page.setViewportSize(mobile ? { width: 320, height: 568 } : { width: 940, height: 720 });
   await signIn(page);
   await page.route('**/api/planning/plan', (route) =>
     route.fulfill({ contentType: 'application/x-ndjson', body: `${JSON.stringify({ type: 'progress', step: 'routing' })}\n${JSON.stringify({ type: 'result', plan })}\n` }),
@@ -156,6 +156,21 @@ test('a planned variant opens on the map, is saved for offline use and reopens f
     await page.getByRole('button', { name: 'Touraktionen einklappen' }).tap();
     await expect(download).toBeHidden();
     await expand.tap();
+  } else {
+    const header = page.locator('.tour-header');
+    const inspector = page.locator('.inspector');
+    const tools = page.getByRole('group', { name: 'Kartenwerkzeuge' });
+    await expect(download).toBeVisible();
+    await expect(tools.getByRole('button', { name: 'Route zentrieren' })).toBeVisible();
+    const [title, stage, toolbar, profile] = await Promise.all([
+      header.boundingBox(), inspector.boundingBox(), tools.boundingBox(), page.locator('.profile-card').boundingBox(),
+    ]);
+    expect(stage!.x).toBe(title!.x);
+    expect(stage!.width).toBe(title!.width);
+    expect(stage!.y).toBeGreaterThan(title!.y + title!.height);
+    expect(toolbar!.x).toBeGreaterThan(title!.x + title!.width);
+    expect(toolbar!.y).toBe(title!.y);
+    expect(toolbar!.x + toolbar!.width).toBeCloseTo(profile!.x + profile!.width, 0);
   }
 
   await download.click();

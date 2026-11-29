@@ -35,25 +35,29 @@ export function TerrainControls({ camera, slope, fallbackNotice, onCamera, onSlo
         </button>
       </div>
 
-      {slope && (
-        <div className="panel terrain-legend" data-testid="slope-legend">
-          <p className="terrain-legend-title">Steigung</p>
-          <ul>
-            <li>
-              <span className="terrain-swatch" data-class="steep" aria-hidden="true" />≥ {SLOPE_STEEP_DEG}° steil
-            </li>
-            <li>
-              <span className="terrain-swatch" data-class="very-steep" aria-hidden="true" />≥ {SLOPE_VERY_STEEP_DEG}° sehr steil
-            </li>
-          </ul>
-          <p className="terrain-legend-note">Aus dem Höhenmodell berechnet, ab Zoom 11. Die Auflösung hängt vom Zoom ab.</p>
-        </div>
-      )}
+      {(slope || fallbackNotice) && (
+        <div className="terrain-feedback">
+          {slope && (
+            <div className="panel terrain-legend" data-testid="slope-legend">
+              <p className="terrain-legend-title">Steigung</p>
+              <ul>
+                <li>
+                  <span className="terrain-swatch" data-class="steep" aria-hidden="true" />≥ {SLOPE_STEEP_DEG}° steil
+                </li>
+                <li>
+                  <span className="terrain-swatch" data-class="very-steep" aria-hidden="true" />≥ {SLOPE_VERY_STEEP_DEG}° sehr steil
+                </li>
+              </ul>
+              <p className="terrain-legend-note">Aus dem Höhenmodell berechnet, ab Zoom 11. Die Auflösung hängt vom Zoom ab.</p>
+            </div>
+          )}
 
-      {fallbackNotice && (
-        <p className="panel terrain-notice" role="status" data-testid="terrain-fallback">
-          {fallbackNotice}
-        </p>
+          {fallbackNotice && (
+            <p className="panel terrain-notice" role="status" data-testid="terrain-fallback">
+              {fallbackNotice}
+            </p>
+          )}
+        </div>
       )}
     </div>
   );

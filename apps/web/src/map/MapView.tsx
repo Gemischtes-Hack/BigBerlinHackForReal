@@ -38,14 +38,13 @@ const TAP_TOLERANCE_PX = 24;
 
 type Renderer = { kind: 'webgl' } | { kind: 'fallback'; reason: 'unsupported' | 'requested' | 'failed' };
 
-export function MapView({ insets, theme, basemap, compactLayerControl }: { insets: Insets; theme: ThemeName; basemap: Basemap; compactLayerControl?: ReactNode }) {
+export function MapView({ insets, theme, basemap, layerControl }: { insets: Insets; theme: ThemeName; basemap: Basemap; layerControl?: ReactNode }) {
   const { tour, stage, selection, dispatch } = useSelection();
   const reducedMotion = useReducedMotion();
   const [renderer, setRenderer] = useState<Renderer>(() =>
     canUseWebGL() ? { kind: 'webgl' } : { kind: 'fallback', reason: fallbackRequested() ? 'requested' : 'unsupported' },
   );
   const [surface, setSurface] = useState<Surface | null>(null);
-  const [userMoved, setUserMoved] = useState(false);
   const mapHandle = useRef<MapHandle>(null);
   const [devicePosition, setDevicePosition] = useState<LngLat>();
   const [camera, setCamera] = useState<Camera>('2d');
@@ -155,7 +154,6 @@ export function MapView({ insets, theme, basemap, compactLayerControl }: { inset
               onCameraFallback={onCameraFallback}
               register={register}
               onTap={onTap}
-              onUserMoved={setUserMoved}
               onFail={onFail}
             />
           </Suspense>
@@ -171,7 +169,7 @@ export function MapView({ insets, theme, basemap, compactLayerControl }: { inset
       )}
 
       <div className="map-tools" role="group" aria-label="Kartenwerkzeuge">
-        {renderer.kind === 'webgl' && compactLayerControl}
+        {renderer.kind === 'webgl' && layerControl}
         {renderer.kind === 'webgl' && (
           <TerrainControls camera={camera} slope={slope} fallbackNotice={terrainNotice} onCamera={chooseCamera} onSlope={setSlope} />
         )}
@@ -179,7 +177,7 @@ export function MapView({ insets, theme, basemap, compactLayerControl }: { inset
           setDevicePosition(position);
           mapHandle.current?.showLocation(position);
         }} />
-        {renderer.kind === 'webgl' && (userMoved || compactLayerControl) && (
+        {renderer.kind === 'webgl' && (
           <button type="button" className="icon-button panel show-route"
             aria-label="Route zentrieren" title="Route zentrieren" onClick={() => mapHandle.current?.showRoute()}>
             <CenterRouteIcon />

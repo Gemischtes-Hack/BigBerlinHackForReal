@@ -142,6 +142,7 @@ button {
 /* ───────────── Layout ───────────── */
 
 .app {
+  --desktop-rail-width: clamp(290px, 28vw, 392px);
   position: fixed;
   inset: 0;
   overflow: hidden;
@@ -202,7 +203,7 @@ button {
 .tour-header {
   display: grid;
   gap: 1px;
-  width: 380px;
+  width: var(--desktop-rail-width);
   min-height: 56px;
   padding: var(--space-sm) var(--space-lg);
 }
@@ -351,13 +352,13 @@ button {
 
 .inspector {
   position: absolute;
-  top: var(--inset-top);
+  top: var(--inspector-top);
   bottom: max(var(--edge), var(--safe-bottom));
   left: max(var(--edge), var(--safe-left));
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
-  width: 380px;
+  width: var(--desktop-rail-width);
   padding: var(--space-lg);
   overflow-y: auto;
 }
@@ -366,7 +367,7 @@ button {
   position: absolute;
   right: max(var(--edge), var(--safe-right));
   bottom: max(var(--edge), var(--safe-bottom));
-  left: calc(max(var(--edge), var(--safe-left)) + 380px + var(--space-md));
+  left: calc(max(var(--edge), var(--safe-left)) + var(--desktop-rail-width) + var(--space-md));
   padding: var(--space-md) var(--space-lg) var(--space-sm);
 }
 
@@ -957,13 +958,42 @@ button {
   height: 36px;
 }
 
-.map-tools { display: contents; }
-
-.show-route {
+.map-tools {
   position: absolute;
-  top: var(--inset-top);
-  left: calc(var(--inset-left) + var(--space-xs));
+  z-index: 6;
+  top: var(--map-toolbar-top);
+  left: max(var(--edge), var(--safe-left));
+  right: max(var(--edge), var(--safe-right));
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  pointer-events: none;
 }
+
+.map-tools > *, .map-tools .terrain-controls > * { pointer-events: auto; }
+
+.app .map .map-tools .map-location {
+  position: relative;
+  inset: auto;
+}
+
+.map-tools .terrain-feedback {
+  position: absolute;
+  display: grid;
+  gap: var(--space-xs);
+  top: calc(100% + var(--space-sm));
+  right: calc(var(--touch-target) + var(--space-sm));
+  width: min(205px, calc(100% - var(--touch-target) - var(--space-sm)));
+}
+
+.app[data-layout='wide'] .map-tools {
+  top: max(var(--edge), var(--safe-top));
+  left: auto;
+  gap: var(--space-xs);
+}
+
+.app[data-layout='wide'] .map-tools .segmented { padding-block: 0; }
 
 .map-notice {
   position: absolute;
@@ -1039,11 +1069,11 @@ button {
 /* The .map prefix outranks MapLibre's own stylesheet, which loads later with the map chunk. */
 .map .maplibregl-ctrl-top-right {
   top: var(--inset-top);
-  right: calc(var(--inset-right) - 10px);
+  right: calc(max(var(--edge), var(--safe-right)) - 10px);
 }
 
 .map .maplibregl-ctrl-bottom-right {
-  right: calc(var(--inset-right) - 10px);
+  right: calc(max(var(--edge), var(--safe-right)) - 10px);
   bottom: var(--inset-bottom);
   transition: bottom var(--motion);
 }
@@ -1138,52 +1168,6 @@ button {
 
 .app[data-layout='compact'] .tour-header {
   padding-inline: var(--space-md) var(--space-xs);
-}
-
-.app[data-layout='compact'] .map-tools {
-  position: absolute;
-  z-index: 6;
-  top: var(--map-toolbar-top);
-  left: max(var(--edge), var(--safe-left));
-  right: max(var(--edge), var(--safe-right));
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
-  pointer-events: none;
-}
-
-.app[data-layout='compact'] .map-tools > * { pointer-events: auto; }
-
-.app[data-layout='compact'] .map-tools :is(.map-location, .show-route, .terrain-controls) {
-  position: static;
-}
-
-.app[data-layout='compact'] .map-tools .map-location {
-  position: relative;
-  inset: auto;
-}
-
-.app[data-layout='compact'] .map-tools .terrain-controls {
-  display: contents;
-}
-
-.app[data-layout='compact'] .terrain-buttons { flex-direction: row; }
-
-.app[data-layout='compact'] .terrain-toggle + .terrain-toggle {
-  border-top: 0;
-  border-inline-start: 1px solid var(--divider);
-}
-
-.app[data-layout='compact'] :is(.terrain-legend, .terrain-notice) {
-  position: absolute;
-  top: calc(100% + var(--space-sm));
-  right: calc(var(--touch-target) + var(--space-sm));
-  width: min(205px, calc(100% - var(--touch-target) - var(--space-sm)));
-}
-
-.app[data-layout='compact'] .map :is(.maplibregl-ctrl-top-right, .maplibregl-ctrl-bottom-right) {
-  right: calc(max(var(--edge), var(--safe-right)) - 10px);
 }
 
 .app[data-layout='compact'] .readout[data-view='profile'] {
@@ -1399,7 +1383,6 @@ button {
 .tour-header[data-has-action] {
   gap: 5px;
   min-width: 0;
-  width: max-content;
 }
 
 .tour-header-action { min-width: 0; }
@@ -1446,11 +1429,6 @@ button {
 /* The compass only means something when the camera can turn and tilt. */
 .map-canvas[data-camera='2d'] .maplibregl-ctrl-compass {
   display: none;
-}
-
-/* In 3D the compass joins the zoom buttons, so the terrain buttons move down by one button. */
-.map:has(.map-canvas[data-camera='3d']) .terrain-controls {
-  top: calc(var(--inset-top) + 108px + var(--touch-target));
 }
 
 .map-canvas.camera-turning,
@@ -1502,10 +1480,6 @@ button {
   align-items: flex-start;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-.tour-header[data-has-action] {
-  max-width: calc(100vw - 2 * var(--edge) - 220px);
 }
 
 .app[data-layout='compact'] .tour-actions .supplies-open {

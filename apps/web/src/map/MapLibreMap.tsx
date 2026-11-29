@@ -109,7 +109,6 @@ export interface MapLibreMapProps {
   onCameraFallback(): void;
   register(surface: Surface): () => void;
   onTap(point: Point): void;
-  onUserMoved(moved: boolean): void;
   onFail(reason: string): void;
   onBasemapError(source: string): void;
 }
@@ -137,7 +136,7 @@ function padding(map: maplibregl.Map, insets: Insets) {
 }
 
 export default function MapLibreMap(props: MapLibreMapProps) {
-  const { ref, route, stageId, theme, basemap, insets, reducedMotion, camera, slope, register, onTap, onUserMoved, onFail } = props;
+  const { ref, route, stageId, theme, basemap, insets, reducedMotion, camera, slope, register, onTap, onFail } = props;
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const userMovedRef = useRef(false);
@@ -161,15 +160,14 @@ export default function MapLibreMap(props: MapLibreMapProps) {
     withTerrain(buildStyle({ ...input, contours: CONTOURS }), { ...input, demTiles: CONTOURS.demTiles });
 
   // Values the long-lived map callbacks read at call time.
-  const latest = useRef({ route, insets, reducedMotion, onTap, onUserMoved, onFail, onCameraFallback: props.onCameraFallback, onBasemapError: props.onBasemapError });
-  latest.current = { route, insets, reducedMotion, onTap, onUserMoved, onFail, onCameraFallback: props.onCameraFallback, onBasemapError: props.onBasemapError };
+  const latest = useRef({ route, insets, reducedMotion, onTap, onFail, onCameraFallback: props.onCameraFallback, onBasemapError: props.onBasemapError });
+  latest.current = { route, insets, reducedMotion, onTap, onFail, onCameraFallback: props.onCameraFallback, onBasemapError: props.onBasemapError };
 
   const fit = (animate: boolean) => {
     const map = mapRef.current;
     if (!map) return;
     const [west, south, east, north] = bounds(latest.current.route.line.coordinates);
     userMovedRef.current = false;
-    latest.current.onUserMoved(false);
     map.fitBounds(
       [
         [west, south],
@@ -185,7 +183,6 @@ export default function MapLibreMap(props: MapLibreMapProps) {
       const map = mapRef.current;
       if (!map) return;
       userMovedRef.current = true;
-      latest.current.onUserMoved(true);
       map.easeTo({
         center: [longitude, latitude],
         padding: padding(map, latest.current.insets),
@@ -271,7 +268,6 @@ export default function MapLibreMap(props: MapLibreMapProps) {
     const moved = (event: { originalEvent?: unknown }) => {
       if (!event.originalEvent || userMovedRef.current) return;
       userMovedRef.current = true;
-      latest.current.onUserMoved(true);
     };
     map.on('movestart', moved);
 

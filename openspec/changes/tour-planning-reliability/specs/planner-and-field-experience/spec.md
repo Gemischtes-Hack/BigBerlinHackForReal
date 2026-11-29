@@ -54,3 +54,8 @@ The app SHALL identify additional planning inputs as optional, keep the route ti
 - **THEN** the header shows the title and route-local departure with a control that reveals or hides tour actions
 - **AND** map layers, terrain, location and a route recenter control occupy an accessible row below the header
 - **AND** the bottom panel can change height by tapping or dragging its grip or using the keyboard
+
+#### Scenario: Inspect a route on desktop
+- **WHEN** a hiker opens a route in the desktop layout
+- **THEN** the route header and stage inspector align in a single left column
+- **AND** map tools share a row along the right edge, with space for the route and elevation profile beside the inspector

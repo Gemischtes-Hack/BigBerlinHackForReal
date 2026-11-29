@@ -1,22 +1,7 @@
-.terrain-controls {
-  position: absolute;
-  top: calc(var(--inset-top) + 108px);
-  right: calc(var(--inset-right) + var(--space-xs));
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: var(--space-xs);
-  max-width: 220px;
-  pointer-events: none;
-}
-
-.terrain-controls > * {
-  pointer-events: auto;
-}
+.terrain-controls { display: contents; }
 
 .terrain-buttons {
   display: flex;
-  flex-direction: column;
   overflow: hidden;
   border-radius: var(--radius-tile);
 }
@@ -35,7 +20,7 @@
 }
 
 .terrain-toggle + .terrain-toggle {
-  border-top: 1px solid var(--divider);
+  border-inline-start: 1px solid var(--divider);
 }
 
 .terrain-toggle[aria-pressed='true'] {

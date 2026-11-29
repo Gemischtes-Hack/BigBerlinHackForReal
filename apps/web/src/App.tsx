@@ -32,7 +32,7 @@ const EDGE_WIDE = 24;
 const EDGE_COMPACT = 12;
 const GAP = 12;
 const ZOOM_CONTROL_WIDTH = 52;
-const MOBILE_TOOLBAR_HEIGHT = 52;
+const TOOLBAR_HEIGHT = 52;
 
 interface Box {
   width: number;
@@ -87,10 +87,10 @@ function Workspace({ forecast, action, status }: { forecast: ReactNode; action?:
     () =>
       compact
         ? // The zoom buttons sit at the right edge of the free space; keep the route beside them.
-          { top: toolbarTop + MOBILE_TOOLBAR_HEIGHT, right: EDGE_COMPACT + (webgl ? ZOOM_CONTROL_WIDTH : 0), bottom: sheetHeight, left: EDGE_COMPACT }
+          { top: toolbarTop + TOOLBAR_HEIGHT, right: EDGE_COMPACT + (webgl ? ZOOM_CONTROL_WIDTH : 0), bottom: sheetHeight, left: EDGE_COMPACT }
         : {
-            top: toolbarTop,
-            right: EDGE_WIDE,
+            top: EDGE_WIDE + TOOLBAR_HEIGHT,
+            right: EDGE_WIDE + (webgl ? ZOOM_CONTROL_WIDTH : 0),
             bottom: profile.height + EDGE_WIDE + GAP,
             left: inspector.width + EDGE_WIDE + GAP,
           },
@@ -109,6 +109,7 @@ function Workspace({ forecast, action, status }: { forecast: ReactNode; action?:
 
   const insetStyle = {
     '--map-toolbar-top': `${toolbarTop}px`,
+    '--inspector-top': `${toolbarTop}px`,
     '--inset-top': `${insets.top}px`,
     '--inset-right': `${insets.right}px`,
     '--inset-bottom': `${insets.bottom}px`,
@@ -118,11 +119,10 @@ function Workspace({ forecast, action, status }: { forecast: ReactNode; action?:
   return (
     <div className="app" data-layout={compact ? 'compact' : 'wide'} style={insetStyle}>
       <MapView insets={insets} theme={preferences.theme} basemap={preferences.basemap}
-        compactLayerControl={compact && webgl ? <DisplayControls preferences={preferences} mapHasLayers compact /> : undefined} />
+        layerControl={webgl ? <DisplayControls preferences={preferences} mapHasLayers compact={compact} /> : undefined} />
 
       <div className="top-bar" ref={topRef}>
         <TourHeader action={action} status={status} compact={compact} />
-        {!compact && <DisplayControls preferences={preferences} mapHasLayers={webgl} compact={false} />}
       </div>
 
       {compact ? (
