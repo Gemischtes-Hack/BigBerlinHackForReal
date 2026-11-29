@@ -60,7 +60,8 @@ check "bucket listing not public (expect 401/403)" '[[ $code == 401 || $code == 
 
 # 4. live bundle: every shell file the service worker precaches, scanned for key patterns and exact values
 mkdir -p "$TMP/live"
-for p in $(grep -o -E '[`"]/[^`"]+\.(js|mjs|css|json|webmanifest|html)[`"]' "$TMP/sw.js" | tr -d '`"' | sort -u) /sw.js; do
+# The precache list is a quoted array in older builds and one comma-joined string since the route split.
+for p in $(grep -o -E '/[A-Za-z0-9_][A-Za-z0-9_./-]*\.(js|mjs|css|json|webmanifest|html)' "$TMP/sw.js" | sort -u) /sw.js; do
   mkdir -p "$TMP/live$(dirname "$p")"
   curl -s -o "$TMP/live$p" "$URL$p"
 done
