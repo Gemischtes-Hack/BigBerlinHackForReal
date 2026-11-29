@@ -1,0 +1,15 @@
+root ::= c-verspaetung | c-pause | c-abstieg | c-umkehr | c-tageslicht | c-finde | c-ankunft | c-rest | c-position | c-wetter | c-stellen | c-notfall | c-unklar
+c-verspaetung ::= "{\"befehl\":\"verspaetung\"" ",\"minuten\":" (minuten) ",\"richtung\":" ("\"spaeter\"" | "\"frueher\"") "}"
+c-pause ::= "{\"befehl\":\"pause\"" ",\"minuten\":" (minuten) "}"
+c-abstieg ::= "{\"befehl\":\"abstieg\"" ",\"grund\":" ("\"schmerz\"" | "\"muede\"" | "\"wetter\"" | "\"zeit\"" | "null") ",\"art\":" ("\"kurz\"" | "\"sanft\"") "}"
+c-umkehr ::= "{\"befehl\":\"umkehr\"" "}"
+c-tageslicht ::= "{\"befehl\":\"tageslicht\"" ",\"frage\":" ("\"dunkel\"" | "\"hell\"" | "\"ankunft\"") "}"
+c-finde ::= "{\"befehl\":\"finde\"" ",\"was\":" ("\"wasser\"" | "\"huette\"" | "\"einkehr\"" | "\"unterstand\"" | "\"haltestelle\"" | "\"wc\"") ",\"richtung\":" ("\"egal\"" | "\"voraus\"" | "\"zurueck\"") "}"
+c-ankunft ::= "{\"befehl\":\"ankunft\"" ",\"ziel\":" ("\"ende\"" | "\"hoechster_punkt\"" | "\"huette\"") "}"
+c-rest ::= "{\"befehl\":\"rest\"" ",\"was\":" ("\"strecke\"" | "\"zeit\"" | "\"aufstieg\"" | "\"abstieg\"" | "\"morgen\"") "}"
+c-position ::= "{\"befehl\":\"position\"" ",\"was\":" ("\"ort\"" | "\"hoehe\"" | "\"empfang\"" | "\"gipfel\"") "}"
+c-wetter ::= "{\"befehl\":\"wetter\"" ",\"wann\":" ("\"jetzt\"" | "\"spaeter\"" | "\"hoechster_punkt\"" | "\"ende\"" | "\"lawinen\"") "}"
+c-stellen ::= "{\"befehl\":\"stellen\"" "}"
+c-notfall ::= "{\"befehl\":\"notfall\"" "}"
+c-unklar ::= "{\"befehl\":\"unklar\"" ",\"grund\":" ("\"unverstaendlich\"" | "\"ausserhalb\"" | "\"beurteilung\"") "}"
+minuten ::= "null" | [1-9] | [1-9] [0-9] | [1-9] [0-9] [0-9] | "1" [0-4] [0-9] [0-9]

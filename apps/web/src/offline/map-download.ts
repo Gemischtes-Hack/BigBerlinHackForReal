@@ -21,6 +21,29 @@ export async function prepareDownloadMap(tour: Tour): Promise<DownloadMap> {
   return body;
 }
 
+const TILE_UNAVAILABLE = 'Eine benötigte Kartenkachel war nicht verfügbar. Ein bestehender Download bleibt erhalten.';
+/** Pauses before the second, third and fourth try of a tile. */
+export const TILE_RETRY_MS = [1000, 3000, 6000];
+
+/**
+ * One tile from the tile proxy. A busy or failing upstream (429, 5xx), a
+ * timeout or a dropped connection gets a few more tries with growing pauses,
+ * so a single hiccup does not cancel a download of several hundred tiles.
+ */
+async function fetchTile(url: string, signal: AbortSignal): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    const last = attempt >= TILE_RETRY_MS.length;
+    try {
+      const response = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(17_000)]) });
+      if (last || (response.status !== 429 && response.status < 500)) return response;
+    } catch (error) {
+      if (last || signal.aborted) throw error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, TILE_RETRY_MS[attempt]));
+    signal.throwIfAborted();
+  }
+}
+
 export async function downloadMapFiles(map: DownloadMap, signal: AbortSignal): Promise<PackFile[]> {
   const vector = map.format === 'vector';
   const suffix = vector ? 'pbf' : 'png';
@@ -42,17 +65,13 @@ export async function downloadMapFiles(map: DownloadMap, signal: AbortSignal): P
       const tile = map.tiles[index++];
       if (!tile) break;
       const { z, x, y } = tile;
-      const url = `/api/maps/base/${z}/${x}/${y}`;
-      const fetchTile = () => fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(17_000)]) });
-      let response = await fetchTile();
-      if (response.status === 429) {
-        await new Promise((resolve) => setTimeout(resolve, 1000));
+      const response = await fetchTile(`/api/maps/base/${z}/${x}/${y}`, signal).catch((error: unknown) => {
         signal.throwIfAborted();
-        response = await fetchTile();
-      }
+        throw new Error(TILE_UNAVAILABLE, { cause: error });
+      });
       const empty = vector && response.status === 204;
       if (!response.ok || (!empty && response.headers.get('content-type')?.split(';')[0] !== contentType)) {
-        throw new Error('Eine benötigte Kartenkachel war nicht verfügbar. Ein bestehender Download bleibt erhalten.');
+        throw new Error(TILE_UNAVAILABLE);
       }
       // A vector tile with no layers is encoded as an empty layer with a version, so MapLibre can parse it.
       const data = empty ? Uint8Array.from([26, 9, 120, 2, 10, 5, 101, 109, 112, 116, 121]) : new Uint8Array(await response.arrayBuffer());

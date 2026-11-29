@@ -1,0 +1,31 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\n  \"sentences\": [\n    {\n      \"text\": \"The tour from Zermatt to Schwarzsee comprises 3 stages, 6.8 km, 983 m of ascent, and 8 m of descent, starting Saturday 10/10 at 08:00 with arrival at 12:40.\",\n      \"factIds\": [\"f1\"]\n    },\n    {\n      \"text\": \"This is an invented example and not meant for navigation.\",\n      \"factIds\": [\"f2\"]\n    },\n    {\n      \"text\": \"Caution is noted for icing (\\\"Vereisung im Schatten\\\") on stage 2, km 0.5 to 1, with a time window until 10:00, which as planned you pass at 09:53, inside the window.\",\n      \"factIds\": [\"f6\"]\n    },\n    {\n      \"text\": \"There is a hazard of exposure (\\\"Ausgesetzte Passage\\\") on stage 3, km 1.5 to 1.9, reached around 11:43 as planned.\",\n      \"factIds\": [\"f7\"]\n    },\n    {\n      \"text\": \"Weather from Beispielmodell A (Wander Beispieldaten), issued Friday 09/10 at 17:00 and valid until Sunday 11/10 at 02:00, shows 2 to 4 °C, wind up to 11 km/h, gusts up to 19 km/h, precipitation up to 0.2 mm/h, and a freezing level from 2140 m, though the source covers only part of the route.\",\n      \"factIds\": [\"f8\"]\n    },\n    {\n      \"text\": \"Not checked: Weather, Beispielmodell B (Wander Beispieldaten), with the source note: \\\"Die Quelle war beim Abruf nicht erreichbar (Zeitüberschreitung).\\\"\",\n      \"factIds\": [\"f13\"]\n    },\n    {\n      \"text\": \"Not assessed on stage 3, km 0 to 2.5: storm, lightning, heat, cold, fog, recent snow, rain on snow, icing, with the source note: \\\"Wetter für diesen Abschnitt nicht geprüft.\\\"\",\n      \"factIds\": [\"f14\"]\n    },\n    {\n      \"text\": \"Sunset on Saturday 10/10 is at 18:53, the last arrival that day is at 12:40, 6 hours 13 minutes before sunset, and civil dusk ends at 19:23.\",\n      \"factIds\": [\"f9\"]\n    },\n    {\n      \"text\": \"Timetables and last connections are not stored with this tour.\",\n      \"factIds\": [\"f12\"]\n    }\n  ]\n}",
+            "thoughtSignature": "Ep8BCpwBAVjVB3uSt5uoABRv26WMDqqmQo4EEt/GW9H9Qo84eJ0JKmGZhew2emgKGA8l8FVGb6znoa17YzdUVjtKGY6SVD7RNwxhLi8GPdk026wx+5qkH2OzD+fmAMSKU33n9asZYmz3AyyQqUc7b1tU+3zOq+Xy8nI8tymzEbIIb8BB9UIWpm+H1LjDpyRXVdGtggvrmxBiDzdBl7CP3QoJ"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 1006,
+    "candidatesTokenCount": 643,
+    "totalTokenCount": 1649,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 1006
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "modelVersion": "gemini-3.8-flash",
+  "responseId": "EJALa6OCI8aIxs0PgsS4sAs"
+}

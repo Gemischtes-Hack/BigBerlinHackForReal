@@ -1,5 +1,6 @@
 import type { Tour as ContractTour } from '@wander/contracts';
 import type { HikerProfile, Intent, Itinerary, Plan, PlanWarning, RevisionAction, TripMeta, TripOverrides } from '@wander/planning';
+import { apiStatusText } from '../ui/session.ts';
 
 /** Server-side API base. Contains no secrets; provider keys live only in apps/api. */
 export const PLANNING_API = '/api';
@@ -49,14 +50,27 @@ export type StreamEvent =
 
 export type OnProgress = (step: string, detail?: string) => void;
 
+export const OFFLINE_MESSAGE = 'Keine Verbindung. Zum Planen braucht Wander Internet; heruntergeladene Touren öffnest du unter „Meine Touren“.';
+export const UNREACHABLE_MESSAGE = 'Der Planungsdienst ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.';
+
+/** Sends a planning request; a request that cannot reach the server fails with a message for the hiker, not the browser's. */
+async function send(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (error) {
+    if (init.signal?.aborted) throw error;
+    throw new Error(globalThis.navigator?.onLine === false ? OFFLINE_MESSAGE : UNREACHABLE_MESSAGE, { cause: error });
+  }
+}
+
 async function post(path: string, body: unknown, signal: AbortSignal, onProgress: OnProgress): Promise<PlanResult> {
-  const res = await fetch(`${PLANNING_API}${path}`, {
+  const res = await send(`${PLANNING_API}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-wander-request-id': crypto.randomUUID() },
     body: JSON.stringify(body),
     signal,
   });
-  if (!res.ok || !res.body) throw new Error(`API ${res.status}`);
+  if (!res.ok || !res.body) throw new Error(apiStatusText(res.status));
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = '';
   for (;;) {
@@ -84,14 +98,14 @@ export const requestRevision = (plan: PlanResult, action: RevisionAction, signal
 
 /** One measured itinerary as a contract tour (one stage per day), plus the trip data that is not part of the contract. */
 export async function requestTour(plan: PlanResult, itineraryId: string, signal?: AbortSignal): Promise<{ tour: ContractTour; trip: TripMeta }> {
-  const res = await fetch(`${PLANNING_API}/planning/tour`, {
+  const res = await send(`${PLANNING_API}/planning/tour`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ plan, itineraryId }),
     signal,
   });
   const body = (await res.json().catch(() => ({}))) as { tour?: ContractTour; trip?: TripMeta; error?: string };
-  if (!res.ok || !body.tour) throw new Error(body.error ?? `API ${res.status}`);
+  if (!res.ok || !body.tour) throw new Error(body.error ?? apiStatusText(res.status));
   const days = body.tour.stages.length;
   return { tour: body.tour, trip: body.trip ?? { days, groupSize: plan.intent.groupSize?.value ?? 1, children: plan.intent.children?.value ?? false } };
 }

@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { colors, type ThemeName } from '@wander/theme';
 import { Anchored, Callout } from '../../map/MapAnchors.tsx';
 import { MapLocation } from '../../map/MapLocation.tsx';
+import { startCreditsClosed } from '../../map/credits.ts';
 import { deviceMarker } from '../../map/deviceMarker.ts';
+import { NO_FOCUS, placeFocus, showFrame, type MapFocus } from '../../map/focus.ts';
 import { buildStyle as buildSharedStyle } from '../../map/style.ts';
 import { createEmitter, SurfaceContext, type Surface } from '../../map/surface.ts';
 import { isPoiOverview, visiblePois } from '../../map/visiblePois.ts';
@@ -11,11 +13,11 @@ import { CenterRouteIcon } from '../../ui/icons.tsx';
 import { usePreferences } from '../../ui/hooks.ts';
 
 import { addProtocol, AttributionControl, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl';
-import type { GeoJSONSource, GeoJSONSourceSpecification, LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
+import type { FilterSpecification, GeoJSONSource, GeoJSONSourceSpecification, LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 
-import { packAssetUrl, readPackTile } from '../client.ts';
+import { readPackTile } from '../client.ts';
 import type { Poi, Tour, TourFeatureCollection } from '@wander/contracts';
 
 import type { MapDescriptor } from '../pack-documents.ts';
@@ -23,8 +25,9 @@ import { CloseIcon } from '../../ui/icons.tsx';
 import { PoiMarker, PoiReadout } from '../../ui/poi.tsx';
 import { routeBounds } from '../tour-distance.ts';
 
-// Published builds normally serve tiles through the worker. Vite development
-// and the first page before worker activation can already read installed tiles.
+// Tiles are read from device storage on the page. Safari's service worker
+// drops some of the map worker's tile requests ("internal error"), which left
+// holes in a complete download.
 setWorkerUrl(workerUrl);
 addProtocol('wander-pack', async ({ url }, controller) => {
   const path = new URL(url);
@@ -32,9 +35,7 @@ addProtocol('wander-pack', async ({ url }, controller) => {
   controller.signal.throwIfAborted();
   return { data };
 });
-const tileUrl = (id: string, path: string) => navigator.serviceWorker?.controller
-  ? packAssetUrl(id, path)
-  : `wander-pack://${id}/${path}`;
+const tileUrl = (id: string, path: string) => `wander-pack://${id}/${path}`;
 
 interface Props {
   tourId: string;
@@ -47,12 +48,14 @@ interface Props {
   /** Position highlighted from the profile. */
   marker: [number, number] | undefined;
   location?: [number, number] | undefined;
+  /** The part of the tour an answer is about (field companion); drawn over the route and framed. */
+  focus?: MapFocus | null | undefined;
 }
 
 const emptyRoute = { line: { coordinates: [], at: [], totalM: 0 }, others: [], intervals: [], selected: null };
 
 /** The stored source supplies the tiles; the common style supplies the cartography. */
-function buildStyle({ tourId, overlay, descriptor, online }: Props, theme: ThemeName, relief = false): StyleSpecification {
+function buildStyle({ tourId, overlay, descriptor, online, focus }: Props, theme: ThemeName, relief = false): StyleSpecification {
   const c = colors[theme];
   const vector = descriptor?.basemap.format === 'vector';
   const shared = buildSharedStyle({ theme, basemap: vector ? 'simple' : 'topo', route: emptyRoute, contours: null });
@@ -84,8 +87,9 @@ function buildStyle({ tourId, overlay, descriptor, online }: Props, theme: Theme
       ...(dem ? { hillshade: dem, terrain: dem } : {}),
       // Handed over as an object read from device storage, so the map's worker needs no network path of its own.
       tour: { type: 'geojson', data: overlay as unknown as GeoJSONSourceSpecification['data'] },
+      ...(focus !== undefined ? { focus: { type: 'geojson' as const, data: (focus?.data ?? NO_FOCUS) as unknown as GeoJSONSourceSpecification['data'] } } : {}),
     },
-    layers: [
+    layers: ((layers: LayerSpecification[]) => (focus !== undefined ? placeFocus(layers, theme) : layers))([
       { id: 'land', type: 'background', paint: { 'background-color': c.land } },
       ...(basemap ? baseLayers.filter((entry) => entry.type !== 'symbol') : []),
       ...(dem ? [{ id: 'hillshade', type: 'hillshade' as const, source: 'hillshade', paint: { 'hillshade-exaggeration': 0.3, 'hillshade-shadow-color': c.contour } }] : []),
@@ -106,14 +110,15 @@ function buildStyle({ tourId, overlay, descriptor, online }: Props, theme: Theme
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: layer('route-line').paint,
       },
-      {
+      // the field map (with a focus) shows hazard stretches only in answers about them
+      ...(focus !== undefined ? [] : [{
         id: 'hazards',
-        type: 'line',
+        type: 'line' as const,
         source: 'tour',
-        filter: ['==', ['get', 'feature'], 'hazard'],
-        layout: { 'line-cap': 'butt' },
-        paint: { 'line-color': ['match', ['get', 'severity'], 'hazard', c.hazard, c.caution], 'line-width': 6, 'line-dasharray': [1, 0.6] },
-      },
+        filter: ['==', ['get', 'feature'], 'hazard'] as FilterSpecification,
+        layout: { 'line-cap': 'butt' as const },
+        paint: { 'line-color': ['match', ['get', 'severity'], 'hazard', c.hazard, c.caution] as unknown as string, 'line-width': 6, 'line-dasharray': [1, 0.6] },
+      } satisfies LayerSpecification]),
       {
         id: 'stops',
         type: 'circle',
@@ -121,7 +126,7 @@ function buildStyle({ tourId, overlay, descriptor, online }: Props, theme: Theme
         filter: ['==', ['get', 'feature'], 'stop'],
         paint: { 'circle-radius': 5, 'circle-color': c.inspector, 'circle-stroke-color': c.textPrimary, 'circle-stroke-width': 2 },
       },
-    ],
+    ]),
   };
 }
 
@@ -234,6 +239,7 @@ export function MapPanel(props: Props) {
     map.on('resize', emitter.emit);
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
     map.addControl(new AttributionControl({ compact: true, customAttribution: attribution }), 'bottom-right');
+    startCreditsClosed(map, container.current);
     map.on('error', (event) => {
       if ('sourceId' in event) setFailedTiles((count) => count + 1);
     });
@@ -271,6 +277,19 @@ export function MapPanel(props: Props) {
     const map = mapRef.current;
     if (state === 'ready') map?.getSource<GeoJSONSource>('tour')?.setData(props.overlay as unknown as GeoJSONSourceSpecification['data']);
   }, [props.overlay, state]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const focus = props.focus;
+    if (!map || state !== 'ready' || focus === undefined) return;
+    map.getSource<GeoJSONSource>('focus')?.setData((focus?.data ?? NO_FOCUS) as unknown as GeoJSONSourceSpecification['data']);
+    const frame = focus?.frame ?? [];
+    const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500;
+    // room for the controls on top and at the right, so no pin sits under them, and for what lies over the map below
+    const height = map.getContainer().clientHeight;
+    const padding = { top: 64, right: 72, bottom: Math.max(40, Math.min(focus?.cover?.bottom ?? 0, height - 64 - 48)), left: 64 };
+    showFrame(map, frame, padding, duration);
+  }, [props.focus, state]);
 
   useEffect(() => {
     const map = mapRef.current;

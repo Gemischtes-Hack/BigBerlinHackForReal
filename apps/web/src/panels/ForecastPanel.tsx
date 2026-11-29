@@ -142,12 +142,17 @@ export function ForecastPanel({ state, shiftMin, onShift, farOut = false }: { st
           <summary>Modelle, Lücken und Quelle</summary>
           {!verdict.suggested && <ul>{verdict.reasons.map((reason) => <li key={reason.text}>{reason.text}</li>)}</ul>}
           <ul className="forecast-models" data-testid="forecast-models">
-            {verdict.models.map((model) => (
-              <li key={model.evidenceId} data-outcome={model.outcome}>
-                <strong>{model.modelName}</strong>{' '}
-                {model.okRuns !== null ? `${model.okRuns} von ${model.runs} Läufen` : `${model.runs} Läufe`} · {OUTCOME_LABEL[model.outcome]}
-              </li>
-            ))}
+            {verdict.models.map((model) => {
+              const source = model.product === 'ensemble' ? undefined : verdict.evidence.find((entry) => entry.id === model.evidenceId);
+              return (
+                <li key={model.evidenceId} data-outcome={model.outcome} data-testid={`forecast-model-${model.evidenceId}`}>
+                  <strong>{model.modelName}</strong>{' '}
+                  {model.okRuns !== null ? `${model.okRuns} von ${model.runs} Läufen` : model.product === 'ensemble' ? `${model.runs} Läufe` : '1 Lauf'} · {OUTCOME_LABEL[model.outcome]}
+                  {source && <> · {source.provider.name} · abgerufen {format.stamp(source.checkedAt, zone)} Uhr</>}
+                  {source && model.reason && <> · {model.reason}</>}
+                </li>
+              );
+            })}
           </ul>
           {verdict.notChecked.length > 0 && (
             <ul className="unassessed-list" data-testid="forecast-gaps" aria-label="Nicht geprüft">
@@ -164,7 +169,8 @@ export function ForecastPanel({ state, shiftMin, onShift, farOut = false }: { st
 
       {data && (
         <p className="forecast-meta" data-testid="forecast-source">
-          <strong>Quelle:</strong> Open-Meteo-Ensembles, SLF-Bulletin{verdict?.evidence.some((entry) => entry.provider.id === 'met-no') ? ', MET Norway' : ''} ·{' '}
+          <strong>Quelle:</strong> Open-Meteo-Ensembles, SLF-Bulletin{verdict?.evidence.some((entry) => entry.provider.id === 'met-no') ? ', MET Norway' : ''}
+          {verdict?.evidence.some((entry) => entry.provider.id === 'google-weather' && entry.status === 'ok') ? ', Google Weather' : ''} ·{' '}
           {data.source === 'recorded' && data.recordedAt
             ? `Aufzeichnung vom ${format.stamp(data.recordedAt, zone)} Uhr, nicht aktuell`
             : `abgerufen ${format.stamp(verdict?.evidence.find((e) => e.kind === 'weather')?.checkedAt ?? new Date().toISOString(), zone)} Uhr`}

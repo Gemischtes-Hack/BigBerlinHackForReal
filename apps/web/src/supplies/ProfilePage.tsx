@@ -13,6 +13,7 @@ import {
 import { SuppliesError, loadProfile, saveGear, saveProfile } from './client.ts';
 import { SAMPLE_TRIP } from './sample.ts';
 import { TripSupplies } from './TripSupplies.tsx';
+import { ContactCard } from '../share/ContactCard.tsx';
 import './supplies.css';
 
 const num = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
@@ -217,10 +218,10 @@ function GearList({ initial }: { initial: MyGearItem[] }) {
         <div className="gear-groups">
           {byCategory.map(({ category, list }) => (
             <section key={category} className="gear-group" aria-label={category}>
-              <h4>
+              <h3>
                 {category}
                 <span className="sup-muted"> · {num.format(gearWeightG(list) / 1000)} kg</span>
-              </h4>
+              </h3>
               <ul>
                 {list.map((item) =>
                   editing?.id === item.id ? (
@@ -265,7 +266,7 @@ function GearList({ initial }: { initial: MyGearItem[] }) {
       )}
 
       <div className="gear-add">
-        <h4 className="sup-h4">Teil hinzufügen</h4>
+        <h3 className="sup-h4">Teil hinzufügen</h3>
         <GearForm
           idPrefix="add"
           draft={draft}
@@ -313,6 +314,9 @@ export function ProfilePage() {
           <a href="#profil" onClick={(e) => (e.preventDefault(), document.getElementById('pro-gear')?.scrollIntoView({ behavior: 'smooth' }))}>
             Mein Gear
           </a>
+          <a href="#profil" onClick={(e) => (e.preventDefault(), document.getElementById('pro-kontakt')?.scrollIntoView({ behavior: 'smooth' }))}>
+            Notfallkontakt
+          </a>
           <a href="#profil" onClick={(e) => (e.preventDefault(), document.getElementById('pro-probe')?.scrollIntoView({ behavior: 'smooth' }))}>
             Probelauf
           </a>
@@ -357,6 +361,14 @@ export function ProfilePage() {
               <p className="sup-muted">Was du schon besitzt. Änderungen werden sofort gespeichert.</p>
             </div>
             <GearList initial={doc.gear} />
+          </section>
+
+          <section className="pro-card" id="pro-kontakt" aria-labelledby="pro-kontakt-h">
+            <div className="pro-card-head">
+              <h2 id="pro-kontakt-h">Notfallkontakt</h2>
+              <p className="sup-muted">Bekommt beim Teilen deinen Tourplan und deine Ankunft per SMS. Freiwillig und nur mit Zustimmung der Person.</p>
+            </div>
+            <ContactCard />
           </section>
 
           <section className="pro-card" id="pro-probe" aria-labelledby="pro-probe-h">

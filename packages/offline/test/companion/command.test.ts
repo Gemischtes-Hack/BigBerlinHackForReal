@@ -25,7 +25,7 @@ test('thirteen commands, each with its fields in a fixed order', () => {
 
 test('every allowed line is a valid command, and the field table matches the schema', () => {
   const lines = commandLines();
-  assert.equal(lines.length, 56);
+  assert.equal(lines.length, 60);
   for (const line of lines) {
     const command = parseCommand(line.replace('#', '40'));
     assert.ok(command, line);

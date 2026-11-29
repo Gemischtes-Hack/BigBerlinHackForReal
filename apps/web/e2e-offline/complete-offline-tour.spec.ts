@@ -96,9 +96,8 @@ test('a saved tour reopens after the app is closed, with the host gone and the n
 
   // Nothing reached the host after it went away.
   expect(phone.server.requests.length).toBe(requestsBefore);
+  // Map tiles are read from device storage on the page; other pack files come from the worker.
   if (browserName === 'chromium') {
-    const tiles = packResponses.filter((response) => response.url.endsWith('.png'));
-    expect(tiles.length).toBeGreaterThan(8);
     expect(packResponses.every((response) => response.status === 200 && response.fromWorker)).toBe(true);
   }
 

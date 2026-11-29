@@ -187,7 +187,8 @@
             "strecke",
             "zeit",
             "aufstieg",
-            "abstieg"
+            "abstieg",
+            "morgen"
           ]
         }
       },
@@ -206,7 +207,9 @@
         "was": {
           "enum": [
             "ort",
-            "hoehe"
+            "hoehe",
+            "empfang",
+            "gipfel"
           ]
         }
       },
@@ -227,7 +230,8 @@
             "jetzt",
             "spaeter",
             "hoechster_punkt",
-            "ende"
+            "ende",
+            "lawinen"
           ]
         }
       },

@@ -65,10 +65,13 @@ For hosted sign-in, copy the API settings you need from the [environment example
 | `VONAGE_API_KEY` | API key for the account used by Vonage Verify. |
 | `VONAGE_API_SECRET` | API secret for that account. |
 | `DATABASE_URL` | PostgreSQL connection URL for accounts, profile, gear and tours. Store it in the host secret store when deploying. |
+| `SHARE_SMS_MODE` | Leave empty for test mode: **Tourplan teilen** only shows and logs the SMS text. `live` sends through the Vonage Messages API with the key above. Local test mode always stays in test mode. |
+| `VONAGE_SMS_FROM` | Optional sender name for those SMS, default `Wander`. |
+| `WANDER_PUBLIC_URL` | Optional origin for share links. By default the link uses the address the browser used. |
 
 Local `npm run dev` uses embedded PostgreSQL and the same SQL schema as the hosted API. Set `WANDER_DEV_DATABASE_URL` to use a separate PostgreSQL server. Accounts, profile, gear, measured tours and per-tour supply results are stored in the database. The embedded database starts with a fresh test account if only legacy JSON files exist.
 
-Optional server-side values are `GEMINI_API_KEY` for interpreting free-text requests, `TAVILY_API_KEY` for finding source pages, and `GRADIUM_API_KEY` for speech transcription. Planning uses a rules-based parser without Gemini and still needs network access to geocoding and routing services. Keep credentials in the API environment.
+Optional server-side values are `GEMINI_API_KEY` for interpreting free-text requests and rephrasing tour briefings, `TAVILY_API_KEY` for finding source pages, and `GRADIUM_API_KEY` for speech transcription and reading briefings aloud. Without Gemini, briefings use the fixed template. Planning uses a rules-based parser without Gemini and still needs network access to geocoding and routing services. Keep credentials in the API environment.
 
 Set `OPEN_METEO_API_KEY` for dedicated Open-Meteo ensemble and historical data on an applicable plan. The public API can pause forecasts when its daily allowance is exhausted. For a second independent ensemble source, request a Meteomatics trial with individual `ecmwf-ens` members. [Meteomatics ensemble access](https://www.meteomatics.com/en/api/request/optional-parameters/ensemble-member-selection/)
 

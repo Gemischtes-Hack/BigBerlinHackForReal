@@ -203,6 +203,37 @@
   }
 }
 
+/* Narrow phones and 200 % zoom: the logo gives way and long labels wrap; below that only the icons stay visible. */
+@media (max-width: 359px) {
+  .shell-brand {
+    display: none;
+  }
+
+  .shell-nav a {
+    min-width: 0;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.1;
+  }
+}
+
+@media (max-width: 319px) {
+  .shell-header {
+    gap: 4px;
+    padding-left: max(6px, env(safe-area-inset-left, 0px));
+    padding-right: max(6px, env(safe-area-inset-right, 0px));
+  }
+
+  .shell-nav a span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 .shell-actions { display: flex; align-items: center; gap: 6px; flex: none; }
 .shell-appearance {
   display: grid;
@@ -216,3 +247,56 @@
   cursor: pointer;
 }
 .shell-appearance-popover { z-index: 60; }
+
+/* An ended sign-in: shown under the header, above the current screen, which stays as it is. */
+.shell-session {
+  position: fixed;
+  z-index: 55;
+  top: calc(var(--shell-height) + env(safe-area-inset-top, 0px) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--color-inspector);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+  color: var(--color-text-primary);
+  font-family: var(--font-family);
+  font-size: var(--font-size-body);
+}
+
+.shell-session a {
+  color: var(--color-route);
+  font-weight: var(--font-weight-medium);
+}
+
+/* Touch targets of at least 44 px without changing how the controls look: an invisible hit area centred on each. */
+.shell-brand,
+.shell-appearance,
+.shell-account summary,
+.shell-menu-link,
+.shell-menu button {
+  position: relative;
+}
+
+.shell-brand::after,
+.shell-appearance::after,
+.shell-account summary::after,
+.shell-menu-link::after,
+.shell-menu button::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, var(--touch-target));
+  height: max(100%, var(--touch-target));
+  transform: translate(-50%, -50%);
+}
+
+/* Placeholder while a screen's code loads; it fills the page, so nothing moves when the screen appears. */
+.route-loading {
+  position: absolute;
+  inset: 0;
+  background: var(--color-land);
+}

@@ -52,6 +52,8 @@ function make(lang: Lang) {
     const s = value.toLocaleString(de ? 'de-DE' : 'en-GB', { maximumFractionDigits: digits });
     return /^-0([.,]0*)?$/.test(s) ? '0' : s;
   };
+  /** "km 7–7,2"; one number when both ends round the same ("km 7", not "km 7–7"). */
+  const kmRange = (from: number, to: number): string => (n(from) === n(to) ? `km ${n(from)}` : `km ${n(from)}–${n(to)}`);
   const dist = (km: number): string =>
     km < 0.005 ? '0 m' : km < 1 ? `${Math.max(10, Math.round(km * 100) * 10)} m` : `${n(km)} km`;
   const clock = (min: number): string =>
@@ -64,6 +66,7 @@ function make(lang: Lang) {
   return {
     lang,
     n,
+    kmRange,
     dist,
     dur,
     clock,
@@ -128,6 +131,10 @@ function make(lang: Lang) {
         ? `Stand beim Speichern (${when}). Was sich seither geändert hat, ist nicht bekannt.`
         : `As saved (${when}). Anything that changed since is not known.`,
     plannedPace: de ? 'Gerechnet mit dem geplanten Tempo ab hier.' : 'Computed at the planned pace from here.',
+    profilePace: (kind: 'leisurely' | 'child', factor: string) =>
+      de
+        ? `Gerechnet mit deinem Tempo aus dem Profil (${kind === 'child' ? 'mit Kindern' : 'gemütlich'}: Gehzeiten × ${factor}) ab hier.`
+        : `Computed at your pace from your profile (${kind === 'child' ? 'with children' : 'leisurely'}: walking times × ${factor}) from here.`,
     plannedTimes: de ? 'Zeiten nach dem gespeicherten Zeitplan der Tour.' : "Times follow the tour's saved schedule.",
 
     // daylight
@@ -167,10 +174,10 @@ function make(lang: Lang) {
 
     // hazards
     hazard: (from: number, to: number, stage: string, title: string, severe: boolean, window: string | null) =>
-      `km ${n(from)}–${n(to)} (${stage}): ${title} (${severe ? (de ? 'Gefahr' : 'hazard') : de ? 'Vorsicht' : 'caution'}${window ? `, ${window}` : ''})`,
+      `${kmRange(from, to)} (${stage}): ${title} (${severe ? (de ? 'Gefahr' : 'hazard') : de ? 'Vorsicht' : 'caution'}${window ? `, ${window}` : ''})`,
     windowUntil: (at: string) => (de ? `bis ${at}` : `until ${at}`),
     windowFrom: (at: string) => (de ? `ab ${at}` : `from ${at}`),
-    windowBetween: (from: string, to: string) => (de ? `${from}–${to}` : `${from}–${to}`),
+    windowBetween: (from: string, to: string) => (from === to ? (de ? 'ganztägig' : 'all day') : `${from}–${to}`),
     unassessed: (stage: string, categories: string, reason: string) =>
       de ? `${stage}: ${categories} nicht beurteilt. ${reason}` : `${stage}: ${categories} not assessed. ${reason}`,
 
@@ -245,10 +252,51 @@ function make(lang: Lang) {
     // arrival
     arrivalTitle: de ? 'Ankunft' : 'Arrival',
     arriveAt: (name: string, at: string) => (de ? `${name}: gegen ${at}.` : `${name}: around ${at}.`),
-    arriveIn: (name: string, d: string, at: string) =>
-      de ? `${name}: in ${d}, gegen ${at}.` : `${name}: in ${d}, around ${at}.`,
+    arriveIn: (name: string, dist: string, d: string, at: string) =>
+      de ? `${name}: ${dist}, in ${d}, gegen ${at}.` : `${name}: ${dist}, in ${d}, around ${at}.`,
+    onNextStage: (name: string, end: string, dist: string, today: string, tomorrow: string) =>
+      de
+        ? `${name} liegt auf der nächsten Etappe: ${dist} von hier über ${end}. Bis ${end} noch ${today}, dann etwa ${tomorrow}.`
+        : `${name} is on the next stage: ${dist} from here via ${end}. ${today} to ${end}, then about ${tomorrow}.`,
+    onLaterStage: (name: string, stage: number) =>
+      de
+        ? `${name} liegt auf Etappe ${stage}, nicht auf der heutigen oder der nächsten. Wähle oben Etappe ${stage}, dann rechne ich von dort.`
+        : `${name} is on stage ${stage}, not today's or the next one. Pick stage ${stage} above and I count from there.`,
+    nextStageOvernight: de
+      ? 'Die Zeit für die nächste Etappe ist die geplante Gehzeit ab ihrem Start, ohne Übernachtung.'
+      : 'The time for the next stage is its planned walking time from its start, without the night in between.',
     highest: (ele: number, km: number) =>
       de ? `Höchster Punkt (${ele} m, km ${n(km)})` : `Highest point (${ele} m, km ${n(km)})`,
+    winterRoom: (status: 'available' | 'unavailable' | 'unknown', places: number | null, confirmed: boolean) => {
+      const size = places ? (de ? ` (${places} Plätze)` : ` (${places} places)`) : '';
+      if (status === 'available') return de ? `Winterraum${size} laut Quelle offen.` : `Winter room${size} open according to the source.`;
+      if (status === 'unavailable') return de ? `Winterraum${size} laut Quelle geschlossen.` : `Winter room${size} closed according to the source.`;
+      return de
+        ? `Winterraum${size}: ${confirmed ? 'Öffnung unbekannt' : 'nur in Sekundärquellen erwähnt, nicht bestätigt'}.`
+        : `Winter room${size}: ${confirmed ? 'opening unknown' : 'only mentioned in secondary sources, not confirmed'}.`;
+    },
+    headsHazardNow: (name: string, from: number, to: number) =>
+      de ? `Jetzt auf: ${name} (${kmRange(from, to)})` : `Now on: ${name} (${kmRange(from, to)})`,
+    headsHazardSoon: (name: string, d: string, from: number, to: number) =>
+      de ? `${name} in etwa ${d} (${kmRange(from, to)})` : `${name} in about ${d} (${kmRange(from, to)})`,
+    headsNoCoverage: (from: number, to: number, d: string | null) =>
+      de
+        ? `Kein Mobilnetz ${kmRange(from, to)}${d ? ` (in etwa ${d})` : ' (jetzt)'}: 112 geht nur, wo ein Netz ist.`
+        : `No mobile coverage ${kmRange(from, to)}${d ? ` (in about ${d})` : ' (now)'}: 112 needs some network.`,
+    headsLastTrain: (stop: string, last: string, at: string) =>
+      de
+        ? `Letzte Abfahrt ab ${stop} um ${last}; auf dem schnellsten Weg dorthin an um ${at}.`
+        : `Last departure from ${stop} at ${last}; by the quickest way there you arrive at ${at}.`,
+    headsDusk: (late: boolean, set: string) =>
+      de
+        ? late
+          ? `Ankunft nach Sonnenuntergang (${set}) bei diesem Tempo.`
+          : `Weniger als 60 min Tageslicht-Reserve bei Ankunft (Sonnenuntergang ${set}).`
+        : late
+          ? `Arrival after sunset (${set}) at this pace.`
+          : `Daylight reserve below 60 min at arrival (sunset ${set}).`,
+    passAt: (name: string, ele: number | null, km: number) =>
+      ele === null ? `${name} (km ${n(km)})` : `${name} (${Math.round(ele)} m, km ${n(km)})`,
     behind: (name: string) => (de ? `${name}: liegt schon hinter euch.` : `${name}: already behind you.`),
 
     // places
@@ -305,6 +353,24 @@ function make(lang: Lang) {
       de
         ? `${name}: auf der Route ${along} ${ahead ? 'voraus' : 'zurück'} (etwa ${t})${side ? `, dann ${side} abseits` : ''}, ${state}.${crow ? ` Luftlinie ${crow} Richtung ${dir}.` : ' Ihr seid praktisch dort.'}`
         : `${name}: ${along} ${ahead ? 'ahead' : 'back'} along the route (about ${t})${side ? `, then ${side} off the route` : ''}, ${state}.${crow ? ` ${crow} as the crow flies to the ${dir}.` : ' You are practically there.'}`,
+    departures: (stop: string, every: string | null, last: string, to: string, asOf: string | null) =>
+      de
+        ? `Ab ${stop}: ${every ? `etwa ${every}` : 'wenige Abfahrten'}, letzte um ${last} Richtung ${to}${asOf ? ` (Fahrplan vom ${asOf})` : ''}.`
+        : `From ${stop}: ${every ? `about ${every}` : 'few departures'}, last at ${last} towards ${to}${asOf ? ` (timetable of ${asOf})` : ''}.`,
+    missedLast: (at: string, last: string) =>
+      de
+        ? ` Achtung: An um ${at}, nach der letzten Abfahrt (${last}).`
+        : ` Note: arriving ${at}, after the last departure (${last}).`,
+    tightLast: (at: string, last: string) =>
+      de
+        ? ` Knapp: An um ${at}, weniger als 30 min vor der letzten Abfahrt (${last}).`
+        : ` Tight: arriving ${at}, less than 30 min before the last departure (${last}).`,
+    noDepartures: (stop: string, asOf: string | null) =>
+      de
+        ? `Ab ${stop} laut Fahrplan keine Abfahrt${asOf ? ` (Stand ${asOf})` : ''}.`
+        : `No departures from ${stop} in the timetable${asOf ? ` (as of ${asOf})` : ''}.`,
+    every: (min: number) =>
+      min <= 35 ? (de ? 'halbstündlich' : 'every half hour') : min <= 65 ? (de ? 'stündlich' : 'hourly') : de ? `alle ${min} min` : `every ${min} min`,
     carried: (items: string) => (de ? `Laut Plan dabei: ${items}.` : `Carried according to the plan: ${items}.`),
 
     // rest and position
@@ -384,6 +450,10 @@ function make(lang: Lang) {
       : 'Ask about distance left, arrival, daylight, ways down, turning back, water, food, weather or saved spots.',
     outsideTitle: de ? 'Dafür bin ich nicht da' : 'That is not what I am for',
     notUnderstoodTitle: de ? 'Nicht verstanden' : 'Not understood',
+    rephraseTitle: de ? 'Bitte anders fragen' : 'Please rephrase',
+    rephrase: de
+      ? 'Ich weiß nicht genau, was gemeint ist. Frag bitte noch einmal mit anderen Worten, zum Beispiel „Wie weit ist es noch?“'
+      : 'I am not sure what you mean. Please ask again in other words, for example "How far is it still?"',
     noTourTitle: de ? 'Keine Tour gespeichert' : 'No tour saved',
     noTourLine: de
       ? 'Ohne gespeicherte Tour kann ich das nicht ausrechnen.'
