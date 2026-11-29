@@ -3,6 +3,7 @@ import { parseTour } from '@wander/contracts';
 import type { Position, Tour } from '@wander/contracts';
 import {
   LINE_STAGE_ID,
+  PLACES_EVIDENCE,
   annotateWith,
   bboxOf,
   enrichWith,
@@ -16,6 +17,7 @@ import {
 } from '@wander/regional';
 import type { EnrichmentData, LineAnnotation, MapData, MappedArea, MappedPlace, MappedWay, SlopeData } from '@wander/regional';
 import { stitch, wayGeometry } from '../regional/overpass.ts';
+import { fetchViewPeaks } from './peaks.ts';
 import { decodePng } from './png.ts';
 import type { Fetch } from './providers.ts';
 
@@ -382,14 +384,19 @@ async function gather(deps: EnrichDeps, lines: { stageId: string; coordinates: P
  */
 export async function enrichTour(tour: Tour, deps: EnrichDeps): Promise<Tour> {
   try {
-    const data = await gather(deps, tour.stages.map((stage) => ({ stageId: stage.id, coordinates: stage.geometry.coordinates })), tour.winter === true);
+    const lines = tour.stages.map((stage) => stage.geometry.coordinates);
+    const [data, peaks] = await Promise.all([
+      gather(deps, tour.stages.map((stage) => ({ stageId: stage.id, coordinates: stage.geometry.coordinates })), tour.winter === true),
+      // summits in view, stored beside the contract for the companion (read by @wander/offline as `landmarks`)
+      fetchViewPeaks(deps, [...new Set([...(process.env['WANDER_OVERPASS_URL'] ? [process.env['WANDER_OVERPASS_URL']] : []), ...overpassEndpoints(bboxOf(lines.flat()))])], lines, PLACES_EVIDENCE).catch(() => null),
+    ]);
     const enriched = enrichWith(tour, data);
     const check = parseTour(JSON.parse(JSON.stringify(enriched)));
     if (check.outcome === 'invalid' || check.outcome === 'incompatible') {
       console.warn('[enrich] result does not validate, tour left unchanged');
       return tour;
     }
-    return enriched;
+    return peaks?.length ? ({ ...enriched, landmarks: peaks } as Tour) : enriched;
   } catch (error) {
     console.warn('[enrich] failed, tour left unchanged:', message(error));
     return tour;
