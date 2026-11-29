@@ -58,7 +58,7 @@ export function createCompanion(options: CompanionOptions): Companion {
           : null;
       if (named && named.command !== understood.command) {
         understood.command = named.command;
-        understood.note = `Ort im Satz erkannt${named.target ? `: ${named.target}` : ''}.`;
+        understood.note = `Place named in the sentence${named.target ? `: ${named.target}` : ''}.`;
       }
       const result = answer(
         understood.command,

@@ -11,16 +11,16 @@ export async function gradiumTranscribe(pcm: Uint8Array, sampleRate: number): Pr
     headers: { 'content-type': 'application/octet-stream' },
     body: pcm as Uint8Array<ArrayBuffer>,
   });
-  if (!response.ok) throw new Error(`Spracherkennung antwortet mit ${response.status}`);
+  if (!response.ok) throw new Error(`Speech recognition answered ${response.status}`);
   return ((await response.json()) as { text?: string }).text ?? '';
 }
 
-export async function gradiumSpeak(text: string, lang: 'de' | 'en'): Promise<Blob> {
+export async function gradiumSpeak(text: string, lang: 'de' | 'en' = 'en'): Promise<Blob> {
   const response = await fetch(`${API_BASE}/voice/speak`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ text, lang }),
   });
-  if (!response.ok) throw new Error(`Sprachausgabe antwortet mit ${response.status}`);
+  if (!response.ok) throw new Error(`Speech output answered ${response.status}`);
   return response.blob();
 }

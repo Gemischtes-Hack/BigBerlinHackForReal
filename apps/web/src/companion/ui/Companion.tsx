@@ -12,7 +12,7 @@ import { fieldTour, plannedTour, rememberFieldTour } from '../../tour/planned.ts
 import { MicIcon } from '../../ui/icons.tsx';
 import type { VoiceStore } from '../../voice/offline/offline.ts';
 import { thinkingChime } from '../../voice/player.ts';
-import { CHIP_DE, CHIPS_BY_STAGE } from '../kesch-chips.ts';
+import { CHIPS_BY_STAGE } from '../kesch-chips.ts';
 import { mapFocus } from './map-focus.ts';
 import { DownloadAction } from '../../offline/SaveOffline.tsx';
 import { defaultFieldTour, KESCH_DOCUMENT_ID, KESCH_LABEL, KESCH_TOUR_ID } from './saved-tour.ts';
@@ -23,12 +23,12 @@ import './companion.css';
 
 /** Suggested questions with the command they stand for; they show their part of the tour on the map. */
 const CHIPS: { label: string; command: Command }[] = [
-  { label: 'Wie weit ist es noch?', command: { befehl: 'rest', was: 'strecke' } },
-  { label: 'Schaffen wir es vor Dunkelheit?', command: { befehl: 'tageslicht', frage: 'ankunft' } },
-  { label: 'Gibt es Wasser voraus?', command: { befehl: 'finde', was: 'wasser', richtung: 'voraus' } },
-  { label: 'Wo ist die nächste Hütte?', command: { befehl: 'finde', was: 'huette', richtung: 'egal' } },
-  { label: 'Schnellster Abstieg?', command: { befehl: 'abstieg', grund: null, art: 'kurz' } },
-  { label: 'Gefährliche Stellen voraus?', command: { befehl: 'stellen' } },
+  { label: 'How far is it still?', command: { befehl: 'rest', was: 'strecke' } },
+  { label: 'Will we make it before dark?', command: { befehl: 'tageslicht', frage: 'ankunft' } },
+  { label: 'Is there water ahead?', command: { befehl: 'finde', was: 'wasser', richtung: 'voraus' } },
+  { label: 'Where is the nearest hut?', command: { befehl: 'finde', was: 'huette', richtung: 'egal' } },
+  { label: 'Quickest way down?', command: { befehl: 'abstieg', grund: null, art: 'kurz' } },
+  { label: 'Any dangerous spots ahead?', command: { befehl: 'stellen' } },
 ];
 
 function stamp(instant: string, timeZone: string | undefined, lang: 'de' | 'en'): string {
@@ -44,14 +44,14 @@ function stamp(instant: string, timeZone: string | undefined, lang: 'de' | 'en')
 function modelLine(state: LoadState, name: string, bytes: number): string {
   switch (state.state) {
     case 'idle':
-      return `Feste Regeln verstehen die Fragen. Sprachmodell ${name} nicht geladen.`;
+      return `Fixed rules understand the questions. Language model ${name} not loaded.`;
     case 'downloading':
-      return `Sprachmodell wird gespeichert: ${Math.round(state.fraction * 100)} %${bytes ? ` von ${Math.round(bytes / 1e6)} MB` : ''}`;
+      return `Saving language model: ${Math.round(state.fraction * 100)} %${bytes ? ` of ${Math.round(bytes / 1e6)} MB` : ''}`;
     case 'loading':
     case 'preparing':
-      return 'Sprachmodell wird geladen …';
+      return 'Loading language model …';
     case 'ready':
-      return `Sprachmodell bereit (${state.detail ?? name}).`;
+      return `Language model ready (${state.detail ?? name}).`;
     case 'error':
       return state.message;
   }
@@ -89,16 +89,16 @@ function ModelNotice({ companion, online }: { companion: ReturnType<typeof useCo
   if (model.state === 'downloading') {
     return (
       <div className="notice companion-model-notice" role="status">
-        <p>Sprachmodell wird gespeichert: {Math.round(model.fraction * mb)} von {mb} MB</p>
-        <progress max={1} value={model.fraction} aria-label="Download des Sprachmodells" />
+        <p>Saving language model: {Math.round(model.fraction * mb)} of {mb} MB</p>
+        <progress max={1} value={model.fraction} aria-label="Language model download" />
       </div>
     );
   }
   if (model.state === 'error') {
     return (
       <div className="notice notice--caution companion-model-notice" role="alert">
-        <p>Sprachmodell nicht geladen: {model.message.replace(/\.?$/, '.')} Bis dahin antworten feste Regeln.</p>
-        {online && <button type="button" className="button" onClick={companion.loadModel}>Erneut versuchen</button>}
+        <p>Language model not loaded: {model.message.replace(/\.?$/, '.')} Until then, fixed rules answer.</p>
+        {online && <button type="button" className="button" onClick={companion.loadModel}>Try again</button>}
       </div>
     );
   }
@@ -106,13 +106,13 @@ function ModelNotice({ companion, online }: { companion: ReturnType<typeof useCo
   return (
     <div className="notice companion-model-notice">
       <p>
-        Für Antworten ohne Netz einmalig das Sprachmodell speichern: <strong>{mb} MB</strong>, am besten im WLAN. Bis
-        dahin antworten feste Regeln.
+        To get answers without signal, save the language model once: <strong>{mb} MB</strong>, ideally on Wi-Fi.
+        Until then, fixed rules answer.
       </p>
       {online ? (
-        <button type="button" className="button" onClick={companion.loadModel}>Sprachmodell speichern</button>
+        <button type="button" className="button" onClick={companion.loadModel}>Save language model</button>
       ) : (
-        <p>Ohne Netz geht das nicht; beim nächsten Mal mit Netz.</p>
+        <p>This needs a connection; do it next time you are online.</p>
       )}
     </div>
   );
@@ -121,11 +121,11 @@ function ModelNotice({ companion, online }: { companion: ReturnType<typeof useCo
 function voiceStoreLine(store: VoiceStore): string {
   switch (store.state) {
     case 'ready':
-      return 'Sprache ohne Netz bereit (whisper tiny.en, Phonon).';
+      return 'Offline voice ready (whisper tiny.en, Phonon).';
     case 'storing':
-      return `Sprache ohne Netz wird gespeichert: ${store.done} von ${store.total} Dateien`;
+      return `Saving offline voice: ${store.done} of ${store.total} files`;
     case 'missing':
-      return 'Sprache ohne Netz noch nicht gespeichert; das geschieht beim nächsten Besuch mit Netz.';
+      return 'Offline voice not saved yet; this happens on your next visit with a connection.';
     case 'unknown':
       return '';
   }
@@ -137,18 +137,18 @@ export function spokenText(answer: Answer): string {
 }
 
 function micLabel(phase: VoicePhase, thinking: boolean): string {
-  if (phase === 'recording') return 'Stopp & senden';
-  if (phase === 'requesting') return 'Mikrofon …';
-  if (phase === 'transcribing') return 'Wird erkannt …';
-  if (thinking) return 'Denkt nach …';
-  if (phase === 'speaking') return 'Spricht … tippen für neue Frage';
-  return 'Tippen zum Sprechen';
+  if (phase === 'recording') return 'Stop & send';
+  if (phase === 'requesting') return 'Microphone …';
+  if (phase === 'transcribing') return 'Recognising …';
+  if (thinking) return 'Thinking …';
+  if (phase === 'speaking') return 'Speaking … tap for a new question';
+  return 'Tap to speak';
 }
 
 const day = (instant: string, timeZone: string): string =>
-  new Date(instant).toLocaleDateString('de-CH', { timeZone, weekday: 'short', day: 'numeric', month: 'short' });
+  new Date(instant).toLocaleDateString('en-GB', { timeZone, weekday: 'short', day: 'numeric', month: 'short' });
 const time = (instant: string, timeZone: string): string =>
-  new Date(instant).toLocaleTimeString('de-CH', { timeZone, hour: '2-digit', minute: '2-digit' });
+  new Date(instant).toLocaleTimeString('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' });
 
 const clock = (min: number): string => {
   const m = ((Math.round(min) % 1440) + 1440) % 1440;
@@ -160,7 +160,7 @@ function DaylightBar({ daylight }: { daylight: NonNullable<AnswerFocus['daylight
   const { sunriseMin, sunsetMin, nowMin, arriveMin } = daylight;
   const at = (min: number) => `${Math.min(100, Math.max(0, (min / 1440) * 100))}%`;
   return (
-    <div className="companion-daylight" aria-label="Tageslicht">
+    <div className="companion-daylight" aria-label="Daylight">
       <div className="companion-daylight-track">
         {sunriseMin !== null && sunsetMin !== null && (
           <span className="companion-daylight-day" style={{ left: at(sunriseMin), right: `calc(100% - ${at(sunsetMin)})` }} />
@@ -189,7 +189,7 @@ function Profile({ points, hereKm }: { points: NonNullable<AnswerFocus['profile'
   const line = points.map((p, i) => `${i ? 'L' : 'M'}${x(p.km).toFixed(1)},${y(p.elevationM).toFixed(1)}`).join(' ');
   const here = points.reduce((best, p) => (Math.abs(p.km - hereKm) < Math.abs(best.km - hereKm) ? p : best), points[0]!);
   return (
-    <svg className="companion-profile" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={`Höhenprofil, du bist bei km ${hereKm.toFixed(1)}`}>
+    <svg className="companion-profile" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={`Elevation profile, you are at km ${hereKm.toFixed(1)}`}>
       <path d={`${line} L${width},${height} L0,${height} Z`} className="companion-profile-area" />
       <rect x="0" y="0" width={x(hereKm)} height={height} className="companion-profile-walked" />
       <path d={line} className="companion-profile-line" />
@@ -267,8 +267,8 @@ function AnswerCard({
           </p>
         ))}
         <p className="companion-timing">
-          {model && <span className="badge companion-on-device" data-testid="on-device">Läuft auf dem Gerät</span>}{' '}
-          {model ? 'Sprachmodell auf dem Gerät' : provisional ? 'feste Regeln, vorläufig: das Sprachmodell lädt noch' : 'feste Regeln'} · {(ms / 1000).toFixed(2)} s
+          {model && <span className="badge companion-on-device" data-testid="on-device">On device</span>}{' '}
+          {model ? 'Language model on device' : provisional ? 'fixed rules, provisional: the language model is still loading' : 'fixed rules'} · {(ms / 1000).toFixed(2)} s
         </p>
       </footer>
     </article>
@@ -392,7 +392,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
   const sosButton = useRef<HTMLButtonElement>(null);
   const [more, setMore] = useState(false);
   const exchange = companion.exchange;
-  const lang = exchange?.answer.lang ?? 'de';
+  const lang = exchange?.answer.lang ?? 'en';
   const tour = companion.active?.state === 'ready' ? companion.active.tour : null;
   const timeZone = tour?.timeZone;
   const offline = !online;
@@ -434,7 +434,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
   // on the Kesch-Trek the chips the model maps reliably for this stage
   const chips =
     bundled && companion.stages
-      ? (CHIPS_BY_STAGE[companion.stages.index + 1] ?? []).map((chip) => ({ label: CHIP_DE[chip.label] ?? chip.label, command: chip.command }))
+      ? (CHIPS_BY_STAGE[companion.stages.index + 1] ?? []).map((chip) => ({ label: chip.label, command: chip.command }))
       : CHIPS;
   // On a phone the map credits start folded (the ⓘ opens them), so they do not cover the route.
   const mapcard = useRef<HTMLDivElement>(null);
@@ -491,25 +491,25 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
     <main className="app companion companion-field">
       <header className="panel companion-header">
         <div className="companion-heading">
-          <h1 className="visually-hidden">{missing ? 'Tour nicht gefunden' : tourId ? (companion.origin?.title ?? 'Tour wird gelesen …') : 'Tour auswählen'}</h1>
+          <h1 className="visually-hidden">{missing ? 'Tour not found' : tourId ? (companion.origin?.title ?? 'Reading tour …') : 'Choose a tour'}</h1>
           <label className="companion-tour-picker">
-            <span className="visually-hidden">Gespeicherte Tour</span>
+            <span className="visually-hidden">Saved tour</span>
             <select value={tourId ?? ''} onChange={(event) => {
               window.location.hash = event.currentTarget.value ? fieldHash(event.currentTarget.value) : '#/unterwegs';
             }} disabled={companion.busy}>
-              <option value="">Tour auswählen</option>
-              {tourId && !bundled && !available.some(({ id }) => id === tourId) && <option value={tourId}>{missing ? 'Tour nicht gefunden' : companion.origin?.title ?? 'Aktive Tour'}</option>}
-              {available.map(({ id, title, pack }) => <option value={id} key={id} disabled={!online && !pack && id !== tourId}>{title}{pack?.entry.active?.manifest.assets.some(({ path }) => path === 'map.json') ? ' · Heruntergeladen' : ''}</option>)}
+              <option value="">Choose a tour</option>
+              {tourId && !bundled && !available.some(({ id }) => id === tourId) && <option value={tourId}>{missing ? 'Tour not found' : companion.origin?.title ?? 'Active tour'}</option>}
+              {available.map(({ id, title, pack }) => <option value={id} key={id} disabled={!online && !pack && id !== tourId}>{title}{pack?.entry.active?.manifest.assets.some(({ path }) => path === 'map.json') ? ' · Downloaded' : ''}</option>)}
               <option value={KESCH_TOUR_ID}>{KESCH_LABEL}</option>
             </select>
           </label>
           <p>
-            {localMap?.descriptor && <><span className="badge">Heruntergeladen</span>{' '}</>}
+            {localMap?.descriptor && <><span className="badge">Downloaded</span>{' '}</>}
             {online && !useDeviceMap && companion.origin?.kind === 'online' && <><span className="badge">Live</span>{' '}</>}
-            {companion.origin?.kind === 'bundled' && <><span className="badge">Beispiel</span>{' '}</>}
+            {companion.origin?.kind === 'bundled' && <><span className="badge">Example</span>{' '}</>}
             {/* "offline" only when the tour and the model are on this device (QA-26) */}
             <span className="companion-net">
-              {offline ? 'Ohne Netz' : offlineReady ? 'Geht auch offline' : 'Für ohne Netz: offline speichern'}
+              {offline ? 'Offline' : offlineReady ? 'Works offline' : 'Save for use offline'}
             </span>
           </p>
           {bundled && !companion.stages && (
@@ -521,24 +521,24 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
           {companion.stages && (
             <>
               <label className="companion-stage">
-                <span className="visually-hidden">Etappe</span>
+                <span className="visually-hidden">Stage</span>
                 <select value={companion.stages.index} onChange={(event) => companion.stages?.set(Number(event.target.value))}>
                   {companion.stages.names.map((name, index) => (
                     <option key={name} value={index}>
-                      Etappe {index + 1} von {companion.stages!.names.length} · {name}
+                      Stage {index + 1} of {companion.stages!.names.length} · {name}
                     </option>
                   ))}
                 </select>
               </label>
               <p className="companion-clock">
-                Geplant {day(companion.stages.departureAt, companion.stages.timeZone)}, Start{' '}
+                Planned {day(companion.stages.departureAt, companion.stages.timeZone)}, start{' '}
                 {time(companion.stages.departureAt, companion.stages.timeZone)}
-                {companion.stages.demoClock && <> · Demo-Uhr {time(companion.stages.now(), companion.stages.timeZone)}</>}
+                {companion.stages.demoClock && <> · Demo clock {time(companion.stages.now(), companion.stages.timeZone)}</>}
               </p>
             </>
           )}
         </div>
-        <button ref={sosButton} type="button" className="companion-sos" onClick={() => setEmergency(true)} aria-label="SOS, Notruf 112">
+        <button ref={sosButton} type="button" className="companion-sos" onClick={() => setEmergency(true)} aria-label="SOS, emergency call 112">
           SOS
         </button>
       </header>
@@ -559,7 +559,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
       )}
       <CheckIn tourId={tourId} online={online} />
 
-      <section className="companion-map" aria-label="Tourkarte">
+      <section className="companion-map" aria-label="Tour map">
         <div className="companion-mapcard" ref={mapcard}>
           {useDeviceMap && localMap
             ? <MapPanel key={`${tourId}-${localMap.version}`} {...localMap} online={online} marker={undefined} location={position} focus={shownFocus} />
@@ -567,37 +567,37 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
               ? <MapPanel key={`${tourId}-${online}`} tourId={activeLive.id} tour={activeLive} overlay={currentOverlay} online={online} attribution={[]} marker={undefined} location={position} focus={shownFocus} />
               : bundled && tour && bundledOverlay
                 ? <MapPanel key={`${tourId}-${tour.id}-${companion.stages?.index ?? 0}`} tourId={tour.id} tour={tour} overlay={bundledOverlay} online={online} attribution={[]} marker={undefined} location={position} focus={shownFocus} />
-                : !library.loading && <p className="companion-map-off">{!tourId ? 'Wähle eine Tour aus, um zu starten.'
-                  : bundled ? 'Route wird geöffnet …'
-                  : missing ? 'Tour nicht gefunden. Wähle oben eine gespeicherte Tour.'
-                  : loadFailed || !online ? 'Diese Tour ist hier gerade nicht verfügbar. Lade sie vor dem Start in Meine Touren herunter.'
-                  : 'Route wird geöffnet …'}</p>}
+                : !library.loading && <p className="companion-map-off">{!tourId ? 'Choose a tour to start.'
+                  : bundled ? 'Opening route …'
+                  : missing ? 'Tour not found. Choose a saved tour above.'
+                  : loadFailed || !online ? 'This tour is not available here right now. Download it in My tours before you start.'
+                  : 'Opening route …'}</p>}
           {(focus?.daylight || focus?.profile) && (
             <div className="companion-mapinfo" ref={mapinfo}>
               {focus.daylight && <DaylightBar daylight={focus.daylight} />}
               {focus.profile && focus.profile.length > 1 && <Profile points={focus.profile} hereKm={hereKm} />}
             </div>
           )}
-          {focus?.exits.length ? <p className="companion-maplegend">– – geschätzt, nicht begangen</p> : null}
+          {focus?.exits.length ? <p className="companion-maplegend">– – estimated, not walked</p> : null}
         </div>
         <p className="companion-position" role="status">
-          {location ? `Standort vor ${Math.max(0, Math.round((now.getTime() - Date.parse(location.measuredAt ?? now.toISOString())) / 60_000))} min gemessen${location.accuracyM === null ? '' : ` · Genauigkeit ±${Math.round(location.accuracyM)} m`}`
-            : companion.reading.status === 'denied' ? 'Standortfreigabe fehlt.'
-            : companion.reading.status === 'pending' ? 'Standort wird gesucht …' : 'Standort derzeit nicht verfügbar.'}
+          {location ? `Location measured ${Math.max(0, Math.round((now.getTime() - Date.parse(location.measuredAt ?? now.toISOString())) / 60_000))} min ago${location.accuracyM === null ? '' : ` · accuracy ±${Math.round(location.accuracyM)} m`}`
+            : companion.reading.status === 'denied' ? 'No location permission.'
+            : companion.reading.status === 'pending' ? 'Finding location …' : 'Location not available right now.'}
         </p>
       </section>
 
       <div className="companion-scroll" ref={scroller}>
         {asked && !(exchange && !companion.busy) && (
           <p className="panel companion-asked" data-testid="companion-asked">
-            <strong>{asked.spoken ? 'Du hast gesagt:' : 'Du hast gefragt:'}</strong> “{asked.text}”
+            <strong>{asked.spoken ? 'You said:' : 'You asked:'}</strong> “{asked.text}”
           </p>
         )}
 
         {thinking && (
           <p className="panel companion-thinking" role="status" aria-live="polite">
             <span className="companion-pulse" aria-hidden="true" />
-            {voice.phase === 'transcribing' ? 'Frage wird erkannt …' : 'Das Modell auf diesem Telefon liest die Frage …'}
+            {voice.phase === 'transcribing' ? 'Recognising question …' : 'The model on this phone is reading the question …'}
           </p>
         )}
 
@@ -627,8 +627,8 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
         {bundled && (
           <div className="companion-save">
             <span>
-              {mapSaved ? 'Kesch-Trek mit Karte auf dem Gerät' : 'Kesch-Trek mit Karte und Begleiter offline speichern'}
-              {mapSaved && (companion.modelCached ? ' · Begleiter offline bereit' : ' · Begleiter noch nicht offline')}
+              {mapSaved ? 'Kesch Trek with map on this device' : 'Save Kesch Trek with map and companion offline'}
+              {mapSaved && (companion.modelCached ? ' · Companion ready offline' : ' · Companion not offline yet')}
             </span>
             {companion.whole && !library.loading
               ? <DownloadAction tourId={KESCH_DOCUMENT_ID} snapshot={{ tour: companion.whole }} />
@@ -637,7 +637,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
         )}
 
         <form className="companion-ask" onSubmit={submit}>
-          <div className="companion-chips" role="group" aria-label="Beispielfragen">
+          <div className="companion-chips" role="group" aria-label="Example questions">
             {chips.map((chip) => (
               <button
                 key={chip.label}
@@ -655,24 +655,24 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
           </div>
           <div className="companion-typed">
             <label htmlFor="companion-input" className="visually-hidden">
-              Frage
+              Question
             </label>
             <input
               id="companion-input"
               className="companion-input"
               value={text}
               onChange={(event) => setText(event.target.value)}
-              placeholder="Oder Frage tippen"
+              placeholder="Or type a question"
               disabled={!questionsReady}
               enterKeyHint="send"
               autoComplete="off"
             />
             <button type="submit" className="companion-send" disabled={!questionsReady || companion.busy || !text.trim()}>
-              {companion.busy ? '…' : 'Fragen'}
+              {companion.busy ? '…' : 'Ask'}
             </button>
           </div>
           <button type="button" className="companion-more-toggle" aria-expanded={more} onClick={() => setMore(!more)}>
-            {more ? 'Weniger' : 'Mehr'}
+            {more ? 'Less' : 'More'}
           </button>
         </form>
 
@@ -681,8 +681,8 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
             {tour && (
               <div className="companion-demo">
                 <label htmlFor="companion-km">
-                  Demo-Position: km {hereKm.toFixed(1)} von {totalKm.toFixed(1)}
-                  {companion.manualKm === null ? ' (Plan oder GPS)' : ''}
+                  Demo position: km {hereKm.toFixed(1)} of {totalKm.toFixed(1)}
+                  {companion.manualKm === null ? ' (plan or GPS)' : ''}
                 </label>
                 <input
                   id="companion-km"
@@ -695,18 +695,18 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
                 />
                 {companion.manualKm !== null && (
                   <button type="button" className="segment" onClick={() => companion.setManualKm(null)}>
-                    Zurück zum Plan
+                    Back to plan
                   </button>
                 )}
               </div>
             )}
             <p>
-              {companion.model.state === 'ready' && <span className="badge companion-on-device">Läuft auf dem Gerät</span>}{' '}
+              {companion.model.state === 'ready' && <span className="badge companion-on-device">On device</span>}{' '}
               {modelLine(companion.model, companion.modelName, companion.modelBytes)}
             </p>
             {(companion.model.state === 'idle' || companion.model.state === 'error') && (
               <button type="button" className="segment" onClick={companion.loadModel}>
-                Sprachmodell laden
+                Load language model
               </button>
             )}
             <p data-testid="voice-store">{voiceStoreLine(voice.store)}</p>
@@ -728,13 +728,13 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
         </button>
         <p className="companion-hint" role="status" aria-live="polite" data-note={recording || voice.note ? '' : undefined}>
           {recording
-            ? 'Aufnahme läuft – stell deine Frage, dann „Stopp & senden“.'
+            ? 'Recording – ask your question, then “Stop & send”.'
             : (voice.note ??
               (offline && !voice.local
                 ? OFFLINE_VOICE_NOTE
                 : voice.local
-                  ? 'Ohne Netz: Sprache läuft auf diesem Telefon (Englisch). Tippen geht immer.'
-                  : 'Mit Netz hört und spricht Gradium; das Modell antwortet auf diesem Telefon. Tippen geht immer.'))}
+                  ? 'Offline: voice runs on this phone (English). Typing always works.'
+                  : 'Online, Gradium listens and speaks; the model answers on this phone. Typing always works.'))}
         </p>
       </footer>
 

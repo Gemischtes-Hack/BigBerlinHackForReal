@@ -121,31 +121,31 @@ test('a planned variant opens on the map, is saved for offline use and reopens f
 
 
   await page.goto('/#plan');
-  await expect(page.getByRole('link', { name: 'Planen' })).toHaveAttribute('aria-current', 'page');
-  await page.getByLabel('Tourwunsch').fill('Tageswanderung von Zermatt zum Schwarzsee');
-  await page.getByRole('button', { name: 'Route planen' }).click();
-  await expect(page.getByRole('list', { name: 'Gemessene Varianten' })).toContainText('6,8 km');
+  await expect(page.getByRole('link', { name: 'Plan' })).toHaveAttribute('aria-current', 'page');
+  await page.getByLabel('Tour request').fill('Tageswanderung von Zermatt zum Schwarzsee');
+  await page.getByRole('button', { name: 'Plan route' }).click();
+  await expect(page.getByRole('list', { name: 'Measured options' })).toContainText('6.8 km');
 
-  await page.getByRole('button', { name: 'Auf der Karte prüfen' }).click();
+  await page.getByRole('button', { name: 'Check on the map' }).click();
   await expect(page).toHaveURL(/#karte\/plan-e2e-1$/);
   expect(built).toMatchObject({ itineraryId: 'alt-1' });
-  await expect(page.getByRole('link', { name: 'Karte' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('link', { name: 'Map' })).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('.tour-header h1')).toHaveText(tour.title);
-  await expect(page.getByTestId('forecast-answer')).toHaveText('Startprüfung wird geladen …');
+  await expect(page.getByTestId('forecast-answer')).toHaveText('Loading start check …');
   await expect(page.getByTestId('forecast-answer').locator('.loading-indicator')).toBeVisible();
   forecastReady.release();
 
-  const download = page.getByRole('button', { name: 'Offline-Download', exact: true });
-  const expand = page.getByRole('button', { name: 'Touraktionen ausklappen' });
+  const download = page.getByRole('button', { name: 'Offline download', exact: true });
+  const expand = page.getByRole('button', { name: 'Expand tour actions' });
   if (mobile) {
     await expect(download).toBeHidden();
     await expect(page.locator('.tour-when')).toBeVisible();
     await expand.tap();
     await expect(download).toBeVisible();
-    const tools = page.getByRole('group', { name: 'Kartenwerkzeuge' });
+    const tools = page.getByRole('group', { name: 'Map tools' });
     const header = (await page.locator('.tour-header').boundingBox())!;
     const sheet = (await page.getByTestId('sheet').boundingBox())!;
-    const expected = ['Kartenebene', '3D', 'Steigung', 'Aktuellen Standort anzeigen', 'Route zentrieren'];
+    const expected = ['Map layer', '3D', 'Slope', 'Show current location', 'Centre route'];
     let previousRight = 0;
     for (const label of expected) {
       const control = tools.getByRole('button', { name: label, exact: true });
@@ -160,15 +160,15 @@ test('a planned variant opens on the map, is saved for offline use and reopens f
     await expect(info).toBeVisible();
     const infoBounds = (await info.boundingBox())!;
     expect(Math.abs(infoBounds.x + infoBounds.width - previousRight)).toBeLessThanOrEqual(1);
-    await page.getByRole('button', { name: 'Touraktionen einklappen' }).tap();
+    await page.getByRole('button', { name: 'Collapse tour actions' }).tap();
     await expect(download).toBeHidden();
     await expand.tap();
   } else {
     const header = page.locator('.tour-header');
     const inspector = page.locator('.inspector');
-    const tools = page.getByRole('group', { name: 'Kartenwerkzeuge' });
+    const tools = page.getByRole('group', { name: 'Map tools' });
     await expect(download).toBeVisible();
-    await expect(tools.getByRole('button', { name: 'Route zentrieren' })).toBeVisible();
+    await expect(tools.getByRole('button', { name: 'Centre route' })).toBeVisible();
     const [title, stage, toolbar, profile] = await Promise.all([
       header.boundingBox(), inspector.boundingBox(), tools.boundingBox(), page.locator('.profile-card').boundingBox(),
     ]);
@@ -186,16 +186,16 @@ test('a planned variant opens on the map, is saved for offline use and reopens f
 
   await download.click();
   const notices = page.locator('.action-toasts');
-  await expect(notices.getByRole('status')).toHaveText('Offline-Karte wird geladen …');
-  await page.getByRole('link', { name: 'Meine Touren' }).click();
-  await expect(notices.getByRole('status')).toHaveText('Offline-Karte wird geladen …');
+  await expect(notices.getByRole('status')).toHaveText('Loading offline map …');
+  await page.getByRole('link', { name: 'My tours' }).click();
+  await expect(notices.getByRole('status')).toHaveText('Loading offline map …');
   downloadReady.release();
-  await expect(notices.getByRole('status')).toHaveText('Download abgeschlossen');
+  await expect(notices.getByRole('status')).toHaveText('Download complete');
   await expect(notices.getByRole('status')).toHaveCount(0, { timeout: 3000 });
   await page.goto('/#karte/plan-e2e-1');
   if (mobile && await expand.isVisible()) await expand.tap();
   const saved = page.locator('.tour-header').getByTestId('saved-offline');
-  await expect(saved).toHaveText('Heruntergeladen');
+  await expect(saved).toHaveText('Downloaded');
   await expect(saved).toHaveClass(/\bbadge\b/);
 
   // Reload: the planned tour is still on the map and still known as saved.
@@ -203,10 +203,10 @@ test('a planned variant opens on the map, is saved for offline use and reopens f
   if (mobile) await expand.tap();
   await expect(page.getByTestId('saved-offline')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Meine Touren' }).click();
+  await page.getByRole('link', { name: 'My tours' }).click();
   await expect(page.locator('.offline-app')).toContainText(tour.title);
   await page.goto('/#/tour/plan-e2e-1');
-  await expect(page.getByTestId('tour')).toContainText('Gespeicherte Kopie');
+  await expect(page.getByTestId('tour')).toContainText('Saved copy');
 });
 
 // Two days: the itinerary is shown day by day, opens as a two-stage tour and the group travels beside it.
@@ -280,30 +280,30 @@ test('a two-day plan lists each day with its overnight and opens as a two-stage 
   await page.route('**/api/forecast/start', (route) => route.fulfill({ contentType: 'application/json', body: verdict }));
 
   await page.goto('/#plan');
-  await page.getByLabel('Tourwunsch').fill('Zwei Tage ab Zermatt zu viert');
-  await page.getByRole('button', { name: 'Tage mehr' }).click();
-  await page.getByRole('button', { name: 'Route planen' }).click();
+  await page.getByLabel('Tour request').fill('Zwei Tage ab Zermatt zu viert');
+  await page.getByRole('button', { name: 'Days more' }).click();
+  await page.getByRole('button', { name: 'Plan route' }).click();
 
-  const days = page.getByRole('list', { name: 'Tage von Variante A' });
+  const days = page.getByRole('list', { name: /^Days of / });
   await expect(days.getByRole('listitem')).toHaveCount(2);
   expect(sent).toMatchObject({ trip: { days: 2 } });
   await expect(days.getByRole('listitem').first()).toContainText('Zermatt → Furi');
-  await expect(days.getByRole('listitem').first()).toContainText('Unterkunft im Ort: Gasthaus Furi');
-  await expect(days.getByRole('listitem').nth(1)).toContainText('Ankunft, Ende der Tour');
-  await expect(page.getByRole('list', { name: 'Gemessene Varianten' })).toContainText('7,3');
-  await expect(page.getByRole('list', { name: 'Hinweise zur Tour' })).toContainText('Unterkunft nicht geprüft');
+  await expect(days.getByRole('listitem').first()).toContainText(/: Gasthaus Furi/);
+  await expect(days.getByRole('listitem').nth(1)).toContainText('Arrival, end of tour');
+  await expect(page.getByRole('list', { name: 'Measured options' })).toContainText('7.3');
+  await expect(page.getByRole('list', { name: 'Tour notes' })).toContainText('Unterkunft nicht geprüft');
   // Revisions are for day tours; a multi-day plan is changed by planning again.
-  await expect(page.getByRole('button', { name: 'Kürzer' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Shorter' })).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Auf der Karte prüfen' }).click();
+  await page.getByRole('button', { name: 'Check on the map' }).click();
   await expect(page).toHaveURL(/#karte\/plan-e2e-2$/);
   expect(built).toMatchObject({ itineraryId: 'it-1' });
   const trip = await page.evaluate(() => JSON.parse(localStorage.getItem('wander.planned-trips.v1') ?? '{}'));
   expect(trip['plan-e2e-2']).toEqual({ days: 2, groupSize: 4, children: false, overnights: ['hotel', 'none'], region: 'Zermatt' });
 
   const switcher = page.locator('.stage-switcher').first();
-  await expect(switcher).toContainText('Tag 1: Zermatt → Furi');
-  await expect(switcher).toContainText('Etappe 1 von 2');
-  await switcher.getByRole('button', { name: 'Nächste Etappe' }).click();
-  await expect(switcher).toContainText('Tag 2: Furi → Schwarzsee');
+  await expect(switcher).toContainText(/(Tag|Day) 1: Zermatt → Furi/);
+  await expect(switcher).toContainText('Stage 1 of 2');
+  await switcher.getByRole('button', { name: 'Next stage' }).click();
+  await expect(switcher).toContainText(/(Tag|Day) 2: Furi → Schwarzsee/);
 });

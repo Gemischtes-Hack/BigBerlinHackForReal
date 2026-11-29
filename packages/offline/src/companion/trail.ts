@@ -79,14 +79,14 @@ const POI_KIND: Partial<Record<PoiKind, TrailPlace['kind']>> = {
 
 /** What an unnamed place is called (OpenStreetMap water points and stops often have no name). */
 const UNNAMED: Partial<Record<PoiKind, string>> = {
-  hut: 'Hütte',
-  shelter: 'Unterstand',
-  water: 'Wasserstelle',
-  spring: 'Quelle',
-  saddle: 'Sattel',
-  toilet: 'WC',
-  transport: 'Haltestelle',
-  restaurant: 'Einkehr',
+  hut: 'Hut',
+  shelter: 'Shelter',
+  water: 'Water point',
+  spring: 'Spring',
+  saddle: 'Saddle',
+  toilet: 'Toilet',
+  transport: 'Stop',
+  restaurant: 'Inn',
 };
 
 const PLACE_KIND: Record<Place['kind'], TrailPlace['kind']> = {
@@ -138,7 +138,7 @@ export function minutesOfDay(instant: Instant | number, timeZone: string): { dat
 export function trailOf(tour: Tour, extras: TourExtras = NO_EXTRAS): Trail {
   const first = tour.stages[0];
   const last = tour.stages[tour.stages.length - 1];
-  if (first === undefined || last === undefined) throw new Error('Tour ohne Etappen');
+  if (first === undefined || last === undefined) throw new Error('Tour without stages');
   const start = minutesOfDay(first.departureAt, tour.timeZone);
   const startMs = Date.parse(first.departureAt);
   const toMin = (at: Instant): number => start.min + (Date.parse(at) - startMs) / 60_000;
