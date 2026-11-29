@@ -90,8 +90,10 @@ export function DownloadedMapBadge({ tourId }: { tourId: string }) {
  * `accountChangedAt`: when the start time or stage last changed in the account.
  * A downloaded copy older than that is refreshed as soon as the device is online.
  */
-export function DownloadAction({ tourId, snapshot, ready = true, accountChangedAt }: {
+export function DownloadAction({ tourId, snapshot, prepare, ready = true, accountChangedAt }: {
   tourId: string; snapshot?: DownloadSnapshot; ready?: boolean; accountChangedAt?: string | null | undefined;
+  /** Completes `snapshot` before it is saved, e.g. with the forecast along the route. */
+  prepare?: ((snapshot: DownloadSnapshot) => Promise<DownloadSnapshot>) | undefined;
 }) {
   const row = useOfflineValue(() => openTour(tourId), [tourId]);
   const online = useOnline();
@@ -108,7 +110,8 @@ export function DownloadAction({ tourId, snapshot, ready = true, accountChangedA
     try {
       if (action === 'remove') await removeTour(tourId);
       else {
-        await installSnapshot(snapshot && (action !== 'update' || !isAccountRoute(tourId)) ? snapshot : await loadSnapshot(tourId));
+        const given = snapshot && (action !== 'update' || !isAccountRoute(tourId)) ? snapshot : undefined;
+        await installSnapshot(given ? (prepare ? await prepare(given) : given) : await loadSnapshot(tourId));
       }
       row.reload();
       finish(action === 'remove' ? 'Download removed' : action === 'update' ? 'Download updated' : 'Download complete');

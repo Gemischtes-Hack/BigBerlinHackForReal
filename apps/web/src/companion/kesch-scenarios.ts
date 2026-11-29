@@ -43,7 +43,7 @@ export const SCENARIOS: Scenario[] = [
   { question: 'Do we have time for a twenty minute break?', stage: 2, km: 5, command: { befehl: 'pause', minuten: 20 }, facts: ["20 min break you reach Keschhütte SAC \\(Chamanna digl Kesch\\) around 14:17"] },
   { question: 'Where are we right now?', stage: 2, km: 7, command: { befehl: 'position', was: 'ort' }, facts: ["Kilometre 7 of 13\\.5", "Scalettapass"] },
   { question: 'How high are we?', stage: 2, km: 5, command: { befehl: 'position', was: 'hoehe' }, facts: ["about 2570 m"] },
-  { question: 'How is the weather later?', stage: 2, km: 3, command: { befehl: 'wetter', wann: 'spaeter' }, facts: ["No forecast is saved"] },
+  { question: 'How is the weather later?', stage: 2, km: 3, command: { befehl: 'wetter', wann: 'spaeter' }, facts: ["No forecast saved for the way ahead — save the tour while online"] },
   { question: 'Is it safe to cross the pass?', stage: 2, km: 4, command: { befehl: 'unklar', grund: 'beurteilung' }, facts: ["your decision on site", "Wind slab"] },
   { question: 'Wie weit ist es noch?', stage: 2, km: 0, command: { befehl: 'rest', was: 'strecke' }, facts: ["13\\.5 km left to Keschhütte SAC"] },
   { question: 'Wo gibt es Wasser?', stage: 2, km: 0, command: { befehl: 'finde', was: 'wasser', richtung: 'egal' }, facts: ["Quelle Funtauna Richa: 9\\.7 km ahead along the route"] },
@@ -77,7 +77,13 @@ export const SCENARIOS: Scenario[] = [
   { question: 'uh no bars at all when do we get network again', stage: 2, km: 9.5, command: { befehl: 'position', was: 'empfang' }, facts: ["Next coverage ahead: km 10\\.3", "Behind you: km 8\\.7"] },
   // schema v2: which peak
   { question: 'is that Piz Kesch?', stage: 2, km: 13.5, command: { befehl: 'position', was: 'gipfel' }, facts: ["Piz Kesch \\(3418 m\\): 2\\.7 km to the south \\(184°\\), about 79\\d m above you"] },
-  { question: 'which peak is that in front of us', stage: 3, km: 10.4, command: { befehl: 'position', was: 'gipfel' }, facts: ["Named peaks around you: Piz Blaisun 3200 m"] },
+  { question: 'which peak is that in front of us', stage: 3, km: 10.4, command: { befehl: 'position', was: 'gipfel' }, facts: ["^Peak ahead of you", "Aguoglia d'Es-cha \\(3387 m\\), 1\\.8 km to the north-east"] },
+  // which peak, by the side of the walker (direction of travel from the route)
+  { question: 'What is that beautiful peak on my left side?', stage: 2, km: 10, command: { befehl: 'position', was: 'gipfel' }, facts: ["^Peak on your left", "Aguoglia d'Es-cha \\(3387 m\\), 5\\.3 km to the south\\.", "Walking south-west \\(direction of the route at km 10\\)"] },
+  { question: 'Which mountain is ahead?', stage: 2, km: 10, command: { befehl: 'position', was: 'gipfel' }, facts: ["^Peak ahead of you", "Piz Kesch \\(3418 m\\), 5\\.3 km to the south-west"] },
+  { question: "what's that peak behind us", stage: 1, km: 2, command: { befehl: 'position', was: 'gipfel' }, facts: ["^Peak behind you", "Flüela Wisshorn \\(3085 m\\), 4\\.1 km to the north"] },
+  { question: 'Welcher Gipfel ist das vor uns?', stage: 2, km: 13, command: { befehl: 'position', was: 'gipfel' }, facts: ["^Peak ahead of you", "Piz Kesch \\(3418 m\\), 3 km to the south"] },
+  { question: 'which mountain is that on my right', stage: 2, km: 10, command: { befehl: 'position', was: 'gipfel' }, facts: ["^Peak on your right", "Chüealphorn \\(3078 m\\), 2\\.3 km to the north"] },
   { question: 'Welcher Gipfel ist das?', stage: 2, km: 13.5, command: { befehl: 'position', was: 'gipfel' }, facts: ["Named peaks around you: Piz Forun 3052 m", "Piz Kesch 3418 m"] },
   // schema v2: avalanche bulletin (the snapshot expired on 29.11. 17:00)
   { question: "What's the avalanche danger today?", stage: 2, km: 2, command: { befehl: 'wetter', wann: 'lawinen' }, facts: ["^Avalanche bulletin\\nThis avalanche bulletin expired", "Davos \\(km 2–5\\.7\\): level 3 considerable \\(lower range\\)", "Problem: wind slab above 2400 m on N, NE, E, NW slopes", "© SLF"] },

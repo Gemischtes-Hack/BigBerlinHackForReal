@@ -18,6 +18,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { companionConfig, shared } from './offline-ready.ts';
 import { watchLocation, type LocationReading } from '../position.ts';
+import { fieldPosition } from '../field-position.ts';
 import { paceFromProfile, rememberPace, storedPace } from '../pace.ts';
 import { loadProfile, PROFILE_SAVED } from '../../supplies/client.ts';
 import { KESCH_TOUR_ID, savedTourSource, type SavedTourOrigin } from './saved-tour.ts';
@@ -38,7 +39,7 @@ function readStage(tourId: string | undefined): number | null {
   });
 }
 
-export function useCompanion(tourId?: string, live?: Tour) {
+export function useCompanion(tourId?: string, live?: Tour, revision?: string) {
   const [origin, setOrigin] = useState<SavedTourOrigin | null>(null);
   const [reading, setReading] = useState<LocationReading>({ location: null, status: 'pending' });
   const [model, setModel] = useState<LoadState>(shared.state);
@@ -59,7 +60,8 @@ export function useCompanion(tourId?: string, live?: Tour) {
   /** Set once the hiker picks a stage here; a choice arriving from another device then no longer moves it. */
   const picked = useRef(false);
   const opened = useRef(Date.now());
-  const saved = useMemo(() => savedTourSource(setOrigin, tourId, live), [tourId, live]);
+  // a new revision re-reads the saved tour
+  const saved = useMemo(() => savedTourSource(setOrigin, tourId, live), [tourId, live, revision]);
   const source = useMemo<TourSource>(
     () => ({
       async active() {
@@ -194,15 +196,28 @@ export function useCompanion(tourId?: string, live?: Tour) {
     return new Date(Date.parse(departure) + (Date.now() - opened.current)).toISOString();
   }, [byDay, stageIndex, manualKm]);
 
+  /** Far from the route the answers use the demo position along the stage, unless the hiker asks for the real GPS. */
+  const [realGps, setRealGps] = useState(false);
+  const routeLines = useMemo(
+    () => (tourId && active?.state === 'ready' ? active.tour.stages.map((entry) => entry.geometry.coordinates) : null),
+    [tourId, active],
+  );
+  const field = useMemo(() => fieldPosition(reading, routeLines, realGps), [reading, routeLines, realGps]);
+  const demoAwayM = field.demo?.reason === 'far' ? Math.round(field.demo.awayM / 1000) * 1000 : null;
+
   const situation = useCallback(
     () => ({
       now: now(),
-      location: reading.location,
+      // the fix's age and the 112 view always go by the real clock and the real fix
+      wallClock: new Date().toISOString(),
+      location: field.location,
+      deviceLocation: reading.location,
       ...(reading.status ? { locationStatus: reading.status } : {}),
+      ...(demoAwayM !== null ? { demoPosition: { awayM: demoAwayM } } : {}),
       ...(manualKm !== null ? { manualKm } : {}),
       ...(pace ? { pace } : {}),
     }),
-    [reading, manualKm, now, pace],
+    [reading, field.location, demoAwayM, manualKm, now, pace],
   );
 
   // Moving "you are here" by hand, or the profile's pace arriving, answers the last question again, without the model;
@@ -228,7 +243,7 @@ export function useCompanion(tourId?: string, live?: Tour) {
       );
       return { ...last, answer: again };
     });
-  }, [manualKm, pace]);
+  }, [manualKm, pace, realGps, field.demo?.reason]);
 
   /** What the saved tour holds on or just ahead, without a question. */
   const notes = useMemo((): HeadsUp[] => {
@@ -279,6 +294,8 @@ export function useCompanion(tourId?: string, live?: Tour) {
     whole: full?.state === 'ready' ? full.tour : null,
     manualKm,
     setManualKm,
+    /** Where the answers count from: the device, or the demo position and why. */
+    field: { ...field, realGps, setRealGps },
     /** Set for a trek walked by day: its stages, the one being walked and whether the clock is a demo clock. */
     stages: byDay
       ? {

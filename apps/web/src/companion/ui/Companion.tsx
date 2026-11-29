@@ -18,8 +18,9 @@ import { thinkingChime } from '../../voice/player.ts';
 import { CHIPS_BY_STAGE } from '../kesch-chips.ts';
 import { mapFocus } from './map-focus.ts';
 import { DownloadAction, useAccountCopyRefresh } from '../../offline/SaveOffline.tsx';
-import { defaultFieldTour, KESCH_DOCUMENT_ID, KESCH_LABEL, KESCH_TOUR_ID } from './saved-tour.ts';
+import { defaultFieldTour, KESCH_DOCUMENT_ID, KESCH_LABEL, KESCH_TOUR_ID, keschWithForecast } from './saved-tour.ts';
 import { useCompanion } from './useCompanion.ts';
+import { DemoPositionChip } from './DemoPositionChip.tsx';
 import { OFFLINE_VOICE_NOTE, useVoice, type VoicePhase } from './useVoice.ts';
 import { CheckIn } from '../../share/CheckIn.tsx';
 import { TryBanner } from '../../handoff/TryBanner.tsx';
@@ -386,7 +387,8 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
     return () => controller.abort();
   }, [tourId, bundled, map.loading, useDeviceMap, online]);
   useAccountCopyRefresh(bundled ? undefined : tourId, online);
-  const companion = useCompanion(tourId, useDeviceMap ? undefined : activeLive);
+  // the Kesch-Trek reads its forecast from its saved copy, so a new download reloads it
+  const companion = useCompanion(tourId, useDeviceMap ? undefined : activeLive, bundled ? `${mapSaved}` : undefined);
   const now = useNow();
   const location = companion.reading.location;
   const [text, setText] = useState('');
@@ -533,7 +535,10 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
     return drawn ? { ...drawn, cover } : drawn;
   }, [focus, tour, cover]);
   const bundledOverlay = useMemo(() => (bundled && tour ? toGeoJson(tour) : undefined), [bundled, tour]);
-  const position = location?.position.slice(0, 2) as [number, number] | undefined;
+  // the map shows the device only where the answers follow it, never next to the demo position
+  const position = companion.field.location?.position.slice(0, 2) as [number, number] | undefined;
+  // the map draws the whole trek (walked stage highlighted) with the peaks stored for it
+  const trek = { whole: companion.whole, activeStageId: companion.stages ? tour?.stages[0]?.id : undefined, landmarks: companion.active?.state === 'ready' ? companion.active.extras.landmarks : undefined };
   const totalKm = tour ? tour.stages.reduce((sum, stage) => sum + stage.distanceM, 0) / 1000 : 0;
   const hereKm = focus?.here.km ?? 0;
 
@@ -724,7 +729,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
           </span>
           {/* a real button as soon as the tour is read; it waits for the device check itself */}
           {companion.whole
-            ? <DownloadAction tourId={KESCH_DOCUMENT_ID} snapshot={{ tour: companion.whole }} />
+            ? <DownloadAction tourId={KESCH_DOCUMENT_ID} snapshot={{ tour: companion.whole }} prepare={online ? async ({ tour }) => ({ tour: await keschWithForecast(tour) }) : undefined} />
             : <span className="companion-save-slot" aria-hidden="true" />}
         </div>
       )}
@@ -733,6 +738,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
         {!headerFacts && status}
         {!headerFacts && clockLine}
         {positionLine}
+        <DemoPositionChip field={companion.field} />
         <p className="companion-hint">{standingHint}</p>
       </div>
 
@@ -824,11 +830,11 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
       <section className="companion-map" aria-label="Tour map">
         <div className="companion-mapcard" ref={mapcard}>
           {useDeviceMap && localMap
-            ? <MapPanel key={`${tourId}-${localMap.version}`} {...localMap} online={online} marker={undefined} location={position} focus={shownFocus} directGestures />
+            ? <MapPanel key={`${tourId}-${localMap.version}`} {...localMap} online={online} marker={undefined} location={position} focus={shownFocus} directGestures {...trek} />
             : activeLive && currentOverlay
-              ? <MapPanel key={`${tourId}-${online}`} tourId={activeLive.id} tour={activeLive} overlay={currentOverlay} online={online} attribution={[]} marker={undefined} location={position} focus={shownFocus} directGestures />
+              ? <MapPanel key={`${tourId}-${online}`} tourId={activeLive.id} tour={activeLive} overlay={currentOverlay} online={online} attribution={[]} marker={undefined} location={position} focus={shownFocus} directGestures {...trek} />
               : bundled && tour && bundledOverlay
-                ? <MapPanel key={`${tourId}-${tour.id}-${companion.stages?.index ?? 0}`} tourId={tour.id} tour={tour} overlay={bundledOverlay} online={online} attribution={[]} marker={undefined} location={position} focus={shownFocus} directGestures />
+                ? <MapPanel key={`${tourId}-${tour.id}-${companion.stages?.index ?? 0}`} tourId={tour.id} tour={tour} overlay={bundledOverlay} online={online} attribution={[]} marker={undefined} location={position} focus={shownFocus} directGestures {...trek} />
                 : !library.loading && <p className="companion-map-off">{!tourId ? 'Choose a tour to start.'
                   : bundled ? 'Opening route …'
                   : missing ? 'Tour not found. Choose a saved tour above.'

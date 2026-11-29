@@ -66,6 +66,8 @@ export const HANDOFF_PATH = '/api/auth/handoff';
 /** Deep link for the QR on the poster: a guest lands in the companion on the Kesch-Trek, stage 2. */
 export const TRY_PATH = '/try';
 export const TRY_TARGET = '/?try=1&tour=kesch&stage=2#/unterwegs/kesch';
+/** Entry for real accounts: the sign-in page (create an account there, SMS code); never makes a guest. */
+export const APP_PATH = '/app';
 
 export const hashToken = (token: string) => createHash('sha256').update(token).digest('base64url');
 
@@ -184,6 +186,8 @@ export function registerGuest(app: FastifyInstance, options: GuestOptions, helpe
   });
 
   app.get(TRY_PATH, async (_request, reply) => reply.redirect(TRY_TARGET, 302));
+  // A signed-in real account goes straight on from the sign-in page; everyone else signs in or registers.
+  app.get(APP_PATH, async (_request, reply) => reply.redirect('/api/auth/login', 302));
 
   /** One-time link for the same account on another device; valid for 10 minutes. */
   app.post(HANDOFF_PATH, async (request, reply) => {

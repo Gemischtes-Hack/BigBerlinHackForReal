@@ -1,4 +1,6 @@
 // The Kesch-Trek example as the companion reads it. Pure, so tests use it too.
+import type { Evidence, Poi, Tour } from '@wander/contracts';
+import { KESCH_PEAKS } from './kesch-peaks.ts';
 
 interface KeschPlace {
   id?: string;
@@ -43,6 +45,12 @@ export interface KeschDocument {
 }
 
 type Text = { de: string; en: string };
+
+/** One entry per name (two OSM nodes can share one, e.g. a fore-summit): the higher wins, the list is sorted by height. */
+function viewPeaks(): { id: string; kind: 'peak'; label: string; position: [number, number]; elevationM: number | null; evidenceId: string }[] {
+  const seen = new Set<string>();
+  return KESCH_PEAKS.filter((peak) => !seen.has(peak.label) && Boolean(seen.add(peak.label))).map(({ osm: _, ...peak }) => peak);
+}
 
 /**
  * Hut facts for the staffed season, summarised from each hut's own pages
@@ -120,7 +128,7 @@ export function keschForCompanion(document: KeschDocument): KeschDocument & Reco
   const coverageRuns = (coverage?.runs ?? [])
     .filter((run) => run.layer === '4g')
     .map((run) => ({ stageId: run.stageId, fromM: run.fromM, toM: run.toM, value: run.value, evidenceId: 'ev-coverage' }));
-  const landmarks = other
+  const nearby = other
     .filter((place) => place.kind === 'peak' || place.kind === 'lake')
     .map((place) => ({
       id: place.id,
@@ -130,6 +138,9 @@ export function keschForCompanion(document: KeschDocument): KeschDocument & Reco
       elevationM: place.elevationM ?? null,
       evidenceId: place.evidenceId,
     }));
+  // the file keeps peaks up to about 1.5 km off the route; the summits in view up to 6 km come baked in
+  const known = new Set(nearby.map((place) => place.label));
+  const landmarks = [...nearby, ...viewPeaks().filter((peak) => !known.has(peak.label))];
   const guideposts = other
     .filter((place) => place.kind === 'guidepost')
     .map((place) => ({
@@ -173,4 +184,34 @@ export function keschForCompanion(document: KeschDocument): KeschDocument & Reco
     guideposts,
     ...(avalanche ? { avalanche } : {}),
   };
+}
+
+/** Huts and passes on the route as contract places, so the forecast stores a point at each of them. */
+export function keschKeyPois(document: KeschDocument): Poi[] {
+  const kinds: Record<string, Poi['kind']> = { hut: 'hut', shelter: 'shelter', pass: 'saddle' };
+  const seen = new Set<string>();
+  return [...(document.places ?? []), ...(document.prep?.otherPlaces ?? [])].flatMap((place): Poi[] => {
+    if (!place.id || seen.has(place.id)) return [];
+    seen.add(place.id);
+    const kind = kinds[place.kind ?? ''];
+    const offRouteM = typeof place.offRouteM === 'number' ? place.offRouteM : Number.POSITIVE_INFINITY;
+    if (!kind || !place.id || !place.stageId || place.distanceM == null || !place.position || !place.evidenceId || offRouteM > 200) return [];
+    return [{
+      id: place.id, kind, name: place.label ?? null, position: place.position, elevationM: place.elevationM ?? null,
+      stageId: place.stageId, distanceM: place.distanceM, offRouteM, evidenceId: place.evidenceId,
+    }];
+  });
+}
+
+/**
+ * The bundled file stores no forecast. Once the trek was saved offline while online,
+ * its saved copy holds the forecast points; the companion reads them with their own sources.
+ */
+export function withSavedForecast<T extends object>(document: T, saved: Tour | null | undefined): T {
+  if (!saved?.weatherSnapshots?.length) return document;
+  const cited = new Set(saved.weatherSnapshots.map(({ evidenceId }) => evidenceId));
+  const evidence = (document as { evidence?: unknown }).evidence;
+  const own = Array.isArray(evidence) ? (evidence as Evidence[]) : [];
+  const added = saved.evidence.filter(({ id }) => cited.has(id) && !own.some((entry) => entry.id === id));
+  return { ...document, evidence: [...own, ...added], weatherSnapshots: saved.weatherSnapshots };
 }

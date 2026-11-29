@@ -155,6 +155,17 @@ test('a fix far from the tour and a kilometre set by hand are both explained', (
   assert.match(manual.lines[0] ?? '', /Noch 1,8 km/);
 });
 
+test('a demo position along the stage says so and never shows the far fix', () => {
+  const berlin = { position: [13.4, 52.52] as [number, number], accuracyM: 20, measuredAt: onTourDay };
+  const demo: Situation = { now: onTourDay, location: null, deviceLocation: berlin, demoPosition: { awayM: 688_000 } };
+  const far = answer({ befehl: 'rest', was: 'strecke' }, exampleTour, demo);
+  assert.match(text(far), /Demo-Position: Du bist nicht auf dieser Route \(688 km entfernt\)/);
+  assert.doesNotMatch(text(far), /Kein GPS-Standort|nicht auf dieser Tour/);
+  const where = answer({ befehl: 'position', was: 'ort' }, exampleTour, { ...demo, lang: 'en' });
+  assert.match(text(where), /Demo position: you are not on this route/);
+  assert.doesNotMatch(text(where), /52\.52|13\.4|crow flies/);
+});
+
 test('turning back and ways down use the stored schedule and say what is estimated', () => {
   const back = answer({ befehl: 'umkehr' }, exampleTour, atFuri);
   assert.match(back.lines[0] ?? '', /^Zurück nach Zermatt: 3,3 km/);

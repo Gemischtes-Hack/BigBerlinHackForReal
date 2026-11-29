@@ -216,10 +216,20 @@ export function readExtras(document: unknown, tour: Tour): TourExtras {
     tour,
   ).map(({ distanceM: _, ...run }) => run);
   const evidence = new Set(tour.evidence.map((entry) => entry.id));
-  const landmarks = (Array.isArray(raw.landmarks) ? raw.landmarks : []).flatMap((item) => {
+  const stored = (Array.isArray(raw.landmarks) ? raw.landmarks : []).flatMap((item) => {
     const parsed = LandmarkSchema.safeParse(item);
     return parsed.success && evidence.has(parsed.data.evidenceId) ? [parsed.data] : [];
   });
+  // named summits among the places along the route count too, for tours saved without a landmark list
+  const named = new Set(stored.map((mark) => mark.label));
+  const landmarks = [
+    ...stored,
+    ...(tour.pois ?? []).flatMap((poi): Landmark[] =>
+      poi.kind === 'peak' && poi.name && !named.has(poi.name) && evidence.has(poi.evidenceId) && Boolean(named.add(poi.name))
+        ? [{ id: poi.id, kind: 'peak', label: poi.name, position: poi.position, elevationM: poi.elevationM, evidenceId: poi.evidenceId }]
+        : [],
+    ),
+  ];
   const guideposts = readList(raw.guideposts, GuidepostSchema, tour);
   const avalanche = AvalancheSchema.safeParse(raw.avalanche);
   return {
