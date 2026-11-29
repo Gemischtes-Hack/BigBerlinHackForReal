@@ -22,7 +22,8 @@
 //   DATABASE_URL      PostgreSQL for accounts, profiles, gear and tours; without it PGlite in /tmp (ephemeral)
 //   GEMINI_API_KEY, GRADIUM_API_KEY, TAVILY_API_KEY                         read by apps/api, never sent to clients
 import http from 'node:http';
-import { createReadStream } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { createReadStream, readFileSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -227,13 +228,51 @@ const MAX_BODY = { '/api/voice/transcribe': 6 * 1024 * 1024, '/api/tours/import'
 const DEFAULT_MAX_BODY = 512 * 1024;
 
 // ---------------------------------------------------------------- headers
+/**
+ * Hashes of the inline scripts in the built pages (index.html sets the dark/light theme before the first
+ * paint), so script-src can stay 'self' without 'unsafe-inline'.
+ */
+function inlineScriptHashes() {
+  const hashes = new Set();
+  for (const page of ['index.html', 'model.html']) {
+    let html = '';
+    try {
+      html = readFileSync(join(DIST, page), 'utf8');
+    } catch {
+      continue;
+    }
+    for (const [, body] of html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)) {
+      if (body.trim()) hashes.add(`'sha256-${createHash('sha256').update(body).digest('base64')}'`);
+    }
+  }
+  return [...hashes].join(' ');
+}
+const INLINE_SCRIPTS = inlineScriptHashes();
+
 const SECURITY_HEADERS = {
   'strict-transport-security': 'max-age=63072000; includeSubDomains',
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'strict-origin-when-cross-origin',
   'x-frame-options': 'DENY',
-  // Only directives that cannot break MapLibre workers, WASM or inline theme styles.
-  'content-security-policy': "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
+  // Same policy as apps/api/src/security-headers.ts: scripts only from us (+ WASM for wllama, whisper, Phonon),
+  // MapLibre/wllama workers from blob:, map tiles, the model bucket behind /models and Hugging Face for /model.
+  'content-security-policy': [
+    "default-src 'self'",
+    `script-src 'self' 'wasm-unsafe-eval'${INLINE_SCRIPTS ? ` ${INLINE_SCRIPTS}` : ''}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https://*.tile.opentopomap.org https://tiles.openfreemap.org https://s3.amazonaws.com https://api.maptiler.com",
+    "font-src 'self' data:",
+    "connect-src 'self' blob: https://*.tile.opentopomap.org https://tiles.openfreemap.org https://s3.amazonaws.com https://api.maptiler.com https://storage.googleapis.com https://huggingface.co https://*.huggingface.co https://*.hf.co",
+    "media-src 'self' blob: data:",
+    "worker-src 'self' blob:",
+    "child-src 'self' blob:",
+    "manifest-src 'self'",
+    "frame-src 'none'",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "form-action 'self'",
+  ].join('; '),
   'permissions-policy': 'camera=(), microphone=(self), geolocation=(self), payment=(), usb=()',
   // No COEP: wllama, whisper and phonon all run single-threaded, so the page needs no SharedArrayBuffer,
   // and COEP would force CORP/CORS on every map tile and the bucket.
