@@ -3,9 +3,10 @@ import { emergencyInfo, type EmergencyInfo, type Situation } from './emergency.t
 import { detectLang, type Lang } from './lang.ts';
 import { MESSAGES } from './messages.ts';
 import { withNamedPlace } from './names.ts';
+import type { Command } from './command.ts';
 import type { Engine } from './runtime.ts';
 import type { ActiveTour, TourSource } from './source.ts';
-import { understand, type Understood } from './understand.ts';
+import { chosen, understand, type Understood } from './understand.ts';
 
 // What the answer view renders for one question: the sentence, how it was
 // understood, the answer and the tour it came from. Framework-free, so web
@@ -30,7 +31,8 @@ export interface CompanionOptions {
 }
 
 export interface Companion {
-  ask(sentence: string, situation: Omit<Situation, 'lang' | 'savedAt'>): Promise<Exchange>;
+  /** `chosen`: the checked command of a suggested question, used as is. */
+  ask(sentence: string, situation: Omit<Situation, 'lang' | 'savedAt'>, chosenCommand?: Command): Promise<Exchange>;
   /** The emergency view; available before any question and without tour or model. */
   emergency(situation: Omit<Situation, 'savedAt'>): EmergencyInfo;
 }
@@ -39,11 +41,13 @@ const now = (): number => (typeof performance !== 'undefined' ? performance.now(
 
 export function createCompanion(options: CompanionOptions): Companion {
   return {
-    async ask(sentence, situation) {
+    async ask(sentence, situation, chosenCommand) {
       const t0 = now();
       const lang = options.lang ?? detectLang(sentence);
       const [understood, tour] = await Promise.all([
-        understand(sentence, options.engine(), options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
+        chosenCommand
+          ? Promise.resolve(chosen(sentence, chosenCommand))
+          : understand(sentence, options.engine(), options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
         options.source.active(),
       ]);
       const stored = tour.state === 'ready' ? tour : null;

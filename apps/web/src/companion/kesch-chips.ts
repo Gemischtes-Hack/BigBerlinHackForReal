@@ -77,6 +77,28 @@ const KEPT: Record<number, string[]> = {
   4: ['How far to Preda?', 'When are we at the Albula pass?', 'When do we arrive in Preda?', 'Where is the next train station?', 'Quickest way down?'],
 };
 
+/** What the chips say in the app's German UI; tapping one sends its checked command, not the text. */
+export const CHIP_DE: Record<string, string> = {
+  'Any dangerous spots ahead?': 'Gefährliche Stellen voraus?',
+  'Any steep parts ahead?': 'Steile Stellen voraus?',
+  'How far is it still?': 'Wie weit ist es noch?',
+  'How far to Preda?': 'Wie weit bis Preda?',
+  'How far to the Es-cha hut?': 'Wie weit bis zur Es-cha-Hütte?',
+  'How far to the Grialetsch hut?': 'Wie weit bis zur Grialetschhütte?',
+  'Is there water ahead?': 'Gibt es Wasser voraus?',
+  'Quickest way down to a train?': 'Schnellster Abstieg zum Zug?',
+  'Quickest way down?': 'Schnellster Abstieg?',
+  'When are we at Fuorcla Pischa?': 'Wann sind wir auf der Fuorcla Pischa?',
+  'When are we at the Albula pass?': 'Wann sind wir am Albulapass?',
+  'When are we at the pass?': 'Wann sind wir am Pass?',
+  'When do we arrive in Preda?': 'Wann kommen wir in Preda an?',
+  'When do we reach the Kesch hut?': 'Wann sind wir bei der Keschhütte?',
+  'Where can we take shelter?': 'Wo können wir uns unterstellen?',
+  'Where is the nearest train?': 'Wo ist der nächste Zug?',
+  'Where is the next train station?': 'Wo ist der nächste Bahnhof?',
+  'Will we make it before dark?': 'Schaffen wir es vor Dunkelheit?',
+};
+
 export const CHIPS_BY_STAGE: Record<number, Chip[]> = Object.fromEntries(
   Object.entries(KEPT).map(([stage, labels]) => [
     Number(stage),

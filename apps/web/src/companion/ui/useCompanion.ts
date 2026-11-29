@@ -9,6 +9,7 @@ import {
   walkedByDay,
   type ActiveTour,
   type AnswerFocus,
+  type Command,
   type CompanionEngine,
   type Exchange,
   type LoadState,
@@ -175,11 +176,11 @@ export function useCompanion(tourId?: string, live?: Tour) {
   }, [active, situation]);
 
   const ask = useCallback(
-    async (sentence: string) => {
+    async (sentence: string, chosenCommand?: Command) => {
       if (!sentence.trim() || busy) return;
       setBusy(true);
       try {
-        setExchange(await companion.ask(sentence.trim(), situation()));
+        setExchange(await companion.ask(sentence.trim(), situation(), chosenCommand));
       } finally {
         setBusy(false);
       }

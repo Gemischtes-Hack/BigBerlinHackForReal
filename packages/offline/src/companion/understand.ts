@@ -17,6 +17,20 @@ export interface Understood {
   ms: { total: number; model: number | null; rules: number; prefill?: number; decode?: number; tokens?: number };
 }
 
+/** A question picked from the suggestions: its checked command, no model and no keyword guessing. */
+export function chosen(sentence: string, command: Command): Understood {
+  const emergency = checkEmergency(sentence);
+  return {
+    command: emergency.emergency ? { befehl: 'notfall' } : command,
+    source: 'regeln',
+    raw: null,
+    overridden: null,
+    emergency,
+    note: 'Vorgeschlagene Frage.',
+    ms: { total: 0, model: null, rules: 0 },
+  };
+}
+
 /**
  * A pick this far down the model's ranking (or from the long list) counts as unsure.
  * Measured on the Kesch scenarios with r8: correct mappings stay below it.

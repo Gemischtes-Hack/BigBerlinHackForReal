@@ -1,5 +1,5 @@
 import { toGeoJson, type Tour } from '@wander/contracts';
-import type { Answer, AnswerFocus, EmergencyInfo, LoadState } from '@wander/offline/companion';
+import type { Answer, AnswerFocus, Command, EmergencyInfo, LoadState } from '@wander/offline/companion';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { applyVerdict, fetchStart } from '../../forecast/overlay.ts';
 import { loadLibrary } from '../../offline/index.ts';
@@ -12,23 +12,21 @@ import { fieldTour, plannedTour, rememberFieldTour } from '../../tour/planned.ts
 import { MicIcon } from '../../ui/icons.tsx';
 import type { VoiceStore } from '../../voice/offline/offline.ts';
 import { thinkingChime } from '../../voice/player.ts';
-import { CHIPS_BY_STAGE } from '../kesch-chips.ts';
+import { CHIP_DE, CHIPS_BY_STAGE } from '../kesch-chips.ts';
 import { mapFocus } from './map-focus.ts';
 import { defaultFieldTour, KESCH_LABEL, KESCH_TOUR_ID } from './saved-tour.ts';
 import { useCompanion } from './useCompanion.ts';
 import { OFFLINE_VOICE_NOTE, useVoice, type VoicePhase } from './useVoice.ts';
 import './companion.css';
 
-/** Questions the model maps reliably and that show their part of the tour on the map. */
-const CHIPS = [
-  'How far is it still?',
-  'Will we make it before dark?',
-  'Is there water ahead?',
-  "Where's the nearest hut?",
-  'Quickest way down?',
-  'Should we turn around?',
-  'Any dangerous spots ahead?',
-  'Wie weit ist es noch?',
+/** Suggested questions with the command they stand for; they show their part of the tour on the map. */
+const CHIPS: { label: string; command: Command }[] = [
+  { label: 'Wie weit ist es noch?', command: { befehl: 'rest', was: 'strecke' } },
+  { label: 'Schaffen wir es vor Dunkelheit?', command: { befehl: 'tageslicht', frage: 'ankunft' } },
+  { label: 'Gibt es Wasser voraus?', command: { befehl: 'finde', was: 'wasser', richtung: 'voraus' } },
+  { label: 'Wo ist die nächste Hütte?', command: { befehl: 'finde', was: 'huette', richtung: 'egal' } },
+  { label: 'Schnellster Abstieg?', command: { befehl: 'abstieg', grund: null, art: 'kurz' } },
+  { label: 'Gefährliche Stellen voraus?', command: { befehl: 'stellen' } },
 ];
 
 function stamp(instant: string, timeZone: string | undefined, lang: 'de' | 'en'): string {
@@ -243,7 +241,7 @@ function AnswerCard({
           </p>
         ))}
         <p className="companion-timing">
-          {model ? 'on-device model' : 'fixed rules'} · {(ms / 1000).toFixed(2)} s
+          {model ? 'Sprachmodell auf dem Gerät' : 'feste Regeln'} · {(ms / 1000).toFixed(2)} s
         </p>
       </footer>
     </article>
@@ -392,7 +390,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
   // on the Kesch-Trek the chips the model maps reliably for this stage
   const chips =
     bundled && companion.stages
-      ? (CHIPS_BY_STAGE[companion.stages.index + 1] ?? []).map((chip) => chip.label)
+      ? (CHIPS_BY_STAGE[companion.stages.index + 1] ?? []).map((chip) => ({ label: CHIP_DE[chip.label] ?? chip.label, command: chip.command }))
       : CHIPS;
   // On a phone the map credits start folded (the ⓘ opens them), so they do not cover the route.
   const mapcard = useRef<HTMLDivElement>(null);
@@ -425,9 +423,9 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
     if (exchange) scroller.current?.scrollTo({ top: 0, behavior: 'smooth' });
   }, [exchange?.answer]);
 
-  const ask = (sentence: string) => {
+  const ask = (sentence: string, chosenCommand?: Command) => {
     if (sentence.trim()) setAsked({ text: sentence.trim(), spoken: false });
-    void companion.ask(sentence);
+    void companion.ask(sentence, chosenCommand);
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -562,16 +560,16 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
           <div className="companion-chips" role="group" aria-label="Beispielfragen">
             {chips.map((chip) => (
               <button
-                key={chip}
+                key={chip.label}
                 type="button"
                 className="companion-chip"
                 disabled={!questionsReady}
                 onClick={() => {
-                  setText(chip);
-                  ask(chip);
+                  setText(chip.label);
+                  ask(chip.label, chip.command);
                 }}
               >
-                {chip}
+                {chip.label}
               </button>
             ))}
           </div>
