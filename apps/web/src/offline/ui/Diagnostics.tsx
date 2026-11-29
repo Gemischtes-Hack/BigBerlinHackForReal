@@ -3,6 +3,7 @@ import { lazy, Suspense, useState } from 'react';
 import { loadLibrary, readDeviceState } from '../client.ts';
 import { formatBytes, formatInstant } from './format.ts';
 import { useOfflineValue, useOnline } from './useOffline.ts';
+import { PartnerStatus } from '../../partners/PartnerStatus.tsx';
 
 // field-companion: model and offline voice on this device; loads with this screen only
 const CompanionStatus = lazy(() => import('../../companion/ui/CompanionStatus.tsx'));
@@ -77,6 +78,7 @@ export function Diagnostics() {
       <Suspense fallback={null}>
         <CompanionStatus />
       </Suspense>
+      <PartnerStatus />
       <h3>Protokoll</h3>
       <p className="meta">Enthält Gerätekennung des Browsers, Netz- und Speicherzustand sowie Versionen der gespeicherten Touren. Keine Standortdaten.</p>
       <button

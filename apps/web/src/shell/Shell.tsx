@@ -2,6 +2,7 @@ import { AppearanceMenu } from '../panels/DisplayControls.tsx';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { clearLocalAccount, useAccount } from '../account.ts';
 import { useSessionExpired } from '../ui/session.ts';
+import { PoweredBy } from '../partners/PoweredBy.tsx';
 import './shell.css';
 
 export type Section = 'plan' | 'map' | 'library' | 'companion';
@@ -69,6 +70,7 @@ function AccountMenu({ current }: { current: boolean }) {
         <a className="shell-menu-link" href="#profil" role="menuitem" aria-current={current ? 'page' : undefined} onClick={(e) => e.currentTarget.closest('details')?.removeAttribute('open')}>
           Profil &amp; Gear
         </a>
+        <PoweredBy />
         <form method="post" action="/api/auth/logout" onSubmit={clearLocalAccount}>
           <button type="submit" role="menuitem">
             Abmelden
