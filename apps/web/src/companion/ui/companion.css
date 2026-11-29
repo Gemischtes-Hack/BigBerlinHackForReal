@@ -460,7 +460,7 @@
   transition: bottom var(--motion);
 }
 
-.companion-field[data-sheet='detail'] .companion-mapinfo {
+.companion-field[data-sheet='detail'] :is(.companion-mapinfo, .maplibregl-ctrl-top-right, .maplibregl-ctrl-bottom-right, .map-location, .offline-map__actions) {
   visibility: hidden;
 }
 
