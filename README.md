@@ -65,6 +65,9 @@ For hosted sign-in, copy the API settings you need from the [environment example
 | `VONAGE_API_KEY` | API key for the account used by Vonage Verify. |
 | `VONAGE_API_SECRET` | API secret for that account. |
 | `DATABASE_URL` | PostgreSQL connection URL for accounts, profile, gear and tours. Store it in the host secret store when deploying. |
+| `SHARE_SMS_MODE` | Leave empty for test mode: **Tourplan teilen** only shows and logs the SMS text. `live` sends through the Vonage Messages API with the key above. Local test mode always stays in test mode. |
+| `VONAGE_SMS_FROM` | Optional sender name for those SMS, default `Wander`. |
+| `WANDER_PUBLIC_URL` | Optional origin for share links. By default the link uses the address the browser used. |
 
 Local `npm run dev` uses embedded PostgreSQL and the same SQL schema as the hosted API. Set `WANDER_DEV_DATABASE_URL` to use a separate PostgreSQL server. Accounts, profile, gear, measured tours and per-tour supply results are stored in the database. The embedded database starts with a fresh test account if only legacy JSON files exist.
 
