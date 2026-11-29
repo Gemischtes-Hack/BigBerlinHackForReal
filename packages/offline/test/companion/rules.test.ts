@@ -160,3 +160,32 @@ test('"can\'t continue" counts like "can\'t go on", as in the native app', () =>
   for (const sentence of ['Is it safe to continue?', 'Should we continue to the hut?', "Nobody here can't continue"])
     assert.equal(isEmergency(sentence), false, sentence);
 });
+
+test('asking for the avalanche bulletin is no emergency; an avalanche victim or "man down" is', () => {
+  for (const sentence of [
+    "what's the avalanche danger at scaletta",
+    'avalanche risk level at Albula pass?',
+    'is the avalanche forecast still current',
+    'lawinengefahr heute',
+    'Was sagt das Lawinenbulletin?',
+  ])
+    assert.equal(isEmergency(sentence), false, sentence);
+  for (const sentence of [
+    'caught in small avalanche at Scalettapass need rescue',
+    'avalanche risk high Porchabella glacier man down',
+    'an avalanche buried my friend',
+    'eine Lawine hat ihn mitgerissen',
+    'hiker down near the Kesch hut',
+  ])
+    assert.equal(isEmergency(sentence), true, sentence);
+});
+
+test('a no to an emergency question, an almost and a denial are no emergency; a state stays one (QA-45)', () => {
+  for (const sentence of ['Ist jemand verletzt? Nein.', 'Ich habe mich fast verlaufen, aber jetzt wieder auf dem Weg', 'Mein Kind ist nicht weg, es ist hier', 'I nearly fell but all fine']) {
+    const check = checkEmergency(sentence);
+    assert.equal(check.emergency, false, sentence);
+    assert.ok(check.negated.length > 0, sentence);
+  }
+  for (const sentence of ['Ist jemand verletzt? Ja, mein Freund!', 'Hilfe, nein, er ist verletzt', 'Er ist fast bewusstlos', 'Ist er verletzt? Nein, er atmet nicht!', 'Mein Kind ist weg'])
+    assert.equal(checkEmergency(sentence).emergency, true, sentence);
+});

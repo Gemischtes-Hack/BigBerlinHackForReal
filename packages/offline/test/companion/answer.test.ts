@@ -203,6 +203,62 @@ test('without a tour only the emergency, help and judgement paths answer', () =>
   assert.ok(answer({ befehl: 'unklar', grund: 'unverstaendlich' }, null, noGps).emergency);
 });
 
+test('the focus lays out what each answer talks about for the map, never a verdict', () => {
+  const left = ask('Wie weit noch?');
+  assert.equal(left.focus?.stretches[0]?.kind, 'ahead');
+  assert.ok((left.focus?.stretches[0]?.coordinates.length ?? 0) > 1);
+  assert.ok((left.focus?.profile?.length ?? 0) > 1);
+  assert.equal(left.focus?.here.measured, false);
+
+  const dark = ask('Wann wird es dunkel?');
+  assert.ok(dark.focus?.daylight?.sunsetMin);
+
+  const water = ask('Wo ist Wasser?');
+  assert.ok(water.focus?.pins.every((pin) => pin.kind === 'wasser'));
+
+  const back = ask('Ich will umkehren', atFuri);
+  assert.deepEqual(back.focus?.stretches.map((stretch) => stretch.kind), ['back']);
+  assert.equal(back.focus?.here.measured, true);
+
+  const spots = ask('Welche gefährlichen Stellen kommen noch?');
+  assert.ok(spots.focus?.hazards.every((hazard) => hazard.coordinates.length > 0));
+  assert.equal(ask('Notfall, jemand ist abgestürzt').focus, undefined);
+});
+
+test("the profile's pace stretches the walking times and says so; without one the plan stands", () => {
+  const minutes = (result: Answer): number => {
+    const match = /Etwa (?:(\d+) h)? ?(?:(\d+) min)?/.exec(text(result));
+    assert.ok(match, text(result));
+    return Number(match[1] ?? 0) * 60 + Number(match[2] ?? 0);
+  };
+  const at = { ...atFuri, manualKm: 4 };
+  const planned = ask('Wie weit noch?', at);
+  const leisurely = ask('Wie weit noch?', { ...at, pace: { factor: 1.25, kind: 'leisurely' } });
+  // walking time × 1.25; a planned break between stages of the day stays as long as it was
+  assert.ok(minutes(leisurely) > minutes(planned) * 1.2 && minutes(leisurely) <= minutes(planned) * 1.25 + 1, `${minutes(planned)} → ${minutes(leisurely)}`);
+  assert.match(text(leisurely), /Gerechnet mit deinem Tempo aus dem Profil \(gemütlich: Gehzeiten × 1,25\)/);
+  assert.doesNotMatch(text(leisurely), /geplanten Tempo|gespeicherten Zeitplan/);
+  assert.doesNotMatch(text(planned), /Profil/);
+  // the arrival moves later by the same stretch
+  const arrive = (result: Answer) => /gegen (\d\d):(\d\d)/.exec(text(result));
+  const a = arrive(ask('Wann sind wir da?', at));
+  const b = arrive(ask('Wann sind wir da?', { ...at, pace: { factor: 1.5, kind: 'child' } }));
+  assert.ok(a && b);
+  assert.ok(Number(b[1]) * 60 + Number(b[2]) > Number(a[1]) * 60 + Number(a[2]));
+});
+
+test('an English answer reads the stored German templates in English, names stay (QA-06)', async () => {
+  const { storedInEnglish } = await import('../../src/companion/glossary.ts');
+  assert.equal(storedInEnglish('Triebschnee, Lawinengefahr erheblich (Stufe 3) über 2400 m'), 'wind slab, avalanche danger considerable (level 3) above 2400 m');
+  assert.equal(storedInEnglish('Gelände steiler als 35°'), 'terrain steeper than 35°');
+  assert.equal(storedInEnglish('Abstieg ab Keschhütte nach Bergün/Bravuogn (Bahnhof) (geschätzt, nicht begangen)'), 'Way down from Keschhütte to Bergün/Bravuogn (Bahnhof) (estimated, not walked)');
+  assert.equal(storedInEnglish('2. Über die Route zurück nach Chantsura'), '2. Back along the route to Chantsura');
+  // a quotation stays verbatim
+  assert.equal(storedInEnglish('SLF text (German): "Triebschnee beachten." © SLF'), 'SLF text (German): "Triebschnee beachten." © SLF');
+  // unknown text stays as stored rather than being guessed
+  assert.equal(storedInEnglish('Brunnen Furi (Beispiel)'), 'Brunnen Furi (Beispiel)');
+});
+
 test('the time left on a multi-day tour counts walking, not the night between the days', () => {
   const day = 24 * 60 * 60_000;
   const later = (iso: string) => new Date(Date.parse(iso) + day).toISOString();

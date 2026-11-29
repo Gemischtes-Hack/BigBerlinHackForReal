@@ -20,8 +20,21 @@ export interface Situation {
   manualKm?: number | null;
   /** German by default. */
   lang?: Lang;
+  /** A saved pass or hut the question names; arrivals go there instead of the next one. */
+  target?: string | null;
+  /** The named place lies on the next stage of a trek walked by day. */
+  targetLater?: boolean;
+  /** The named place lies on a later stage than the next one (1-based). */
+  targetStage?: number;
+  /** The question as asked, for wording cues such as fog or booking. */
+  question?: string;
   /** When the tour was stored on the device; defaults to the tour's generatedAt. */
   savedAt?: Instant;
+  /**
+   * The hiker's pace from their profile, as one of the app's pace classes (walking times × factor);
+   * absent means the planned times. Never guessed: only what the profile states.
+   */
+  pace?: { factor: number; kind: 'leisurely' | 'child' } | null;
 }
 
 export interface EmergencyNumber {

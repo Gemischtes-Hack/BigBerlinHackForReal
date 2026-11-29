@@ -12,7 +12,7 @@ import { watchSession } from './ui/session.ts';
 
 // Each screen is its own chunk, so the map library loads only with a screen that shows a map.
 const App = lazy(() => import('./App.tsx').then((module) => ({ default: module.App })));
-// field-companion: companion screen under #/unterwegs.
+// field-companion: companion screen under #/unterwegs, loaded when it is opened (model glue, voice, Kesch data).
 const Companion = lazy(() => import('./companion/ui/Companion.tsx').then((module) => ({ default: module.Companion })));
 const OfflineApp = lazy(() => import('./offline/ui/OfflineApp.tsx').then((module) => ({ default: module.OfflineApp })));
 // route-planning: the planner lives under #plan (voice input included).
@@ -58,7 +58,7 @@ function route(hash: string): { section: Section | AccountPage; page: React.Reac
   if (hash.startsWith('#plan') || hash === '#voice' || hash.startsWith('#regional') ||
       (!hash && !query.has('forecast') && !query.has('example'))) return { section: 'plan', page: <PlanningPanel /> };
   const field = /^#\/unterwegs(?:\/([A-Za-z0-9][A-Za-z0-9._-]{0,63}))?$/.exec(hash);
-  if (field) return { section: 'companion', page: <Companion tourId={field[1]} /> };
+  if (field) return { section: 'companion', page: <Suspense fallback={<p role="status">Unterwegs wird geöffnet …</p>}><Companion tourId={field[1]} /></Suspense> };
   const offlineMap = /^#karte\/([A-Za-z0-9][A-Za-z0-9._-]{0,63})\/offline$/.exec(hash);
   if (offlineMap) return { section: 'map', page: <OfflineApp mapTourId={offlineMap[1]!} /> };
   if (hash.startsWith('#/')) return { section: 'library', page: <OfflineApp /> };

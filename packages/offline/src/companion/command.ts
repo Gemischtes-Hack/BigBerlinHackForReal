@@ -13,9 +13,9 @@ export const COMMAND_VALUES = {
   finde: ['wasser', 'huette', 'einkehr', 'unterstand', 'haltestelle', 'wc'],
   findeRichtung: ['egal', 'voraus', 'zurueck'],
   ziel: ['ende', 'hoechster_punkt', 'huette'],
-  rest: ['strecke', 'zeit', 'aufstieg', 'abstieg'],
-  position: ['ort', 'hoehe'],
-  wann: ['jetzt', 'spaeter', 'hoechster_punkt', 'ende'],
+  rest: ['strecke', 'zeit', 'aufstieg', 'abstieg', 'morgen'],
+  position: ['ort', 'hoehe', 'empfang', 'gipfel'],
+  wann: ['jetzt', 'spaeter', 'hoechster_punkt', 'ende', 'lawinen'],
   unklar: ['unverstaendlich', 'ausserhalb', 'beurteilung'],
 } as const;
 

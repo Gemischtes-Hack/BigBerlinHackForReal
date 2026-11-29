@@ -17,11 +17,51 @@ export interface Understood {
   ms: { total: number; model: number | null; rules: number; prefill?: number; decode?: number; tokens?: number };
 }
 
+/** A question picked from the suggestions: its checked command, no model and no keyword guessing. */
+export function chosen(sentence: string, command: Command): Understood {
+  const emergency = checkEmergency(sentence);
+  return {
+    command: emergency.emergency ? { befehl: 'notfall' } : command,
+    source: 'regeln',
+    raw: null,
+    overridden: null,
+    emergency,
+    note: 'Vorgeschlagene Frage.',
+    ms: { total: 0, model: null, rules: 0 },
+  };
+}
+
 /**
  * A pick this far down the model's ranking (or from the long list) counts as unsure.
  * Measured on the Kesch scenarios with r8: correct mappings stay below it.
  */
 export const LOW_CONFIDENCE_RANK = 3;
+
+/** The values schema v2 added: reception, peaks, tomorrow's stage, the avalanche bulletin. */
+function isV2(command: Command): boolean {
+  return (
+    (command.befehl === 'position' && (command.was === 'empfang' || command.was === 'gipfel')) ||
+    (command.befehl === 'rest' && command.was === 'morgen') ||
+    (command.befehl === 'wetter' && command.wann === 'lawinen')
+  );
+}
+
+/**
+ * Questions the keyword rules read reliably and the browser model (trained on
+ * schema v1) does not: reception, peaks, tomorrow, the avalanche bulletin, a
+ * storm or fog setting in. They are answered by the rules whether or not the
+ * model is loaded, so the same question gets the same answer.
+ */
+const LAST_DEPARTURE = /\b(last (train|bus|postbus|connection)|letzte\w* (zug|bus|postauto|bahn|verbindung))\b/i;
+
+function rulesFirst(command: Command, sentence: string): boolean {
+  return (
+    LAST_DEPARTURE.test(sentence) ||
+    isV2(command) ||
+    (command.befehl === 'abstieg' && command.grund === 'wetter') ||
+    (command.befehl === 'position' && command.was === 'ort' && /\b(fog|whiteout|nebel)/i.test(sentence))
+  );
+}
 
 /** Same command and the same main field (what, where to, which question). */
 function sameIntent(a: Command, b: Command): boolean {
@@ -62,6 +102,12 @@ export async function understand(
     };
   };
 
+  if (!emergency.emergency && LAST_DEPARTURE.test(sentence)) {
+    // "the last train from Preda": the stops with their last departures, wherever they are
+    const ruled = fromRules('Feste Regel für diese Frage.');
+    return { ...ruled, command: { befehl: 'finde', was: 'haltestelle', richtung: 'egal' } };
+  }
+  if (!emergency.emergency && rulesFirst(ruleParser(sentence), sentence)) return fromRules('Feste Regel für diese Frage.');
   if (engine === null) return fromRules('Kein Sprachmodell, feste Regeln.');
   if (!engine.ready()) return fromRules('Sprachmodell noch nicht geladen, feste Regeln.');
 
@@ -81,6 +127,12 @@ export async function understand(
     const modelMs = now() - m0;
     const parsed = parseCommand(out.text);
     if (parsed === null) return fromRules('Modell gab keinen gültigen Befehl, feste Regeln.', out.text, modelMs);
+    // "wir haben uns nicht verlaufen": every emergency word is negated, so the negation wins over the model's notfall
+    if (parsed.befehl === 'notfall' && !emergency.emergency && emergency.negated.length > 0)
+      return fromRules('Notfallwort verneint, feste Regeln.', out.text, modelMs);
+    // Until a model is trained on schema v2 it files those questions as out of scope; the rules know them.
+    if (parsed.befehl === 'unklar' && parsed.grund !== 'beurteilung' && !emergency.emergency && isV2(ruleParser(sentence)))
+      return fromRules('Modell kennt diese Frage noch nicht, feste Regeln.', out.text, modelMs);
     const unsure = (out.worstRank ?? 0) >= (options.lowConfidenceRank ?? LOW_CONFIDENCE_RANK);
     if (unsure && !emergency.emergency && parsed.befehl !== 'notfall' && !sameIntent(ruleParser(sentence), parsed)) {
       // unsure and the rules disagree: better to ask again than to answer the wrong question

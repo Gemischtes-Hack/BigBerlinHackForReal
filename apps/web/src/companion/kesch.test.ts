@@ -1,0 +1,156 @@
+import { readFileSync } from 'node:fs';
+import { answer, detectLang, headsUp, plannedAt, readStored, ruleParser, stageView, withNamedPlace } from '@wander/offline/companion';
+import { describe, expect, it } from 'vitest';
+import { KESCH_DOCUMENT_ID, keschForCompanion, type KeschDocument } from './kesch.ts';
+import { SCENARIOS } from './kesch-scenarios.ts';
+
+
+const raw = JSON.parse(
+  readFileSync(new URL('../../public/examples/kesch-trek.tour.json', import.meta.url), 'utf8'),
+) as KeschDocument;
+const stored = readStored({ document: keschForCompanion(raw), savedAt: raw.generatedAt });
+if (stored.state !== 'ready') throw new Error('the Kesch example does not read');
+const { tour, extras } = stored;
+
+/** Where and when a scenario is asked: its stage on the planned day, at the planned time for its kilometre. */
+function at(stage: number, km: number, lang: 'de' | 'en') {
+  const view = stageView(tour, extras, stage - 1);
+  const situation = { now: plannedAt(tour, stage - 1, km * 1000), location: null, lang, manualKm: km, savedAt: raw.generatedAt };
+  return { view, situation };
+}
+
+describe('Kesch-Trek scenarios', () => {
+  it('its saved copy in Meine Touren goes by the id inside the file', () => {
+    expect((raw as { id?: string }).id).toBe(KESCH_DOCUMENT_ID);
+  });
+
+  it('has at least 60 scenarios over all four stages', () => {
+    expect(SCENARIOS.length).toBeGreaterThanOrEqual(60);
+    expect(new Set(SCENARIOS.map((scenario) => scenario.stage))).toEqual(new Set([1, 2, 3, 4]));
+  });
+
+  for (const scenario of SCENARIOS) {
+    it(`stage ${scenario.stage}, km ${scenario.km}: ${scenario.question}`, () => {
+      const { view, situation } = at(scenario.stage, scenario.km, detectLang(scenario.question));
+      // a place named in the question decides the arrival, as in the companion
+      const named = withNamedPlace(scenario.command, scenario.question, view.extras);
+      expect(named.command).toEqual(scenario.command);
+      const result = answer(named.command, view.tour, { ...situation, target: named.target, ...(named.later ? { targetLater: true } : {}), ...(named.stage ? { targetStage: named.stage } : {}), question: scenario.question }, view.extras);
+      const text = [result.title, ...result.lines].join('\n');
+      for (const fact of scenario.facts) expect(text).toMatch(new RegExp(fact));
+      // answers describe what is saved; they never call anything safe
+      expect([text, ...result.gaps].join('\n')).not.toMatch(/\bsafe\b|\bsicher\b/i);
+      if (scenario.command.befehl === 'notfall') expect(result.emergency).toBeDefined();
+      else expect(result.focus?.here.position).toHaveLength(2);
+      // a stage answer stays on its day
+      expect(text).not.toMatch(/after midnight|nach Mitternacht/);
+    });
+  }
+});
+
+describe('Kesch-Trek heads-ups', () => {
+  it('names the stretch without coverage on stage 2 before it comes', () => {
+    const { view, situation } = at(2, 7, 'en');
+    const notes = headsUp(view.tour, situation, view.extras);
+    expect(notes.some((note) => note.kind === 'coverage' && /No mobile coverage km 8\.7–10\.3/.test(note.text))).toBe(true);
+  });
+
+  it('warns about the steep stretch at the start of stage 2', () => {
+    const { view, situation } = at(2, 0.5, 'en');
+    expect(headsUp(view.tour, situation, view.extras).some((note) => note.kind === 'hazard')).toBe(true);
+  });
+
+  it('a late start of stage 1 gets the thin daylight reserve', () => {
+    const { view, situation } = at(1, 0, 'en');
+    expect(headsUp(view.tour, situation, view.extras).some((note) => note.kind === 'dusk')).toBe(true);
+  });
+
+  it('never calls anything safe', () => {
+    for (const stage of [1, 2, 3, 4])
+      for (const km of [0, 2, 5, 8, 12]) {
+        const { view, situation } = at(stage, km, 'en');
+        for (const note of headsUp(view.tour, situation, view.extras)) expect(note.text).not.toMatch(/\bsafe\b/i);
+      }
+  });
+});
+
+describe('Kesch-Trek chips', () => {
+  it('every kept chip answers on its stage, on that day', async () => {
+    const { CHIPS_BY_STAGE } = await import('./kesch-chips.ts');
+    for (const [stage, chips] of Object.entries(CHIPS_BY_STAGE)) {
+      expect(chips.length).toBeGreaterThanOrEqual(3);
+      for (const chip of chips) {
+        const { view, situation } = at(Number(stage), 2, 'en');
+        const named = withNamedPlace(chip.command, chip.label, view.extras);
+        const result = answer(named.command, view.tour, { ...situation, target: named.target }, view.extras);
+        expect(result.lines.length, chip.label).toBeGreaterThan(0);
+        expect(result.lines.join(' ')).not.toMatch(/after midnight/);
+      }
+    }
+  });
+});
+
+/** QA findings: the fixed rules' reading of the sentence, the named place, then the answer. */
+function ruled(question: string, stage: number, km: number): string {
+  const { view, situation } = at(stage, km, detectLang(question));
+  const named = withNamedPlace(ruleParser(question), question, view.extras);
+  const result = answer(named.command, view.tour, { ...situation, target: named.target, ...(named.later ? { targetLater: true } : {}), ...(named.stage ? { targetStage: named.stage } : {}), question }, view.extras);
+  return [result.title, ...result.lines].join('\n');
+}
+
+describe('named places (QA-01, QA-05)', () => {
+  it('"How far to the Kesch hut?" at the start of stage 2 goes to the Kesch hut, not the hut just left', () => {
+    const text = ruled('How far to the Kesch hut?', 2, 0);
+    expect(text).toMatch(/Chamanna digl Kesch: 13\.5 km/);
+    expect(text).not.toMatch(/Grialetsch/);
+    expect(ruled('wie weit isses noch bis zur hütte', 2, 0)).toMatch(/Chamanna digl Kesch: 13,5 km/);
+  });
+
+  it("a hut or pass of the next stage is named as such, with today's part first", () => {
+    for (const question of ["Chamanna d'Es-cha wie weit", 'Wie viele Höhenmeter noch bis Es-cha?']) {
+      const text = ruled(question, 2, 0);
+      expect(text).toMatch(/Chamanna d'Es-cha CAS liegt auf der nächsten Etappe: .* über Keschhütte/);
+      expect(text).not.toMatch(/^Noch 13,5 km/m);
+    }
+    expect(ruled('Albula pass how far', 3, 2)).toMatch(/Albulapass is on the next stage/);
+    // two stages ahead: said, not swapped for today's hut (QA-01)
+    expect(ruled('Albula pass how far', 2, 0)).toMatch(/Albulapass is on stage 4/);
+  });
+});
+
+describe('stops and places named on the way (QA-37, QA-09)', () => {
+  it('the last train from Preda names the station on stage 4 with its last departure, not the buses nearby', () => {
+    const text = ruled('Wann fährt der letzte Zug ab Preda?', 2, 3);
+    expect(text).toMatch(/Preda \(Bahnhof\) liegt auf Etappe 4/);
+    expect(text).toMatch(/letzte um 22:33 Richtung St\. Moritz/);
+    expect(text).not.toMatch(/Dischma/);
+    expect(ruled('When is the last train from Preda?', 3, 2)).toMatch(/Preda \(Bahnhof\) is on the next stage/);
+  });
+
+  it('a pass or hut the rules cannot read is answered as the way there', () => {
+    expect(ruled('Wo ist der Scalettapass?', 2, 3)).toMatch(/Scalettapass \(2606 m, km 5,2\): 2,2 km/);
+    expect(ruled('when r we at the chamanna digl kesch', 2, 3)).toMatch(/Chamanna digl Kesch: 10\.5 km/);
+    // no place named: still out of scope
+    expect(ruled('Wo ist der Bäcker?', 2, 3)).toMatch(/Dafür bin ich nicht da/);
+  });
+});
+
+describe('ranges read cleanly (QA-12)', () => {
+  it('no "km 7–7" and no "17:00–17:00" in any stage\'s hazard list', () => {
+    for (const stage of [1, 2, 3, 4])
+      for (const question of ['Gibt es gefährliche Stellen?', 'Any dangerous spots ahead?']) {
+        const text = ruled(question, stage, 0);
+        expect(text).not.toMatch(/km (\d+(?:[.,]\d)?)–\1(?![\d.,])/);
+        expect(text).not.toMatch(/(\d\d:\d\d)–\1/);
+      }
+  });
+});
+
+describe('metres up and down from one source with the map (QA-29)', () => {
+  it("a whole stage gives the stage's stored ascent and descent, as the map shows them", () => {
+    for (const stage of [1, 2, 3, 4]) {
+      const { ascentM, descentM } = tour.stages[stage - 1]!;
+      expect(ruled('How far is it still?', stage, 0)).toMatch(new RegExp(`${ascentM} m up, ${descentM} m down`));
+    }
+  });
+});
