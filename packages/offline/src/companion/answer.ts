@@ -142,7 +142,9 @@ function locate(t: Trail, s: Situation, m: Messages): Here {
   }
   if (s.location === null) {
     gaps.push(m.plannedSpot);
-    return { ...base, i: planned, p: pointAt(t, planned), measured: false, gaps };
+    // before the planned start every answer counts from the start, so arrivals and ways down share one clock
+    const clock = Math.max(nowMin, firstPoint(t).min);
+    return { ...base, nowMin: clock, i: planned, p: pointAt(t, planned), measured: false, gaps };
   }
   const here = s.location.position;
   let best = 0;
