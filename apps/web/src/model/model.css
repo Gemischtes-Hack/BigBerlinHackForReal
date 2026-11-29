@@ -864,3 +864,204 @@ body {
     animation: none !important;
   }
 }
+
+/* ---------------------------------------------------------------- benchmark: base (grey) vs trained (green) */
+.bm {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.bm-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+.bm-model,
+.bm-answer {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: var(--space-md);
+  border-radius: var(--radius-tile);
+  border: 2px solid var(--mp-border);
+  background: var(--color-inspector);
+  min-width: 0;
+}
+
+.bm-model.is-base,
+.bm-answer.is-base {
+  border-color: var(--mp-base);
+}
+
+.bm-model.is-trained,
+.bm-answer.is-trained {
+  border-color: var(--color-route);
+  background: var(--mp-route-soft);
+}
+
+.bm-label {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.25;
+}
+
+.is-base .bm-label {
+  color: var(--color-text-secondary);
+}
+
+.is-trained .bm-label {
+  color: var(--color-route);
+}
+
+.bm-sub,
+.bm-state {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.bm-state.is-error {
+  color: var(--color-hazard);
+}
+
+.bm-model progress {
+  width: 100%;
+  accent-color: var(--color-route);
+}
+
+.bm-model .mp-button {
+  justify-self: stretch;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-sm);
+  font-size: 13px;
+  white-space: normal;
+  line-height: 1.2;
+}
+
+.bm-status {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.bm-status-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+.bm-heads .bm-label {
+  font-size: 14px;
+}
+
+.bm-result {
+  display: grid;
+  gap: var(--space-sm);
+  scroll-margin-top: var(--space-md);
+}
+
+.bm-question {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-bold);
+}
+
+.bm-answer .mp-json {
+  font-size: 12.5px;
+}
+
+.bm-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: baseline;
+}
+
+.bm-rule {
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-control);
+  background: var(--mp-hazard-soft);
+  border-left: 3px solid var(--color-hazard);
+  font-size: 14px;
+}
+
+.bm-run {
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+  border-radius: var(--radius-tile);
+  border: 1px solid var(--mp-border);
+  background: var(--color-inspector);
+}
+
+.bm-run h3 {
+  margin: 0;
+  font-size: var(--font-size-metric);
+}
+
+.bm-run .mp-button {
+  justify-self: stretch;
+  white-space: normal;
+  line-height: 1.2;
+}
+
+.bm-score strong {
+  font-size: 34px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.bm-score .is-trained strong {
+  color: var(--color-route);
+}
+
+.bm-rows {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bm-rows li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px var(--space-sm);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--mp-border);
+  font-size: 14px;
+}
+
+.bm-row-marks {
+  display: flex;
+  gap: 4px;
+}
+
+.bm-mark {
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: var(--font-weight-bold);
+  background: var(--mp-tile);
+  white-space: nowrap;
+}
+
+.bm-mark.is-ok {
+  background: var(--mp-route-soft);
+  color: var(--color-route);
+}
+
+.bm-mark.is-wrong {
+  background: var(--mp-hazard-soft);
+  color: var(--color-hazard);
+}
+
+@media (min-width: 720px) {
+  .bm-model .mp-button,
+  .bm-run .mp-button {
+    justify-self: start;
+    padding: 0 var(--space-lg);
+  }
+}
