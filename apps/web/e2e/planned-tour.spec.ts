@@ -8,7 +8,14 @@ import { signIn } from './support.ts';
 // The chain from the delivery board: plan → check on the map → save for offline use → open the saved copy.
 // The API is stubbed: one alternative, the shared example as the built tour, a recorded start verdict.
 const verdict = readFileSync(new URL('./forecast/start0.json', import.meta.url), 'utf8');
-const tour = { ...exampleTour, id: 'plan-e2e-1', title: 'Zermatt → Schwarzsee (Variante A)' };
+const tour = {
+  ...exampleTour,
+  id: 'plan-e2e-1',
+  title: 'Zermatt → Schwarzsee über Furi, Hermetje und die Aussichtspunkte (Variante A)',
+  stages: exampleTour.stages.map((stage, index) => index === 0
+    ? { ...stage, name: 'Zermatt Bahnhof → Furi über die Aussichtspunkte oberhalb des Tals' }
+    : stage),
+};
 const field = <T,>(value: T, source = 'explicit') => ({ value, source });
 const plan = {
   revision: 1,
@@ -123,7 +130,7 @@ test('a planned variant opens on the map, is saved for offline use and reopens f
   await expect(page).toHaveURL(/#karte\/plan-e2e-1$/);
   expect(built).toMatchObject({ itineraryId: 'alt-1' });
   await expect(page.getByRole('link', { name: 'Karte' })).toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('.tour-header h1')).toHaveText('Zermatt → Schwarzsee (Variante A)');
+  await expect(page.locator('.tour-header h1')).toHaveText(tour.title);
   await expect(page.getByTestId('forecast-answer')).toHaveText('Startprüfung wird geladen …');
   await expect(page.getByTestId('forecast-answer').locator('.loading-indicator')).toBeVisible();
   forecastReady.release();
@@ -166,7 +173,11 @@ test('a planned variant opens on the map, is saved for offline use and reopens f
       header.boundingBox(), inspector.boundingBox(), tools.boundingBox(), page.locator('.profile-card').boundingBox(),
     ]);
     expect(stage!.x).toBe(title!.x);
-    expect(stage!.width).toBe(title!.width);
+    expect(title!.width).toBeGreaterThan(stage!.width);
+    const heading = header.getByRole('heading', { level: 1 });
+    await expect(heading).toHaveAttribute('title', tour.title);
+    expect(await heading.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+    await expect(inspector.getByRole('heading', { level: 2 })).toHaveAttribute('title', tour.stages[0]!.name);
     expect(stage!.y).toBeGreaterThan(title!.y + title!.height);
     expect(toolbar!.x).toBeGreaterThan(title!.x + title!.width);
     expect(toolbar!.y).toBe(title!.y);
@@ -193,7 +204,7 @@ test('a planned variant opens on the map, is saved for offline use and reopens f
   await expect(page.getByTestId('saved-offline')).toBeVisible();
 
   await page.getByRole('link', { name: 'Meine Touren' }).click();
-  await expect(page.locator('.offline-app')).toContainText('Zermatt → Schwarzsee (Variante A)');
+  await expect(page.locator('.offline-app')).toContainText(tour.title);
   await page.goto('/#/tour/plan-e2e-1');
   await expect(page.getByTestId('tour')).toContainText('Gespeicherte Kopie');
 });

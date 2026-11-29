@@ -89,7 +89,7 @@ function Workspace({ forecast, action, status }: { forecast: ReactNode; action?:
         ? // The zoom buttons sit at the right edge of the free space; keep the route beside them.
           { top: toolbarTop + TOOLBAR_HEIGHT, right: EDGE_COMPACT + (webgl ? ZOOM_CONTROL_WIDTH : 0), bottom: sheetHeight, left: EDGE_COMPACT }
         : {
-            top: EDGE_WIDE + TOOLBAR_HEIGHT,
+            top: Math.max(EDGE_WIDE + TOOLBAR_HEIGHT, toolbarTop),
             right: EDGE_WIDE + (webgl ? ZOOM_CONTROL_WIDTH : 0),
             bottom: profile.height + EDGE_WIDE + GAP,
             left: inspector.width + EDGE_WIDE + GAP,

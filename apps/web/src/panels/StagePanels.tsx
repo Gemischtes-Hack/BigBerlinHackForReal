@@ -17,7 +17,7 @@ export function TourHeader({ action, status, compact = false }: { action?: React
     <header className="tour-header panel" data-has-action={action ? 'true' : undefined}>
       <div className="tour-header-summary">
         <div className="tour-header-title">
-          <h1>{tour.title}</h1>
+          <h1 title={tour.title}>{tour.title}</h1>
           <p className="tour-when">
             <span>
               {date} · {time} <span className="visually-hidden">Ortszeit der Route, </span>
@@ -54,7 +54,7 @@ export function StageSwitcher() {
         <ChevronIcon direction="left" />
       </button>
       <div className="stage-title">
-        <h2>{stage.name}</h2>
+        <h2 title={stage.name}>{stage.name}</h2>
         <p aria-live="polite">
           Etappe {stageIndex + 1} von {tour.stages.length} · Start {format.clock(stage.departureAt, tour.timeZone)}, Ankunft{' '}
           {format.clock(stage.arrivalAt, tour.timeZone)}

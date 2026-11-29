@@ -202,10 +202,17 @@ button {
 
 .tour-header {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1px;
   width: var(--desktop-rail-width);
   min-height: 56px;
   padding: var(--space-sm) var(--space-lg);
+}
+
+.app[data-layout='wide'] .tour-header {
+  width: max-content;
+  min-width: var(--desktop-rail-width);
+  max-width: min(48vw, 620px);
 }
 
 .tour-header-summary {
@@ -1409,7 +1416,7 @@ button {
   cursor: default;
 }
 
-.app[data-layout='compact'] /* ------------------------------------------------------------------
+/* ------------------------------------------------------------------
  * map-basemaps: basemap switcher, free 3D camera and their hints
  * (openspec/changes/map-basemaps). Appended so the sections above stay as they were.
  * ------------------------------------------------------------------ */

@@ -57,5 +57,6 @@ The app SHALL identify additional planning inputs as optional, keep the route ti
 
 #### Scenario: Inspect a route on desktop
 - **WHEN** a hiker opens a route in the desktop layout
-- **THEN** the route header and stage inspector align in a single left column
+- **THEN** the route header and stage inspector align on the left and the header can use more width than the inspector
+- **AND** truncated route and stage titles expose their full text on hover
 - **AND** map tools share a row along the right edge, with space for the route and elevation profile beside the inspector
