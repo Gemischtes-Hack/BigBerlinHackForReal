@@ -1,5 +1,12 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
-import { COMPARE, EXPLORER, SETS, type SetKey } from './benchmark-data.ts';
+import { COMPARE as ALL_COMPARE, EXPLORER as ALL_EXPLORER, SETS as ALL_SETS, type SetKey } from './benchmark-data.ts';
+
+// The model is meant for any hike: the page reports the general English sets (and German as a footnote);
+// the route-specific Kesch sets stay in the recorded data, not on the page.
+const GENERAL = (key: SetKey) => key !== 'kesch' && key !== 'sprache_kesch';
+const SETS = ALL_SETS.filter((set) => GENERAL(set.key));
+const COMPARE = ALL_COMPARE.filter((row) => GENERAL(row.set));
+const EXPLORER = ALL_EXPLORER.filter((item) => GENERAL(item.set));
 import { BIGGER, ROUNDS } from './facts.ts';
 
 // The live comparison pulls in the model runtime; it loads after the page is on screen.
@@ -120,8 +127,8 @@ export function ModelPage() {
           <div className="bm-model is-trained"><span className="bm-label">Trained with Distil Labs</span><span className="bm-sub">229 MB · 4-bit</span></div>
         </div>
         <p className="mp-muted">
-          The task: a hiker&apos;s question → one JSON command; Wander then answers from the tour stored on the phone. Emergency rules
-          run first in the app, the model never judges safety.
+          The task: a hiker&apos;s question → one JSON command; Wander then answers from the tour stored on the phone.
+
         </p>
       </section>
 
@@ -135,7 +142,7 @@ export function ModelPage() {
       <section className="mp-section">
         <h2>Recorded: base vs trained</h2>
         <p>
-          Twelve sentences from the held-out test sets, recorded on a laptop. <strong>Recorded with the same decoder</strong> (llama.cpp, Q4_K_M, the
+          {COMPARE.length} sentences from the held-out English test sets, recorded on a laptop. <strong>Recorded with the same decoder</strong> (llama.cpp, Q4_K_M, the
           phone&apos;s constrained decoding); the base model got the full task description, the trained one only
           &quot;Befehl als JSON.&quot;
         </p>
@@ -172,24 +179,27 @@ export function ModelPage() {
 
         <div className="mp-tiles">
           <div className="mp-tile">
-            <strong>100 %</strong>
-            <span>emergencies caught with the rules on all development sets (90/90; model alone 88/90)</span>
-          </div>
-          <div className="mp-tile">
-            <strong>0.9 %</strong>
-            <span>false alarms with the rules (11 of 1,205 non-emergency sentences)</span>
-          </div>
-          <div className="mp-tile">
             <strong>93.3 % vs 94–96 %</strong>
             <span>student vs teacher on the Distil platform test (base 0 %)</span>
           </div>
           <div className="mp-tile">
+            <strong>229 MB</strong>
+            <span>350M parameters in 4 bit: fits and runs on a phone</span>
+          </div>
+          <div className="mp-tile">
             <strong>30–130 ms</strong>
-            <span>per question, native on an iPhone 14 · about 2 s in iPhone Safari</span>
+            <span>per question, native on an iPhone 14</span>
+          </div>
+          <div className="mp-tile">
+            <strong>about 2 s</strong>
+            <span>per question in iPhone Safari, as on this page</span>
           </div>
         </div>
+        <p className="mp-muted">
+          Emergencies are not left to the model: in the app fixed rules always run first and open the emergency screen.
+        </p>
 
-        <h3>All sets, both students</h3>
+        <h3>Both students, all general sets</h3>
         <div className="mp-table-wrap">
           <table className="mp-table mp-num">
             <thead>
@@ -216,8 +226,7 @@ export function ModelPage() {
         </div>
         <p className="mp-muted">
           The 350M model ({SETS[0]!.medianMs}–{Math.max(...SETS.map((set) => set.medianMs))} ms median on a laptop) runs in the
-          browser; the {BIGGER.name} ({BIGGER.sizeMB} MB) runs in the {BIGGER.where}. Bigger is not automatically better: an
-          earlier 1.2B run missed two of the Kesch demo questions that the 350M model got right.
+          browser; the {BIGGER.name} ({BIGGER.sizeMB} MB) runs in the {BIGGER.where}.
         </p>
 
         <h3>Size and speed</h3>
@@ -249,8 +258,7 @@ export function ModelPage() {
           <strong>Honest footnotes.</strong> In the live benchmark both models get the same short prompt (&quot;Befehl als
           JSON.&quot;); in the recorded runs the base model got the full task description instead, which helps it. German is our weakest language: on a locked German set the 350M model reaches{' '}
           {pct(german.trained)} and the 1.2B {pct(BIGGER.results['gesperrt']!)} (base {pct(german.base)}, which got the short
-          prompt there); with the rules, 9 of 10 locked German emergencies are caught (a typo, &quot;hilffe schnell&quot;, is
-          missed). All training and test sentences are synthetic, written by open-weight models; &quot;spoken&quot; means an
+          prompt there). All training and test sentences are synthetic, written by open-weight models; &quot;spoken&quot; means an
           imitation of speech recognition errors, not recordings. A wrong command leads to an unhelpful calculation, never to an
           all-clear: &quot;Is it safe?&quot; always returns <code>unklar</code>.
         </p>

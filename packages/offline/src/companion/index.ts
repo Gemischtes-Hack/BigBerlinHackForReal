@@ -15,3 +15,4 @@ export * from './source.ts';
 export * from './session.ts';
 export * from './stage.ts';
 export * from './names.ts';
+export * from './peak-sector.ts';

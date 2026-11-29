@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { PoweredBy } from '../../partners/PoweredBy.tsx';
 
 import { Diagnostics } from './Diagnostics.tsx';
 import { Library } from './Library.tsx';
@@ -42,6 +43,7 @@ export function OfflineApp({ mapTourId }: { mapTourId?: string } = {}) {
         </a>
       </div>
       {tour ? <TourScreen key={tour[1]} tourId={tour[1]!} /> : route === '/diagnose' ? <Diagnostics /> : <Library />}
+      {!tour && <footer className="page"><PoweredBy /></footer>}
     </div>
   );
 }

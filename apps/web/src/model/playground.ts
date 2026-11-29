@@ -36,9 +36,30 @@ export interface ModelView {
   wanted: boolean;
 }
 
+/**
+ * The wasm runtime, fetched once while online and kept as a blob URL: on a phone a
+ * model is created again after a switch, possibly in airplane mode, and this page
+ * has no service worker to serve the file.
+ */
+let wasm: Promise<string> | null = null;
+function wasmUrlForTab(): Promise<string> {
+  wasm ??= fetch(config.wasmUrl)
+    .then(async (response) => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return URL.createObjectURL(new Blob([await response.arrayBuffer()], { type: 'application/wasm' }));
+    })
+    .catch((error: unknown) => {
+      wasm = null;
+      throw error;
+    });
+  return wasm;
+}
+
 const engines: Partial<Record<Which, CompanionEngine>> = {};
-const engine = (which: Which): CompanionEngine =>
-  (engines[which] ??= createWllamaEngine({ ...config, model: profiles[which] }));
+async function engineFor(which: Which): Promise<CompanionEngine> {
+  const wasmUrl = await wasmUrlForTab();
+  return (engines[which] ??= createWllamaEngine({ ...config, wasmUrl, model: profiles[which] }));
+}
 
 const views: Record<Which, ModelView> = {
   trained: { load: { state: 'idle' }, stored: null, wanted: true },
@@ -61,7 +82,8 @@ export const models = {
 
 /** Checks which files are stored; the trained model then loads by itself. */
 export async function checkStored(): Promise<void> {
-  const [trained, base] = await Promise.all([engine('trained').isCached(), engine('base').isCached()]);
+  const [trainedEngine, baseEngine] = await Promise.all([engineFor('trained'), engineFor('base')]);
+  const [trained, base] = await Promise.all([trainedEngine.isCached(), baseEngine.isCached()]);
   set('trained', { stored: trained });
   set('base', { stored: base, wanted: base });
   if (trained) void ensure('trained').catch(() => undefined);
@@ -74,7 +96,7 @@ async function ensure(which: Which): Promise<void> {
     await engines[other]!.dispose();
     set(other, { load: { state: 'idle' } });
   }
-  await engine(which).load((load) => set(which, { load, ...(load.state === 'ready' ? { stored: true } : {}) }));
+  await (await engineFor(which)).load((load) => set(which, { load, ...(load.state === 'ready' ? { stored: true } : {}) }));
 }
 
 /** Downloads (and on a laptop loads) a model the user asked for. */
@@ -83,9 +105,10 @@ export async function want(which: Which): Promise<void> {
   try {
     if (onePerTab && which === 'base' && views.trained.load.state === 'ready') {
       // keep the trained model in memory; the base file only goes to storage for now
-      if (!(await engine('base').isCached())) {
+      const base = await engineFor('base');
+      if (!(await base.isCached())) {
         set('base', { load: { state: 'downloading', fraction: 0 } });
-        await engine('base').download((fraction) => set('base', { load: { state: 'downloading', fraction } }));
+        await base.download((fraction) => set('base', { load: { state: 'downloading', fraction } }));
       }
       set('base', { stored: true, load: { state: 'idle' } });
       return;
@@ -112,7 +135,7 @@ export interface Output {
 export async function run(which: Which, sentence: string): Promise<Output> {
   await ensure(which);
   const t0 = performance.now();
-  const out = await engine(which).generate(sentence, new AbortController().signal);
+  const out = await (await engineFor(which)).generate(sentence, new AbortController().signal);
   return { text: out.text, command: parseCommand(out.text), ms: performance.now() - t0 };
 }
 
