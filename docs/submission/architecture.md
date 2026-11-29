@@ -138,7 +138,7 @@ One Cloud Run service in `europe-west3` (`deploy/gcp`). Cloud Build builds the i
 - `deploy/gcp/server/server.mjs` serves the built web app with security headers, routes `/api/*` to the same Fastify app as `apps/api`, applies rate limits and redirects `/models/*` to the public model bucket.
 - **Cloud Storage** bucket `wander-bbh-2026-models`: the trained GGUF and the five offline voice files, readable by name, not listable, immutable cache headers.
 - **Secret Manager** holds every provider key and the database URL, mounted at runtime for a service account without project roles.
-- **Cloud SQL** (PostgreSQL 17, `db-f1-micro`) stores accounts, profiles, gear and saved tours, attached through the Cloud SQL connector.
+- **Cloud SQL** (PostgreSQL 17, `db-f1-micro`) stores accounts, profiles, gear and saved tours. The connection through the Cloud SQL socket comes with the hosting follow-up PR #73.
 - Min 1 / max 3 instances, 2 GiB each, during judging.
 
 See [security](security.md) for keys and limits, and `deploy/gcp/README.md` for the deploy steps.

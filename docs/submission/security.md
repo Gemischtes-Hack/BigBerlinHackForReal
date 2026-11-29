@@ -4,7 +4,7 @@ Goals: no provider key can leak, nobody with the URL can burn our credits faster
 
 ## Keys stay on the server
 
-- Provider keys (Gemini, Gradium, Tavily, Vonage, Google Weather) and the database URL exist only in Google Secret Manager. Cloud Run mounts them as environment variables at runtime for a dedicated service account that has no project roles and may read only the `wander-*` secrets. Cloud Build never sees them, so the image contains no keys.
+- Provider keys (Gemini, Gradium, Tavily, Google Weather; Vonage once configured) and the database URL exist only in Google Secret Manager. Cloud Run mounts them as environment variables at runtime for a dedicated service account that has no project roles and may read only the `wander-*` secrets. Cloud Build never sees them, so the image contains no keys.
 - All provider calls run in `apps/api`. Keys travel in request headers (`x-goog-api-key`, `Authorization`, `X-Goog-Api-Key`), never in URLs, and are never logged (`logger: false`).
 - Locally, keys go into the ignored `apps/api/.env.local`; `.env.example` holds names only.
 
@@ -42,6 +42,6 @@ Enforced in `deploy/gcp/server/server.mjs` before the API:
 
 ## Known gaps
 
-- The hosted demo lets the jury sign in with a prepared account. Open sign-up without SMS is allowed only in the `open` access mode, where the rate limits above cap the spend; restricted modes require Vonage SMS codes.
+- The hosted demo has no Vonage keys. The jury signs in with a prepared account without an SMS code, creating a new account there does not work, and share SMS run in test mode (logged, not sent). Restricted access modes refuse to start without Vonage keys, so a broken gate cannot end up silently open.
 - The model bucket is public by name for the demo; `./deploy.sh pause` closes it.
 - The Aikido scan result is attached to the submission separately.
