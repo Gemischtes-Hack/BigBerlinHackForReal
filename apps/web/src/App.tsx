@@ -246,6 +246,12 @@ export function App({ tourId }: { tourId?: string | undefined }) {
     };
   }, [tourId]);
   useEffect(() => { if (tourId) rememberActiveTour(tourId); }, [tourId]);
+  // the share sheet and the tab use the shown tour's name
+  useEffect(() => {
+    if (!planned?.title) return;
+    document.title = `Wander · ${planned.title}`;
+    return () => { document.title = 'Wander'; };
+  }, [planned?.title]);
   // the bundled Kesch-Trek (`#karte/kesch`) opens from the app shell's copy, as on the trail
   useEffect(() => {
     if (tourId !== BUNDLED_KESCH) return;

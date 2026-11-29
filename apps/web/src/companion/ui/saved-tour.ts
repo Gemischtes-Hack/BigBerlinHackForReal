@@ -18,7 +18,7 @@ export interface SavedTourOrigin {
 /** The Kesch-Trek ships with the app shell, so `#/unterwegs/kesch` opens without network once installed. */
 export const KESCH_TOUR_ID = 'kesch';
 export { KESCH_DOCUMENT_ID } from '../kesch.ts';
-export const KESCH_LABEL = 'Kesch Trek, Flüelapass → Preda (real data)';
+export const KESCH_LABEL = 'Kesch-Trek, Flüelapass → Preda (real data)';
 const KESCH_URL = '/examples/kesch-trek.tour.json';
 
 /** The bundled trek (1.7 MB) is read once per visit; the stage view, the picker and the map share it. */
@@ -47,7 +47,7 @@ export function savedTourSource(onOrigin: (origin: SavedTourOrigin | null) => vo
   return tourSource(async (): Promise<StoredDocument | null> => {
     if (tourId === KESCH_TOUR_ID) {
       const bundled = await keschDocument();
-      onOrigin({ kind: 'bundled', title: bundled.title ?? 'Kesch Trek' });
+      onOrigin({ kind: 'bundled', title: bundled.title ?? 'Kesch-Trek' });
       // the SLF bulletin of the day, or offline the last one fetched
       const document = withLiveBulletin(bundled, await loadLiveBulletins(routeRegionIds(bundled)));
       // saved offline while online: its copy carries the forecast points along the route

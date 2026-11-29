@@ -339,6 +339,11 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
     if (fallback) window.location.replace(fieldHash(fallback));
   }, [tourId]);
   useEffect(() => { if (tourId && tourId !== KESCH_DOCUMENT_ID) rememberActiveTour(tourId); }, [tourId]);
+  // the share sheet and the tab use the current tour's name
+  useEffect(() => {
+    document.title = tourId === KESCH_TOUR_ID ? 'Wander · Kesch-Trek' : 'Wander';
+    return () => { document.title = 'Wander'; };
+  }, [tourId]);
   const bundled = tourId === KESCH_TOUR_ID;
   const online = useOnline();
   const library = useOfflineValue(loadLibrary, []);
@@ -729,7 +734,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
       {bundled && (
         <div className="companion-save companion-row">
           <span>
-            {mapSaved ? 'Kesch Trek with map on this device' : 'Save Kesch Trek with map offline'}
+            {mapSaved ? 'Kesch-Trek with map on this device' : 'Save Kesch-Trek with map offline'}
             {mapSaved && (companion.modelCached ? ' · Companion ready offline' : ' · Companion not offline yet')}
           </span>
           {/* a real button as soon as the tour is read; it waits for the device check itself */}
