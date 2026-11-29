@@ -11,11 +11,11 @@ export interface PageContext {
 function page(title: string, body: string, context: PageContext = {}): string {
   const hint = context.devHint ? `<p class="dev"><strong>Test mode</strong> · ${escape(context.devHint)}</p>` : '';
   return `<!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
+  <meta name="color-scheme" content="dark">
   <title>${escape(title)} · Wander</title>
   <style>${authPageCss}</style>
 </head>

@@ -48,7 +48,7 @@ const coords = ([lon, lat]: [number, number] | number[]) => `${lat!.toFixed(5)},
 const osm = ([lon, lat]: [number, number] | number[]) => `https://www.openstreetmap.org/?mlat=${lat}&amp;mlon=${lon}#map=14/${lat}/${lon}`;
 
 function layout(title: string, body: string): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="color-scheme" content="light dark"><title>${escape(title)}</title><style>${css}</style></head><body><main>${body}</main></body></html>`;
+  return `<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="color-scheme" content="dark"><title>${escape(title)}</title><style>${css}</style></head><body><main>${body}</main></body></html>`;
 }
 
 export function sharePage(shared: { plan: SharedPlan; checkedInAt: string | null; expiresAt: string }, nowMs: number): string {
