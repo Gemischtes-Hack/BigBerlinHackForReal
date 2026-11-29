@@ -98,8 +98,9 @@ with #45's accounts for the sign-in flow and the routes that need an account:
 | `costly` | Page, offline companion, models, forecast and regional are open. Planning, voice, profile, gear and supplies need an account session (4 h). Note: the web app (#45) sends every online visitor without a session to `/api/auth/login`, so in practice visitors register first |
 | `gate` | Everything behind the sign-in |
 
-Accounts and profiles live in `USER_STORE_PATH` and `PROFILE_STORE_PATH` (`/tmp/…` in the image):
-per instance and gone after a restart or scale-in. Fine for a demo; a shared store needs a volume or a database.
+Accounts, profiles and saved tours use apps/api's PostgreSQL stores. Without `DATABASE_URL` they sit in an
+embedded PGlite database under `WANDER_DB_DIR` (`/tmp/wander-pg` in the image): per instance and gone after a
+restart or scale-in. Fine for a demo; a shared store needs `DATABASE_URL` (e.g. Cloud SQL, at extra cost).
 
 Switch it like this:
 

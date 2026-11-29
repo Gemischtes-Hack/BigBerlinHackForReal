@@ -15,8 +15,8 @@
 //                     gate   – everything behind the account sign-in
 //   SESSION_TTL_MIN   session length for costly/gate (default 240)
 //   SESSION_SECRET, VONAGE_API_KEY, VONAGE_API_SECRET   needed for costly/gate (DEMO_PASSWORD_HASH is no longer used since #45)
-//   USER_STORE_PATH   accounts file for costly/gate (default /tmp/users.json; Cloud Run's /tmp is per instance and lost on restart)
-//   PROFILE_STORE_PATH profiles and gear per account (apps/api default; set to /tmp/profiles.json in the image)
+//   DATABASE_URL      PostgreSQL for accounts, profiles and saved tours (costly/gate); without it an embedded
+//                     PGlite database in WANDER_DB_DIR (default /tmp/wander-pg; per instance, lost on restart)
 //   GEMINI_API_KEY, GRADIUM_API_KEY, TAVILY_API_KEY                         read by apps/api, never sent to clients
 import http from 'node:http';
 import { createReadStream } from 'node:fs';
@@ -43,16 +43,21 @@ const api = buildApp();
 await api.ready();
 
 let accountApi = null;
-let hasSession = () => false;
+let hasSession = async () => false;
 if (ACCESS !== 'open') {
   const required = ['SESSION_SECRET', 'VONAGE_API_KEY', 'VONAGE_API_SECRET'];
   const missing = required.filter((name) => !process.env[name]);
   // Refuse to start rather than run a gate that is silently open.
   if (missing.length) throw new Error(`WANDER_ACCESS=${ACCESS} needs env: ${missing.join(', ')}`);
-  const { JsonUserStore } = await load('apps/api/src/auth/users.ts');
+  const { connectEmbeddedPostgres, connectPostgres, PostgresProfileStore, PostgresUserStore } = await load('apps/api/src/persistence/postgres.ts');
+  const { PostgresTourStore } = await load('apps/api/src/persistence/tours.ts');
   const { vonageVerifier } = await load('apps/api/src/auth/vonage.ts');
   const { readSession, parseCookies, SESSION_COOKIE } = await load('apps/api/src/auth/session.ts');
-  const users = new JsonUserStore(process.env.USER_STORE_PATH ?? '/tmp/users.json');
+  // the same stores as apps/api's own server: hosted PostgreSQL when configured, else PGlite on local disk
+  const database = process.env.DATABASE_URL
+    ? await connectPostgres(process.env.DATABASE_URL)
+    : await connectEmbeddedPostgres(process.env.WANDER_DB_DIR ?? '/tmp/wander-pg');
+  const users = new PostgresUserStore(database);
   accountApi = buildApp({}, {
     auth: {
       users,
@@ -60,17 +65,18 @@ if (ACCESS !== 'open') {
       verifier: vonageVerifier(process.env.VONAGE_API_KEY, process.env.VONAGE_API_SECRET, (url, init) => fetch(url, init)),
       sessionTtlMs: Number(process.env.SESSION_TTL_MIN ?? 240) * 60_000,
     },
-  });
+    tours: new PostgresTourStore(database),
+  }, {}, { store: new PostgresProfileStore(database) });
   await accountApi.ready();
   // For pages only (gate); the API instance checks sessions itself, including logouts.
-  hasSession = (req) => {
+  hasSession = async (req) => {
     const session = readSession(process.env.SESSION_SECRET, parseCookies(req.headers.cookie)[SESSION_COOKIE], Date.now());
-    return Boolean(session && users.byId(session.userId));
+    return Boolean(session && (await users.byId(session.userId)));
   };
 }
 
 /** Routes served by the account instance: planning and voice spend partner credits, the rest belong to an account. */
-const ACCOUNT_ROUTES = /^\/api\/(auth|planning|voice|profile|gear|supplies)(\/|$)/;
+const ACCOUNT_ROUTES = /^\/api\/(auth|planning|tours|voice|profile|gear|supplies)(\/|$)/;
 
 // ---------------------------------------------------------------- rate limits
 // Fixed windows per client IP plus a per-instance ceiling, so a leaked URL
@@ -255,7 +261,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 302, '', { location: `${MODELS_BASE_URL}${url.pathname.slice('/models'.length)}`, 'cache-control': 'public, max-age=300' });
     }
 
-    if (pageNeedsSession(path) && !hasSession(req)) {
+    if (pageNeedsSession(path) && !(await hasSession(req))) {
       const wantsPage = req.method === 'GET' && String(req.headers.accept ?? '').includes('text/html');
       if (wantsPage) return send(res, 302, '', { location: '/api/auth/login' });
       return json(res, 401, { error: 'unauthenticated', login: '/api/auth/login' });
