@@ -86,7 +86,7 @@ export function useSavedAccountTours(online: boolean) {
         try { localStorage.setItem(key, JSON.stringify(saved)); } catch { /* Pack data remains available. */ }
       } catch {
         if (!active) return;
-        setError('Die Kontotouren konnten gerade nicht aktualisiert werden.');
+        setError('Your account tours could not be updated just now.');
         setSettled(true);
       }
     };

@@ -31,7 +31,7 @@ async function loadSnapshot(id: string): Promise<DownloadSnapshot> {
   rememberPlannedTrip(id, trip);
   const post = async <T,>(path: string): Promise<T> => {
     const response = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, signal, body: JSON.stringify({ tour }) });
-    if (!response.ok) throw new Error('Tourbedingungen konnten nicht geladen werden.');
+    if (!response.ok) throw new Error('Tour conditions could not be loaded.');
     return await response.json() as T;
   };
   const { tour: enriched } = await post<{ tour: Tour }>('/api/planning/enrich');
@@ -50,7 +50,7 @@ function hasDownloadedMap(row: LibraryRow | undefined) {
 export function DownloadedMapBadge({ tourId }: { tourId: string }) {
   const { value } = useOfflineValue(() => openTour(tourId), [tourId]);
   if (value?.entry.tourId !== tourId || !hasDownloadedMap(value)) return null;
-  return <a className="badge download-badge" href={offlineMapHash(tourId)} title="Offline-Karte ansehen" data-testid="saved-offline">Heruntergeladen</a>;
+  return <a className="badge download-badge" href={offlineMapHash(tourId)} title="View offline map" data-testid="saved-offline">Downloaded</a>;
 }
 
 /** Account saving is independent of the copy installed on this device. */
@@ -68,27 +68,27 @@ export function DownloadAction({ tourId, snapshot, ready = true }: {
     if (active.current) return;
     active.current = true;
     setBusy(true);
-    const finish = startNotice(action === 'remove' ? 'Download wird entfernt …' : action === 'update' ? 'Download wird aktualisiert …' : 'Offline-Karte wird geladen …');
+    const finish = startNotice(action === 'remove' ? 'Removing download …' : action === 'update' ? 'Updating download …' : 'Loading offline map …');
     try {
       if (action === 'remove') await removeTour(tourId);
       else {
         const current = snapshot && (action !== 'update' || !isAccountRoute(tourId)) ? snapshot : await loadSnapshot(tourId);
         const map = await prepareDownloadMap(current.tour);
         const result = await saveBuiltTour(current.tour, map, current.seasonal);
-        if (result.status === 'failed') throw new Error(result.reason === 'quota' ? 'Zu wenig Speicherplatz für die Offline-Karte.' : 'Der Download wurde nicht abgeschlossen.');
+        if (result.status === 'failed') throw new Error(result.reason === 'quota' ? 'Not enough storage for the offline map.' : 'The download did not finish.');
       }
       row.reload();
-      finish(action === 'remove' ? 'Download entfernt' : action === 'update' ? 'Download aktualisiert' : 'Download abgeschlossen');
+      finish(action === 'remove' ? 'Download removed' : action === 'update' ? 'Download updated' : 'Download complete');
       // field-companion: the same step readies the companion for this tour (model and offline voice, once per device)
       if (action !== 'remove') {
-        const ready = startNotice('Begleiter wird offline bereit gemacht …');
+        const ready = startNotice('Getting companion ready offline …');
         void import('../companion/ui/offline-ready.ts').then(({ prepareCompanionOffline }) => prepareCompanionOffline()).then(
-          () => ready('Begleiter offline bereit'),
-          (error: unknown) => ready(`Begleiter nicht offline bereit: ${error instanceof Error ? error.message : 'unbekannter Fehler'}`, 'error'),
+          () => ready('Companion ready offline'),
+          (error: unknown) => ready(`Companion not ready offline: ${error instanceof Error ? error.message : 'unknown error'}`, 'error'),
         );
       }
     } catch (error) {
-      finish(error instanceof Error ? error.message : 'Offline-Aktion fehlgeschlagen.', 'error');
+      finish(error instanceof Error ? error.message : 'Offline action failed.', 'error');
     } finally {
       active.current = false;
       setBusy(false);
@@ -98,13 +98,13 @@ export function DownloadAction({ tourId, snapshot, ready = true }: {
   return (
     <div className="download-actions">
       <div className="download-controls" aria-busy={busy}>
-        <button className="download-icon" type="button" aria-label="Offline-Download" aria-pressed={Boolean(downloaded)}
-          title={downloaded ? 'Download vom Gerät entfernen' : 'Offline herunterladen'}
+        <button className="download-icon" type="button" aria-label="Offline download" aria-pressed={Boolean(downloaded)}
+          title={downloaded ? 'Remove download from device' : 'Download for offline'}
           disabled={busy || row.loading || (!downloaded && (!online || !ready))}
           onClick={() => void change(downloaded ? 'remove' : 'download')}>
           <ActionIcon kind={downloaded ? 'check' : 'download'} />
         </button>
-        {downloaded && <button className="download-icon" type="button" aria-label="Download aktualisieren" title="Download aktualisieren"
+        {downloaded && <button className="download-icon" type="button" aria-label="Update download" title="Update download"
           disabled={busy || !online || !ready} onClick={() => void change('update')}><ActionIcon kind="update" /></button>}
       </div>
     </div>
@@ -120,9 +120,9 @@ export function SaveTourButton({ saved, onSave }: { saved: boolean; onSave(): Pr
         setBusy(true);
         setError('');
         try { await onSave(); }
-        catch (error) { setError(error instanceof Error ? error.message : 'Speichern fehlgeschlagen.'); }
+        catch (error) { setError(error instanceof Error ? error.message : 'Saving failed.'); }
         finally { setBusy(false); }
-      }}><ActionIcon kind={saved ? 'check' : 'save'} /> {saved ? 'Gespeichert' : busy ? 'Speichert …' : 'Speichern'}</button>
+      }}><ActionIcon kind={saved ? 'check' : 'save'} /> {saved ? 'Saved' : busy ? 'Saving …' : 'Save'}</button>
       {error && <p className="download-message" role="alert">{error}</p>}
     </div>
   );

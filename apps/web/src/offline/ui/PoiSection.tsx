@@ -15,15 +15,15 @@ export function PoiSection({ tour, onDistance }: { tour: Tour; onDistance: (dist
   const offsets = new Map(stageOffsets(tour).map(({ stage, offsetM }) => [stage.id, offsetM]));
   return (
     <section aria-labelledby="pois-heading" data-testid="pois">
-      <h3 id="pois-heading">Entlang der Route</h3>
+      <h3 id="pois-heading">Along the route</h3>
       {pois === undefined || pois.length === 0 ? (
         <p className="card">
           {source && source.status !== 'ok' ? (
             <>
-              <span className="tag tag--caution">nicht geprüft</span> {source.detail}
+              <span className="tag tag--caution">not checked</span> {source.detail}
             </>
           ) : (
-            'Mit dieser Tour sind keine Orte gespeichert.'
+            'No places are saved with this tour.'
           )}
         </p>
       ) : (
@@ -35,7 +35,7 @@ export function PoiSection({ tour, onDistance }: { tour: Tour; onDistance: (dist
               <div key={stage.id} className="card offline-pois">
                 {tour.stages.length > 1 ? (
                   <p className="meta">
-                    Etappe {index + 1}: {stage.name}
+                    Stage {index + 1}: {stage.name}
                   </p>
                 ) : null}
                 <ol className="offline-pois__list">
@@ -70,7 +70,7 @@ export function PoiSection({ tour, onDistance }: { tour: Tour; onDistance: (dist
             {Object.entries(countByKind(pois))
               .map(([kind, count]) => `${count} × ${POI_LABEL[kind as keyof typeof POI_LABEL]}`)
               .join(', ')}
-            . Quelle: OpenStreetMap, gespeichert mit der Tour; Öffnungszeiten und Bewirtung nicht geprüft.
+            . Source: OpenStreetMap, saved with the tour; opening hours and catering not checked.
           </p>
         </>
       )}
