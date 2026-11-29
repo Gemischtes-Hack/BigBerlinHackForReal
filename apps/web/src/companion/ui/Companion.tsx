@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { applyVerdict, fetchStart } from '../../forecast/overlay.ts';
 import { loadLibrary } from '../../offline/index.ts';
 import { loadCompanionMap } from '../../offline/ui/companion-map.ts';
-import { MapPanel } from '../../offline/ui/MapPanel.tsx';
+import { MapPanel } from '../../offline/ui/LazyMapPanel.tsx';
 import { fieldHash, mergeSavedTours, useSavedAccountTours } from '../../offline/ui/saved-tours.ts';
 import { useNow, useOfflineValue, useOnline } from '../../offline/ui/useOffline.ts';
 import { isAccountRoute, openAccountTour } from '../../planning/client.ts';

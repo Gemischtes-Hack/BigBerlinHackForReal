@@ -52,7 +52,22 @@ export default mergeConfig(
     // user-accounts: the API accepts `/api/<route>` itself, so dev, preview and hosted use the same paths and one cookie origin.
     server: { port: 5173, strictPort: false, proxy: { '/api': API, '/forecast': API } },
     preview: { port: 4173, strictPort: true, proxy: { '/api': API, '/forecast': API } },
-    build: { target: 'es2023', chunkSizeWarningLimit: 1300 },
+    build: {
+      target: 'es2023',
+      chunkSizeWarningLimit: 1300,
+      // Screens load their own chunks. The two large libraries get chunks of their own,
+      // so an app update does not make phones download them again.
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              { name: 'maplibre', test: /node_modules[\\/]maplibre-gl[\\/]/ },
+              { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            ],
+          },
+        },
+      },
+    },
   }),
   offlineShell,
 );

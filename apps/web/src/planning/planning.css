@@ -13,6 +13,12 @@
   inset: 0;
 }
 
+/* Credits links read as links next to the credits text (WCAG 1.4.1). */
+.plan-map .maplibregl-ctrl-attrib a {
+  color: var(--color-text-primary);
+  text-decoration: underline;
+}
+
 .plan-panel {
   position: absolute;
   top: 16px;
@@ -718,6 +724,11 @@
     padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px));
     border-radius: 20px 20px 0 0;
     border-bottom: 0;
+  }
+
+  /* The panel covers the lower part of the map; keep the credits above it. */
+  .plan-map .maplibregl-ctrl-bottom-right {
+    bottom: 62%;
   }
 
   .plan-head p {
