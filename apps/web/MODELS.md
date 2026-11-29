@@ -1,6 +1,7 @@
 # Model files
 
-Weights are not in git. The app asks for them under `/models/`; whoever hosts the app serves that path.
+Weights are not in git. The app asks for them under `/models/`; whoever hosts the app serves that path, or the
+build names another prefix in `VITE_COMPANION_ASSET_BASE` (see below).
 
 | File under `/models/` | Size | SHA-256 | Source |
 |---|---|---|---|
@@ -27,3 +28,17 @@ WANDER_MODELS_DIR=~/wander-models npm run dev -w @wander/web
 ```
 
 In production put the same layout behind `/models/` (static host or bucket with CORS for the app's origin, no gzip transcoding: the loader reads `Content-Length` and uses range requests). The first online visit stores the model on the device (origin private file system, else the Cache API); later visits, also offline, load it from there.
+
+## Another host for the files
+
+`VITE_COMPANION_ASSET_BASE` (public build variable, default `/models`) replaces the `/models` prefix for the
+companion GGUF and the offline voice weights, e.g. for a host that does not serve `/models/` itself (Render):
+
+```sh
+VITE_COMPANION_ASSET_BASE=https://storage.googleapis.com/wander-bbh-2026-models/v1
+```
+
+The files keep the layout of the table above below that prefix. The bucket must be readable without sign-in and
+list the app's origin in its CORS rules (GET and HEAD, `Range` request header, `Content-Length`/`Content-Range`
+exposed); `deploy/gcp/bucket.sh` sets them. The variable is read at build time, so set it before `npm run build`.
+
