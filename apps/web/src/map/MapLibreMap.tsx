@@ -8,7 +8,7 @@ import type { ThemeName } from '@wander/theme';
 import { bounds, type Point } from '../tour/geometry.ts';
 import type { Basemap } from '../ui/hooks.ts';
 import { attachMetaDrag, isApplePlatform, type MetaDrag } from './cameraGestures.ts';
-import { bounds as frameBounds, coveredInsets, NO_FOCUS, withFocus, type MapFocus } from './focus.ts';
+import { coveredInsets, NO_FOCUS, showFrame, withFocus, type MapFocus } from './focus.ts';
 import type { RouteParts } from './routeData.ts';
 import { buildStyle, SOURCES } from './style.ts';
 import { createEmitter, type Insets, type Surface } from './surface.ts';
@@ -396,8 +396,7 @@ export default function MapLibreMap(props: MapLibreMapProps) {
     userMovedRef.current = true;
     const duration = reducedMotion ? 0 : 500;
     const room = padding(map, coveredInsets(insets, focus?.cover));
-    if (frame.length > 1) map.fitBounds(frameBounds(frame), { padding: room, maxZoom: 15, duration });
-    else map.easeTo({ center: [frame[0]![0], frame[0]![1]], zoom: 14, padding: room, duration });
+    showFrame(map, frame, room, duration);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.focus]);
 

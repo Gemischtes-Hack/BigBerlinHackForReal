@@ -3,7 +3,7 @@ import { colors, type ThemeName } from '@wander/theme';
 import { Anchored, Callout } from '../../map/MapAnchors.tsx';
 import { MapLocation } from '../../map/MapLocation.tsx';
 import { deviceMarker } from '../../map/deviceMarker.ts';
-import { bounds, focusLayers, NO_FOCUS, type MapFocus } from '../../map/focus.ts';
+import { NO_FOCUS, placeFocus, showFrame, type MapFocus } from '../../map/focus.ts';
 import { buildStyle as buildSharedStyle } from '../../map/style.ts';
 import { createEmitter, SurfaceContext, type Surface } from '../../map/surface.ts';
 import { isPoiOverview, visiblePois } from '../../map/visiblePois.ts';
@@ -12,7 +12,7 @@ import { CenterRouteIcon } from '../../ui/icons.tsx';
 import { usePreferences } from '../../ui/hooks.ts';
 
 import { addProtocol, AttributionControl, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl';
-import type { GeoJSONSource, GeoJSONSourceSpecification, LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
+import type { FilterSpecification, GeoJSONSource, GeoJSONSourceSpecification, LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 
@@ -89,7 +89,7 @@ function buildStyle({ tourId, overlay, descriptor, online, focus }: Props, theme
       tour: { type: 'geojson', data: overlay as unknown as GeoJSONSourceSpecification['data'] },
       ...(focus !== undefined ? { focus: { type: 'geojson' as const, data: (focus?.data ?? NO_FOCUS) as unknown as GeoJSONSourceSpecification['data'] } } : {}),
     },
-    layers: [
+    layers: ((layers: LayerSpecification[]) => (focus !== undefined ? placeFocus(layers, theme) : layers))([
       { id: 'land', type: 'background', paint: { 'background-color': c.land } },
       ...(basemap ? baseLayers.filter((entry) => entry.type !== 'symbol') : []),
       ...(dem ? [{ id: 'hillshade', type: 'hillshade' as const, source: 'hillshade', paint: { 'hillshade-exaggeration': 0.3, 'hillshade-shadow-color': c.contour } }] : []),
@@ -110,14 +110,15 @@ function buildStyle({ tourId, overlay, descriptor, online, focus }: Props, theme
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: layer('route-line').paint,
       },
-      {
+      // the field map (with a focus) shows hazard stretches only in answers about them
+      ...(focus !== undefined ? [] : [{
         id: 'hazards',
-        type: 'line',
+        type: 'line' as const,
         source: 'tour',
-        filter: ['==', ['get', 'feature'], 'hazard'],
-        layout: { 'line-cap': 'butt' },
-        paint: { 'line-color': ['match', ['get', 'severity'], 'hazard', c.hazard, c.caution], 'line-width': 6, 'line-dasharray': [1, 0.6] },
-      },
+        filter: ['==', ['get', 'feature'], 'hazard'] as FilterSpecification,
+        layout: { 'line-cap': 'butt' as const },
+        paint: { 'line-color': ['match', ['get', 'severity'], 'hazard', c.hazard, c.caution] as unknown as string, 'line-width': 6, 'line-dasharray': [1, 0.6] },
+      } satisfies LayerSpecification]),
       {
         id: 'stops',
         type: 'circle',
@@ -125,8 +126,7 @@ function buildStyle({ tourId, overlay, descriptor, online, focus }: Props, theme
         filter: ['==', ['get', 'feature'], 'stop'],
         paint: { 'circle-radius': 5, 'circle-color': c.inspector, 'circle-stroke-color': c.textPrimary, 'circle-stroke-width': 2 },
       },
-      ...(focus !== undefined ? focusLayers(theme) : []),
-    ],
+    ]),
   };
 }
 
@@ -287,8 +287,7 @@ export function MapPanel(props: Props) {
     // room for the controls on top and at the right, so no pin sits under them, and for what lies over the map below
     const height = map.getContainer().clientHeight;
     const padding = { top: 64, right: 72, bottom: Math.max(40, Math.min(focus?.cover?.bottom ?? 0, height - 64 - 48)), left: 64 };
-    if (frame.length > 1) map.fitBounds(bounds(frame), { padding, maxZoom: 15, duration });
-    else if (frame[0]) map.easeTo({ center: [frame[0][0], frame[0][1]], zoom: 14, duration });
+    showFrame(map, frame, padding, duration);
   }, [props.focus, state]);
 
   useEffect(() => {
