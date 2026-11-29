@@ -86,6 +86,45 @@ export function createWllamaEngine(config: CompanionConfig, deps: WllamaEngineDe
     return { tokens, tail: split.tail, reusable };
   }
 
+  /** One question through the model: prefill after the cached prompt, then constrained decoding. */
+  async function run(w: WllamaLike, pre: NonNullable<typeof prefix>, sentence: string, signal?: AbortSignal) {
+    const t0 = deps.now();
+    const tokens = await w.tokenize(sentence + pre.tail, true);
+    if (pre.reusable) {
+      // drop the previous question, keep the prefix
+      await w.kvRemove(pre.tokens.length, -1);
+      await w.decode(tokens, signal ? { abortSignal: signal } : {});
+    } else {
+      await w.kvClear();
+      await w.decode([...pre.tokens, ...tokens], signal ? { abortSignal: signal } : {});
+    }
+    const prefillMs = deps.now() - t0;
+    const result = await constrainedDecode(
+      {
+        top: async (k) => (await w.getLogits(k)).map((entry) => entry.token),
+        piece: async (token) => {
+          let piece = pieces.get(token);
+          if (piece === undefined) {
+            piece = await w.detokenize([token], true);
+            pieces.set(token, piece);
+          }
+          return piece;
+        },
+        accept: async (accepted) => void (await w.decode(accepted, {})),
+        tokenize: (text) => w.tokenize(text, false),
+      },
+      matcher,
+      signal ? { signal } : {},
+    );
+    return {
+      text: result.text,
+      tokens: result.steps,
+      prefillMs,
+      decodeMs: deps.now() - t0 - prefillMs,
+      worstRank: result.worstRank,
+    };
+  }
+
   async function dispose(): Promise<void> {
     const old = instance;
     instance = null;
@@ -133,6 +172,9 @@ export function createWllamaEngine(config: CompanionConfig, deps: WllamaEngineDe
           set({ state: 'preparing' });
           const w0 = deps.now();
           prefix = await withTimeout(warmPrefix(w), config.loadTimeoutMs);
+          // one question before the first real one: the first decode after loading is
+          // much slower (wasm warm-up, token pieces), the hiker should not wait for it
+          await withTimeout(run(w, prefix, 'Wie weit ist es noch?'), config.loadTimeoutMs).catch(() => undefined);
           const cache = prefix.reusable
             ? `Prompt-Anfang (${prefix.tokens.length} Tokens) im Cache`
             : `${prefix.tokens.length} Prompt-Tokens je Frage`;
@@ -156,41 +198,7 @@ export function createWllamaEngine(config: CompanionConfig, deps: WllamaEngineDe
       const w = instance;
       const pre = prefix;
       if (w === null || pre === null || current.state !== 'ready') throw new Error('Modell nicht geladen');
-      const t0 = deps.now();
-      const tokens = await w.tokenize(sentence + pre.tail, true);
-      if (pre.reusable) {
-        // drop the previous question, keep the prefix
-        await w.kvRemove(pre.tokens.length, -1);
-        await w.decode(tokens, { abortSignal: signal });
-      } else {
-        await w.kvClear();
-        await w.decode([...pre.tokens, ...tokens], { abortSignal: signal });
-      }
-      const prefillMs = deps.now() - t0;
-      const result = await constrainedDecode(
-        {
-          top: async (k) => (await w.getLogits(k)).map((entry) => entry.token),
-          piece: async (token) => {
-            let piece = pieces.get(token);
-            if (piece === undefined) {
-              piece = await w.detokenize([token], true);
-              pieces.set(token, piece);
-            }
-            return piece;
-          },
-          accept: async (accepted) => void (await w.decode(accepted, {})),
-          tokenize: (text) => w.tokenize(text, false),
-        },
-        matcher,
-        { signal },
-      );
-      return {
-        text: result.text,
-        tokens: result.steps,
-        prefillMs,
-        decodeMs: deps.now() - t0 - prefillMs,
-        worstRank: result.worstRank,
-      };
+      return run(w, pre, sentence, signal);
     },
   };
 }
