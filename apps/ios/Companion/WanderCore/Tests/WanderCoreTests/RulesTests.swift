@@ -57,6 +57,17 @@ final class RulesTests: XCTestCase {
             XCTAssertFalse(negationWins(notfall, e), s)
             XCTAssertEqual(understand(s, engine: nil).command.befehl, "notfall", s)
         }
+        // QA-45: a no to the question, an almost before an event, a denial
+        for s in ["Ist jemand verletzt? Nein.", "Ich habe mich fast verlaufen, aber jetzt wieder auf dem Weg",
+                  "Mein Kind ist nicht weg, es ist hier", "I nearly fell but all fine", "wir haben uns nicht verlaufen"] {
+            let e = checkEmergency(s)
+            XCTAssertFalse(e.emergency, "\(s): \(e)")
+            XCTAssertTrue(negationWins(notfall, e), "\(s): \(e)")
+        }
+        for s in ["Ist jemand verletzt? Ja, mein Freund!", "Hilfe, nein, er ist verletzt", "Er ist fast bewusstlos",
+                  "Ist er verletzt? Nein, er atmet nicht!", "Mein Kind ist weg"] {
+            XCTAssertTrue(isEmergency(s), s)
+        }
         // without a negated word the model's notfall stands
         XCTAssertFalse(negationWins(notfall, checkEmergency("Hilf mir bitte schnell")))
     }

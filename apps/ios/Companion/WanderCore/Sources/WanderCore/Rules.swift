@@ -117,7 +117,19 @@ private let SELF_NEG = Re(#"\b(nicht|nimmer|keine?|kaum)\b"#)
 private let ALL_GOOD = Re(#"\b(alles (gut|ok|okay|in ordnung)|kein notfall|all good|were fine|we are fine|no emergency)\b"#)
 private let CALL_WORD = Re("hilfe|notfall|notruf|help|emergency")
 
+/**
+ "fast verlaufen", "nearly fell": the event did not happen. Only right before the word and only
+ for events (getting lost, falling), never for a state: "fast bewusstlos" stays an emergency.
+ */
+private let ALMOST = Re(#"^(fast|beinahe|almost|nearly)$"#)
+private let ALMOST_EVENT = Re(#"^(verlaufen|verirrt|gestuerzt|abgestuerzt|abgerutscht|fell|fallen|lost|slipped)$"#)
+/** A question about an emergency answered "no" at the end: "Ist jemand verletzt? Nein." */
+private let ASKED_NO = Re(#"^(ist|sind|hat|gibt es|is|are|has|is there|anyone|someone|jemand|wer)\b.*\b(nein|no|nope)$"#)
+/** Said outright that nothing is wrong: "Mein Kind ist nicht weg", "nobody is missing". */
+private let DENIAL = Re(#"\b(ist|sind) (nicht|nicht mehr|keineswegs) (weg|verschwunden|verletzt|gestuerzt|verloren|vermisst)\b|\b(is|are) not (missing|lost|hurt|injured|gone)\b|\b(isnt|arent) (missing|lost|hurt|injured|gone)\b"#)
+
 private func negated(_ tokens: [String], _ start: Int, _ end: Int) -> Bool {
+    if start > 0, start < tokens.count, ALMOST.test(tokens[start - 1]), ALMOST_EVENT.test(tokens[start]) { return true }
     var i = start - 1
     while i >= max(0, start - 3) {
         if BREAK.test(tokens[i]) { break }
@@ -162,6 +174,12 @@ public func checkEmergency(_ sentence: String) -> EmergencyCheck {
         neg += hits
         hits = []
     }
+    if ASKED_NO.test(s) {
+        neg += hits
+        hits = []
+    }
+    // a denial counts as a negated emergency word, so a model's notfall gives way to it too
+    if hits.isEmpty, let d = DENIAL.matches(s).first { neg.append(d.text) }
     return EmergencyCheck(hits: hits, negated: neg)
 }
 
