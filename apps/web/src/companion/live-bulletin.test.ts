@@ -41,7 +41,7 @@ describe('live SLF bulletin for the Kesch-Trek', () => {
     expect(text).toMatch(/level 4 high/);
     expect(text).toMatch(/issued 29\/11|issued 29\.11/);
     expect(text).not.toMatch(/expired/);
-    const evidence = (doc as { evidence: { id: string; checkedAt: string; issuedAt: string }[] }).evidence.find((e) => e.id === 'ev-slf');
+    const evidence = (doc as unknown as { evidence: { id: string; checkedAt: string; issuedAt: string }[] }).evidence.find((e) => e.id === 'ev-slf');
     expect(evidence).toMatchObject({ checkedAt: '2026-11-29T17:05:00Z', issuedAt: '2026-11-29T16:00:00Z' });
   });
 
