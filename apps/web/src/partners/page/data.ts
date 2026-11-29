@@ -128,11 +128,11 @@ export const PARTNER_CARDS: PartnerCard[] = [
     key: 'vonage',
     name: 'Vonage',
     pitch: 'Someone at home knows your plan: SMS code at sign-up, plan by SMS, alert if you are late.',
-    where: ['Sign-up → SMS code (Verify)', 'My tours → Share tour plan → SMS to the emergency contact', 'On the trail → late-return alert and “I’ve arrived”'],
+    where: ['Sign-up and every sign-in → SMS code (Verify)', 'My tours → Share tour plan → SMS to the emergency contact', 'On the trail → late-return alert and “I’ve arrived”'],
     shot: 'Share tour plan with the SMS preview',
     details: [
       'Verify v2 sends the second-factor code; the Messages API sends the plan and the arrival message (GSM-7, max 6 SMS per hour).',
-      'On this demo, sharing runs in test mode: each SMS is logged and labelled “not sent”.',
+      '2FA with Vonage Verify: live — SMS code at sign-up and on every sign-in (/app). Share plan by SMS: test mode.',
     ],
     code: ['apps/api/src/auth/vonage.ts', 'apps/api/src/share/sms.ts', 'apps/api/src/alerts/routes.ts', 'apps/web/src/alerts/LateReturnAlert.tsx'],
   },

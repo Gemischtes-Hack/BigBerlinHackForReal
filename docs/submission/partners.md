@@ -11,7 +11,7 @@ Status as of 29 Nov 2026, 10:00. "Live" means checked on the hosted demo (https:
 | Google Gemini | Reading the trip request, the planning agent, gear and food plans, the spoken briefing | Live (planning, gear and food); briefing with the next deploy | `apps/api/src/planning`, `apps/api/src/supplies`, `apps/api/src/briefing` |
 | Google Cloud | Hosting: Cloud Run, Cloud Build, Cloud Storage, Secret Manager, Cloud SQL | Live | `deploy/gcp` |
 | Google Weather API | A separate forecast model in the start check | On main, live with the next deploy | `apps/api/src/providers/google-weather.ts` |
-| Vonage | SMS code at sign-up and sign-in (Verify); tour plan SMS to the emergency contact (Messages) | Implemented; Verify was tested with a real SMS on 28 Nov. **No Vonage keys on the hosted demo**, so the jury account signs in without a code and share SMS run in test mode (logged, not sent) | `apps/api/src/auth/vonage.ts`, `apps/api/src/share/sms.ts` |
+| Vonage | SMS code at sign-up and sign-in (Verify); tour plan SMS to the emergency contact (Messages) | Implemented. **Verify 2FA is live on the hosted demo**: sign-up and every password sign-in need an SMS code (only the prepared demo account skips it). Share plan by SMS runs in test mode (logged, not sent) | `apps/api/src/auth/vonage.ts`, `apps/api/src/share/sms.ts` |
 | Tavily | Product search for the gear check; source pages for huts and destinations while planning | Live (gear check); planning sources are optional and used only when the agent asks for them | `apps/api/src/supplies/providers.ts`, `apps/api/src/planning/providers.ts` |
 
 ## Distil Labs (track: Going Offline)
@@ -45,7 +45,7 @@ Status as of 29 Nov 2026, 10:00. "Live" means checked on the hosted demo (https:
 
 ## Vonage
 
-- **Verify v2:** `apps/api/src/auth/vonage.ts` sends an SMS code as the second factor at sign-up and sign-in, with code requests limited per IP. A real SMS was verified locally on 28 Nov. The hosted demo has no Vonage keys: the jury account signs in without a code, and creating a new account there does not work. Local test mode simulates the code with `000000`.
+- **Verify v2:** `apps/api/src/auth/vonage.ts` sends an SMS code as the second factor at sign-up and sign-in, with code requests limited per IP. Live on the hosted demo, with the Vonage keys in Secret Manager: creating an account and every password sign-in at `/app` send a real SMS code; only the prepared demo account signs in without one. Local test mode simulates the code with `000000`.
 - **Messages API (SMS):** `apps/api/src/share/sms.ts` sends the shared tour plan to the hiker's emergency contact and an arrival message on **I've arrived**. Texts stay within GSM-7, at most 6 SMS per account and hour. Test mode is the default and logs the message instead of sending it; `SHARE_SMS_MODE=live` with Vonage keys sends real SMS. On the hosted demo sharing runs in test mode, and the dialog labels each message as not sent.
 
 ## Tavily
