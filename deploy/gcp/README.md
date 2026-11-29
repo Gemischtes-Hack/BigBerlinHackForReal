@@ -140,7 +140,7 @@ without a session a guest account (48 h, removed afterwards), "Continue on your 
 one-time link, and paid routes are capped per guest (apps/api `auth/guest.ts`). The wrapper also sends `/try`
 to the companion on the Kesch-Trek, stage 2, and routes paid calls only to the account instance, so the caps
 always apply. The sign-in rate limits here allow a whole jury on one Wi-Fi (30 password sign-ins per IP and
-15 minutes); a limit hit shows a short page instead of JSON. `/model` (the model page) stays open in every mode.
+15 minutes); a limit hit shows a short page instead of JSON. `/model` (the model page) and its alias `/benchmark` stay open in every mode.
 
 ```bash
 ./secrets.sh demo-password                          # once
