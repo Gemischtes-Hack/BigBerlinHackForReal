@@ -1523,6 +1523,7 @@ button {
 .download-actions, .tour-save { min-width: 0; }
 .download-controls { display: inline-flex; align-items: center; gap: 5px; }
 .download-icon {
+  position: relative;
   display: grid;
   place-items: center;
   width: 38px;
@@ -1536,6 +1537,16 @@ button {
 }
 .download-icon[aria-pressed='true'] { color: var(--color-route); background: color-mix(in srgb, var(--color-route) 14%, transparent); }
 .download-icon:disabled { cursor: default; opacity: 0.5; }
+/* A 44 px touch target around the 38 px icon, without changing its look. */
+.download-icon::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, var(--touch-target));
+  height: max(100%, var(--touch-target));
+  transform: translate(-50%, -50%);
+}
 .tour-header .download-badge {
   justify-self: start;
   border-color: var(--color-route);

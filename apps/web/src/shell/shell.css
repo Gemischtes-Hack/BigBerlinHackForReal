@@ -216,3 +216,26 @@
   cursor: pointer;
 }
 .shell-appearance-popover { z-index: 60; }
+
+/* Touch targets of at least 44 px without changing how the controls look: an invisible hit area centred on each. */
+.shell-brand,
+.shell-appearance,
+.shell-account summary,
+.shell-menu-link,
+.shell-menu button {
+  position: relative;
+}
+
+.shell-brand::after,
+.shell-appearance::after,
+.shell-account summary::after,
+.shell-menu-link::after,
+.shell-menu button::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, var(--touch-target));
+  height: max(100%, var(--touch-target));
+  transform: translate(-50%, -50%);
+}
