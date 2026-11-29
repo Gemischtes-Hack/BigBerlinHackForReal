@@ -44,11 +44,15 @@ export function useSavedAccountTours(online: boolean) {
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     const refresh = () => setRevision((previous) => previous + 1);
+    // a phone switching back to the tab reports visibility, not always focus
+    const visible = () => { if (document.visibilityState === 'visible') refresh(); };
     window.addEventListener(SAVED_TOURS_CHANGED, refresh);
     window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', visible);
     return () => {
       window.removeEventListener(SAVED_TOURS_CHANGED, refresh);
       window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', visible);
     };
   }, []);
   useEffect(() => {

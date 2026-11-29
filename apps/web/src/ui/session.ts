@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { renewGuest, wasGuest } from '../handoff/guest-session.ts';
 
 /** Dispatched on window when the API answers 401: the sign-in has ended while the app was open. */
 export const SESSION_EXPIRED = 'wander:session-expired';
@@ -28,7 +29,8 @@ export function watchSession(): void {
 export function useSessionExpired(): boolean {
   const [expired, setExpired] = useState(false);
   useEffect(() => {
-    const onExpired = () => setExpired(true);
+    // guest-mode: a lapsed guest gets a new guest instead of a sign-in prompt
+    const onExpired = () => (wasGuest() ? void renewGuest() : setExpired(true));
     const recheck = () => {
       void fetch('/api/auth/session', { credentials: 'same-origin', cache: 'no-store' })
         .then((response) => { if (response.ok) setExpired(false); })

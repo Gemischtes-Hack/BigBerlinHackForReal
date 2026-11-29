@@ -69,6 +69,13 @@ function make(lang: Lang) {
       ? 'Abdeckungskarte BAKOM (4G): ein Modell für draussen, ohne Abschattung im Gelände und ohne Netzlast. Ohne Gewähr.'
       : 'Coverage map BAKOM (4G): a model for outdoors, without terrain shading or network load. No guarantee.',
     noCoverageMap: de ? 'Für diese Tour ist keine Abdeckungskarte gespeichert.' : 'No coverage map is stored for this tour.',
+    nearestInhabited: (name: string, what: string, along: string, ahead: boolean, t: string) =>
+      de
+        ? `Nächster gespeicherter Ort mit Menschen auf der Route: ${name} (${what}), ${along} ${ahead ? 'voraus' : 'zurück'}, etwa ${t}. Ob es dort Netz gibt, ist nicht gespeichert.`
+        : `Nearest stored place with people on the route: ${name} (${what}), ${along} ${ahead ? 'ahead' : 'back'}, about ${t}. Whether there is reception there is not stored.`,
+    checkCoverageAhead: de
+      ? 'Prüft den Empfang vor dem Losgehen, solange ihr Netz habt.'
+      : 'Check reception before you go, while you still have a signal.',
 
     // peaks (position gipfel)
     peaksTitle: de ? 'Berge ringsum' : 'Peaks around you',
