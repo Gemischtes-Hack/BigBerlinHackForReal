@@ -1,6 +1,6 @@
 {
  "schema": "wander.tour",
- "schemaVersion": "1.0.0",
+ "schemaVersion": "1.1.0",
  "id": "kesch-trek-2026-11-29",
  "title": "Kesch-Trek: Flüelapass → Preda",
  "synthetic": false,
@@ -28681,6 +28681,490 @@
      }
     }
    }
+  }
+ ],
+ "pois": [
+  {
+   "id": "place-transit_stop-1408996440",
+   "kind": "transport",
+   "name": "Chantsura",
+   "position": [
+    9.98206,
+    46.744293
+   ],
+   "elevationM": 2176.0,
+   "stageId": "stage-1",
+   "distanceM": 0,
+   "offRouteM": 6,
+   "evidenceId": "ev-places",
+   "sourceRef": "node/1408996440"
+  },
+  {
+   "id": "place-station-8509072",
+   "kind": "transport",
+   "name": "Davos Dorf (Bahnhof)",
+   "position": [
+    9.841825,
+    46.809556
+   ],
+   "elevationM": null,
+   "stageId": "stage-1",
+   "distanceM": 0,
+   "offRouteM": 12910,
+   "evidenceId": "ev-transit"
+  },
+  {
+   "id": "place-station-8509775",
+   "kind": "transport",
+   "name": "Flüela, Ospiz (Bus)",
+   "position": [
+    9.947108,
+    46.750574
+   ],
+   "elevationM": null,
+   "stageId": "stage-1",
+   "distanceM": 0,
+   "offRouteM": 2755,
+   "evidenceId": "ev-transit"
+  },
+  {
+   "id": "place-station-8509263",
+   "kind": "transport",
+   "name": "Susch (Bahnhof)",
+   "position": [
+    10.079457,
+    46.752057
+   ],
+   "elevationM": null,
+   "stageId": "stage-1",
+   "distanceM": 550,
+   "offRouteM": 7205,
+   "evidenceId": "ev-transit"
+  },
+  {
+   "id": "place-station-8509262",
+   "kind": "transport",
+   "name": "Zernez (Bahnhof)",
+   "position": [
+    10.090075,
+    46.697836
+   ],
+   "elevationM": null,
+   "stageId": "stage-1",
+   "distanceM": 2700,
+   "offRouteM": 8517,
+   "evidenceId": "ev-transit"
+  },
+  {
+   "id": "place-hut-266727741",
+   "kind": "hut",
+   "name": "Grialetschhütte",
+   "position": [
+    9.960587,
+    46.710129
+   ],
+   "elevationM": 2542.0,
+   "stageId": "stage-2",
+   "distanceM": 14,
+   "offRouteM": 8,
+   "evidenceId": "ev-places",
+   "sourceRef": "way/266727741"
+  },
+  {
+   "id": "place-winterroom-266727741",
+   "kind": "shelter",
+   "name": "Winterraum Grialetschhütte",
+   "position": [
+    9.960587,
+    46.710129
+   ],
+   "elevationM": 2542.0,
+   "stageId": "stage-2",
+   "distanceM": 14,
+   "offRouteM": 8,
+   "evidenceId": "ev-huts-web",
+   "sourceRef": "way/266727741"
+  },
+  {
+   "id": "place-station-8587441",
+   "kind": "transport",
+   "name": "Davos Dischma, Teufi (Bus)",
+   "position": [
+    9.881738,
+    46.771965
+   ],
+   "elevationM": null,
+   "stageId": "stage-2",
+   "distanceM": 2200,
+   "offRouteM": 7988,
+   "evidenceId": "ev-transit"
+  },
+  {
+   "id": "place-hut-13907162751",
+   "kind": "hut",
+   "name": "Berggasthaus Dürrboden",
+   "position": [
+    9.921816,
+    46.720875
+   ],
+   "elevationM": 2007.0,
+   "stageId": "stage-2",
+   "distanceM": 2900,
+   "offRouteM": 1566,
+   "evidenceId": "ev-places",
+   "sourceRef": "node/13907162751"
+  },
+  {
+   "id": "place-station-8587442",
+   "kind": "transport",
+   "name": "Davos Dischma, Dürrboden (Bus)",
+   "position": [
+    9.921838,
+    46.721046
+   ],
+   "elevationM": null,
+   "stageId": "stage-2",
+   "distanceM": 2900,
+   "offRouteM": 1582,
+   "evidenceId": "ev-transit"
+  },
+  {
+   "id": "place-station-8509073",
+   "kind": "transport",
+   "name": "Davos Platz (Bahnhof)",
+   "position": [
+    9.821012,
+    46.791772
+   ],
+   "elevationM": null,
+   "stageId": "stage-2",
+   "distanceM": 3250,
+   "offRouteM": 12476,
+   "evidenceId": "ev-transit"
+  },
+  {
+   "id": "place-shelter-420850021",
+   "kind": "shelter",
+   "name": "Scaletta-Schutzhütte",
+   "position": [
+    9.920326,
+    46.69295
+   ],
+   "elevationM": 2600.0,
+   "stageId": "stage-2",
+   "distanceM": 5163,
+   "offRouteM": 8,
+   "evidenceId": "ev-places",
+   "sourceRef": "way/420850021"
+  },
+  {
+   "id": "place-hut-331011052",
+   "kind": "hut",
+   "name": "Chamanna digl Kesch",
+   "position": [
+    9.875193,
+    46.645165
+   ],
+   "elevationM": 2625.0,
+   "stageId": "stage-2",
+   "distanceM": 13522,
+   "offRouteM": 8,
+   "evidenceId": "ev-places",
+   "sourceRef": "way/331011052"
+  },
+  {
+   "id": "place-winterroom-331011052",
+   "kind": "shelter",
+   "name": "Winterraum Keschhütte",
+   "position": [
+    9.875193,
+    46.645165
+   ],
+   "elevationM": 2625.0,
+   "stageId": "stage-2",
+   "distanceM": 13522,
+   "offRouteM": 8,
+   "evidenceId": "ev-huts-web",
+   "sourceRef": "way/331011052"
+  },
+  {
+   "id": "place-transit_stop-375965640",
+   "kind": "transport",
+   "name": "Bergün/Bravuogn, Tuors Chants",
+   "position": [
+    9.827446,
+    46.645617
+   ],
+   "elevationM": 1824.0,
+   "stageId": "stage-3",
+   "distanceM": 4000,
+   "offRouteM": 640,
+   "evidenceId": "ev-places",
+   "sourceRef": "node/375965640"
+  },
+  {
+   "id": "place-hut-300934238",
+   "kind": "hut",
+   "name": "Chamanna d'Es-cha CAS",
+   "position": [
+    9.902843,
+    46.611466
+   ],
+   "elevationM": 2594.0,
+   "stageId": "stage-3",
+   "distanceM": 14047,
+   "offRouteM": 10,
+   "evidenceId": "ev-places",
+   "sourceRef": "way/300934238"
+  },
+  {
+   "id": "place-station-8509258",
+   "kind": "transport",
+   "name": "Zuoz (Bahnhof)",
+   "position": [
+    9.961292,
+    46.600021
+   ],
+   "elevationM": null,
+   "stageId": "stage-3",
+   "distanceM": 14047,
+   "offRouteM": 4649,
+   "evidenceId": "ev-transit"
+  },
+  {
+   "id": "place-station-8509259",
+   "kind": "transport",
+   "name": "S-chanf (Bahnhof)",
+   "position": [
+    9.982035,
+    46.611982
+   ],
+   "elevationM": null,
+   "stageId": "stage-3",
+   "distanceM": 14047,
+   "offRouteM": 6057,
+   "evidenceId": "ev-transit"
+  },
+  {
+   "id": "place-winterroom-300934238",
+   "kind": "shelter",
+   "name": "Winterraum Chamanna d'Es-cha",
+   "position": [
+    9.902843,
+    46.611466
+   ],
+   "elevationM": 2594.0,
+   "stageId": "stage-3",
+   "distanceM": 14047,
+   "offRouteM": 10,
+   "evidenceId": "ev-huts-web",
+   "sourceRef": "way/300934238"
+  },
+  {
+   "id": "place-hut-211893218",
+   "kind": "hut",
+   "name": "Unnamed hut",
+   "position": [
+    9.923887,
+    46.593319
+   ],
+   "elevationM": null,
+   "stageId": "stage-4",
+   "distanceM": 2700,
+   "offRouteM": 2261,
+   "evidenceId": "ev-places",
+   "sourceRef": "way/211893218"
+  },
+  {
+   "id": "place-station-8509257",
+   "kind": "transport",
+   "name": "Madulain (Bahnhof)",
+   "position": [
+    9.938331,
+    46.586984
+   ],
+   "elevationM": null,
+   "stageId": "stage-4",
+   "distanceM": 2750,
+   "offRouteM": 3498,
+   "evidenceId": "ev-transit"
+  },
+  {
+   "id": "place-station-8509256",
+   "kind": "transport",
+   "name": "La Punt Chamues-ch (Bahnhof)",
+   "position": [
+    9.923905,
+    46.578846
+   ],
+   "elevationM": null,
+   "stageId": "stage-4",
+   "distanceM": 2750,
+   "offRouteM": 2953,
+   "evidenceId": "ev-transit"
+  },
+  {
+   "id": "place-transit_stop-8390722482",
+   "kind": "transport",
+   "name": "La Punt, Parkplatz Es-cha",
+   "position": [
+    9.872409,
+    46.588665
+   ],
+   "elevationM": null,
+   "stageId": "stage-4",
+   "distanceM": 4796,
+   "offRouteM": 9,
+   "evidenceId": "ev-places",
+   "sourceRef": "node/8390722482"
+  },
+  {
+   "id": "place-transit_stop-8390722483",
+   "kind": "transport",
+   "name": "Albulapass, Hospiz",
+   "position": [
+    9.838048,
+    46.582736
+   ],
+   "elevationM": null,
+   "stageId": "stage-4",
+   "distanceM": 7904,
+   "offRouteM": 7,
+   "evidenceId": "ev-places",
+   "sourceRef": "node/8390722483"
+  },
+  {
+   "id": "place-transit_stop-8390722484",
+   "kind": "transport",
+   "name": "Preda, Crap Alv",
+   "position": [
+    9.813157,
+    46.577354
+   ],
+   "elevationM": null,
+   "stageId": "stage-4",
+   "distanceM": 9800,
+   "offRouteM": 330,
+   "evidenceId": "ev-places",
+   "sourceRef": "node/8390722484"
+  },
+  {
+   "id": "place-hut-645967210",
+   "kind": "hut",
+   "name": "Alp Zavretta",
+   "position": [
+    9.797177,
+    46.593412
+   ],
+   "elevationM": null,
+   "stageId": "stage-4",
+   "distanceM": 11350,
+   "offRouteM": 1316,
+   "evidenceId": "ev-places",
+   "sourceRef": "way/645967210"
+  },
+  {
+   "id": "place-toilet-11833766088",
+   "kind": "toilet",
+   "name": "Toilet",
+   "position": [
+    9.781738,
+    46.583387
+   ],
+   "elevationM": null,
+   "stageId": "stage-4",
+   "distanceM": 12709,
+   "offRouteM": 13,
+   "evidenceId": "ev-places",
+   "sourceRef": "node/11833766088"
+  },
+  {
+   "id": "place-transit_stop-8390722485",
+   "kind": "transport",
+   "name": "Preda, Lai da Palpuogna",
+   "position": [
+    9.781113,
+    46.583878
+   ],
+   "elevationM": null,
+   "stageId": "stage-4",
+   "distanceM": 12788,
+   "offRouteM": 60,
+   "evidenceId": "ev-places",
+   "sourceRef": "node/8390722485"
+  },
+  {
+   "id": "place-station-8509197",
+   "kind": "transport",
+   "name": "Bergün/Bravuogn (Bahnhof)",
+   "position": [
+    9.746415,
+    46.631546
+   ],
+   "elevationM": null,
+   "stageId": "stage-4",
+   "distanceM": 14100,
+   "offRouteM": 5170,
+   "evidenceId": "ev-transit"
+  },
+  {
+   "id": "place-station-8509195",
+   "kind": "transport",
+   "name": "Filisur (Bahnhof)",
+   "position": [
+    9.682348,
+    46.675177
+   ],
+   "elevationM": null,
+   "stageId": "stage-4",
+   "distanceM": 14100,
+   "offRouteM": 11867,
+   "evidenceId": "ev-transit"
+  },
+  {
+   "id": "place-transit_stop-8390722486",
+   "kind": "transport",
+   "name": "Preda, Hotel Kulm/Bahnhof",
+   "position": [
+    9.775984,
+    46.589483
+   ],
+   "elevationM": null,
+   "stageId": "stage-4",
+   "distanceM": 14197,
+   "offRouteM": 55,
+   "evidenceId": "ev-places",
+   "sourceRef": "node/8390722486"
+  },
+  {
+   "id": "place-toilet-1388527684",
+   "kind": "toilet",
+   "name": "Toilet",
+   "position": [
+    9.775753,
+    46.589101
+   ],
+   "elevationM": null,
+   "stageId": "stage-4",
+   "distanceM": 14202,
+   "offRouteM": 10,
+   "evidenceId": "ev-places",
+   "sourceRef": "node/1388527684"
+  },
+  {
+   "id": "place-transit_stop-2627301864",
+   "kind": "transport",
+   "name": "Preda (Bahnhof)",
+   "position": [
+    9.777353,
+    46.588263
+   ],
+   "elevationM": 1789.0,
+   "stageId": "stage-4",
+   "distanceM": 14363,
+   "offRouteM": 7,
+   "evidenceId": "ev-places",
+   "sourceRef": "node/2627301864"
   }
  ],
  "exits": [
