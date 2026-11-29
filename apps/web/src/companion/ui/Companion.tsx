@@ -1,4 +1,5 @@
 import { toGeoJson, type Tour } from '@wander/contracts';
+import { exampleTour } from '@wander/contracts/fixtures';
 import type { Answer, AnswerFocus, Command, EmergencyInfo, LoadState } from '@wander/offline/companion';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
@@ -363,14 +364,26 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
   useEffect(() => {
     setLoadFailed(false);
     if (!tourId || bundled || map.loading || useDeviceMap) return;
-    const cached = fieldTour(tourId) ?? plannedTour(tourId);
+    // a catalogue example opens from the app's own copy, no download needed first
+    const example = tourId === exampleTour.id ? exampleTour : undefined;
+    const cached = fieldTour(tourId) ?? plannedTour(tourId) ?? example;
     if (cached) setLive(cached);
+    const controller = new AbortController();
+    // online, the example fetches its forecast along the route once and keeps it for this session
+    if (example && cached === example && online) {
+      void fetchStart(0, controller.signal, example).then((forecast) => {
+        if (controller.signal.aborted) return;
+        const refreshed = applyVerdict(example, forecast.verdict);
+        rememberFieldTour(refreshed);
+        setLive(refreshed);
+      }).catch(() => undefined);
+      return () => controller.abort();
+    }
     // not on the device, not in this browser and no account tour to fetch: say so instead of waiting
     if (!online || !isAccountRoute(tourId)) {
       if (!cached) setLoadFailed(true);
       return;
     }
-    const controller = new AbortController();
     setLoadFailed(false);
     void openAccountTour(tourId, controller.signal).then(async ({ tour }) => {
       if (controller.signal.aborted) return;
