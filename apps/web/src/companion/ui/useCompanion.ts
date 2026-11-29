@@ -32,12 +32,13 @@ export function useCompanion(tourId?: string, live?: Tour) {
 
   useEffect(() => watchLocation(setReading), []);
 
-  // A model stored on an earlier visit loads by itself; a download needs a tap.
+  // The model loads as soon as the screen opens: from device storage, or
+  // downloaded once while online. Offline without a stored model the rules answer.
   useEffect(() => {
     const created = createWllamaEngine(config);
     engine.current = created;
     void created.isCached().then((cached) => {
-      if (cached) created.load(setModel).catch(() => {});
+      if (cached || navigator.onLine) created.load(setModel).catch(() => {});
     });
     return () => void created.dispose();
   }, []);
