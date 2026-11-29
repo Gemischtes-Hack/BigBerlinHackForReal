@@ -35,21 +35,23 @@ All test sets were frozen before the training data they guard was generated and 
 
 | Set | Sentences | Language | Content | SHA-256 |
 |---|---|---|---|---|
-| `englisch` | 100 | English | Held-out written questions | in `tools/companion-training/data/test` |
+| `englisch` | 100 | English | Held-out written questions | `a35b15be090dcbb58e234b8eafd9b694829e752a405239b7a539dff41485187f` ¹ |
 | `englisch2` | 178 | English | Harder second set, written by another model family | `689fcdc7f9072d6547aa02b3248719314204bdd20785283375c7cad33da53ce9` |
 | `sprache_en` | 250 | English | `englisch` + `englisch2` through the speech noise profile | derived |
 | `kesch` | 175 | English | Questions with the real place names of the Kesch-Trek, frozen before any Kesch training row | `0d8ddf10c2cf0d8d7b889e865f03f6117c1c85850c5ddfc6ef89eb02785dca43` |
 | `sprache_kesch` | 159 | English | `kesch` through the speech profile | derived |
 | `kesch_v2` | 105 | English | The four schema v2 values and near misses | `6635f8153d7e7ddccaca5c0973fa5b2d301358c845b8d6ba6c016eacc3f8166b` |
-| `entwicklung` | 180 | German | German development set | in `tools/companion-training/data/test` |
+| `entwicklung` | 180 | German | German development set | `d95ab07a8a6e944293ab924924ad04478d40d889ba28f42ea4f09064898a2dc7` |
 | `gesperrt` (locked) | 120 | German | Locked set, run exactly once at the end | `fca48f7ac69c0e99203012aa059ccf4c27d0fa1d34b8c225e20c3a3f3ee3e38c` |
+
+`englisch`, `entwicklung` and `gesperrt` are in `tools/companion-training/data/test` (`gesperrt.sha256` next to it). ¹ The copy in this repository differs only in its first comment line (the path of the format description), so its checksum is `e60af74d…`. The other sets were kept in the training workspace and are not part of this repository.
 
 `englisch`, `englisch2`, `kesch` and `kesch_v2` were used to choose between training runs. Their numbers are therefore development numbers and somewhat optimistic. Only `gesperrt` was never looked at before the final measurement.
 
 ## Metric and measurement
 
 - **Exact match:** the whole command must be equal, name and every field. A right command with a wrong field counts as wrong.
-- **Phone decoding:** every number below uses the same path as the app: system prompt `Befehl als JSON.`, grammar-constrained decoding with token healing, llama.cpp b12774, Q4_K_M, temperature 0.
+- **Phone decoding:** every number below except the Distil platform test uses the same path as the app: system prompt `Befehl als JSON.`, grammar-constrained decoding with token healing, llama.cpp b12774, Q4_K_M, temperature 0.
 - **Emergencies** are counted separately: missed emergencies by the model alone, and by the app (rules + model).
 - 95 % intervals for the locked set: bootstrap over sentences, 10,000 draws.
 
@@ -66,7 +68,7 @@ Exact match. Base = untrained LFM2.5-350M, given the full task description with 
 | Kesch-Trek, spoken style (`sprache_kesch`) | 159 | 5.7 % | **84.9 %** | 88.1 % |
 | Schema v2 values (`kesch_v2`) | 105 | – | – (schema v1) | 100.0 % |
 
-Emergencies across `englisch`, `englisch2`, `sprache_en`, `kesch`, `sprache_kesch` and `entwicklung` (90 emergency sentences): the base model alone caught 8/90; 350M r11 alone caught 88/90, with the rules 90/90. 1.2B r13s7 alone 88/90, with the rules all 110 emergencies including `kesch_v2`, with 15 false alarms in 1,137 non-emergency sentences.
+Emergencies across `englisch`, `englisch2`, `sprache_en`, `kesch`, `sprache_kesch` and `entwicklung` (90 emergency sentences): the base model alone caught 8/90; 350M r11 alone caught 88/90, with the rules 90/90. 1.2B r13s7 alone 88/90, with the rules all 110 emergencies including both schema v2 sets, with 15 false alarms in 1,137 non-emergency sentences.
 
 Speed (median per sentence): 73–108 ms for r11 through llama-server on a Mac; base 344–432 ms because it writes longer, invalid output. On an iPhone 14 natively (llama.cpp, Metal), 30–130 ms for the 350M model. In iPhone Safari (wllama, one thread), about 2 s.
 
@@ -96,8 +98,8 @@ Each round changed one thing. Decisions were made on the development sets; train
 | **r9** | **Failed and discarded** (see below) | 6,485 | Kesch 84.0 → 78.3 % |
 | r10 | r8 + cleaned r9 rows + 1,583 Kesch-Trek rows | 7,921 | Spoken Kesch +3.2, German +2.2 |
 | **r11** | 600 contrast pairs "pain but walking on" vs "injured, cannot continue" | 8,546 | Kesch +4.0, `englisch2` +2.3, platform 93.3 %. **Shipped (350M)** |
-| r12 | Schema v2 (reception, peak, avalanche bulletin, tomorrow) + weakest classes; new frozen `kesch_v2` | 13,012 | 350M loses up to 3 points on old sets (capacity); 1.2B holds them |
-| **r13** | Contrast pairs "normal weather" vs "avalanche bulletin" | 14,469 | 1.2B seed 7: 100 / 93.3 / 95.2 / 89.7 %. **Shipped (1.2B)** |
+| r12 | Schema v2 (reception, peak, avalanche bulletin, tomorrow) + weakest classes; new frozen `kesch_v2` | 13,012 | 350M loses 3–6 points on some old sets (capacity); 1.2B holds them |
+| **r13** | Contrast pairs "normal weather" vs "avalanche bulletin" | 14,469 | 1.2B seed 7: held-out English 100 %, harder English 93.3 %, spoken 95.2 %, Kesch 89.7 %. **Shipped (1.2B)** |
 
 Platform cost for all rounds: about $75.
 
@@ -126,7 +128,7 @@ We optimised and present English. The locked set is German, 120 sentences with 1
 Why this is lower than the English numbers:
 
 - **Never used for selection.** Every other set influenced which round we kept. This one did not, so it is the unbiased number, and the gap to the German development set (84.4 % for r11) shows how optimistic development numbers are.
-- **German.** Rounds r7–r13 focused on English, speech and the Kesch-Trek; German received no targeted data after r6.
+- **German.** Rounds r7–r13 focused on English, speech and the Kesch-Trek; the r7–r13 top-ups targeted English, speech and the Kesch-Trek, not German.
 - **Strict exact match.** A right command with one wrong field counts as wrong. The command alone is right in 81.7 % (r11) and 86.7 % (1.2B).
 
 The one emergency missed even with the rules is "hilffe schnell", a typo that neither the model nor the keyword rules catch. With ten emergencies, one sentence is ten points.
@@ -134,7 +136,7 @@ The one emergency missed even with the rules is "hilffe schnell", a typo that ne
 ## Limitations
 
 - **Mistakes happen.** About 1 in 8 Kesch-Trek questions maps to a wrong command, more when spoken. A wrong command gives an unhelpful calculation, never an all-clear; safety judgements always answer "unclear".
-- **Emergencies are not left to the model.** The rules catch every emergency in the English and Kesch sets, but they also fire on some normal sentences ("we overslept and just started").
+- **Emergencies are not left to the model.** The rules catch every emergency in the English and Kesch sets, but they also fire on some normal sentences (on the locked set: "Wir haben verschlafen und sind gerade erst los").
 - **German is weaker**, and offline speech recognition is English only.
 - **Synthetic data.** All training and test sentences are model-written; there are no real hiker recordings. Speech is imitated by a noise profile.
 - **Small locked set.** 120 sentences and 10 emergencies give wide intervals.
