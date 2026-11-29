@@ -79,10 +79,10 @@ interface StageInput {
 /** One measured stretch as a contract stage with timed profile samples. */
 function buildStage(input: StageInput, spacingM: number): Tour['stages'][number] {
   const coords = input.coordinates;
-  if (coords.length < 2) throw new Error('Route hat zu wenige Punkte');
+  if (coords.length < 2) throw new Error('Route has too few points');
   const points = resample(coords, spacingM);
   const distanceM = points[points.length - 1]!.distanceM;
-  if (distanceM <= 0) throw new Error('Route hat keine Länge');
+  if (distanceM <= 0) throw new Error('Route has no length');
 
   // Hours per stretch, scaled so the stage takes the planner's measured walking time.
   const hours = points.slice(1).map((point, i) => {
@@ -132,12 +132,12 @@ function plannedEvidence(stages: Tour['stages'], generatedAtMs: number, router: 
       status: 'ok',
       issuedAt: generatedAt,
       valid: { from: generatedAt, until: null },
-      detail: 'Im Wegenetz berechnet. Gehzeit nach Faustregel (4 km/h, 300 hm/h auf, 500 hm/h ab), nicht vor Ort geprüft.',
+      detail: 'Computed on the trail network. Walking time by rule of thumb (4 km/h, 300 m/h up, 500 m/h down), not checked on site.',
     },
     {
       id: WEATHER_EVIDENCE,
       kind: 'weather',
-      provider: { id: 'wander-planner', name: 'Wetter je Wegpunkt' },
+      provider: { id: 'wander-planner', name: 'Weather per waypoint' },
       model: null,
       product: 'ensemble',
       synthetic: false,
@@ -146,7 +146,7 @@ function plannedEvidence(stages: Tour['stages'], generatedAtMs: number, router: 
       status: 'not_checked',
       issuedAt: null,
       valid: null,
-      detail: 'Für geplante Touren werden keine Einzelwerte je Wegpunkt gespeichert. Die Startprüfung nutzt die Wettermodelle.',
+      detail: 'Planned tours store no single values per waypoint. The start check uses the weather models.',
     },
   ];
 }
@@ -180,16 +180,16 @@ function plannedTourDocument(
  */
 export function tourFromAlternative(alternative: Alternative, options: TourOptions): Tour {
   const coords = alternative.coordinates;
-  if (coords.length < 2) throw new Error('Route hat zu wenige Punkte');
+  if (coords.length < 2) throw new Error('Route has too few points');
   const first = coords[0]!;
   const last = coords[coords.length - 1]!;
   const loop = haversineM([first[0], first[1]], [last[0], last[1]]) < 300;
   const fromName = options.start.name;
-  const toName = loop ? fromName : nearestName(last, options.places, 'Ziel');
+  const toName = loop ? fromName : nearestName(last, options.places, 'Finish');
   const stage = buildStage(
     {
       id: 'stage-1',
-      name: loop ? `Rundweg ab ${fromName}` : `${fromName} → ${toName}`,
+      name: loop ? `Loop from ${fromName}` : `${fromName} → ${toName}`,
       fromName,
       toName,
       coordinates: coords,
@@ -220,19 +220,19 @@ export interface ItineraryTourOptions {
  * An itinerary with a day that could not be measured cannot become a tour.
  */
 export function tourFromItinerary(itinerary: Itinerary, options: ItineraryTourOptions): Tour {
-  if (itinerary.failedDays.length > 0) throw new Error(`Tag ${itinerary.failedDays.join(', ')} nicht im Wegenetz gemessen`);
-  if (options.departuresMs.length < itinerary.days.length) throw new Error('Abfahrt je Tag fehlt');
+  if (itinerary.failedDays.length > 0) throw new Error(`Day ${itinerary.failedDays.join(', ')} not measured in the trail network`);
+  if (options.departuresMs.length < itinerary.days.length) throw new Error('Departure per day missing');
   const multi = itinerary.days.length > 1;
   const stages = itinerary.days.map((day, i) => {
     const stats = day.stats!;
     const first = day.coordinates[0];
     const last = day.coordinates[day.coordinates.length - 1];
     const loop = first && last ? haversineM([first[0], first[1]], [last[0], last[1]]) < 300 : false;
-    const route = loop ? `Rundweg ab ${day.startName}` : `${day.startName} → ${day.endName}`;
+    const route = loop ? `Loop from ${day.startName}` : `${day.startName} → ${day.endName}`;
     return buildStage(
       {
         id: `stage-${i + 1}`,
-        name: multi ? `Tag ${i + 1}: ${route}` : route,
+        name: multi ? `Day ${i + 1}: ${route}` : route,
         fromName: day.startName,
         toName: loop ? day.startName : day.endName,
         coordinates: day.coordinates,
@@ -245,7 +245,7 @@ export function tourFromItinerary(itinerary: Itinerary, options: ItineraryTourOp
     );
   });
   for (let i = 1; i < stages.length; i++) {
-    if (Date.parse(stages[i]!.departureAt) < Date.parse(stages[i - 1]!.arrivalAt)) throw new Error(`Tag ${i + 1} beginnt vor der Ankunft von Tag ${i}`);
+    if (Date.parse(stages[i]!.departureAt) < Date.parse(stages[i - 1]!.arrivalAt)) throw new Error(`Day ${i + 1} starts before the arrival of day ${i}`);
   }
   return plannedTourDocument(options, stages);
 }
