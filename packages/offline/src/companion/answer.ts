@@ -9,8 +9,8 @@ import { storedInEnglish } from './glossary.ts';
 import { sunTimes } from './sun.ts';
 import { MESSAGES_V2 } from './messages-v2.ts';
 import { askedSide, PEAK_SIDE_MESSAGES, peaksOnSide, travelHeading, VIEW_DISTANCE_M, type SectorPeak } from './peak-sector.ts';
-import { storedValuesUsable } from '../source-limits.ts';
 import { atPace, minutesOfDay, trailOf, type Trail, type TrailPlace, type TrailPoint } from './trail.ts';
+import { nameAt, nearestPoint, nextKeyPoint, weatherPoints, type WeatherPoint } from './weather-points.ts';
 
 /** The trail at the hiker's pace when their profile states one, else at the planned times. */
 const trailFor = (tour: Tour, extras: TourExtras, s: Situation): Trail =>
@@ -864,6 +864,8 @@ function weather(c: Context, command: CommandOf<'wetter'>): Partial<Answer> {
   const sources = t.tour.evidence.filter((entry) => entry.kind === 'weather');
   // every weather answer carries the bulletin in one line, so "later" and "avalanche" mix-ups still say it
   const bulletin = bulletinLine(c);
+  const stored = weatherPoints(t.tour, t.stageStartKm, s.now);
+  if (stored.length) return pointWeather(c, command, stored, sources, bulletin);
   if (!sources.length) return { title: m.weatherTitle, lines: [m.noForecast, ...bulletin], gaps: h.gaps };
   const pts = t.points;
   const reasonAt = (k: number): string => {
@@ -945,23 +947,6 @@ function weather(c: Context, command: CommandOf<'wetter'>): Partial<Answer> {
       }
     }
   }
-  const sampleStage = t.tour.stages[pointAt(t, command.wann === 'ende' ? pts.length - 1 : h.i).stageIndex];
-  for (const snapshot of t.tour.weatherSnapshots ?? []) {
-    if (snapshot.stageId !== sampleStage?.id) continue;
-    const source = sources.find(({ id }) => id === snapshot.evidenceId);
-    if (!source || (source.status !== 'ok' && source.status !== 'stale')) continue;
-    if (!storedValuesUsable(source, s.now)) continue;
-    cite(c, snapshot.evidenceId);
-    const place = `km ${m.n(snapshot.distanceM / 1000, 1)} · ${stamp(snapshot.at, zone, m)}`;
-    const single = source.product !== 'ensemble';
-    const wind = snapshot.windType === 'mean' ? 'mittlerer Wind' : single ? `Böen (${source.model?.name ?? source.provider.name}, Einzellauf)` : 'Böen (Ensemble-Median)';
-    const enWind = snapshot.windType === 'mean' ? 'mean wind' : single ? `gusts (${source.model?.name ?? source.provider.name}, single run)` : 'gusts (ensemble median)';
-    const temperature = `${m.n(snapshot.temperatureC, 0)} °C`;
-    const windSpeed = `${m.n(snapshot.windKmh, 0)} km/h`;
-    const precipitation = snapshot.precipitationMmPerH === null ? '' : ` · ${m.n(snapshot.precipitationMmPerH, 1)} mm/h`;
-    lines.push(m.lang === 'de' ? `Gespeicherte Wetterstichprobe · ${place} · ${temperature} · ${wind}: ${windSpeed}${precipitation}`
-      : `Saved forecast sample · ${place} · ${temperature} · ${enWind}: ${windSpeed}${precipitation}`);
-  }
   for (const source of sources) {
     cite(c, source.id);
     const model = source.model?.name ?? source.provider.name;
@@ -970,6 +955,78 @@ function weather(c: Context, command: CommandOf<'wetter'>): Partial<Answer> {
       const until = source.valid.until === null ? null : stamp(source.valid.until, zone, m);
       gaps.push(m.forecastSource(model, stamp(source.issuedAt, zone, m), until, status));
     } else gaps.push(m.sourceMissing(model, status, source.detail ?? ''));
+  }
+  return { title: m.weatherTitle, lines: [...lines, ...bulletin], gaps };
+}
+
+/** The weather from the forecast points stored with the tour: every model on its own line, with its issue time. */
+function pointWeather(
+  c: Context,
+  command: CommandOf<'wetter'>,
+  stored: WeatherPoint[],
+  sources: Tour['evidence'],
+  bulletin: string[],
+): Partial<Answer> {
+  const { t, h, m, s } = c;
+  const zone = t.tour.timeZone;
+  const today = localTime(s.now, zone).date;
+  const when = (at: Instant): string =>
+    localTime(at, zone).date === today ? localTime(at, zone).time : stamp(at, zone, m);
+  const named = t.places
+    .filter((place) => (place.kind === 'pass' || place.kind === 'huette' || place.kind === 'unterstand') && place.offRouteM <= 300)
+    .map((place) => ({ label: place.label, km: place.km, rank: place.kind === 'pass' ? 0 : 1 }));
+  const values = (entry: WeatherPoint['models'][number]): string =>
+    m.pointValues(
+      `${m.n(entry.temperatureC, 0)} °C`,
+      `${m.n(entry.windKmh, 0)} km/h`,
+      entry.windType === 'mean' ? 'mean' : entry.ensemble ? 'median' : 'gust',
+      entry.precipitationMmPerH === null ? null : `${m.n(entry.precipitationMmPerH, 1)} mm/h`,
+    );
+  const issued = (entry: WeatherPoint['models'][number]): string | null =>
+    entry.issuedAt === null ? null : when(entry.issuedAt);
+  let chosen: { point: WeatherPoint; name: string | null } | undefined;
+  if (command.wann === 'jetzt') {
+    const point = nearestPoint(stored, h.p.km);
+    chosen = point && { point, name: nameAt(point, named) ?? `km ${m.n(point.km, 1)} (${m.here.toLowerCase()})` };
+  } else if (command.wann === 'ende') {
+    const point = stored[stored.length - 1];
+    chosen = point && { point, name: t.endName };
+  } else if (command.wann === 'hoechster_punkt') {
+    const top = t.points.reduce((best, point) => (point.elevationM > best.elevationM ? point : best), firstPoint(t));
+    const point = nearestPoint(stored, top.km);
+    chosen = point && { point, name: m.highestPoint };
+  } else chosen = nextKeyPoint(stored, h.p.km, named);
+  const lines: string[] = [];
+  if (!chosen) lines.push(m.noForecastAhead);
+  else {
+    const { point, name } = chosen;
+    const where = name ?? `km ${m.n(point.km, 1)}`;
+    point.models.forEach((entry, index) => {
+      cite(c, entry.evidenceId);
+      lines.push(index === 0
+        ? m.pointWeather(where, when(point.at), values(entry), entry.model, issued(entry))
+        : m.pointModel(entry.model, values(entry), issued(entry)));
+    });
+  }
+  if (command.wann !== 'jetzt' && command.wann !== 'ende' && command.wann !== 'hoechster_punkt') {
+    const ahead = stored.filter((point) => point.km >= h.p.km - 0.05);
+    const gusts = ahead.flatMap((point) => point.models.filter((entry) => entry.windType === 'gust').map((entry) => ({ point, entry })));
+    const worst = gusts.reduce<(typeof gusts)[number] | undefined>((best, next) => (!best || next.entry.windKmh > best.entry.windKmh ? next : best), undefined);
+    if (worst && worst.point !== chosen?.point) {
+      cite(c, worst.entry.evidenceId);
+      const where = nameAt(worst.point, named) ?? `km ${m.n(worst.point.km, 1)}`;
+      lines.push(m.strongestGustsAhead(`${m.n(worst.entry.windKmh, 0)} km/h`, `${where}, ~${when(worst.point.at)}`, worst.entry.model));
+    }
+  }
+  const gaps = [...h.gaps];
+  const fetched = stored.flatMap((point) => point.models.map((entry) => entry.checkedAt)).sort().pop();
+  if (fetched) gaps.push(m.savedForecastAt(stamp(fetched, zone, m)));
+  for (const source of sources) {
+    if (source.status !== 'ok' && source.status !== 'stale') continue;
+    cite(c, source.id);
+    const status = m.status(evidenceStatusAt(source, s.now));
+    const until = source.valid.until === null ? null : stamp(source.valid.until, zone, m);
+    gaps.push(m.forecastSource(source.model?.name ?? source.provider.name, stamp(source.issuedAt, zone, m), until, status));
   }
   return { title: m.weatherTitle, lines: [...lines, ...bulletin], gaps };
 }

@@ -2,8 +2,9 @@ import type { Tour } from '@wander/contracts';
 import { exampleTour } from '@wander/contracts/fixtures';
 import { tourSource, type StoredDocument, type TourSource } from '@wander/offline/companion';
 import { openTour, PACK_PATHS, readPackJson } from '../../offline/index.ts';
-import { keschForCompanion, type KeschDocument } from '../kesch.ts';
+import { KESCH_DOCUMENT_ID, keschForCompanion, keschKeyPois, withSavedForecast, type KeschDocument } from '../kesch.ts';
 import { loadLiveBulletins, routeRegionIds, withLiveBulletin } from '../live-bulletin.ts';
+import { applyVerdict, fetchStart } from '../../forecast/overlay.ts';
 
 export interface SavedTourOrigin {
   /**
@@ -49,7 +50,12 @@ export function savedTourSource(onOrigin: (origin: SavedTourOrigin | null) => vo
       onOrigin({ kind: 'bundled', title: bundled.title ?? 'Kesch Trek' });
       // the SLF bulletin of the day, or offline the last one fetched
       const document = withLiveBulletin(bundled, await loadLiveBulletins(routeRegionIds(bundled)));
-      return { document: keschForCompanion(document), savedAt: bundled.generatedAt };
+      // saved offline while online: its copy carries the forecast points along the route
+      const copy = await openTour(KESCH_DOCUMENT_ID).catch(() => undefined);
+      const saved = copy?.health.state === 'complete' && copy.entry.active
+        ? ((await readPackJson(KESCH_DOCUMENT_ID, PACK_PATHS.tour).catch(() => null)) as Tour | null)
+        : null;
+      return { document: withSavedForecast(keschForCompanion(document), saved), savedAt: bundled.generatedAt };
     }
     if (live?.id === tourId && live) {
       onOrigin({ kind: 'online', title: live.title });
@@ -70,4 +76,20 @@ export function savedTourSource(onOrigin: (origin: SavedTourOrigin | null) => vo
     onOrigin({ kind: 'example', title: exampleTour.title });
     return { document: exampleTour, savedAt: exampleTour.generatedAt };
   });
+}
+
+/**
+ * Saving the Kesch-Trek offline while online fetches the forecast for every point
+ * along the route (huts and passes included); offline it is saved without one.
+ */
+export async function keschWithForecast(tour: Tour): Promise<Tour> {
+  const document = await keschDocument().catch(() => null);
+  const places = new Set(tour.evidence.filter(({ kind }) => kind === 'place').map(({ id }) => id));
+  const pois = (document ? keschKeyPois(document) : []).filter((poi) =>
+    places.has(poi.evidenceId) && poi.distanceM <= (tour.stages.find(({ id }) => id === poi.stageId)?.distanceM ?? -1));
+  const signal = AbortSignal.timeout(50_000);
+  const forecast = await fetchStart(0, signal, pois.length ? { ...tour, pois } : tour)
+    .catch(() => (pois.length ? fetchStart(0, signal, tour) : Promise.reject(new Error('no forecast'))))
+    .catch(() => undefined);
+  return forecast ? applyVerdict(tour, forecast.verdict) : tour;
 }

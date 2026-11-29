@@ -1,4 +1,5 @@
 // The Kesch-Trek example as the companion reads it. Pure, so tests use it too.
+import type { Evidence, Poi, Tour } from '@wander/contracts';
 import { KESCH_PEAKS } from './kesch-peaks.ts';
 
 interface KeschPlace {
@@ -183,4 +184,34 @@ export function keschForCompanion(document: KeschDocument): KeschDocument & Reco
     guideposts,
     ...(avalanche ? { avalanche } : {}),
   };
+}
+
+/** Huts and passes on the route as contract places, so the forecast stores a point at each of them. */
+export function keschKeyPois(document: KeschDocument): Poi[] {
+  const kinds: Record<string, Poi['kind']> = { hut: 'hut', shelter: 'shelter', pass: 'saddle' };
+  const seen = new Set<string>();
+  return [...(document.places ?? []), ...(document.prep?.otherPlaces ?? [])].flatMap((place): Poi[] => {
+    if (!place.id || seen.has(place.id)) return [];
+    seen.add(place.id);
+    const kind = kinds[place.kind ?? ''];
+    const offRouteM = typeof place.offRouteM === 'number' ? place.offRouteM : Number.POSITIVE_INFINITY;
+    if (!kind || !place.id || !place.stageId || place.distanceM == null || !place.position || !place.evidenceId || offRouteM > 200) return [];
+    return [{
+      id: place.id, kind, name: place.label ?? null, position: place.position, elevationM: place.elevationM ?? null,
+      stageId: place.stageId, distanceM: place.distanceM, offRouteM, evidenceId: place.evidenceId,
+    }];
+  });
+}
+
+/**
+ * The bundled file stores no forecast. Once the trek was saved offline while online,
+ * its saved copy holds the forecast points; the companion reads them with their own sources.
+ */
+export function withSavedForecast<T extends object>(document: T, saved: Tour | null | undefined): T {
+  if (!saved?.weatherSnapshots?.length) return document;
+  const cited = new Set(saved.weatherSnapshots.map(({ evidenceId }) => evidenceId));
+  const evidence = (document as { evidence?: unknown }).evidence;
+  const own = Array.isArray(evidence) ? (evidence as Evidence[]) : [];
+  const added = saved.evidence.filter(({ id }) => cited.has(id) && !own.some((entry) => entry.id === id));
+  return { ...document, evidence: [...own, ...added], weatherSnapshots: saved.weatherSnapshots };
 }
