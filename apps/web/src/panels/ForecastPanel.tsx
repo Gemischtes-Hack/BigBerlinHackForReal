@@ -170,7 +170,7 @@ export function ForecastPanel({ state, shiftMin, onShift, farOut = false }: { st
       {data && (
         <p className="forecast-meta" data-testid="forecast-source">
           <strong>Quelle:</strong> Open-Meteo-Ensembles, SLF-Bulletin{verdict?.evidence.some((entry) => entry.provider.id === 'met-no') ? ', MET Norway' : ''}
-          {verdict?.evidence.some((entry) => entry.provider.id === 'google-weather' && entry.status === 'ok') ? ', Google Weather' : ''} ·{' '}
+          {verdict?.evidence.some((entry) => entry.provider.id === 'google-weather' && entry.status === 'ok') ? <>, <span data-testid="forecast-google">Google Weather API</span></> : ''} ·{' '}
           {data.source === 'recorded' && data.recordedAt
             ? `Aufzeichnung vom ${format.stamp(data.recordedAt, zone)} Uhr, nicht aktuell`
             : `abgerufen ${format.stamp(verdict?.evidence.find((e) => e.kind === 'weather')?.checkedAt ?? new Date().toISOString(), zone)} Uhr`}

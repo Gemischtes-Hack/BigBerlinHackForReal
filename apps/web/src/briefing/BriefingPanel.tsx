@@ -170,6 +170,7 @@ export function BriefingPanel({ tourId, tour, bulletin, stored }: {
             </button>
             {canCreate && <button type="button" className="segment briefing-refresh" onClick={() => void generate()} disabled={busy}>Neu erstellen</button>}
           </div>
+          {speech && <p className="briefing-meta" data-testid="briefing-voice-source">{speech === 'gradium' ? `Voice · Gradium${lang === 'en' ? ' (English voice)' : ''}` : 'Voice · Phonon on device'}</p>}
           {speaking && <p role="status" className="briefing-meta">{speaking}</p>}
           {!speech && <p className="briefing-meta" data-testid="briefing-speech-offline">Vorlesen braucht eine Verbindung{lang === 'en' ? ' oder die Offline-Stimme des Begleiters' : ''}. Der Text ist auf dem Gerät gespeichert.</p>}
           <p className="briefing-meta" data-testid="briefing-provenance">
