@@ -6,6 +6,7 @@ import type { Pace } from '@wander/forecast';
 import { addDays, buildTimeline, assessStart, findWindows, localClock, localDate, zonedToUtc } from '@wander/forecast';
 import type { Fetch } from '../providers/open-meteo.ts';
 import { metNorway } from '../providers/met-norway.ts';
+import { googleWeather } from '../providers/google-weather.ts';
 import { loadInputs } from './inputs.ts';
 import type { ForecastInputs, SourceMode } from './inputs.ts';
 
@@ -14,6 +15,8 @@ export interface ForecastDeps {
   fetch: Fetch;
   now: () => number;
   recordedDir: string;
+  /** Google Maps Platform Weather API key. The model is left out without one. */
+  googleWeatherKey?: () => string | undefined;
 }
 
 const sourceSchema = { type: 'string', enum: ['live', 'recorded', 'auto'], default: 'auto' } as const;
@@ -32,6 +35,10 @@ function sourceInfo(inputs: ForecastInputs) {
 export function registerForecastRoutes(app: FastifyInstance, deps: ForecastDeps): void {
   const { tour } = deps;
   const localForecast = metNorway(deps.fetch);
+  const google = googleWeather(deps.fetch, {
+    apiKey: deps.googleWeatherKey ?? (() => process.env['GOOGLE_WEATHER_API_KEY'] || undefined),
+    dailyLimit: Number(process.env['GOOGLE_WEATHER_DAILY_LIMIT']) || 400,
+  });
   const plannedLocal = localClock(Date.parse(tour.stages[0]?.departureAt ?? tour.generatedAt), tour.timeZone);
 
   app.get<{
@@ -55,7 +62,7 @@ export function registerForecastRoutes(app: FastifyInstance, deps: ForecastDeps)
     },
     async (request) => {
       const q = request.query;
-      const inputs = await loadInputs(tour, { mode: q.source, fetch: deps.fetch, nowMs: deps.now(), recordedDir: deps.recordedDir });
+      const inputs = await loadInputs(tour, { mode: q.source, fetch: deps.fetch, nowMs: deps.now(), recordedDir: deps.recordedDir, google });
       // Default: tomorrow, in the tour's zone, at the planned local start time.
       const date = q.date ?? addDays(localDate(inputs.nowMs, tour.timeZone), 1);
       const [hour, minute] = (q.time ?? plannedLocal).split(':').map(Number) as [number, number];
@@ -94,7 +101,7 @@ export function registerForecastRoutes(app: FastifyInstance, deps: ForecastDeps)
       const options = { departureAt: departureMs, departureShiftMin: shift, pace: request.body.pace ?? 'normal', now } as const;
       const timeline = buildTimeline(given, options);
       const [inputs, localWeather] = await Promise.all([
-        loadInputs(given, { mode: 'live', fetch: deps.fetch, nowMs: now, recordedDir: deps.recordedDir, departureMs: timeline.departureMs, arrivalMs: timeline.arrivalMs }),
+        loadInputs(given, { mode: 'live', fetch: deps.fetch, nowMs: now, recordedDir: deps.recordedDir, departureMs: timeline.departureMs, arrivalMs: timeline.arrivalMs, google }),
         given.synthetic ? [] : localForecast(given, options, now),
       ]);
       const verdict = assessStart({ tour: given, models: inputs.models, bulletins: inputs.bulletins, localWeather }, options);
@@ -131,7 +138,7 @@ export function registerForecastRoutes(app: FastifyInstance, deps: ForecastDeps)
     },
     async (request) => {
       const q = request.query;
-      const inputs = await loadInputs(tour, { mode: q.source, fetch: deps.fetch, nowMs: deps.now(), recordedDir: deps.recordedDir });
+      const inputs = await loadInputs(tour, { mode: q.source, fetch: deps.fetch, nowMs: deps.now(), recordedDir: deps.recordedDir, google });
       const result = findWindows(
         { tour, models: inputs.models, bulletins: inputs.bulletins },
         { now: inputs.nowMs, pace: q.pace, days: q.days },

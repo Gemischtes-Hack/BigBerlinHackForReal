@@ -7,6 +7,7 @@ import { localDate, localClock } from '@wander/forecast';
 import { ENSEMBLE_MODELS, anchorsFor, fetchEnsembles, parseEnsemble, unavailableModel } from '../providers/open-meteo.ts';
 import type { Fetch } from '../providers/open-meteo.ts';
 import { fetchSlf, parseSlf, unavailableBulletin } from '../providers/slf.ts';
+import type { GoogleWeather } from '../providers/google-weather.ts';
 
 export type SourceMode = 'live' | 'recorded' | 'auto';
 
@@ -72,15 +73,21 @@ export function loadRecorded(tour: Tour, directory: string, fallbackReason: stri
 
 export async function loadInputs(
   tour: Tour,
-  options: { mode: SourceMode; fetch: Fetch; nowMs: number; recordedDir: string; departureMs?: number; arrivalMs?: number },
+  options: { mode: SourceMode; fetch: Fetch; nowMs: number; recordedDir: string; departureMs?: number; arrivalMs?: number; google?: GoogleWeather },
 ): Promise<ForecastInputs> {
   if (options.mode === 'recorded') return loadRecorded(tour, options.recordedDir);
 
-  const [ensembles, slf] = await Promise.all([
+  const timing = {
+    nowMs: options.nowMs,
+    ...(options.departureMs === undefined ? {} : { departureMs: options.departureMs }),
+    ...(options.arrivalMs === undefined ? {} : { arrivalMs: options.arrivalMs }),
+  };
+  const [ensembles, slf, google] = await Promise.all([
     fetchEnsembles(tour, options),
     options.departureMs !== undefined && options.departureMs > options.nowMs + 3 * 86_400_000
       ? Promise.resolve({ input: unavailableBulletin(options.nowMs, 'Abfahrt liegt außerhalb der Gültigkeit aktueller Lawinenbulletins.') })
       : fetchSlf(tour, { fetch: options.fetch, nowMs: options.nowMs }),
+    options.google && !tour.synthetic ? options.google(tour, timing) : null,
   ]);
   if (options.mode === 'auto' && ensembles.every((entry) => entry.failed)) {
     return loadRecorded(tour, options.recordedDir, 'Open-Meteo war nicht erreichbar. Gezeigt wird die Aufzeichnung.');
@@ -90,7 +97,8 @@ export async function loadInputs(
     recordedAt: null,
     fallbackReason: null,
     nowMs: options.nowMs,
-    models: ensembles.map((entry) => entry.input),
+    // A separate deterministic model: its own row, never part of an ensemble share.
+    models: [...ensembles.map((entry) => entry.input), ...(google ? [google.input] : [])],
     bulletins: [slf.input],
   };
 }
