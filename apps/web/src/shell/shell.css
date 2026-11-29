@@ -216,3 +216,26 @@
   cursor: pointer;
 }
 .shell-appearance-popover { z-index: 60; }
+
+/* An ended sign-in: shown under the header, above the current screen, which stays as it is. */
+.shell-session {
+  position: fixed;
+  z-index: 55;
+  top: calc(var(--shell-height) + env(safe-area-inset-top, 0px) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--color-inspector);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+  color: var(--color-text-primary);
+  font-family: var(--font-family);
+  font-size: var(--font-size-body);
+}
+
+.shell-session a {
+  color: var(--color-route);
+  font-weight: var(--font-weight-medium);
+}

@@ -1,6 +1,7 @@
 import { AppearanceMenu } from '../panels/DisplayControls.tsx';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { clearLocalAccount, useAccount } from '../account.ts';
+import { useSessionExpired } from '../ui/session.ts';
 import './shell.css';
 
 export type Section = 'plan' | 'map' | 'library' | 'companion';
@@ -59,6 +60,7 @@ function AccountMenu({ current }: { current: boolean }) {
 /** App frame: one header with the sections and the account; pages fill the space below it. */
 export function Shell({ active, routeKey, children }: { active: Section | AccountPage; routeKey: string; children: ReactNode }) {
   const main = useRef<HTMLDivElement>(null);
+  const expired = useSessionExpired();
   useLayoutEffect(() => {
     if (main.current) main.current.scrollTop = 0;
   }, [routeKey]);
@@ -85,6 +87,13 @@ export function Shell({ active, routeKey, children }: { active: Section | Accoun
           <AccountMenu current={active === 'profile'} />
         </div>
       </header>
+      {expired && (
+        <p className="shell-session" role="alert">
+          Deine Anmeldung ist abgelaufen.{' '}
+          <a href="/api/auth/login" target="_blank" rel="noopener">Neu anmelden</a>
+          {' '}– diese Ansicht bleibt offen.
+        </p>
+      )}
       <div className="shell-main" ref={main}>{children}</div>
     </>
   );

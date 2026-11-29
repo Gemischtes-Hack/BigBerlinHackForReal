@@ -14,12 +14,15 @@ import { Shell, type AccountPage, type Section } from './shell/Shell.tsx';
 // trip-supplies: profile, "Mein Gear" and the TripSupplies Probelauf under #profil.
 import { ProfilePage } from './supplies/ProfilePage.tsx';
 import { NotificationProvider } from './ui/Notifications.tsx';
+import { watchSession } from './ui/session.ts';
 import './styles.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root');
 
 void startOffline();
+// user-accounts: an ended sign-in shows a prompt to sign in again instead of raw errors.
+watchSession();
 // user-accounts: online without a session → sign-in page; offline the app opens as before.
 void loadAccount();
 
