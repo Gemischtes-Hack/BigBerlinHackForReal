@@ -4,6 +4,8 @@ import { Anchored, Callout } from '../../map/MapAnchors.tsx';
 import { MapLocation } from '../../map/MapLocation.tsx';
 import { startCreditsClosed } from '../../map/credits.ts';
 import { deviceMarker } from '../../map/deviceMarker.ts';
+import { useMapContextLost } from '../../map/MapGuard.tsx';
+import { disposeMap, trackMap } from '../../map/registry.ts';
 import { NO_FOCUS, placeFocus, showFrame, type MapFocus } from '../../map/focus.ts';
 import { buildStyle as buildSharedStyle } from '../../map/style.ts';
 import { createEmitter, SurfaceContext, type Surface } from '../../map/surface.ts';
@@ -203,6 +205,7 @@ export function MapPanel(props: Props) {
   const [isBeyondDownload, setIsBeyondDownload] = useState(false);
   const { tour, descriptor, attribution, marker, location } = props;
   const devicePosition = location ?? requestedPosition;
+  const contextLost = useMapContextLost();
 
   useEffect(() => {
     if (!container.current) return undefined;
@@ -230,6 +233,11 @@ export function MapPanel(props: Props) {
       return undefined;
     }
     mapRef.current = map;
+    trackMap(map);
+    // Safari drops the context under memory pressure (model + map); the guard then offers a reload
+    map.on('webglcontextlost', () => {
+      if (mapRef.current === map) contextLost?.();
+    });
     const emitter = createEmitter();
     setSurface({
       project: ([lng, lat]) => map.project([lng, lat]),
@@ -258,7 +266,7 @@ export function MapPanel(props: Props) {
       mapRef.current = undefined;
       markerRef.current = undefined;
       liveMarker.current = undefined;
-      map.remove();
+      disposeMap(map);
     };
     // The panel is remounted (keyed by pack version) when the tour changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps

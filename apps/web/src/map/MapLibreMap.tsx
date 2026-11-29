@@ -13,6 +13,8 @@ import type { RouteParts } from './routeData.ts';
 import { CREDITS_INLINE_FROM_PX, startCreditsClosed } from './credits.ts';
 import { buildStyle, SOURCES } from './style.ts';
 import { createEmitter, type Insets, type Surface } from './surface.ts';
+import { useMapContextLost } from './MapGuard.tsx';
+import { disposeMap, trackMap } from './registry.ts';
 import { watchFrames } from './terrain/performance.ts';
 import { loadSlopeTile, SLOPE_PROTOCOL, withTerrain, type Camera } from './terrain/terrainStyle.ts';
 
@@ -164,8 +166,9 @@ export default function MapLibreMap(props: MapLibreMapProps) {
     withFocus(withTerrain(buildStyle({ ...input, contours: CONTOURS }), { ...input, demTiles: CONTOURS.demTiles }), focusRef.current, input.theme);
 
   // Values the long-lived map callbacks read at call time.
-  const latest = useRef({ route, insets, reducedMotion, onTap, onFail, onCameraFallback: props.onCameraFallback, onBasemapError: props.onBasemapError });
-  latest.current = { route, insets, reducedMotion, onTap, onFail, onCameraFallback: props.onCameraFallback, onBasemapError: props.onBasemapError };
+  const contextLost = useMapContextLost();
+  const latest = useRef({ route, insets, reducedMotion, onTap, onFail, onCameraFallback: props.onCameraFallback, onBasemapError: props.onBasemapError, contextLost });
+  latest.current = { route, insets, reducedMotion, onTap, onFail, onCameraFallback: props.onCameraFallback, onBasemapError: props.onBasemapError, contextLost };
 
   const fit = (animate: boolean) => {
     const map = mapRef.current;
@@ -226,6 +229,10 @@ export default function MapLibreMap(props: MapLibreMapProps) {
       return;
     }
     mapRef.current = map;
+    trackMap(map);
+    map.on('webglcontextlost', () => {
+      if (mapRef.current === map) latest.current.contextLost?.();
+    });
     drawnRef.current = { theme, basemap, route: latest.current.route, camera, slope };
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();
@@ -286,7 +293,7 @@ export default function MapLibreMap(props: MapLibreMapProps) {
       metaDragRef.current?.destroy();
       metaDragRef.current = null;
       mapRef.current = null;
-      map.remove();
+      disposeMap(map);
     };
     // The map is created once; later prop changes go through the effects below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
