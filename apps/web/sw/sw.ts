@@ -4,6 +4,7 @@
  *
  *   navigation, shell files        cache-first from the precache built with this worker
  *   /offline/packs/<tourId>/<path> resolved against the tour's ACTIVE manifest, bytes from the asset cache
+ *   /voice/, /models/voice/        offline voice runtimes and weights, cache-first from the voice cache
  *   everything else                network, untouched (pack downloads, API calls)
  *
  * The worker never downloads pack data itself. The page stages downloads and
@@ -12,6 +13,7 @@
  */
 import type { PackAsset, PackManifest } from '@wander/contracts';
 
+import { isVoicePath, VOICE_CACHE } from '../src/voice/offline/files.ts';
 import { ASSET_CACHE, ASSET_PREFIX, CHANNEL_NAME, idbLibrary } from '../src/offline/web-adapters.ts';
 
 declare const self: ServiceWorkerGlobalScope;
@@ -102,6 +104,20 @@ async function serveShell(path: string, request: Request): Promise<Response> {
   return cached.redirected ? new Response(await cached.blob(), { status: 200, headers: cached.headers }) : cached;
 }
 
+/** The page stores the voice files while online; a file fetched here on the way is kept too. */
+async function serveVoice(request: Request, path: string): Promise<Response> {
+  const cache = await caches.open(VOICE_CACHE);
+  const cached = await cache.match(path);
+  if (cached) return cached;
+  try {
+    const response = await fetch(request);
+    if (response.status === 200) await cache.put(path, response.clone());
+    return response;
+  } catch {
+    return new Response('offline and not stored', { status: 504, headers: { 'cache-control': 'no-store' } });
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
@@ -111,6 +127,10 @@ self.addEventListener('fetch', (event) => {
   const pack = PACK_ROUTE.exec(url.pathname);
   if (pack) {
     event.respondWith(servePackAsset(pack[1]!, pack[2]!));
+    return;
+  }
+  if (isVoicePath(url.pathname)) {
+    event.respondWith(serveVoice(request, url.pathname));
     return;
   }
   // Hosted endpoints keep their own responses, so sign-in and pack downloads are never shadowed by the shell.

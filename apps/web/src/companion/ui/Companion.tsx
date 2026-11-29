@@ -10,6 +10,7 @@ import { loadCompanionMap } from '../../offline/ui/companion-map.ts';
 import type { Answer, EmergencyInfo, LoadState } from '@wander/offline/companion';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { MicIcon } from '../../ui/icons.tsx';
+import type { VoiceStore } from '../../voice/offline/offline.ts';
 import { thinkingChime } from '../../voice/player.ts';
 import { useCompanion } from './useCompanion.ts';
 import { OFFLINE_VOICE_NOTE, useVoice, type VoicePhase } from './useVoice.ts';
@@ -40,6 +41,19 @@ function modelLine(state: LoadState, name: string, bytes: number): string {
       return `Sprachmodell bereit (${state.detail ?? name}).`;
     case 'error':
       return state.message;
+  }
+}
+
+function voiceStoreLine(store: VoiceStore): string {
+  switch (store.state) {
+    case 'ready':
+      return 'Sprache ohne Netz bereit (whisper tiny.en, Phonon).';
+    case 'storing':
+      return `Sprache ohne Netz wird gespeichert: ${store.done} von ${store.total} Dateien`;
+    case 'missing':
+      return 'Sprache ohne Netz noch nicht gespeichert; das geschieht beim nächsten Besuch mit Netz.';
+    case 'unknown':
+      return '';
   }
 }
 
@@ -223,7 +237,8 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
     },
     [companion],
   );
-  const voice = useVoice(onHeard, !offline);
+  const modelSettled = companion.model.state === 'ready' || companion.model.state === 'error';
+  const voice = useVoice(onHeard, { online: !offline, store: modelSettled });
   useEffect(() => {
     if (!exchange || !readAloud.current) return;
     readAloud.current = false;
@@ -297,7 +312,12 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
           <p className="companion-hint" role="status" aria-live="polite">
             {recording
               ? 'Recording – ask your question, then tap “Stop & send”.'
-              : (voice.note ?? (offline ? OFFLINE_VOICE_NOTE : 'Sprechen oder tippen – tippen geht immer, auch ohne Netz.'))}
+              : (voice.note ??
+                (offline && !voice.local
+                  ? OFFLINE_VOICE_NOTE
+                  : voice.local
+                    ? 'Ohne Netz: Sprache läuft auf diesem Telefon (Englisch). Tippen geht immer.'
+                    : 'Sprechen oder tippen – tippen geht immer, auch ohne Netz.'))}
           </p>
         </div>
         <label htmlFor="companion-input" className="visually-hidden">
@@ -367,6 +387,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
 
       <section className="panel companion-model">
         <p>{modelLine(companion.model, companion.modelName, companion.modelBytes)}</p>
+        <p data-testid="voice-store">{voiceStoreLine(voice.store)}</p>
         {(companion.model.state === 'idle' || companion.model.state === 'error') && (
           <button type="button" className="segment" onClick={companion.loadModel}>
             Sprachmodell laden
