@@ -83,6 +83,9 @@ export interface PlanRequest {
 
 const today = (now: number) => new Date(now).toISOString().slice(0, 10);
 
+export const WORDS_NEEDED = 'Beschreibe die Tour in Worten, z. B. „Tageswanderung ab Zermatt zum Schwarzsee“.';
+export const NO_PLACE = 'Die KI-Auswertung ist gerade nicht erreichbar, und im Wunsch ist kein Ort zu erkennen. Nenne einen Ort oder eine Region, z. B. „im Stubaital“ oder „bei Zermatt“.';
+
 export async function extractIntent(deps: PlanningDeps, sentence: string, abort: AbortSignal, notes: string[]) {
   const day = today(deps.now());
   try {
@@ -423,12 +426,17 @@ async function planWith(
 
 export async function plan(deps: PlanningDeps, request: PlanRequest | string, abort: AbortSignal, progress: Progress): Promise<PlanResult> {
   const { sentence, trip, profile } = typeof request === 'string' ? { sentence: request, trip: undefined, profile: undefined } : request;
+  if (!/\p{L}{2}/u.test(sentence)) throw new Error(WORDS_NEEDED);
   const started = deps.now();
   const notes: string[] = [];
   progress('intent');
   const extracted = await extractIntent(deps, sentence, abort, notes);
   const explicitDays = ruleIntent(sentence, today(started)).days;
   const intent = withOverrides(extracted.intent, { ...(explicitDays != null ? { days: explicitDays } : {}), ...trip });
+  // Without Gemini only a place after "am", "im", "in", "bei" or "um" is read; a default region would plan somewhere else entirely.
+  if (extracted.source === 'regeln' && intent.region.source === 'angenommen' && intent.destinations.value.length === 0) {
+    throw new Error(NO_PLACE);
+  }
   const planned = await planWith(deps, { sentence, intent, profile }, abort, progress, started, extracted.source === 'gemini' ? 1 : 0);
   return {
     revision: 1,

@@ -7,6 +7,14 @@ import { annotateLine, enrichTour } from './enrich.ts';
 import { plan, plannedTour, replan, revise, type PlanResult, type PlanningDeps, type Progress } from './plan.ts';
 import { timedFetch } from './timings.ts';
 
+/** Provider failures in words for the hiker; Node reports an unreachable host as "fetch failed". */
+function planningError(error: unknown): string {
+  const failure = error as Error;
+  if (failure.name === 'TimeoutError') return 'Ein Kartendienst hat zu lange nicht geantwortet. Bitte versuche es gleich noch einmal.';
+  if (failure instanceof TypeError && /fetch failed/i.test(failure.message)) return 'Die Karten- und Routendienste sind gerade nicht erreichbar. Bitte versuche es gleich noch einmal.';
+  return failure.message;
+}
+
 /**
  * Streams NDJSON: {type:"progress"} lines, then one {type:"result"} or {type:"error"}.
  * Closing the connection cancels provider calls.
@@ -29,7 +37,7 @@ async function stream(request: FastifyRequest, reply: FastifyReply, deps: Planni
       : result;
     write({ type: 'result', plan: recorded });
   } catch (error) {
-    write({ type: 'error', message: controller.signal.aborted ? 'abgebrochen' : (error as Error).message });
+    write({ type: 'error', message: controller.signal.aborted ? 'abgebrochen' : planningError(error) });
   }
   reply.raw.end();
   console.log(`[planung] ${request.routeOptions.url ?? request.url} · ${timing.summary(performance.now() - started)}`);

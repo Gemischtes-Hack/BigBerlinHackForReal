@@ -25,6 +25,10 @@ import { PlanMap } from './PlanMap.tsx';
 import { PLANNING_SENTENCE_EVENT, type PlanningSentenceDetail } from './sentence.ts';
 import './planning.css';
 
+/** A request needs words; emoji or digits alone give the planner nothing to go on. */
+const HAS_WORDS = /\p{L}{2}/u;
+const WORDS_NEEDED = 'Beschreibe die Tour in Worten, z. B. „Tageswanderung ab Zermatt zum Schwarzsee“.';
+
 const STEPS: Record<string, string> = {
   intent: 'Wunsch verstehen',
   agent: 'KI plant',
@@ -302,9 +306,16 @@ export function PlanningPanel({ sentence: external, autoSubmit = false, profile 
     }
   }, []);
 
+  // A run left behind when the screen closes would keep the planning services busy.
+  useEffect(() => () => abort.current?.abort(), []);
+
   const submit = useCallback(
     (text: string) => {
       if (text.trim().length < 3) return;
+      if (!HAS_WORDS.test(text)) {
+        setError(WORDS_NEEDED);
+        return;
+      }
       void run((signal, p) => requestPlan(text, tripRef.current, profile, signal, p), true);
     },
     [run, profile],
