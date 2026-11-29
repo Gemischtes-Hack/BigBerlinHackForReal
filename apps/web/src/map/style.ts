@@ -78,7 +78,8 @@ export function buildStyle({ theme, basemap, route, contours }: StyleInput): Sty
       data: collection(route.selected ? [lineString(route.selected.coordinates, { severity: route.selected.hazard.severity })] : []),
     },
   };
-  if (!printed) sources.basemap = { type: 'vector', url: SOURCES.vector.tileJson };
+  // Topo prints its own names; the vector source still carries the named peaks drawn on top of it.
+  sources.basemap = { type: 'vector', url: SOURCES.vector.tileJson };
   if (printed) {
     sources.topo = { type: 'raster', tiles: [...SOURCES.topo.tiles], tileSize: 256, maxzoom: SOURCES.topo.maxzoom, attribution: SOURCES.topo.attribution };
   }
@@ -252,7 +253,23 @@ export function buildStyle({ theme, basemap, route, contours }: StyleInput): Sty
   const text = (size: number) => ({ 'text-color': label, 'text-halo-color': halo, 'text-halo-width': size > 12 ? 1.6 : 1.3 });
   const name = ['coalesce', ['get', 'name:de'], ['get', 'name']] as unknown as string;
 
-  const labels: LayerSpecification[] = printed ? [] : [
+  const peaks: LayerSpecification = {
+    id: 'peaks',
+    type: 'symbol',
+    source: 'basemap',
+    'source-layer': 'mountain_peak',
+    minzoom: 11,
+    layout: {
+      'text-field': ['case', ['has', 'ele'], ['concat', name, '\n', ['to-string', ['get', 'ele']], ' m'], name],
+      'text-font': FONT_ITALIC,
+      'text-size': 11,
+      'text-max-width': 7,
+      'symbol-sort-key': ['get', 'rank'],
+    },
+    paint: text(11),
+  };
+
+  const labels: LayerSpecification[] = printed ? [peaks] : [
     ...(contours && simple
       ? ([
           {
@@ -281,21 +298,7 @@ export function buildStyle({ theme, basemap, route, contours }: StyleInput): Sty
       layout: { 'text-field': name, 'text-font': FONT_ITALIC, 'text-size': 11, 'text-max-width': 6 },
       paint: text(11),
     },
-    {
-      id: 'peaks',
-      type: 'symbol',
-      source: 'basemap',
-      'source-layer': 'mountain_peak',
-      minzoom: 11,
-      layout: {
-        'text-field': ['case', ['has', 'ele'], ['concat', name, '\n', ['to-string', ['get', 'ele']], ' m'], name],
-        'text-font': FONT_ITALIC,
-        'text-size': 11,
-        'text-max-width': 7,
-        'symbol-sort-key': ['get', 'rank'],
-      },
-      paint: text(11),
-    },
+    peaks,
     {
       id: 'places',
       type: 'symbol',

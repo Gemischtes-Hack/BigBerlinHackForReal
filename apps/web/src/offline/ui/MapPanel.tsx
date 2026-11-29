@@ -92,6 +92,8 @@ function buildStyle(props: Props, theme: ThemeName, relief = false): StyleSpecif
   const baseFills = outdoor?.fills ?? baseLayers.filter((entry) => entry.type !== 'symbol');
   const baseSymbols = outdoor?.symbols ?? baseLayers.filter((entry) => entry.type === 'symbol');
   const layer = (id: string) => shared.layers.find((entry) => entry.id === id) as Extract<LayerSpecification, { type: 'line' }>;
+  // online over raster tiles, the named peaks come from the shared vector source (saved vector maps bring their own)
+  const onlinePeaks = online && !vector && basemap ? shared.layers.filter((entry) => entry.id === 'peaks') : [];
   const dem = descriptor?.terrain && {
     type: 'raster-dem' as const,
     tiles: [tileUrl(tourId, descriptor.terrain.tiles)],
@@ -103,9 +105,11 @@ function buildStyle(props: Props, theme: ThemeName, relief = false): StyleSpecif
   };
   return {
     version: 8,
+    ...(onlinePeaks.length && shared.glyphs ? { glyphs: shared.glyphs } : {}),
     ...(dem && relief ? { terrain: { source: 'terrain', exaggeration: 1.3 } } : {}),
     sources: {
       ...(basemap ? { [baseId]: basemap } : {}),
+      ...(onlinePeaks.length && shared.sources.basemap ? { basemap: shared.sources.basemap } : {}),
       // MapLibre wants separate sources for shading and for the 3D surface.
       ...(dem ? { hillshade: dem, terrain: dem } : {}),
       // Handed over as an object read from device storage, so the map's worker needs no network path of its own.
@@ -118,6 +122,7 @@ function buildStyle(props: Props, theme: ThemeName, relief = false): StyleSpecif
       ...(basemap ? baseFills : []),
       ...(dem ? [{ id: 'hillshade', type: 'hillshade' as const, source: 'hillshade', paint: { 'hillshade-exaggeration': 0.3, 'hillshade-shadow-color': c.contour } }] : []),
       ...(basemap ? baseSymbols : []),
+      ...onlinePeaks,
       trekOtherStages(theme),
       {
         id: 'route-casing',
