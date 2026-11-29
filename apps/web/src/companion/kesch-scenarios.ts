@@ -25,7 +25,7 @@ export const SCENARIOS: Scenario[] = [
   // stage 2: Grialetschhütte → Scalettapass → Keschhütte
   { question: 'How far is it still?', stage: 2, km: 0, command: { befehl: 'rest', was: 'strecke' }, facts: ["13\\.5 km left to Keschhütte SAC", "About 5 h 57 min"] },
   { question: 'How much further to the Kesch hut?', stage: 2, km: 7, command: { befehl: 'ankunft', ziel: 'huette' }, facts: ["Chamanna digl Kesch: 6\\.5 km, in 2 h 41 min"] },
-  { question: 'How much climbing is left?', stage: 2, km: 3, command: { befehl: 'rest', was: 'aufstieg' }, facts: ["836 m of climbing left to Keschhütte"] },
+  { question: 'How much climbing is left?', stage: 2, km: 3, command: { befehl: 'rest', was: 'aufstieg' }, facts: ["815 m of climbing left to Keschhütte"] },
   { question: 'How many hours of walking are left?', stage: 2, km: 3, command: { befehl: 'rest', was: 'zeit' }, facts: ["4 h 48 min left to Keschhütte"] },
   { question: 'When do we reach the hut?', stage: 2, km: 3, command: { befehl: 'ankunft', ziel: 'huette' }, facts: ["Chamanna digl Kesch: 10\\.5 km, in 4 h 48 min, around 13:56", "Winter room \\(20 places\\): only mentioned in secondary sources, not confirmed"] },
   { question: 'When are we at the top?', stage: 2, km: 0, command: { befehl: 'ankunft', ziel: 'hoechster_punkt' }, facts: ["Fuorcla da Grialetsch \\(2537 m, km 0\\.3\\)"] },
@@ -89,8 +89,8 @@ export const SCENARIOS: Scenario[] = [
   { question: 'is the kesch hut open', stage: 2, km: 5, command: { befehl: 'ankunft', ziel: 'huette' }, facts: ["Chamanna digl Kesch \\(2625 m\\): closed", "In season: dinner 18:30", "Phone \\+41 81 407 11 34"] },
   { question: 'can i pay by card at the es cha hut', stage: 3, km: 5, command: { befehl: 'ankunft', ziel: 'huette' }, facts: ["TWINT does not work", "Winter room \\(20 places\\)"] },
   // climbing to the next pass
-  { question: 'How much climbing is left?', stage: 3, km: 5, command: { befehl: 'rest', was: 'aufstieg' }, facts: ["Until Fuorcla Pischa \\(2871 m, km 10\\.4\\): up 862 m in 5\\.4 km", "Steepest 100 m still ahead"] },
-  { question: 'how much more uphill to the Kesch hut', stage: 2, km: 7, command: { befehl: 'rest', was: 'aufstieg' }, facts: ["443 m of climbing left to Keschhütte", "Steepest 100 m still ahead: 24 %"] },
+  { question: 'How much climbing is left?', stage: 3, km: 5, command: { befehl: 'rest', was: 'aufstieg' }, facts: ["Until Fuorcla Pischa \\(2871 m, km 10\\.4\\): up 854 m in 5\\.4 km", "Steepest 100 m still ahead"] },
+  { question: 'how much more uphill to the Kesch hut', stage: 2, km: 7, command: { befehl: 'rest', was: 'aufstieg' }, facts: ["432 m of climbing left to Keschhütte", "Steepest 100 m still ahead: 24 %"] },
   // orientation
   { question: "we can't see the markings in this fog where's the trail", stage: 2, km: 6, command: { befehl: 'position', was: 'ort' }, facts: ["The trail continues to the south", "In fog: stop, keep the group together"] },
   { question: 'how far to the next signpost', stage: 2, km: 3, command: { befehl: 'position', was: 'ort' }, facts: ["Next signpost: \"Scalettapass\" in 2\\.2 km"] },

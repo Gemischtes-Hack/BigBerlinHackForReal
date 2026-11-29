@@ -145,3 +145,12 @@ describe('ranges read cleanly (QA-12)', () => {
       }
   });
 });
+
+describe('metres up and down from one source with the map (QA-29)', () => {
+  it("a whole stage gives the stage's stored ascent and descent, as the map shows them", () => {
+    for (const stage of [1, 2, 3, 4]) {
+      const { ascentM, descentM } = tour.stages[stage - 1]!;
+      expect(ruled('How far is it still?', stage, 0)).toMatch(new RegExp(`${ascentM} m up, ${descentM} m down`));
+    }
+  });
+});

@@ -269,13 +269,43 @@ function storedGaps(c: Context): string[] {
   return [m.savedState(stamp(s.savedAt ?? t.tour.generatedAt, t.tour.timeZone, m))];
 }
 
+/**
+ * Metres up and down between two trail points, from one source with the map: each stage's stored
+ * ascent and descent (the planner measures them on the full route line with a 3 m hysteresis against
+ * elevation noise, packages/planning/src/measure.ts; the map shows them as they are). The profile
+ * samples only spread a stage's stored metres along it, so a whole stage gives exactly the map's
+ * numbers and part of it its share (QA-29). A stage without stored metres counts its profile.
+ */
 function climb(t: Trail, a: number, b: number): { up: number; down: number } {
+  const raw = (from: number, to: number) => {
+    let up = 0;
+    let down = 0;
+    for (let k = from + 1; k <= to; k += 1) {
+      const point = pointAt(t, k);
+      const previous = pointAt(t, k - 1);
+      if (point.stageIndex !== previous.stageIndex) continue;
+      const d = point.elevationM - previous.elevationM;
+      if (d > 0) up += d;
+      else down -= d;
+    }
+    return { up, down };
+  };
   let up = 0;
   let down = 0;
-  for (let k = a + 1; k <= b; k += 1) {
-    const d = pointAt(t, k).elevationM - pointAt(t, k - 1).elevationM;
-    if (d > 0) up += d;
-    else down -= d;
+  let k = a;
+  while (k < b) {
+    const stageIndex = pointAt(t, k).stageIndex;
+    let first = k;
+    while (first > 0 && pointAt(t, first - 1).stageIndex === stageIndex) first -= 1;
+    let last = k;
+    while (last + 1 < t.points.length && pointAt(t, last + 1).stageIndex === stageIndex) last += 1;
+    const end = Math.min(b, last);
+    const part = raw(k, end);
+    const whole = raw(first, last);
+    const stage = t.tour.stages[stageIndex];
+    up += stage && whole.up > 0 ? (part.up / whole.up) * stage.ascentM : part.up;
+    down += stage && whole.down > 0 ? (part.down / whole.down) * stage.descentM : part.down;
+    k = end === last ? last + 1 : b;
   }
   return { up: Math.round(up), down: Math.round(down) };
 }
