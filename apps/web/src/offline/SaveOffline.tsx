@@ -6,6 +6,7 @@ import { applyVerdict, fetchStart } from '../forecast/overlay.ts';
 import { rememberPlannedTrip } from '../tour/planned.ts';
 import { prepareDownloadMap } from './map-download.ts';
 import { openTour, removeTour, saveBuiltTour, type LibraryRow } from './client.ts';
+import { useStartNotice } from '../ui/Notifications.tsx';
 import { useOfflineValue, useOnline } from './ui/useOffline.ts';
 
 export const offlineMapHash = (id: string) => `#karte/${encodeURIComponent(id)}/offline`;
@@ -59,7 +60,7 @@ export function DownloadAction({ tourId, snapshot, ready = true }: {
   const row = useOfflineValue(() => openTour(tourId), [tourId]);
   const online = useOnline();
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
+  const startNotice = useStartNotice();
   const active = useRef(false);
   const downloaded = hasDownloadedMap(row.value);
 
@@ -67,7 +68,7 @@ export function DownloadAction({ tourId, snapshot, ready = true }: {
     if (active.current) return;
     active.current = true;
     setBusy(true);
-    setMessage(action === 'remove' ? 'Download wird entfernt …' : action === 'update' ? 'Download wird aktualisiert …' : 'Offline-Karte wird geladen …');
+    const finish = startNotice(action === 'remove' ? 'Download wird entfernt …' : action === 'update' ? 'Download wird aktualisiert …' : 'Offline-Karte wird geladen …');
     try {
       if (action === 'remove') await removeTour(tourId);
       else {
@@ -77,9 +78,9 @@ export function DownloadAction({ tourId, snapshot, ready = true }: {
         if (result.status === 'failed') throw new Error(result.reason === 'quota' ? 'Zu wenig Speicherplatz für die Offline-Karte.' : 'Der Download wurde nicht abgeschlossen.');
       }
       row.reload();
-      setMessage(action === 'remove' ? 'Download entfernt' : action === 'update' ? 'Download aktualisiert' : 'Download abgeschlossen');
+      finish(action === 'remove' ? 'Download entfernt' : action === 'update' ? 'Download aktualisiert' : 'Download abgeschlossen');
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Offline-Aktion fehlgeschlagen.');
+      finish(error instanceof Error ? error.message : 'Offline-Aktion fehlgeschlagen.', 'error');
     } finally {
       active.current = false;
       setBusy(false);
@@ -98,7 +99,6 @@ export function DownloadAction({ tourId, snapshot, ready = true }: {
         {downloaded && <button className="download-icon" type="button" aria-label="Download aktualisieren" title="Download aktualisieren"
           disabled={busy || !online || !ready} onClick={() => void change('update')}><ActionIcon kind="update" /></button>}
       </div>
-      <p className={message ? 'download-message' : 'visually-hidden'} role="status">{message}</p>
     </div>
   );
 }

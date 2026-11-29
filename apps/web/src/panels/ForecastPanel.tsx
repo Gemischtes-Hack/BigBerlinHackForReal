@@ -2,6 +2,7 @@ import type { StartResponse } from '../forecast/overlay.ts';
 import { timedHazards } from '../forecast/overlay.ts';
 import { useSelection } from '../state/SelectionProvider.tsx';
 import * as format from '../tour/format.ts';
+import { LoadingIndicator } from '../ui/Notifications.tsx';
 import { SeverityIcon } from '../ui/icons.tsx';
 
 export const SHIFT_STEP_MIN = 15;
@@ -54,16 +55,17 @@ export function ForecastPanel({ state, shiftMin, onShift, farOut = false }: { st
     >
       <p className="forecast-answer" data-testid="forecast-answer" aria-live="polite">
         {verdict === null
-          ? 'Startprüfung wird geladen …'
+          ? <><LoadingIndicator /> Startprüfung wird geladen …</>
           : verdict.suggested
             ? `Startvorschlag ${format.shortDate(verdict.departureAt, zone)} ${format.clock(verdict.departureAt, zone)} Uhr`
             : farOut
               ? 'Dein Termin liegt außerhalb des Prognosefensters.'
               : verdict.reasons.some(({ code }) => code === 'no_reaching_ensemble')
-                ? rateLimited ? 'Wetterkontingent erreicht. Die Startzeit kann derzeit nicht geprüft werden.'
+                ? rateLimited ? 'Open-Meteo hat sein Abruflimit erreicht. Die Startzeit kann derzeit nicht geprüft werden.'
                   : 'Für die Startprüfung fehlen Prognosedaten entlang der Tour.'
                 : 'Keine Startempfehlung. Hinweise stehen unter Modelle, Lücken und Quelle.'}
       </p>
+      {state.status === 'loading' && verdict && <p className="forecast-meta" role="status"><LoadingIndicator /> Startprüfung wird aktualisiert …</p>}
       {independent.map((sample) => (
         <p className="forecast-meta" key={sample.evidenceId}>
           MET Norway · km {format.km(sample.distanceM)} · {Math.round(sample.temperatureC)} °C · Wind Ø {Math.round(sample.windKmh)} km/h · {format.stamp(sample.at, zone)} Uhr

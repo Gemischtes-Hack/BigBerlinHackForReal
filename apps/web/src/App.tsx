@@ -10,6 +10,7 @@ import { applyVerdict, fetchStart, forecastTourView } from './forecast/overlay.t
 import { openTour } from './offline/client.ts';
 import { OfflineApp } from './offline/ui/OfflineApp.tsx';
 import { ActionIcon, DownloadAction, DownloadedMapBadge, SaveTourButton } from './offline/SaveOffline.tsx';
+import { LoadingIndicator } from './ui/Notifications.tsx';
 import { SuppliesButton } from './supplies/SuppliesDialog.tsx';
 import { tripFromTour } from './supplies/trip.ts';
 import { ForecastPanel, type ForecastState } from './panels/ForecastPanel.tsx';
@@ -289,7 +290,7 @@ export function App({ tourId }: { tourId?: string | undefined }) {
   // What gets saved: the planned tour with the forecast it was checked against.
   const toSave = useMemo(() => (assessedRoute && forecast.data ? applyVerdict(assessedRoute, forecast.data.verdict) : assessedRoute), [assessedRoute, forecast.data]);
   if (offlineFallback && tourId) return <OfflineApp mapTourId={tourId} />;
-  if (tourId && isAccountRoute(tourId) && !planned && !routeError) return <p role="status">Tour wird geladen …</p>;
+  if (tourId && isAccountRoute(tourId) && !planned && !routeError) return <p role="status"><LoadingIndicator /> Tour wird geladen …</p>;
   if (!loaded.ok) return <TourProblemScreen problem={routeError ? { ...loaded.problem, explanation: routeError } : loaded.problem} />;
   return (
     <SelectionProvider tour={forecastTour ?? loaded.tour}>
@@ -297,7 +298,7 @@ export function App({ tourId }: { tourId?: string | undefined }) {
         status={toSave && <DownloadedMapBadge tourId={toSave.id} />}
         forecast={withForecast ? <>
           <ForecastPanel state={forecast} shiftMin={shiftMin} onShift={setShiftMin} farOut={farOut} />
-          {checkingTerrain && <p role="status">Gelände und Orte entlang der Route werden geprüft …</p>}
+          {checkingTerrain && <p role="status"><LoadingIndicator /> Gelände und Orte entlang der Route werden geprüft …</p>}
           {regional && regional.status !== 'unsupported_region' && <details className="forecast-details">
             <summary>{regional.stages.length ? 'Regionales Lawinenbulletin' : 'Regionales Lawinenbulletin nicht geprüft'}</summary>
             {regional.status === 'unavailable' && <p>Der regionale Lawinenwarndienst ist gerade nicht erreichbar.</p>}
@@ -307,7 +308,7 @@ export function App({ tourId }: { tourId?: string | undefined }) {
             <a href={regional.sourceUrl}>{regional.providerName}</a>
           </details>}
           {seasonal ? <SeasonalCard data={seasonal} /> : planned && (farOut || seasonalRequested) ? (
-            <p role="status">{seasonalError ? 'Saisonwerte sind derzeit nicht verfügbar.' : 'Saisonwerte werden geladen …'}</p>
+            <p role="status">{seasonalError ? 'Saisonwerte sind derzeit nicht verfügbar.' : <><LoadingIndicator /> Saisonwerte werden geladen …</>}</p>
           ) : planned && forecast.data?.verdict.reasons.some(({ code }) => code === 'no_reaching_ensemble') ? (
             <button type="button" className="segment" onClick={() => setSeasonalRequested(true)}>Historische Saisonwerte anzeigen</button>
           ) : null}

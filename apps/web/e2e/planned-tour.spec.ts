@@ -87,12 +87,20 @@ test('a planned variant opens on the map, is saved for offline use and reopens f
     built = route.request().postDataJSON();
     return route.fulfill({ json: { tour, trip: { days: 1, groupSize: 1, children: false } } });
   });
-  await page.route('**/api/forecast/start', (route) => route.fulfill({ contentType: 'application/json', body: verdict }));
+  const forecastReady = Promise.withResolvers<void>();
+  await page.route('**/api/forecast/start', async (route) => {
+    await forecastReady.promise;
+    return route.fulfill({ contentType: 'application/json', body: verdict });
+  });
   const corridor = mapCorridor(tour)!;
-  await page.route('**/api/maps/offline-plan', (route) => route.fulfill({ json: {
-    ...corridor, format: 'raster', maxBytes: 5_000_000,
-    permission: { providerId: 'fixture', providerName: 'Fixture', attribution: 'Synthetic test tile', license: 'CC0', offlineUse: 'permitted', termsUrl: null },
-  } }));
+  const downloadReady = Promise.withResolvers<void>();
+  await page.route('**/api/maps/offline-plan', async (route) => {
+    await downloadReady.promise;
+    return route.fulfill({ json: {
+      ...corridor, format: 'raster', maxBytes: 5_000_000,
+      permission: { providerId: 'fixture', providerName: 'Fixture', attribution: 'Synthetic test tile', license: 'CC0', offlineUse: 'permitted', termsUrl: null },
+    } });
+  });
   const tile = readFileSync(new URL('../public/icons/icon-192.png', import.meta.url));
   await page.route('**/api/maps/base/**', (route) => route.fulfill({ contentType: 'image/png', body: tile }));
 
@@ -108,9 +116,18 @@ test('a planned variant opens on the map, is saved for offline use and reopens f
   expect(built).toMatchObject({ itineraryId: 'alt-1' });
   await expect(page.getByRole('link', { name: 'Karte' })).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('.tour-header h1')).toHaveText('Zermatt → Schwarzsee (Variante A)');
-  await expect(page.getByTestId('forecast-answer')).toBeVisible();
+  await expect(page.getByTestId('forecast-answer')).toHaveText('Startprüfung wird geladen …');
+  await expect(page.getByTestId('forecast-answer').locator('.loading-indicator')).toBeVisible();
+  forecastReady.resolve();
 
   await page.getByRole('button', { name: 'Offline-Download', exact: true }).click();
+  const notices = page.locator('.action-toasts');
+  await expect(notices.getByRole('status')).toHaveText('Offline-Karte wird geladen …');
+  await page.getByRole('link', { name: 'Meine Touren' }).click();
+  await expect(notices.getByRole('status')).toHaveText('Offline-Karte wird geladen …');
+  downloadReady.resolve();
+  await expect(notices.getByRole('status')).toHaveText('Download abgeschlossen');
+  await page.goto('/#karte/plan-e2e-1');
   const saved = page.locator('.tour-header').getByTestId('saved-offline');
   await expect(saved).toHaveText('Heruntergeladen');
   await expect(saved).toHaveClass(/\bbadge\b/);

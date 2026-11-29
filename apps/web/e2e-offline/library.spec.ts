@@ -54,6 +54,7 @@ test('missing files are reported, refreshing repairs them, deletion empties the 
   const before = phone.server.requests.length;
   await card.getByTestId('refresh').click();
   await expect(card).toHaveAttribute('data-health', 'complete', { timeout: 30_000 });
+  await expect(page.locator('.action-toasts').getByRole('status').filter({ hasText: 'Offline-Karte aktualisiert' })).toBeVisible();
   // Only the manifest and the five missing files were fetched again.
   expect(phone.server.requests.slice(before).filter((path) => path.startsWith('/packs/') && !path.endsWith('catalog.json')).length).toBe(6);
 

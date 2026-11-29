@@ -13,6 +13,7 @@ import { useOfflineValue, useOnline } from './offline/ui/useOffline.ts';
 import { Shell, type AccountPage, type Section } from './shell/Shell.tsx';
 // trip-supplies: profile, "Mein Gear" and the TripSupplies Probelauf under #profil.
 import { ProfilePage } from './supplies/ProfilePage.tsx';
+import { NotificationProvider } from './ui/Notifications.tsx';
 import './styles.css';
 
 const root = document.getElementById('root');
@@ -62,6 +63,6 @@ function Root() {
 
 createRoot(root).render(
   <StrictMode>
-    <Root />
+    <NotificationProvider><Root /></NotificationProvider>
   </StrictMode>,
 );

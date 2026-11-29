@@ -251,6 +251,10 @@
   transition: filter 120ms;
 }
 
+.sup a.sup-button:not(.sup-button-quiet) {
+  color: var(--color-inspector);
+}
+
 .sup-button:hover:not(:disabled) {
   filter: brightness(1.08);
 }

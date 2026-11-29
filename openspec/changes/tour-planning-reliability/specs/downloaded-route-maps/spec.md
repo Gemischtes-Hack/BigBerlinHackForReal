@@ -42,3 +42,8 @@ The default configuration SHALL provide an offline-permitted standard map for a 
 - **AND** normal page scrolling can continue over the embedded map
 - **WHEN** a user selects the location control on a live or downloaded map and grants permission
 - **THEN** the map displays the device position and can center it without sending it to the route service
+
+#### Scenario: Follow a map download or refresh
+- **WHEN** a hiker starts a map download or refresh
+- **THEN** the app shows the running action in a notification outside the tour card
+- **AND** the notification reports success or failure even if the hiker switches app sections before the action finishes

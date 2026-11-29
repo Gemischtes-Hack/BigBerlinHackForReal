@@ -148,4 +148,16 @@ test('saved tour plans reopen from Meine Touren and can be revised with comments
   await dialog.getByRole('tab', { name: 'Verpflegung' }).click();
   await expect(dialog.getByText('Aktualisierter Verpflegungsplan')).toBeVisible();
   expect(revisions).toEqual(['Leichtere Regenjacke', 'Mehr Haferflocken']);
+
+  await dialog.getByRole('button', { name: 'Schließen' }).click();
+  delete stored.meals;
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await open.click();
+  await dialog.getByRole('tab', { name: 'Verpflegung' }).click();
+  const profile = dialog.getByRole('link', { name: 'Profil ergänzen' });
+  await expect(profile).toBeVisible();
+  expect(await profile.evaluate((link) => {
+    const { color, backgroundColor } = getComputedStyle(link);
+    return color === backgroundColor;
+  })).toBe(false);
 });
