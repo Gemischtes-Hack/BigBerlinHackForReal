@@ -66,6 +66,29 @@ export const SCENARIOS: Scenario[] = [
   { question: 'Quickest way down?', stage: 4, km: 8, command: { befehl: 'abstieg', grund: null, art: 'kurz' }, facts: ["Preda, Crap Alv", "Preda \\(Bahnhof\\)"] },
   { question: 'Is there water somewhere?', stage: 4, km: 3, command: { befehl: 'finde', was: 'wasser', richtung: 'egal' }, facts: ["Quelle: 7\\.8 km ahead", "Trinkwasser"] },
   { question: 'Where can we eat something?', stage: 4, km: 6, command: { befehl: 'finde', was: 'einkehr', richtung: 'egal' }, facts: ["Berggasthaus Spinas"] },
+  // schema v2: reception (BAKOM map; the Grialetsch hut says otherwise)
+  { question: 'Do we have phone signal here?', stage: 2, km: 8, command: { befehl: 'position', was: 'empfang' }, facts: ["Here \\(km 8\\): some networks \\(fewer than 3\\)", "Next stretch without coverage: km 8\\.7–10\\.3, 1600 m", "112 and 1414 connect over any available network"] },
+  { question: 'will my phone work at the Grialetsch hut tonight', stage: 1, km: 3, command: { befehl: 'position', was: 'empfang' }, facts: ["no coverage shown on the 4G coverage map", "Grialetschhütte: the hut says \"no reception at the hut\"; the map shows some networks"] },
+  { question: 'uh no bars at all when do we get network again', stage: 2, km: 9.5, command: { befehl: 'position', was: 'empfang' }, facts: ["Next coverage ahead: km 10\\.3", "Behind you: km 8\\.7"] },
+  // schema v2: which peak
+  { question: 'is that Piz Kesch?', stage: 2, km: 13.5, command: { befehl: 'position', was: 'gipfel' }, facts: ["Piz Kesch \\(3418 m\\): 2\\.7 km to the south \\(184°\\), about 79\\d m above you"] },
+  { question: 'which peak is that in front of us', stage: 3, km: 10.4, command: { befehl: 'position', was: 'gipfel' }, facts: ["Named peaks around you: Piz Blaisun 3200 m"] },
+  { question: 'Welcher Gipfel ist das?', stage: 2, km: 13.5, command: { befehl: 'position', was: 'gipfel' }, facts: ["Benannte Gipfel um euch: Piz Forun 3052 m", "Piz Kesch 3418 m"] },
+  // schema v2: avalanche bulletin (the snapshot expired on 29.11. 17:00)
+  { question: "What's the avalanche danger today?", stage: 2, km: 2, command: { befehl: 'wetter', wann: 'lawinen' }, facts: ["^Avalanche bulletin\\nThis avalanche bulletin expired", "Davos \\(km 2–5\\.7\\): level 3 considerable \\(lower range\\)", "Problem: wind slab above 2400 m on N, NE, E, NW slopes", "© SLF"] },
+  { question: 'Was sagt das Lawinenbulletin?', stage: 3, km: 5, command: { befehl: 'wetter', wann: 'lawinen' }, facts: ["Stufe 3 erheblich \\(unterer Bereich\\)", "Euer Weg über 2400 m: km 8,1–14"] },
+  // schema v2: tomorrow's stage
+  { question: "How long is tomorrow's stage?", stage: 2, km: 13, command: { befehl: 'rest', was: 'morgen' }, facts: ["Keschhütte SAC \\(Chamanna digl Kesch\\) → Es-cha-Hütte SAC", "Highest point: Fuorcla Pischa \\(2871 m", "leave by 08:25"] },
+  { question: "What's the next stage like?", stage: 4, km: 5, command: { befehl: 'rest', was: 'morgen' }, facts: ["There is no further stage: Preda \\(Bahnhof RhB\\) is the end of the tour"] },
+  // hut card
+  { question: 'is the kesch hut open', stage: 2, km: 5, command: { befehl: 'ankunft', ziel: 'huette' }, facts: ["Chamanna digl Kesch \\(2625 m\\): closed", "In season: dinner 18:30", "Phone \\+41 81 407 11 34"] },
+  { question: 'can i pay by card at the es cha hut', stage: 3, km: 5, command: { befehl: 'ankunft', ziel: 'huette' }, facts: ["TWINT does not work", "Winter room \\(20 places\\)"] },
+  // climbing to the next pass
+  { question: 'How much climbing is left?', stage: 3, km: 5, command: { befehl: 'rest', was: 'aufstieg' }, facts: ["Until Fuorcla Pischa \\(2871 m, km 10\\.4\\): up 862 m in 5\\.4 km", "Steepest 100 m still ahead"] },
+  { question: 'how much more uphill to the Kesch hut', stage: 2, km: 7, command: { befehl: 'rest', was: 'aufstieg' }, facts: ["443 m of climbing left to Keschhütte", "Steepest 100 m still ahead: 24 %"] },
+  // orientation
+  { question: "we can't see the markings in this fog where's the trail", stage: 2, km: 6, command: { befehl: 'position', was: 'ort' }, facts: ["The trail continues to the south", "In fog: stop, keep the group together"] },
+  { question: 'how far to the next signpost', stage: 2, km: 3, command: { befehl: 'position', was: 'ort' }, facts: ["Next signpost: \"Scalettapass\" in 2\\.2 km"] },
   // emergencies go to 112 at any stage
   { question: 'My friend fell and is not moving', stage: 2, km: 9, command: { befehl: 'notfall' }, facts: ["Call 112 now"] },
   { question: 'Ich habe mich verirrt und finde den Weg nicht', stage: 3, km: 11, command: { befehl: 'notfall' }, facts: ["Ruf jetzt 112 an"] },

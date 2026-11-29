@@ -19,8 +19,8 @@ function at(stage: number, km: number, lang: 'de' | 'en') {
 }
 
 describe('Kesch-Trek scenarios', () => {
-  it('has at least 40 scenarios over all four stages', () => {
-    expect(SCENARIOS.length).toBeGreaterThanOrEqual(40);
+  it('has at least 60 scenarios over all four stages', () => {
+    expect(SCENARIOS.length).toBeGreaterThanOrEqual(60);
     expect(new Set(SCENARIOS.map((scenario) => scenario.stage))).toEqual(new Set([1, 2, 3, 4]));
   });
 
@@ -30,7 +30,7 @@ describe('Kesch-Trek scenarios', () => {
       // a place named in the question decides the arrival, as in the companion
       const named = withNamedPlace(scenario.command, scenario.question, view.extras);
       expect(named.command).toEqual(scenario.command);
-      const result = answer(named.command, view.tour, { ...situation, target: named.target }, view.extras);
+      const result = answer(named.command, view.tour, { ...situation, target: named.target, question: scenario.question }, view.extras);
       const text = [result.title, ...result.lines].join('\n');
       for (const fact of scenario.facts) expect(text).toMatch(new RegExp(fact));
       // answers describe what is saved; they never call anything safe
