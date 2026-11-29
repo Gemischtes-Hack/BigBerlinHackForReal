@@ -1,0 +1,32 @@
+/* The placeholder of a map that stopped: the map's own box, one large button. */
+.map-paused-frame {
+  display: grid;
+  place-items: center;
+  background: var(--color-land);
+}
+
+.map-paused {
+  display: grid;
+  gap: 2px;
+  min-height: var(--touch-target, 44px);
+  padding: 12px 20px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-pill, 999px);
+  background: var(--panel-surface);
+  box-shadow: var(--panel-shadow);
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.map-paused span {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+}
+
+/* on the full-screen map the placeholder fills the map area */
+.map-paused-frame.map-guard-fill {
+  position: absolute;
+  inset: 0;
+}
