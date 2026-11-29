@@ -1007,3 +1007,11 @@
   min-height: 20px;
   font-size: var(--font-size-caption);
 }
+
+/* a large screen gives the map its room; the questions below scroll, the mic stays (QA-24) */
+@media (min-width: 880px) and (min-height: 760px) {
+  .companion-field .companion-mapcard {
+    height: 44dvh;
+    min-height: 320px;
+  }
+}
