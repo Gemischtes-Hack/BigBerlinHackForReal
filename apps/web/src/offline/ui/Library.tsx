@@ -2,6 +2,7 @@ import { ActionIcon, DownloadAction, offlineMapHash } from '../SaveOffline.tsx';
 import { useState } from 'react';
 import { useStartNotice } from '../../ui/Notifications.tsx';
 import { SavedTourSuppliesButton } from '../../supplies/SuppliesDialog.tsx';
+import { SavedTourBriefingButton } from '../../briefing/BriefingPanel.tsx';
 import { fieldHash, mergeSavedTours, useSavedAccountTours } from './saved-tours.ts';
 import { deleteAccountTour, isAccountRoute } from '../../planning/client.ts';
 import { forgetPlannedTour, mapHash } from '../../tour/planned.ts';
@@ -198,7 +199,10 @@ function SavedTour({ row, catalogTour, online, account, deleteAccount }: { row: 
           <ConfirmButton label="Download entfernen" confirmLabel="Vom Gerät löschen" onConfirm={() => void removeTour(entry.tourId)} testId="delete" />
         ) : null}
       </div>
-      {accountRoute && <div className="actions"><SavedTourSuppliesButton routeId={entry.tourId} title={entry.title} online={online} /></div>}
+      <div className="actions">
+        {accountRoute && <SavedTourSuppliesButton routeId={entry.tourId} title={entry.title} online={online} />}
+        {active && <SavedTourBriefingButton tourId={entry.tourId} title={entry.title} />}
+      </div>
       {account && online && <details className="tour-library-manage">
         <summary>Verwalten</summary>
         <ConfirmButton label="Tour löschen" confirmLabel="Tour löschen" onConfirm={deleteAccount} />
@@ -218,6 +222,8 @@ export function Library() {
   const rows = library.value ?? [];
   const saved = useSavedAccountTours(online);
   const merged = mergeSavedTours(saved.tours, rows);
+  // The sections below wait for the tour list, so they do not move down when it arrives.
+  const ready = saved.settled && !library.loading;
   const [failure, setFailure] = useState<string>();
   const deleteSaved = (id: string) => {
     void deleteAccountTour(id).then(() => {
@@ -240,7 +246,8 @@ export function Library() {
             Die Bibliothek konnte nicht gelesen werden: {library.error}
           </p>
         ) : null}
-        {merged.length === 0 && !library.loading && !library.error ? (
+        {!ready ? <p className="empty" role="status">Touren werden geladen …</p> : null}
+        {ready && merged.length === 0 && !library.error ? (
           <p className="empty" data-testid="library-empty">
             Noch keine Tour gespeichert.
           </p>
@@ -256,7 +263,10 @@ export function Library() {
                     <a className="button" href={mapHash(id)}>Tour ansehen</a>
                     <DownloadAction tourId={id} />
                   </div>
-                  <div className="actions"><SavedTourSuppliesButton routeId={id} title={title} online={online} /></div>
+                  <div className="actions">
+                    <SavedTourSuppliesButton routeId={id} title={title} online={online} />
+                    <SavedTourBriefingButton tourId={id} title={title} />
+                  </div>
                   <details className="tour-library-manage">
                     <summary>Verwalten</summary>
                     <ConfirmButton label="Tour löschen" confirmLabel="Tour löschen" onConfirm={() => deleteSaved(id)} />
@@ -266,6 +276,7 @@ export function Library() {
         </ul>
       </section>
 
+      {ready && <>
       <details className="example-tours">
         <summary>Beispieltouren</summary>
         {catalog.error ? (
@@ -318,6 +329,7 @@ export function Library() {
           </div>
         ) : null}
       </section>
+      </>}
     </main>
   );
 }

@@ -30,7 +30,7 @@ export function OfflineApp({ mapTourId }: { mapTourId?: string } = {}) {
 
   return (
     <div className="offline-app">
-      <header className="bar">
+      <div className="bar" role="region" aria-label="Meine Touren">
         <h1>
           <a href="#/">Meine Touren</a>
         </h1>
@@ -40,7 +40,7 @@ export function OfflineApp({ mapTourId }: { mapTourId?: string } = {}) {
         <a className="bar__link" href="#/diagnose">
           Diagnose
         </a>
-      </header>
+      </div>
       {tour ? <TourScreen key={tour[1]} tourId={tour[1]!} /> : route === '/diagnose' ? <Diagnostics /> : <Library />}
     </div>
   );

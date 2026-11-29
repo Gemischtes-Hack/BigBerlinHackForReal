@@ -1,0 +1,24 @@
+# Upload only what the image build needs. deploy.sh already stages a clean
+# `git archive` copy, so this is a second line of defence.
+.git
+.gitignore
+**/node_modules/
+**/dist/
+**/.env
+**/.env.*
+**/*.env
+# public, non-secret build defaults (scanned like the bundle)
+!apps/web/.env.production
+**/*.pem
+**/*.key
+**/*.gguf
+**/*.safetensors
+**/*.bin
+apps/ios/App/
+apps/ios/WanderField/
+apps/ios/Companion/
+tools/companion-training/
+docs/
+openspec/
+**/test-results/
+**/playwright-report/

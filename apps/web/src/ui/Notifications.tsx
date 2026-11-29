@@ -62,7 +62,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   return (
     <Notifications value={actions.start}>
       {children}
-      <div className="action-toasts" aria-label="Meldungen">
+      <div className="action-toasts" role="region" aria-label="Meldungen">
         {notices.map((notice) => <Toast key={notice.id} notice={notice} dismiss={actions.dismiss} />)}
       </div>
     </Notifications>

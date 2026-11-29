@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   History,
   MAX_DAYS,
@@ -21,9 +21,15 @@ import { VoiceInput } from '../voice/VoiceInput.tsx';
 import '../voice/voice.css';
 import { requestPlan, requestReplan, requestRevision, requestTour, type PlanResult } from './client.ts';
 import { dayColor, OvernightIcon } from './days.tsx';
-import { PlanMap } from './PlanMap.tsx';
 import { PLANNING_SENTENCE_EVENT, type PlanningSentenceDetail } from './sentence.ts';
 import './planning.css';
+
+/** A request needs words; emoji or digits alone give the planner nothing to go on. */
+const HAS_WORDS = /\p{L}{2}/u;
+const WORDS_NEEDED = 'Beschreibe die Tour in Worten, z. B. „Tageswanderung ab Zermatt zum Schwarzsee“.';
+
+// The map library is the largest part of the app; the form shows before it has loaded.
+const PlanMap = lazy(() => import('./PlanMap.tsx').then((module) => ({ default: module.PlanMap })));
 
 const STEPS: Record<string, string> = {
   intent: 'Wunsch verstehen',
@@ -302,9 +308,16 @@ export function PlanningPanel({ sentence: external, autoSubmit = false, profile 
     }
   }, []);
 
+  // A run left behind when the screen closes would keep the planning services busy.
+  useEffect(() => () => abort.current?.abort(), []);
+
   const submit = useCallback(
     (text: string) => {
       if (text.trim().length < 3) return;
+      if (!HAS_WORDS.test(text)) {
+        setError(WORDS_NEEDED);
+        return;
+      }
       void run((signal, p) => requestPlan(text, tripRef.current, profile, signal, p), true);
     },
     [run, profile],
@@ -368,7 +381,9 @@ export function PlanningPanel({ sentence: external, autoSubmit = false, profile 
 
   return (
     <div className="plan-app">
-      <PlanMap plan={plan} itineraries={itineraries} selected={selected} theme={theme} />
+      <Suspense fallback={<div className="plan-map" />}>
+        <PlanMap plan={plan} itineraries={itineraries} selected={selected} theme={theme} />
+      </Suspense>
       <section className="plan-panel" aria-label="Tour planen">
         <header className="plan-head">
           <h1>Tour planen</h1>

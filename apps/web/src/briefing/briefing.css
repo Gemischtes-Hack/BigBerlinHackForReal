@@ -1,0 +1,111 @@
+/* Briefing inside the shared supplies dialog and on the saved offline tour. */
+.briefing {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.briefing-lang {
+  max-width: 320px;
+}
+
+.briefing-text {
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+  border-radius: var(--radius-tile);
+  background: color-mix(in srgb, var(--color-route) 6%, transparent);
+  font-size: var(--font-size-label);
+  line-height: 1.5;
+}
+
+.briefing-closing {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-body);
+}
+
+.briefing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.briefing-actions .supplies-open,
+.briefing-actions .segment {
+  min-height: var(--touch-target);
+}
+
+.briefing-actions .segment {
+  border: 1px solid color-mix(in srgb, var(--color-text-primary) 16%, transparent);
+}
+
+.briefing-play:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.briefing-status,
+.briefing-meta {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+}
+
+.briefing-error {
+  padding: var(--space-sm) var(--space-md);
+  border-left: 4px solid var(--color-hazard);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-hazard) 8%, transparent);
+}
+
+.briefing-sources {
+  display: grid;
+  gap: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: 1px solid color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+}
+
+.briefing-sources h3 {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+
+.briefing-sources ul {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.briefing-sources li {
+  display: grid;
+  gap: 2px;
+}
+
+.briefing-tag {
+  display: inline-block;
+  margin-right: var(--space-xs);
+  padding: 0 var(--space-sm);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.briefing-tag--ok {
+  color: var(--color-route);
+}
+
+.briefing-tag--caution {
+  color: var(--color-caution);
+}
+
+/* Inside the map's compact tour actions, keep the spoken-text label visible. */
+.briefing .briefing-actions .briefing-play.supplies-open.briefing-play {
+  width: auto;
+  padding: 0 14px;
+}
+
+.briefing .briefing-actions .briefing-play.supplies-open.briefing-play span {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+}

@@ -11,6 +11,13 @@ export const DEV_CODE = '000000';
 
 export const TEST_USER = { email: 'test@wander.local', password: 'wander-test', phone: '491700000000' } as const;
 
+/**
+ * The per-address limit on code requests protects the SMS budget. Local test
+ * mode sends no SMS, and every browser and test run on the machine shares
+ * 127.0.0.1, so it does not apply there. Password and code attempts stay limited.
+ */
+export const DEV_MAX_CODE_REQUESTS = Number.POSITIVE_INFINITY;
+
 export function devVerifier(log: (line: string) => void = console.log): Verifier {
   const open = new Set<string>();
   return {

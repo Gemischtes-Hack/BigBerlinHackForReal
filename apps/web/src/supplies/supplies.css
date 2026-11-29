@@ -179,7 +179,11 @@
 .pro-options label {
   position: relative;
   display: grid;
+  align-content: start;
   gap: 2px;
+  min-width: 0;
+  overflow-wrap: break-word;
+  hyphens: auto;
   min-height: 44px;
   padding: 10px 14px;
   border: 1px solid var(--sup-line);
@@ -410,7 +414,7 @@
   gap: 16px;
 }
 
-.gear-group h4 {
+.gear-group h3 {
   margin-bottom: 6px;
   font-size: var(--font-size-caption);
   font-weight: var(--font-weight-medium);
@@ -419,7 +423,7 @@
   color: var(--color-text-secondary);
 }
 
-.gear-group h4 .sup-muted {
+.gear-group h3 .sup-muted {
   text-transform: none;
   letter-spacing: 0;
 }

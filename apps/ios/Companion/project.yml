@@ -1,0 +1,50 @@
+# xcodegen generate. Signing: Signing.xcconfig, your team in Local.xcconfig (see README).
+name: Wander
+options:
+  deploymentTarget:
+    iOS: "18.0"
+packages:
+  WanderCore:
+    path: WanderCore
+  ptts:
+    url: https://github.com/gradium-ai/xn-ptts.git
+    exactVersion: 0.8.0
+  MapLibre:
+    url: https://github.com/maplibre/maplibre-gl-native-distribution.git
+    exactVersion: 6.31.0
+targets:
+  Wander:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+    dependencies:
+      - package: WanderCore
+      - package: ptts
+        product: ptts
+      - package: MapLibre
+        product: MapLibre
+    configFiles:
+      Debug: Signing.xcconfig
+      Release: Signing.xcconfig
+    preBuildScripts: []
+    postCompileScripts:
+      - name: Copy model
+        script: '"$SRCROOT/scripts/copy-model.sh"'
+        basedOnDependencyAnalysis: false
+    settings:
+      base:
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Wander
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Damit der Begleiter weiß, wo auf der Tour du bist, und im Notfall deine Koordinaten zeigt."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Wander listens when you tap the mic, so you can ask about the tour hands-free. The audio stays on the phone."
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Your question is turned into text on the iPhone itself, without a network."
+        TARGETED_DEVICE_FAMILY: "1"
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        SUPPORTED_PLATFORMS: iphoneos

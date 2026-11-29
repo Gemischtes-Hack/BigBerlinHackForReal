@@ -3,11 +3,13 @@ import type { TourSupplyResults, TripSummary } from '@wander/supplies';
 import type { SeasonalOutlook } from '@wander/forecast';
 import { SeasonalCard } from '../../forecast/SeasonalCard.tsx';
 import { TripSupplies } from '../../supplies/TripSupplies.tsx';
+import { BriefingPanel } from '../../briefing/BriefingPanel.tsx';
+import type { Briefings } from '../../briefing/client.ts';
 import { useState } from 'react';
 
 import { hazardPassage, isEvidenceAvailable, parseTour, toGeoJson } from '@wander/contracts';
 import type { Evidence, Stage, Tour, TourFeatureCollection, TourParseResult } from '@wander/contracts';
-import { ageMs, attributions, freshnessOf } from '@wander/offline';
+import { ageMs, attributions, freshnessOf, storedValuesUsable } from '@wander/offline';
 
 import { ActionIcon } from '../SaveOffline.tsx';
 import { openTour, readPackJson } from '../client.ts';
@@ -15,7 +17,7 @@ import { PACK_PATHS, readBulletin, readMapDescriptor } from '../pack-documents.t
 import type { MapDescriptor, PackBulletin } from '../pack-documents.ts';
 import { locate } from '../tour-distance.ts';
 import { REASON_TEXT } from './Library.tsx';
-import { MapPanel } from './MapPanel.tsx';
+import { MapPanel } from './LazyMapPanel.tsx';
 import { Profile } from './Profile.tsx';
 import { PoiSection } from './PoiSection.tsx';
 import { formatAge, formatBytes, formatClock, formatInstant, formatKm, formatMetres, formatNumber, zoneAbbreviation } from './format.ts';
@@ -173,6 +175,7 @@ interface PackDocuments {
   bulletin: PackBulletin | undefined;
   supplies: { results: TourSupplyResults; trip: TripSummary } | undefined;
   seasonal: SeasonalOutlook | undefined;
+  briefings: Briefings | undefined;
   /** Pack documents that are present but unreadable. */
   problems: string[];
 }
@@ -196,6 +199,7 @@ async function readDocuments(tourId: string): Promise<PackDocuments> {
     bulletin: await optional(PACK_PATHS.bulletin, readBulletin),
     supplies: await optional(PACK_PATHS.supplies, (raw) => raw as NonNullable<PackDocuments['supplies']>),
     seasonal: await optional(PACK_PATHS.seasonal, (raw) => raw as SeasonalOutlook),
+    briefings: await optional(PACK_PATHS.briefing, (raw) => (raw as { briefings?: Briefings }).briefings),
     problems,
   };
 }
@@ -328,6 +332,11 @@ export function TourScreen({ tourId, fromMap = false }: { tourId: string; fromMa
             <Profile tour={tour} distanceM={distanceM} onDistance={setDistanceM} />
           </section>
 
+          <section aria-labelledby="briefing-heading" data-testid="offline-briefing">
+            <h3 id="briefing-heading">Briefing</h3>
+            <BriefingPanel key={active.manifest.packVersion} tourId={tourId} tour={tour} stored={loaded.briefings} />
+          </section>
+
           {loaded.seasonal && <SeasonalCard data={loaded.seasonal} />}
           {loaded.supplies && <TripSupplies key={active.manifest.packVersion} trip={loaded.supplies.trip} snapshot={loaded.supplies.results} />}
           <PoiSection tour={tour} onDistance={setDistanceM} />
@@ -339,10 +348,16 @@ export function TourScreen({ tourId, fromMap = false }: { tourId: string; fromMa
               {tour.weatherSnapshots?.map((sample) => {
                 const source = tour.evidence.find(({ id }) => id === sample.evidenceId);
                 const stage = tour.stages.find(({ id }) => id === sample.stageId);
+                if (source && !storedValuesUsable(source, now)) {
+                  return <p className="card" key={`${sample.stageId}-${sample.evidenceId}`}>
+                    <strong>{stage?.name} · {source.model?.name ?? source.provider.name}</strong>{' '}
+                    abgerufen {formatInstant(source.checkedAt, tour.timeZone)}. Werte dürfen nur eine Stunde gespeichert werden. Online aktualisieren.
+                  </p>;
+                }
                 return <p className="card" key={`${sample.stageId}-${sample.evidenceId}`}>
                   <strong>{stage?.name} · Wetterstichprobe</strong>{' '}
                   bei km {formatNumber(sample.distanceM / 1000)} · {formatInstant(sample.at, tour.timeZone)} ·{' '}
-                  {formatNumber(sample.temperatureC)} °C · {sample.windType === 'gust' ? 'Böen (Ensemble-Median)' : 'Wind im Mittel'} {formatNumber(sample.windKmh)} km/h
+                  {formatNumber(sample.temperatureC)} °C · {sample.windType === 'mean' ? 'Wind im Mittel' : source?.product === 'ensemble' ? 'Böen (Ensemble-Median)' : 'Böen (Einzellauf)'} {formatNumber(sample.windKmh)} km/h
                   {sample.precipitationMmPerH !== null && ` · Niederschlag ${formatNumber(sample.precipitationMmPerH)} mm/h`}
                   {source && <><br />{source.model?.name ?? source.provider.name} · {evidenceStanding(source, now).label}</>}
                 </p>;

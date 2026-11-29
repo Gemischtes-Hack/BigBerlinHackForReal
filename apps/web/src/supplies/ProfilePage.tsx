@@ -218,10 +218,10 @@ function GearList({ initial }: { initial: MyGearItem[] }) {
         <div className="gear-groups">
           {byCategory.map(({ category, list }) => (
             <section key={category} className="gear-group" aria-label={category}>
-              <h4>
+              <h3>
                 {category}
                 <span className="sup-muted"> · {num.format(gearWeightG(list) / 1000)} kg</span>
-              </h4>
+              </h3>
               <ul>
                 {list.map((item) =>
                   editing?.id === item.id ? (
@@ -266,7 +266,7 @@ function GearList({ initial }: { initial: MyGearItem[] }) {
       )}
 
       <div className="gear-add">
-        <h4 className="sup-h4">Teil hinzufügen</h4>
+        <h3 className="sup-h4">Teil hinzufügen</h3>
         <GearForm
           idPrefix="add"
           draft={draft}

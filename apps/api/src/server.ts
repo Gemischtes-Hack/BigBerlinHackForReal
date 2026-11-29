@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { buildApp } from './app.ts';
-import { DEV_CODE, TEST_USER, devVerifier, isLoopback, seedTestUser } from './auth/dev.ts';
+import { DEV_CODE, DEV_MAX_CODE_REQUESTS, TEST_USER, devVerifier, isLoopback, seedTestUser } from './auth/dev.ts';
 import { connectEmbeddedPostgres, connectPostgres, PostgresProfileStore, PostgresUserStore } from './persistence/postgres.ts';
 import { PostgresTourStore } from './persistence/tours.ts';
 import { PostgresShareStore } from './persistence/shares.ts';
@@ -45,6 +45,7 @@ if (dev || hostedDev) {
     sessionSecret,
     verifier: hostedDev ? devVerifier(() => {}) : devVerifier(),
     ...(hostedDev ? { skipCodeForUserId: (await users.byEmail(TEST_USER.email))!.id } : {}),
+    ...(dev ? { maxCodeRequests: DEV_MAX_CODE_REQUESTS } : {}),
     devHint: `Testkonto: ${TEST_USER.email} / ${TEST_USER.password}.${hostedDev ? ' Das Testkonto meldet sich direkt an.' : ''} Für die Code-Abfrage gilt ${DEV_CODE}. Es werden keine SMS gesendet.`,
   };
 } else {

@@ -1,3 +1,5 @@
+// field-companion: the floating ask on the map
+import { MapAsk } from './companion/ui/MapAsk.tsx';
 import type { RouteBulletinSummary } from '@wander/regional';
 import { FORECAST_HORIZON_DAYS, type SeasonalOutlook } from '@wander/forecast';
 import { SeasonalCard } from './forecast/SeasonalCard.tsx';
@@ -12,6 +14,7 @@ import { OfflineApp } from './offline/ui/OfflineApp.tsx';
 import { ActionIcon, DownloadAction, DownloadedMapBadge, SaveTourButton } from './offline/SaveOffline.tsx';
 import { LoadingIndicator } from './ui/Notifications.tsx';
 import { SuppliesButton } from './supplies/SuppliesDialog.tsx';
+import { BriefingButton } from './briefing/BriefingPanel.tsx';
 import { ShareButton } from './share/SharePanel.tsx';
 import { tripFromTour } from './supplies/trip.ts';
 import { ForecastPanel, type ForecastState } from './panels/ForecastPanel.tsx';
@@ -66,7 +69,8 @@ function useBox(ref: RefObject<HTMLElement | null>, active: boolean): Box {
   return box;
 }
 
-function Workspace({ forecast, action, status }: { forecast: ReactNode; action?: ReactNode; status?: ReactNode }) {
+/** `ask` (field companion) may fold the phone sheet so its answer has map to show. */
+function Workspace({ forecast, action, status, ask }: { forecast: ReactNode; action?: ReactNode; status?: ReactNode; ask?: (sheet: { fold(): void }) => ReactNode }) {
   const preferences = usePreferences();
   const compact = useMediaQuery(COMPACT_QUERY);
   const { dispatch } = useSelection();
@@ -150,6 +154,7 @@ function Workspace({ forecast, action, status }: { forecast: ReactNode; action?:
           </div>
         </>
       )}
+      {ask?.({ fold: () => setSheetPosition('collapsed') })}
     </div>
   );
 }
@@ -301,6 +306,7 @@ export function App({ tourId }: { tourId?: string | undefined }) {
     <SelectionProvider tour={forecastTour ?? loaded.tour}>
       <Workspace
         status={toSave && <DownloadedMapBadge tourId={toSave.id} />}
+        ask={(sheet) => <MapAsk tour={toSave ?? undefined} onOpen={sheet.fold} />}
         forecast={withForecast ? <>
           <ForecastPanel state={forecast} shiftMin={shiftMin} onShift={setShiftMin} farOut={farOut} />
           {checkingTerrain && <p role="status"><LoadingIndicator /> Gelände und Orte entlang der Route werden geprüft …</p>}
@@ -322,6 +328,7 @@ export function App({ tourId }: { tourId?: string | undefined }) {
           toSave ? (
             <div className="tour-actions">
               <SuppliesButton routeId={isAccountRoute(toSave.id) ? toSave.id : undefined} trip={tripFromTour(toSave, plannedTrip(toSave.id))} />
+              <BriefingButton tourId={toSave.id} title={toSave.title} tour={forecast.status === 'loading' || checkingTerrain ? undefined : toSave} bulletin={regional} />
               {isAccountRoute(toSave.id) && <ShareButton tour={toSave} />}
               {isAccountRoute(toSave.id) && <SaveTourButton saved={saved} onSave={async () => {
                 await saveAccountTour(toSave.id);

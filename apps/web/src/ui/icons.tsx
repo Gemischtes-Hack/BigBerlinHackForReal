@@ -80,3 +80,10 @@ export const TargetIcon = (p: IconProps) => (
     <path d="M10 1.8v3M10 15.2v3M1.8 10h3M15.2 10h3" {...stroke} />
   </Icon>
 );
+
+export const MicIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="7" y="2.2" width="6" height="10" rx="3" {...stroke} />
+    <path d="M4.2 9.4a5.8 5.8 0 0 0 11.6 0M10 15.2v2.6" {...stroke} />
+  </Icon>
+);
