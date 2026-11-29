@@ -1,6 +1,6 @@
 import type { BriefingFact, BriefingLang, BriefingSentence } from './model.ts';
 
-export const MAX_BRIEFING_CHARS = 1400;
+export const MAX_BRIEFING_CHARS = 1800;
 const MAX_SENTENCES = 16;
 
 /** Words that reassure. A briefing never calls a tour or a stretch safe. */

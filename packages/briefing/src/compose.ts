@@ -54,7 +54,7 @@ export function rephrasePrompt(prepared: PreparedBriefing): { system: string; pr
     '- Never call the tour, a stretch or the weather safe, harmless, unproblematic or guaranteed (German: sicher, ungefährlich, harmlos, problemlos, garantiert).',
     '- Cite in factIds every fact a sentence uses. Every fact marked required must be cited at least once.',
     '- Keep hazards, gaps and "not checked" facts; you may merge or shorten other facts or leave optional ones out.',
-    `- At most 12 sentences and ${MAX_BRIEFING_CHARS} characters in total, natural to read aloud, overview first.`,
+    `- At most 12 sentences, about 1000 and never more than ${MAX_BRIEFING_CHARS} characters in total, natural to read aloud, overview first.`,
   ].join('\n');
   const prompt = `Facts (JSON):\n${JSON.stringify(prepared.facts.map(({ id, required, topic, text }) => ({ id, required, topic, text })))}`;
   return { system, prompt };

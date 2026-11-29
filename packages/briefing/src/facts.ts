@@ -106,7 +106,7 @@ export function buildBriefingFacts(tour: Tour, options: FactOptions): BriefingFa
     if (rain.length) parts.push(`${de ? 'Niederschlag bis' : 'precipitation up to'} ${decimal(Math.max(...rain), lang)} mm/h`);
     if (freezing.length) parts.push(`${de ? 'Nullgradgrenze ab' : 'freezing level from'} ${metres(Math.min(...freezing))}`);
     const partial = source.coverage.extent === 'partial' ? (de ? ' Die Quelle deckt nur einen Teil der Route ab.' : ' The source covers only part of the route.') : '';
-    add('weather', `${head}: ${parts.length ? parts.join(', ') : de ? 'keine Werte entlang der Route' : 'no values along the route'}.${partial}`, [source.id]);
+    add('weather', `${head}: ${parts.length ? parts.join(', ') : de ? 'keine Werte entlang der Route' : 'no values along the route'}.${partial}`, [source.id], true);
   }
 
   // --- daylight per local day against the last arrival of that day

@@ -1,0 +1,31 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\n  \"sentences\": [\n    {\n      \"text\": \"Deine Tour von Zermatt nach Schwarzsee umfasst 3 Etappen, 6,8 km, 983 m Aufstieg sowie 8 m Abstieg, mit Start am Samstag, 10.10. um 08:00 und Ankunft um 12:40.\",\n      \"factIds\": [\"f1\"]\n    },\n    {\n      \"text\": \"Das ist ein erfundenes Beispiel und nicht zur Navigation gedacht.\",\n      \"factIds\": [\"f2\"]\n    },\n    {\n      \"text\": \"Vorsicht gilt wegen Vereisung im Schatten auf Etappe 2 von km 0,5 bis 1 im Zeitfenster bis 10:00, wobei du nach Plan um 09:53 dort bist und das Zeitfenster dann gilt.\",\n      \"factIds\": [\"f6\"]\n    },\n    {\n      \"text\": \"Auf Etappe 3 besteht von km 1,5 bis 1,9 Gefahr durch eine ausgesetzte Passage, an der du nach Plan gegen 11:43 bist.\",\n      \"factIds\": [\"f7\"]\n    },\n    {\n      \"text\": \"Laut Beispielmodell A (Wander Beispieldaten), ausgegeben Freitag, 09.10. um 17:00 und gültig bis Sonntag, 11.10. um 02:00, werden 2 bis 4 °C, Wind bis 11 km/h, Böen bis 19 km/h, Niederschlag bis 0,2 mm/h und eine Nullgradgrenze ab 2140 m erwartet, wobei die Quelle nur einen Teil der Route abdeckt.\",\n      \"factIds\": [\"f8\"]\n    },\n    {\n      \"text\": \"Nicht geprüft ist das Wetter über Beispielmodell B (Wander Beispieldaten), da die Quelle beim Abruf wegen einer Zeitüberschreitung nicht erreichbar war.\",\n      \"factIds\": [\"f13\"]\n    },\n    {\n      \"text\": \"Zudem sind auf Etappe 3 von km 0 bis 2,5 Sturm, Gewitter, Hitze, Kälte, Nebel, Neuschnee, Regen auf Schnee sowie Vereisung nicht beurteilt, da das Wetter für diesen Abschnitt nicht geprüft ist.\",\n      \"factIds\": [\"f14\"]\n    },\n    {\n      \"text\": \"Der Sonnenuntergang ist am Samstag, 10.10. um 18:53, die letzte Ankunft um 12:40 liegt 6 Stunden 13 Minuten vor Sonnenuntergang, und die bürgerliche Dämmerung endet um 19:23.\",\n      \"factIds\": [\"f9\"]\n    },\n    {\n      \"text\": \"Fahrpläne und letzte Verbindungen sind in dieser Tour nicht gespeichert.\",\n      \"factIds\": [\"f12\"]\n    }\n  ]\n}",
+            "thoughtSignature": "Ep8BCpwBAVjVB3sK6C2jdxb7ShqoCtKTHFX7rjWzmSfPD/AmTt1qrkWSkUhJER4oKI28bjH9Sjrs6lvydsiTB8WGF+6XWm56XKI4RjtocLPOzhyMYvXDLNngiiJL9YdGWg74S7kpcsclji9RFh9IesilU7IyY+P/mZjaTOU8iDoFY4etMIUfG8l7AWwY7oPcNO6XE9SG30QOUIlZSh7PO1Ao"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 1054,
+    "candidatesTokenCount": 675,
+    "totalTokenCount": 1729,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 1054
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "modelVersion": "gemini-3.8-flash",
+  "responseId": "CJALa9SrJJ6D3boPsrWcsQI"
+}

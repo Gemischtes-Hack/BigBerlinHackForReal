@@ -9,7 +9,7 @@
 | overview | stages, total distance, ascent, descent, local departure and arrival | yes |
 | stage | per stage: from → to, local start and arrival, distance, ascent | no |
 | hazard | category title, stage and km interval, time window, the walker's passage from `hazardPassage`, whether the window applies | hazard: yes, caution: no |
-| weather | per weather evidence: model and provider, issue time, validity end, stale state, extremes of the profile samples it answered | no |
+| weather | per weather evidence: model and provider, issue time, validity end, partial coverage, extremes of the profile samples and stored snapshots it answered | yes |
 | daylight | sunset per day and the margin to the last arrival that day | yes |
 | hut / stop | huts and shelters from `pois`, food stops with availability; opening hours only as stated by the source, otherwise „unbekannt“ | no |
 | transport | stops along the route; when no timetable is stored, a gap fact says so | no |
@@ -25,7 +25,7 @@ The API sends the numbered facts and the language to Gemini with structured outp
 - every cited fact id exists and every required fact is cited at least once,
 - each number, time or date in a sentence appears in the facts it cites,
 - no spelled-out numbers and no forbidden words (`sicher*`, `ungefährlich`, `gefahrlos`, `risikolos`, `unbedenklich`, `harmlos`, `garantiert`, `safe*`, `harmless`, `risk-free`, `guarantee*`),
-- the text stays under 1400 characters.
+- the text stays under 1800 characters.
 
 Otherwise, or when Gemini is unconfigured or fails, the template (the fact sentences in order) is returned with `method: "template"` and the reason. A fixed closing note („Die Zusammenfassung gibt nur die gespeicherten Daten wieder. Die Lage vor Ort beurteilst du selbst.“) is appended by code in both cases.
 
