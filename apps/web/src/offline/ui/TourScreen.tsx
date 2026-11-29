@@ -204,6 +204,18 @@ async function readDocuments(tourId: string): Promise<PackDocuments> {
   };
 }
 
+/** One stored forecast point per stage and model (the one nearest mid-stage); the companion reads all of them. */
+function stageSamples(tour: Tour): NonNullable<Tour['weatherSnapshots']> {
+  const best = new Map<string, NonNullable<Tour['weatherSnapshots']>[number]>();
+  for (const sample of tour.weatherSnapshots ?? []) {
+    const mid = (tour.stages.find(({ id }) => id === sample.stageId)?.distanceM ?? 0) / 2;
+    const key = `${sample.stageId}-${sample.evidenceId}`;
+    const kept = best.get(key);
+    if (!kept || Math.abs(sample.distanceM - mid) < Math.abs(kept.distanceM - mid)) best.set(key, sample);
+  }
+  return [...best.values()];
+}
+
 export function TourScreen({ tourId, fromMap = false }: { tourId: string; fromMap?: boolean }) {
   const online = useOnline();
   const now = useNow();
@@ -345,7 +357,7 @@ export function TourScreen({ tourId, fromMap = false }: { tourId: string; fromMa
             <h3 id="stages-heading">Stages and weather</h3>
             <p className="meta">All times in the route’s time zone ({tour.timeZone}).</p>
             <ol className="cards">
-              {tour.weatherSnapshots?.map((sample) => {
+              {stageSamples(tour).map((sample) => {
                 const source = tour.evidence.find(({ id }) => id === sample.evidenceId);
                 const stage = tour.stages.find(({ id }) => id === sample.stageId);
                 if (source && !storedValuesUsable(source, now)) {

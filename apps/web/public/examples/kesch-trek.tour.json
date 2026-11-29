@@ -25511,7 +25511,7 @@
    "fromM": 0,
    "toM": 5183,
    "evidenceId": "ev-weather",
-   "reason": "Weather was not fetched for this file; the app loads the forecast live."
+   "reason": "This file stores no forecast. Save the tour offline while online to store the forecast along the route."
   },
   {
    "categories": [
@@ -25526,7 +25526,7 @@
    "fromM": 0,
    "toM": 13529,
    "evidenceId": "ev-weather",
-   "reason": "Weather was not fetched for this file; the app loads the forecast live."
+   "reason": "This file stores no forecast. Save the tour offline while online to store the forecast along the route."
   },
   {
    "categories": [
@@ -25551,7 +25551,7 @@
    "fromM": 0,
    "toM": 14047,
    "evidenceId": "ev-weather",
-   "reason": "Weather was not fetched for this file; the app loads the forecast live."
+   "reason": "This file stores no forecast. Save the tour offline while online to store the forecast along the route."
   },
   {
    "categories": [
@@ -25576,7 +25576,7 @@
    "fromM": 0,
    "toM": 14363,
    "evidenceId": "ev-weather",
-   "reason": "Weather was not fetched for this file; the app loads the forecast live."
+   "reason": "This file stores no forecast. Save the tour offline while online to store the forecast along the route."
   },
   {
    "categories": [
@@ -26255,7 +26255,7 @@
    "status": "not_checked",
    "issuedAt": null,
    "valid": null,
-   "detail": "Weather was not fetched for this file; the app loads the forecast live."
+   "detail": "This file stores no forecast. Save the tour offline while online to store the forecast along the route."
   },
   {
    "id": "ev-places2",
