@@ -17,6 +17,7 @@ export const PACK_PATHS = {
   bulletin: 'bulletin.json',
   supplies: 'supplies.json',
   seasonal: 'seasonal.json',
+  briefing: 'briefing.json',
 } as const;
 
 export interface MapLayerDescriptor {
