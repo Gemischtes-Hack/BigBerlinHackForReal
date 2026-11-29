@@ -1,0 +1,16 @@
+.handoff { display: grid; gap: var(--space-sm, 8px); justify-items: start; }
+.handoff .share-qr { width: 11rem; height: 11rem; border-radius: 8px; }
+.handoff-title { font-weight: 600; margin: 0; }
+.handoff-note { margin: 0; font-size: 0.875rem; color: var(--color-text-muted, inherit); max-width: 22rem; }
+.handoff-start, .handoff-copy, .handoff-again {
+  font: inherit; cursor: pointer; padding: 6px 10px; border-radius: 8px;
+  border: 1px solid var(--color-border, #c9cfc9); background: transparent; color: inherit;
+}
+.try-banner {
+  display: grid; gap: var(--space-md, 12px); padding: var(--space-md, 12px) var(--space-lg, 16px);
+  border-radius: 12px; background: var(--color-surface-raised, #fff); border: 1px solid var(--color-border, #dfe3df);
+}
+.try-banner > p { margin: 0; font-weight: 600; }
+@media (pointer: fine) and (min-width: 900px) {
+  .try-banner .handoff .share-qr { width: 14rem; height: 14rem; }
+}

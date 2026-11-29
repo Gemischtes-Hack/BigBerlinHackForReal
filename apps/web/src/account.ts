@@ -14,6 +14,8 @@ export const clearLocalAccount = () => rememberAccount();
 export interface Account {
   id: string;
   email: string;
+  /** guest-mode: a guest account made for this visit (no password). */
+  guest?: boolean;
 }
 
 /**
