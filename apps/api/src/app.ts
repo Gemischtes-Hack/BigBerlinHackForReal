@@ -35,6 +35,7 @@ import { registerPartnerRoutes } from './partners/status.ts';
 import { registerAlertRoutes, startAlertScheduler } from './alerts/routes.ts';
 import { MemoryAlertStore, type AlertStore } from './alerts/store.ts';
 import { registerOnlineAssistRoutes } from './companion/online.ts';
+import { registerSecurityHeaders } from './security-headers.ts';
 
 /** The shared synthetic example from tour-contract. */
 export function loadExampleTour(): Tour {
@@ -61,6 +62,7 @@ export function buildApp(
       return url.startsWith('/api/') && !url.startsWith('/api/auth/') && url.split('?')[0] !== BETA_ACCESS_PATH ? url.slice(4) : url;
     },
   });
+  registerSecurityHeaders(app);
   if (access.beta) registerBetaAccess(app, access.beta);
   if (access.auth) registerAuth(app, access.auth); // private-access: guards every later route
   if (access.webDist) serveWeb(app, access.webDist);
