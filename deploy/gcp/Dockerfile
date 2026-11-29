@@ -3,9 +3,9 @@
 # at the root of that copy and the hosting scripts under .hosting/).
 # No secrets exist at build time: provider keys come from Secret Manager at runtime.
 
-ARG NODE_IMAGE=node:24-bookworm-slim
+# Base image pinned by digest (node:24-bookworm-slim), so a rebuild cannot pull a changed image; bump it on purpose.
 
-FROM ${NODE_IMAGE} AS build
+FROM node:24-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530 AS build
 WORKDIR /app
 ENV CI=1 npm_config_fund=false npm_config_audit=false npm_config_update_notifier=false
 COPY . .
@@ -19,7 +19,7 @@ RUN node .hosting/scan-bundle.mjs apps/web/dist
 RUN node .hosting/precompress.mjs apps/web/dist
 RUN npm prune --omit=dev
 
-FROM ${NODE_IMAGE} AS runtime
+FROM node:24-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530 AS runtime
 WORKDIR /app
 ENV NODE_ENV=production \
     PORT=8080 \

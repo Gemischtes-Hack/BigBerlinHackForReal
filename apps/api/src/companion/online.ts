@@ -17,6 +17,8 @@ export interface OnlineAssistDeps {
 
 const WINDOW_MS = 10 * 60_000;
 const MAX_CONTEXT_CHARS = 14_000;
+/** Keys that would reach Object.prototype when copied from untrusted JSON. */
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const BULKY_KEYS = new Set(['coordinates', 'geometry', 'track', 'tracks', 'samples', 'profile', 'points', 'polyline', 'elevations', 'bbox']);
 
 /** The stored tour without geometry: names, stages, times, huts, hazards and sources fit in the prompt. */
@@ -28,9 +30,9 @@ export function tourContext(tour: unknown): string {
       return value.slice(0, 40).map((entry) => slim(entry, depth + 1));
     }
     if (value && typeof value === 'object') {
-      const out: Record<string, unknown> = {};
+      const out: Record<string, unknown> = Object.create(null);
       for (const [key, entry] of Object.entries(value)) {
-        if (BULKY_KEYS.has(key)) continue;
+        if (BULKY_KEYS.has(key) || UNSAFE_KEYS.has(key)) continue;
         const kept = slim(entry, depth + 1);
         if (kept !== undefined) out[key] = kept;
       }
