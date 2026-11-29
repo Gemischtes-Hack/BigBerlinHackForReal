@@ -484,20 +484,20 @@ export function assessStart(input: AssessInput, options: AssessOptions = {}): St
   };
   // Forecast points along the route at the planned passing time, one entry per model (never blended):
   // an ensemble keeps its median, a deterministic model its single run, each under its own evidence.
+  // A model that does not reach the whole tour still keeps the points it covers.
   const indexes = snapshotIndexes(timeline, tour.pois);
   for (const { result, reads } of evaluated) {
-    if ((result.outcome !== 'counted' && result.outcome !== 'deterministic') || !reads) continue;
+    if (result.outcome === 'experimental' || result.outcome === 'not_checked' || !reads) continue;
     for (const index of indexes) {
       const point = timeline.points[index];
       const runs = reads.perPoint[index];
       if (!point || !runs?.length) continue;
-      const one = result.outcome === 'deterministic' ? runs[0]! : null;
       weatherSnapshots.push({
         stageId: point.stageId, distanceM: point.distanceM, at: toInstant(point.atMs), evidenceId: reads.evidenceId,
-        temperatureC: round1(one ? one.temperatureC : median(runs, (run) => run.temperatureC)),
-        windKmh: round1(Math.max(0, one ? one.gustKmh : median(runs, (run) => run.gustKmh))),
+        temperatureC: round1(median(runs, (run) => run.temperatureC)),
+        windKmh: round1(Math.max(0, median(runs, (run) => run.gustKmh))),
         windType: 'gust',
-        precipitationMmPerH: round1(Math.max(0, one ? one.precipitationMm : median(runs, (run) => run.precipitationMm))),
+        precipitationMmPerH: round1(Math.max(0, median(runs, (run) => run.precipitationMm))),
       });
     }
   }

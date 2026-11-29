@@ -45,3 +45,14 @@ test('every model keeps its own values at each point, at the planned passing tim
   const planned = verdict.timeline.find((p) => p.stageId === 'stage-3' && p.distanceM === pass.distanceM);
   assert.equal(atPass?.at, planned?.at);
 });
+
+test('a model that does not reach the end keeps the points it covers', () => {
+  const short = assessStart({
+    tour,
+    models: [model({ id: 'ch1', name: 'ICON-CH1', runs: 1, product: 'deterministic', fromMs: DAY_START, untilMs: Date.parse(tour.stages[1]!.arrivalAt) })],
+  });
+  assert.equal(short.models.find((m) => m.evidenceId === 'ch1')?.outcome, 'not_reaching');
+  const kept = (short.weatherSnapshots ?? []).filter((s) => s.evidenceId === 'ch1');
+  assert.ok(kept.length > 0);
+  assert.ok(kept.every((s) => s.stageId !== 'stage-3'));
+});
