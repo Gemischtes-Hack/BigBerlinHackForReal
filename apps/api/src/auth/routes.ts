@@ -7,6 +7,7 @@ import { newUserId, normalizeEmail, normalizePhone, type User, type UserStore } 
 import type { Verifier } from './vonage.ts';
 import { PUBLIC_SHARE_PATH } from '../share/public.ts';
 import { codePage, loginPage, logoutPage, maskPhone, messagePage, registerPage, type PageContext } from './pages.ts';
+import { registerGuest, type GuestOptions } from './guest.ts';
 
 export interface AuthOptions {
   users: UserStore;
@@ -23,6 +24,8 @@ export interface AuthOptions {
   /** Code requests (SMS) per IP and window; sign-up is open, so this caps SMS cost. */
   maxCodeRequests?: number;
   windowMs?: number;
+  /** Guest mode (public demo): visitors without a session get a guest account; see guest.ts. */
+  guest?: GuestOptions;
 }
 
 /** What a successful code check completes: a sign-in to an existing account or a pending sign-up. */
@@ -42,6 +45,7 @@ const PUBLIC = [/^\/health$/, /^\/api\/auth\//];
 export interface RequestAccount {
   id: string;
   email: string;
+  guest?: boolean;
 }
 
 declare module 'fastify' {
@@ -107,20 +111,38 @@ export function registerAuth(app: FastifyInstance, options: AuthOptions): void {
     if (request.method === 'GET' && PUBLIC_SHARE_PATH.test(path)) return; // share-tour-plan: read-only link
     const found = await sessionUser(request);
     if (found) {
-      request.account = { id: found.user.id, email: found.user.email };
+      request.account = { id: found.user.id, email: found.user.email, ...(found.user.guest ? { guest: true } : {}) };
       return;
     }
     const wantsPage = request.method === 'GET' && (request.headers.accept ?? '').includes('text/html');
+    // Guest mode: pages open without a session; the app then gets its guest from /api/auth/session.
+    if (wantsPage && options.guest) return;
     if (wantsPage) return reply.redirect('/api/auth/login', 302);
     return reply.code(401).header('cache-control', 'no-store').send({ error: 'unauthenticated', login: '/api/auth/login' });
   });
 
+  const signIn = (request: FastifyRequest, reply: FastifyReply, userId: string, ttlMs = sessionTtl) => {
+    const { token } = signSession(options.sessionSecret, userId, now() + ttlMs);
+    reply.header('set-cookie', cookie(SESSION_COOKIE, token, Math.floor(ttlMs / 1000), secure(request)));
+  };
+  const guests = options.guest
+    ? registerGuest(app, options.guest, { users, now, sessionUser, signIn, page: (reply, status, message) => html(reply, status, messagePage(context, message, 'Sign in')) })
+    : undefined;
+
   app.get('/api/auth/session', async (request, reply) => {
-    const found = await sessionUser(request);
+    let found: { session: { expiresAt: number }; user: User } | null = await sessionUser(request);
+    if (!found && guests) {
+      const guest = await guests.createGuest(request, reply);
+      if (typeof guest === 'number') {
+        return reply.code(429).header('retry-after', String(guest)).header('cache-control', 'no-store')
+          .send({ error: 'limit', message: 'Too many new guest visits from this network. Please try again later.', login: '/api/auth/login' });
+      }
+      found = { session: { expiresAt: now() + (options.guest?.sessionTtlMs ?? 48 * 60 * 60_000) }, user: guest };
+    }
     if (!found) return reply.code(401).header('cache-control', 'no-store').send({ authenticated: false, login: '/api/auth/login' });
     return reply.header('cache-control', 'no-store').send({
       authenticated: true,
-      user: { id: found.user.id, email: found.user.email },
+      user: { id: found.user.id, email: found.user.email, ...(found.user.guest ? { guest: true } : {}) },
       expiresAt: new Date(found.session.expiresAt).toISOString(),
     });
   });
@@ -153,7 +175,9 @@ export function registerAuth(app: FastifyInstance, options: AuthOptions): void {
   }
 
   app.get('/api/auth/login', async (request, reply) => {
-    if (await sessionUser(request)) return reply.redirect('/', 303);
+    // A guest may sign in to a real account; only a real account is sent back to the app.
+    const signedIn = await sessionUser(request);
+    if (signedIn && !signedIn.user.guest) return reply.redirect('/', 303);
     return html(reply, 200, loginPage(context));
   });
 

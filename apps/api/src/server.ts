@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { buildApp } from './app.ts';
 import { DEV_CODE, DEV_MAX_CODE_REQUESTS, TEST_USER, devVerifier, isLoopback, seedTestUser } from './auth/dev.ts';
-import { connectEmbeddedPostgres, connectPostgres, PostgresProfileStore, PostgresUserStore } from './persistence/postgres.ts';
+import { connectEmbeddedPostgres, connectPostgres, PostgresHandoffStore, PostgresProfileStore, PostgresUserStore } from './persistence/postgres.ts';
 import { PostgresTourStore } from './persistence/tours.ts';
 import { PostgresShareStore } from './persistence/shares.ts';
 import { dryRunSms, smsFromEnv } from './share/sms.ts';
@@ -55,6 +55,12 @@ if (dev || hostedDev) {
     sessionSecret,
     verifier: vonageVerifier(process.env['VONAGE_API_KEY']!, process.env['VONAGE_API_SECRET']!, (url, init) => fetch(url, init)),
   };
+}
+
+// Guest mode for a public demo: no sign-in wall, a guest account per visitor, paid calls capped (auth/guest.ts).
+if (process.env['WANDER_GUEST_MODE'] === '1') {
+  const publicUrl = process.env['WANDER_PUBLIC_URL'];
+  auth = { ...auth, guest: { handoffs: new PostgresHandoffStore(database), removeGuestsBefore: (cutoff: string) => users.removeGuestsBefore(cutoff), ...(publicUrl ? { publicUrl } : {}) } };
 }
 
 const webDist = process.env['WEB_DIST'] ?? fileURLToPath(new URL('../../web/dist/', import.meta.url));

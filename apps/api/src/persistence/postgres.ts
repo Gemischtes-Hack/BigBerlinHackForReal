@@ -2,6 +2,7 @@ import { Pool, type PoolClient } from 'pg';
 import { PGlite, type Transaction } from '@electric-sql/pglite';
 import type { ProfileDocument } from '@wander/supplies';
 import { normalizeEmail, type User, type UserStore } from '../auth/users.ts';
+import type { HandoffStore } from '../auth/guest.ts';
 import type { ProfileStore } from '../supplies/store.ts';
 
 interface Queryable {
@@ -104,6 +105,11 @@ const SCHEMA = `
           FOREIGN KEY (account_id, tour_id) REFERENCES wander_tours ON DELETE CASCADE
         );
         CREATE INDEX IF NOT EXISTS wander_tour_shares_tour ON wander_tour_shares (account_id, tour_id, created_at DESC);
+        CREATE TABLE IF NOT EXISTS wander_handoffs (
+          token_hash text PRIMARY KEY,
+          account_id text NOT NULL REFERENCES wander_accounts ON DELETE CASCADE,
+          expires_at timestamptz NOT NULL
+        );
 `;
 
 export async function connectPostgres(connectionString: string): Promise<Database> {
@@ -157,6 +163,37 @@ export class PostgresUserStore implements UserStore {
       [user.id, email, { ...user, email }],
     );
     if (!row.rowCount) throw new Error('email-taken');
+  }
+
+  /** Guest mode: deletes guests made before `cutoff` (their plans, tours and profile go with them). */
+  async removeGuestsBefore(cutoff: string): Promise<number> {
+    await this.pool.query('DELETE FROM wander_handoffs WHERE expires_at < now()');
+    const result = await this.pool.query(
+      "DELETE FROM wander_accounts WHERE document->>'guest' = 'true' AND document->>'createdAt' < $1",
+      [cutoff],
+    );
+    return result.rowCount ?? 0;
+  }
+}
+
+/** Guest mode: one-time links that move an account to another device; only the hash is stored. */
+export class PostgresHandoffStore implements HandoffStore {
+  private readonly pool: Database;
+  constructor(pool: Database) {
+    this.pool = pool;
+  }
+
+  async issue(tokenHash: string, userId: string, expiresAt: number): Promise<void> {
+    await this.pool.query('INSERT INTO wander_handoffs (token_hash, account_id, expires_at) VALUES ($1, $2, $3)', [tokenHash, userId, new Date(expiresAt).toISOString()]);
+  }
+
+  async redeem(tokenHash: string, now: number): Promise<string | undefined> {
+    const { rows } = await this.pool.query<{ account_id: string; expires_at: Date | string }>(
+      'DELETE FROM wander_handoffs WHERE token_hash = $1 RETURNING account_id, expires_at',
+      [tokenHash],
+    );
+    const row = rows[0];
+    return row && new Date(row.expires_at).getTime() > now ? row.account_id : undefined;
   }
 }
 
