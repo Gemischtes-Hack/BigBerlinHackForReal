@@ -43,9 +43,9 @@ export interface SpendLimits {
  * real cost protection. Per-IP values can be set with GUEST_CREATE_PER_IP_HOUR and PLANNING_PER_IP_HOUR.
  */
 const DEFAULT_LIMITS: SpendLimits = {
-  planningPerGuestHour: 3,
+  planningPerGuestHour: 20,
   planningPerIpHour: envNumber('PLANNING_PER_IP_HOUR', 100),
-  planningPerDay: 150,
+  planningPerDay: envNumber('PLANNING_PER_DAY', 80),
   gearPerGuestHour: 5,
   gearPerDay: 150,
   voicePerGuestHour: 10,
@@ -57,6 +57,9 @@ function envNumber(name: string, fallback: number): number {
   return Number.isFinite(value) && value > 0 ? value : fallback;
 }
 
+/** The day's planning budget (Gemini) is a hard cap; everything offline keeps working. */
+export const DAILY_PLANNING_MESSAGE = "The demo's planning budget for today is used up. Saved tours, the map and the companion keep working.";
+
 /** Shown when one network made too many new guests; never a "session expired". */
 export const GUEST_LIMIT_MESSAGE = 'Too many new visitors from this network right now. Please try again in a few minutes.';
 
@@ -66,6 +69,8 @@ export const HANDOFF_PATH = '/api/auth/handoff';
 /** Deep link for the QR on the poster: a guest lands in the companion on the Kesch-Trek, stage 2. */
 export const TRY_PATH = '/try';
 export const TRY_TARGET = '/?try=1&tour=kesch&stage=2#/unterwegs/kesch';
+/** Entry for real accounts: the sign-in page (create an account there, SMS code); never makes a guest. */
+export const APP_PATH = '/app';
 
 export const hashToken = (token: string) => createHash('sha256').update(token).digest('base64url');
 
@@ -164,7 +169,7 @@ export function registerGuest(app: FastifyInstance, options: GuestOptions, helpe
     if (request.method === 'POST' && /^\/planning\/(plan|replan)$/.test(path)) {
       if (guest) checks.push([`plan:${guest}`, limits.planningPerGuestHour, HOUR, `${limits.planningPerGuestHour} route plans per hour`]);
       checks.push([`plan-ip:${request.ip}`, limits.planningPerIpHour, HOUR, `${limits.planningPerIpHour} route plans per hour from this network`]);
-      checks.push(['plan-day', limits.planningPerDay, 24 * HOUR, 'route plans for today on this demo']);
+      checks.push(['plan-day', limits.planningPerDay, 24 * HOUR, DAILY_PLANNING_MESSAGE]);
     } else if (request.method === 'POST' && /^\/supplies\/gear/.test(path)) {
       if (guest) checks.push([`gear:${guest}`, limits.gearPerGuestHour, HOUR, `${limits.gearPerGuestHour} gear checks per hour`]);
       checks.push(['gear-day', limits.gearPerDay, 24 * HOUR, 'gear checks for today on this demo']);
@@ -177,13 +182,15 @@ export function registerGuest(app: FastifyInstance, options: GuestOptions, helpe
       if (!seconds) continue;
       return reply.code(429).header('retry-after', String(seconds)).header('cache-control', 'no-store').send({
         error: 'limit',
-        message: `This free demo allows ${what}. Please try again in ${wait(seconds)}.`,
+        message: what === DAILY_PLANNING_MESSAGE ? what : `This free demo allows ${what}. Please try again in ${wait(seconds)}.`,
         retryAfterSeconds: seconds,
       });
     }
   });
 
   app.get(TRY_PATH, async (_request, reply) => reply.redirect(TRY_TARGET, 302));
+  // A signed-in real account goes straight on from the sign-in page; everyone else signs in or registers.
+  app.get(APP_PATH, async (_request, reply) => reply.redirect('/api/auth/login', 302));
 
   /** One-time link for the same account on another device; valid for 10 minutes. */
   app.post(HANDOFF_PATH, async (request, reply) => {

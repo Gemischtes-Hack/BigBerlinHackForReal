@@ -4,7 +4,11 @@ import { clearLocalAccount, useAccount } from '../account.ts';
 import { PhoneHandoff } from '../handoff/PhoneHandoff.tsx';
 import { useGuestLimit } from '../handoff/guest-session.ts';
 import { useSessionExpired } from '../ui/session.ts';
+import { PoweredBy } from '../partners/PoweredBy.tsx';
+import { InstallHint } from './InstallHint.tsx';
+import { isStandalone } from './standalone.ts';
 import './shell.css';
+import './standalone.css';
 
 export type Section = 'plan' | 'map' | 'library' | 'companion';
 /** Pages reached from the account menu, not from the section nav. */
@@ -70,10 +74,12 @@ function AccountMenu({ current }: { current: boolean }) {
         {/* guest-mode: move this account to a phone; a guest can still sign in to a real account */}
         <PhoneHandoff />
         {account.guest && <a className="shell-menu-link" href="/api/auth/login" role="menuitem">Sign in</a>}
+        {account.guest && <a className="shell-menu-link" href="/api/auth/register" role="menuitem">Create a real account</a>}
         {/* trip-supplies: profile questionnaire and "Mein Gear" */}
         <a className="shell-menu-link" href="#profil" role="menuitem" aria-current={current ? 'page' : undefined} onClick={(e) => e.currentTarget.closest('details')?.removeAttribute('open')}>
           Profile &amp; gear
         </a>
+        <PoweredBy />
         <form method="post" action="/api/auth/logout" onSubmit={clearLocalAccount}>
           <button type="submit" role="menuitem">
             Sign out
@@ -119,11 +125,13 @@ export function Shell({ active, routeKey, children }: { active: Section | Accoun
       {!guestLimit && expired && (
         <p className="shell-session" role="alert">
           Your sign-in has expired.{' '}
-          <a href="/api/auth/login" target="_blank" rel="noopener">Sign in again</a>
+          {/* The installed app keeps its own cookies, so there the sign-in stays in the app. */}
+          <a href="/api/auth/login" target={isStandalone() ? undefined : '_blank'} rel="noopener">Sign in again</a>
           {' '}– this view stays open.
         </p>
       )}
-      <div className="shell-main" ref={main}>{children}</div>
+      <div className="shell-main" ref={main} data-route={active}>{children}</div>
+      <InstallHint />
     </>
   );
 }

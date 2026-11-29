@@ -5,9 +5,11 @@ import { loadAccount } from './account.ts';
 // offline-tours: registers the service worker and names downloads the last session left unfinished.
 import { openTour, startOffline } from './offline/client.ts';
 import { useOfflineValue, useOnline } from './offline/ui/useOffline.ts';
+import { RouteBoundary } from './shell/RouteBoundary.tsx';
 import { Shell, type AccountPage, type Section } from './shell/Shell.tsx';
 import { latestPlannedTour } from './tour/planned.ts';
 import { NotificationProvider } from './ui/Notifications.tsx';
+import { startStandalone } from './shell/standalone.ts';
 import { watchSession } from './ui/session.ts';
 
 // Each screen is its own chunk, so the map library loads only with a screen that shows a map.
@@ -24,6 +26,8 @@ import './styles.css';
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root');
 
+// Home Screen app: external links open in Safari, an offline start opens the saved tours.
+startStandalone();
 void startOffline();
 // user-accounts: an ended sign-in shows a prompt to sign in again instead of raw errors.
 watchSession();
@@ -76,7 +80,9 @@ function Root() {
   const { section, page } = route(hash);
   return (
     <Shell active={section} routeKey={hash}>
-      <Suspense fallback={<div className="route-loading" aria-busy="true" />}>{page}</Suspense>
+      <RouteBoundary resetKey={hash}>
+        <Suspense fallback={<div className="route-loading" aria-busy="true" />}>{page}</Suspense>
+      </RouteBoundary>
     </Shell>
   );
 }

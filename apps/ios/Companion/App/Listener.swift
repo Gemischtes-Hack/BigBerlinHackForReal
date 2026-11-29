@@ -53,6 +53,9 @@ final class Listener: ObservableObject {
     private var stoppedAt: UInt64 = 0
     private var done: ((Heard) -> Void)?
     private var confidence: Float = 0
+    /** bumped by every start, cancel and delivery: callbacks of an older recognition task are dropped */
+    private var generation = 0
+    private var tapInstalled = false
 
     var onDevice: Bool { recognizer?.supportsOnDeviceRecognition == true }
 
@@ -75,6 +78,8 @@ final class Listener: ObservableObject {
         partial = ""
         confidence = 0
         self.done = done
+        generation += 1
+        let gen = generation
         do {
             let session = AVAudioSession.sharedInstance()
             // one category for listening and the spoken answer, so nothing switches in between
@@ -91,12 +96,20 @@ final class Listener: ObservableObject {
 
             let input = audio.inputNode
             let format = input.outputFormat(forBus: 0)
-            input.removeTap(onBus: 0)
+            // no input route (or one switching): a tap with this format would trap
+            guard format.sampleRate > 0, format.channelCount > 0 else {
+                problem = "No microphone input right now. Tap and try again."
+                teardown()
+                self.done = nil
+                return
+            }
+            removeTap()
             input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buf, _ in
                 req.append(buf)
                 let rms = Listener.rms(buf)
                 Task { @MainActor in self?.heardLevel(rms) }
             }
+            tapInstalled = true
             audio.prepare()
             try audio.start()
 
@@ -105,11 +118,13 @@ final class Listener: ObservableObject {
                 let isFinal = result?.isFinal ?? false
                 let segs = result?.bestTranscription.segments ?? []
                 let conf = segs.isEmpty ? 0 : segs.map(\.confidence).reduce(0, +) / Float(segs.count)
-                Task { @MainActor in self?.update(text, isFinal: isFinal, confidence: conf, error: error) }
+                Task { @MainActor in self?.update(text, isFinal: isFinal, confidence: conf, error: error, gen: gen) }
             }
         } catch {
             problem = "Microphone could not start: \(error.localizedDescription)"
+            task?.cancel()
             teardown()
+            self.done = nil
             return
         }
         startedAt = Date()
@@ -132,45 +147,47 @@ final class Listener: ObservableObject {
     }
 
     func cancel() {
-        task?.cancel()
-        teardown()
+        // first leave the listening state, so nothing that is still queued acts on it
         done = nil
         state = .idle
+        generation += 1
+        let t = task
+        teardown()
+        t?.cancel()
     }
 
     private func tick() {
         guard state == .listening else { return }
         let now = Date()
-        if holding {
-            if now.timeIntervalSince(startedAt) > 30 { finish() }
-            return
+        var input = EndpointInput(text: partial, elapsed: now.timeIntervalSince(startedAt), quietWords: now.timeIntervalSince(lastWord),
+                                  quietAudio: now.timeIntervalSince(lastLoud), heardVoice: heardVoice, holding: holding, handsFree: handsFree)
+        input.firstWordTimeout = firstWordTimeout
+        input.silence = silence
+        input.silenceUnfinished = silenceUnfinished
+        switch endpoint(input) {
+        case .listen: return
+        case .finish: finish()
+        case .giveUp:
+            problem = "Nothing heard. Tap and ask again."
+            cancel()
         }
-        if partial.isEmpty {
-            if now.timeIntervalSince(startedAt) > (handsFree ? 3600 : firstWordTimeout) { problem = "Nothing heard. Tap and ask again."; cancel() }
-            return
-        }
-        // the text lags behind the audio, so a pause between partial results alone is not the end:
-        // also wait until the microphone level has been back at the background level for a while.
-        // A sentence that stops on "is", "the", "my friend" or is one word gets more time for the rest.
-        let open = looksUnfinished(partial) || endsLikeEmergencyStart(partial) || partial.split(separator: " ").count < 2
-        let need = open ? silenceUnfinished : silence
-        let quietWords = now.timeIntervalSince(lastWord), quietAudio = now.timeIntervalSince(lastLoud)
-        let done = heardVoice ? quietWords > need && quietAudio > need : quietWords > need * 1.5
-        if done || now.timeIntervalSince(startedAt) > 15 { finish() }
     }
 
     private func finish() {
         stoppedAt = DispatchTime.now().uptimeNanoseconds
         state = .finishing
         timer?.invalidate()
-        audio.stop()
-        audio.inputNode.removeTap(onBus: 0)
+        timer = nil
+        if audio.isRunning { audio.stop() }
+        removeTap()
         request?.endAudio()
         // let the recognizer finalize: the final text usually follows within a few hundred ms; do not wait forever
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.deliver(final: false) }
     }
 
-    private func update(_ text: String?, isFinal: Bool, confidence conf: Float, error: Error?) {
+    private func update(_ text: String?, isFinal: Bool, confidence conf: Float, error: Error?, gen: Int) {
+        // a late result or error of a cancelled or finished task
+        guard gen == generation, state != .idle else { return }
         if isFinal { confidence = conf }
         if let text, !text.isEmpty, text != partial {
             // the final result sometimes drops a word the partial text already had
@@ -190,10 +207,12 @@ final class Listener: ObservableObject {
         guard let done, state != .idle else { return }
         if state == .listening { finish() }
         self.done = nil
+        generation += 1
         let ms = Double(DispatchTime.now().uptimeNanoseconds - stoppedAt) / 1e6
         let text = partial.trimmingCharacters(in: .whitespacesAndNewlines)
-        task?.cancel()
+        let t = task
         teardown()
+        t?.cancel()
         state = .idle
         if text.isEmpty { problem = "Nothing understood. Tap and ask again."; return }
         done(Heard(text: text, finalMs: ms, stoppedAt: stoppedAt, final: final, confidence: final ? confidence : 0))
@@ -215,10 +234,17 @@ final class Listener: ObservableObject {
         timer?.invalidate()
         timer = nil
         if audio.isRunning { audio.stop() }
-        audio.inputNode.removeTap(onBus: 0)
+        removeTap()
         request = nil
         task = nil
         level = 0
+    }
+
+    /** only a tap this listener installed, once */
+    private func removeTap() {
+        guard tapInstalled else { return }
+        audio.inputNode.removeTap(onBus: 0)
+        tapInstalled = false
     }
 
     nonisolated static func rms(_ buf: AVAudioPCMBuffer) -> Float {

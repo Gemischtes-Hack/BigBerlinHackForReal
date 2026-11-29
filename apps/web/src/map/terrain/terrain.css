@@ -71,3 +71,24 @@
 .terrain-swatch[data-class='very-steep'] {
   background: var(--color-hazard);
 }
+
+/* Says why the 3D view is still flat: relief on its way, or no connection to fetch it. */
+.terrain-status {
+  position: absolute;
+  top: calc(var(--inset-top, 0px) + var(--space-md));
+  left: 50%;
+  z-index: 2;
+  max-width: min(360px, calc(100% - var(--inset-left, 0px) - var(--inset-right, 0px) - 2 * var(--space-md)));
+  margin: 0;
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-caption);
+  text-align: center;
+  pointer-events: none;
+  translate: calc(-50% + (var(--inset-left, 0px) - var(--inset-right, 0px)) / 2) 0;
+}
+
+.terrain-status[data-state='offline'] {
+  border-radius: var(--radius-tile);
+  font-weight: var(--font-weight-medium);
+}

@@ -133,7 +133,12 @@ if (ACCOUNTS !== 'off') {
     auth.guest = { handoffs: new PostgresHandoffStore(database), removeGuestsBefore: (cutoff) => users.removeGuestsBefore(cutoff) };
   }
   const { PostgresShareStore } = await load('apps/api/src/persistence/shares.ts');
-  accountApi = buildApp({}, { auth, tours, shares: new PostgresShareStore(database) }, {}, { store: profiles });
+  // partner-integration: late-return alerts live in the database, so they survive restarts and every instance sees them
+  const { PostgresAlertStore } = await load('apps/api/src/alerts/store.ts');
+  accountApi = buildApp({}, {
+    auth, tours, shares: new PostgresShareStore(database), alerts: new PostgresAlertStore(database),
+    probeDatabase: async () => (await database.query('SELECT 1')).rows.length === 1,
+  }, {}, { store: profiles });
   await accountApi.ready();
   // Signature and expiry only: picks the instance; the account instance checks the account itself.
   sessionOf = (req) => readSession(process.env.SESSION_SECRET, parseCookies(req.headers.cookie)[SESSION_COOKIE], Date.now());
@@ -410,10 +415,14 @@ function withoutSmsPromise(res) {
 // ---------------------------------------------------------------- request routing
 /**
  * Open without a session in every mode: the jury-facing benchmark page (/benchmark, alias /model; its own entry model.html),
- * the hashed build files it loads, its icon and the bundled Kesch-Trek it answers from.
+ * the partner page (/partners, entry partners.html, thumbnails under /partners/), the hashed build files they load
+ * and their icon.
  */
-const PUBLIC_PAGES = new Map(['/benchmark', '/benchmark/', '/model', '/model/'].map((page) => [page, '/model.html']));
-const PUBLIC_FILES = /^\/(model\.html$|assets\/|icons\/|examples\/kesch-trek\.tour\.json$)/;
+const PUBLIC_PAGES = new Map([
+  ...['/benchmark', '/benchmark/', '/model', '/model/'].map((page) => [page, '/model.html']),
+  ...['/partners', '/partners/'].map((page) => [page, '/partners.html']),
+]);
+const PUBLIC_FILES = /^\/(model\.html$|partners\.html$|partners\/[a-z-]+\.webp$|assets\/|icons\/)/;
 
 /** Pages and static files behind the sign-in (gate only); API routes are checked by the account instance. */
 function pageNeedsSession(path) {
@@ -449,6 +458,8 @@ const server = http.createServer(async (req, res) => {
 
     // Guest mode: the poster's QR link lands a fresh guest in the companion on the Kesch-Trek.
     if (GUEST && path === '/try') return send(res, 302, '', { location: '/?try=1&tour=kesch&stage=2#/unterwegs/kesch' });
+    // Real accounts: /app opens the sign-in page (create an account there); it never makes a guest.
+    if (accountApi && (path === '/app' || path === '/app/')) return send(res, 302, '', { location: '/api/auth/login' });
 
     if (path.startsWith('/models/')) {
       if (!MODELS_BASE_URL) return json(res, 404, { error: 'models-not-configured' });
