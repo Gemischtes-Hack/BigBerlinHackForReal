@@ -230,7 +230,8 @@ function clientIp(req) {
 
 // Same limits as apps/api: imported and offline-planned tours can be up to 2 MB.
 const MAX_BODY = { '/api/voice/transcribe': 6 * 1024 * 1024, '/api/tours/import': 2 * 1024 * 1024, '/api/forecast/region': 2 * 1024 * 1024, '/api/forecast/seasonal': 2 * 1024 * 1024, '/api/maps/offline-plan': 2 * 1024 * 1024 };
-const DEFAULT_MAX_BODY = 512 * 1024;
+// apps/api sets each route's own limit (tours up to 8 MB for briefing, forecast, ask-online); this is the outer cap.
+const DEFAULT_MAX_BODY = 8 * 1024 * 1024;
 
 // ---------------------------------------------------------------- headers
 /**
