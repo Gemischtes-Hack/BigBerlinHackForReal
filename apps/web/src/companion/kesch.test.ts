@@ -57,10 +57,11 @@ describe('Kesch-Trek peaks', () => {
   });
 
   it('names the peak on the asked side with OpenStreetMap as its source', () => {
-    const question = 'What is that beautiful peak on my left side?';
+    const question = 'Which mountain is ahead?';
     const { view, situation } = at(2, 10, 'en');
     const result = answer({ befehl: 'position', was: 'gipfel' }, view.tour, { ...situation, question }, view.extras);
     expect(result.lines[0]).toBe('Piz Kesch (3418 m), 5.3 km to the south-west.');
+    expect(result.lines.at(-1)).toBe('Walking south-west (direction of the route at km 10).');
     expect(result.sources.map((source) => source.label).join(' ')).toMatch(/OpenStreetMap/);
     expect(result.gaps.join(' ')).toMatch(/OpenStreetMap/);
     expect(result.focus?.pins[0]?.label).toBe('Piz Kesch');

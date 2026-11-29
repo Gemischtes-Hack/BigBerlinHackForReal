@@ -79,7 +79,8 @@ export const SCENARIOS: Scenario[] = [
   { question: 'is that Piz Kesch?', stage: 2, km: 13.5, command: { befehl: 'position', was: 'gipfel' }, facts: ["Piz Kesch \\(3418 m\\): 2\\.7 km to the south \\(184°\\), about 79\\d m above you"] },
   { question: 'which peak is that in front of us', stage: 3, km: 10.4, command: { befehl: 'position', was: 'gipfel' }, facts: ["^Peak ahead of you", "Aguoglia d'Es-cha \\(3387 m\\), 1\\.8 km to the north-east"] },
   // which peak, by the side of the walker (direction of travel from the route)
-  { question: 'What is that beautiful peak on my left side?', stage: 2, km: 10, command: { befehl: 'position', was: 'gipfel' }, facts: ["^Peak on your left", "Piz Kesch \\(3418 m\\), 5\\.3 km to the south-west"] },
+  { question: 'What is that beautiful peak on my left side?', stage: 2, km: 10, command: { befehl: 'position', was: 'gipfel' }, facts: ["^Peak on your left", "Aguoglia d'Es-cha \\(3387 m\\), 5\\.3 km to the south\\.", "Walking south-west \\(direction of the route at km 10\\)"] },
+  { question: 'Which mountain is ahead?', stage: 2, km: 10, command: { befehl: 'position', was: 'gipfel' }, facts: ["^Peak ahead of you", "Piz Kesch \\(3418 m\\), 5\\.3 km to the south-west"] },
   { question: "what's that peak behind us", stage: 1, km: 2, command: { befehl: 'position', was: 'gipfel' }, facts: ["^Peak behind you", "Flüela Wisshorn \\(3085 m\\), 4\\.1 km to the north"] },
   { question: 'Welcher Gipfel ist das vor uns?', stage: 2, km: 13, command: { befehl: 'position', was: 'gipfel' }, facts: ["^Gipfel vor euch", "Piz Kesch \\(3418 m\\), 3 km Richtung Süden"] },
   { question: 'which mountain is that on my right', stage: 2, km: 10, command: { befehl: 'position', was: 'gipfel' }, facts: ["^Peak on your right", "Chüealphorn \\(3078 m\\), 2\\.3 km to the north"] },

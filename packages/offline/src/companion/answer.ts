@@ -1213,7 +1213,7 @@ function peaks(c: Context): Partial<Answer> {
   const lines: string[] = [];
   const named = s.target ? all.find((entry) => entry.mark.label === s.target) : undefined;
   const side = named ? null : sideAsked(c);
-  if (side) return peakOnSide(c, side.side, side.peaks);
+  if (side) return peakOnSide(c, side.side, side.peaks, side.heading);
   if (named) {
     cite(c, named.mark.evidenceId);
     const above = named.mark.elevationM === null ? null : Math.round(named.mark.elevationM - hereEle);
@@ -1235,15 +1235,15 @@ function peaks(c: Context): Partial<Answer> {
 }
 
 /** "the peak on my left": the side asked and the peaks there, seen along the direction of travel. */
-function sideAsked(c: Context): { side: NonNullable<ReturnType<typeof askedSide>>; peaks: SectorPeak[] } | null {
+function sideAsked(c: Context): { side: NonNullable<ReturnType<typeof askedSide>>; peaks: SectorPeak[]; heading: number } | null {
   const side = askedSide(c.s.question ?? '');
   const heading = side ? travelHeading(c.t.points, c.h.i) : null;
   if (!side || heading === null) return null;
   const from = c.s.location !== null && c.s.manualKm == null ? c.s.location.position : c.h.p.position;
-  return { side, peaks: peaksOnSide(c.t.landmarks, from, c.h.p.elevationM, heading, side) };
+  return { side, heading, peaks: peaksOnSide(c.t.landmarks, from, c.h.p.elevationM, heading, side) };
 }
 
-function peakOnSide(c: Context, side: NonNullable<ReturnType<typeof askedSide>>, peaks: SectorPeak[]): Partial<Answer> {
+function peakOnSide(c: Context, side: NonNullable<ReturnType<typeof askedSide>>, peaks: SectorPeak[], heading: number): Partial<Answer> {
   const { h, m } = c;
   const v = PEAK_SIDE_MESSAGES[m.lang];
   const lines: string[] = [];
@@ -1255,7 +1255,8 @@ function peakOnSide(c: Context, side: NonNullable<ReturnType<typeof askedSide>>,
     for (const entry of more) cite(c, entry.mark.evidenceId);
     if (more.length) lines.push(v.also(more.map((entry) => v2(c).peakItem(entry.mark.label, entry.mark.elevationM, m.dist(entry.distanceM / 1000), m.compass[Math.round(entry.bearingDeg / 45) % 8] ?? '')).join('; ')));
   } else lines.push(v.none(side, VIEW_DISTANCE_M / 1000));
-  return { title: v.title(side), lines, gaps: [...h.gaps, v.heading(m.n(h.p.km, 1)), v2(c).lineOfSight, v.source] };
+  const walking = m.compass[Math.round(heading / 45) % 8] ?? '';
+  return { title: v.title(side), lines: [...lines, v.heading(walking, m.n(h.p.km, 1))], gaps: [...h.gaps, v2(c).lineOfSight, v.source] };
 }
 
 /** Stretches of the rest of the stage at or above an elevation, as km ranges. */

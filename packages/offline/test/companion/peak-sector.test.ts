@@ -63,8 +63,10 @@ test('relativeAngle and onSide: negative is left, sectors overlap loosely', () =
   assert.equal(relativeAngle(350, 20), 30);
   assert.equal(relativeAngle(90, 0), -90);
   assert.ok(onSide('left', -90) && !onSide('left', 90));
-  assert.ok(onSide('ahead', 40) && !onSide('ahead', 60));
+  assert.ok(onSide('ahead', 40) && !onSide('ahead', 50));
   assert.ok(onSide('behind', 180) && onSide('behind', -140));
+  // quarters of 90°: a peak 40° off the way ahead is not on the left
+  assert.ok(!onSide('left', -40) && !onSide('left', -140) && onSide('left', -50) && onSide('left', -130));
 });
 
 test('travelHeading: towards the route a little further on, from behind at the end', () => {
@@ -90,6 +92,22 @@ test('peaksOnSide: each side gets its own peak, the big one before the knoll', (
   assert.deepEqual(left.map((entry) => entry.mark.label), ['Left', 'LeftKnoll']);
   assert.ok(left.every((entry) => entry.mark.kind === 'peak'));
   assert.ok(Math.abs(left[0]!.distanceM - 3000) < 50);
+});
+
+test('peaksOnSide with a fixed heading: only peaks inside the 90° quarter on that side', () => {
+  // walking north-west (315°): left is south-west (225°), so a peak due south (rel −135°) still counts, south-east (rel −180°) not
+  const around: Landmark[] = [
+    peak('SW', [10 - 0.028, 46 - 0.019], 3100),
+    peak('S', [10, 46 - 0.027], 3300),
+    peak('SE', [10 + 0.028, 46 - 0.019], 3400),
+    peak('W', [10 - east, 46], 3000),
+    peak('N', [10, 46 + north], 3500),
+  ];
+  const left = peaksOnSide(around, here, 2200, 315, 'left');
+  assert.deepEqual(left.map((entry) => entry.mark.label).sort(), ['S', 'SW']);
+  assert.ok(left.every((entry) => entry.relativeDeg <= -45 && entry.relativeDeg >= -135));
+  assert.deepEqual(peaksOnSide(around, here, 2200, 315, 'ahead').map((entry) => entry.mark.label).sort(), ['N', 'W']);
+  assert.deepEqual(peaksOnSide(around, here, 2200, 315, 'behind').map((entry) => entry.mark.label), ['SE']);
 });
 
 test('peaksOnSide: nothing beyond the view distance, nothing underfoot', () => {

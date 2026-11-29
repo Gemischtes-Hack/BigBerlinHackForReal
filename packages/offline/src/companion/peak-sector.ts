@@ -47,7 +47,7 @@ export function bearingTo(from: Position, to: Position): number {
 }
 
 /** How far ahead along the route the direction of travel is read. */
-const HEADING_LOOKAHEAD_M = 150;
+const HEADING_LOOKAHEAD_M = 200;
 
 /** Direction of travel at route point `index`: towards the route a little further on (at the end, from a little before). */
 export function travelHeading(points: readonly { position: Position }[], index: number): number | null {
@@ -69,17 +69,17 @@ export function relativeAngle(heading: number, bearing: number): number {
   return ((bearing - heading + 540) % 360) - 180;
 }
 
-/** Whether a relative angle lies on that side. Left and right are wide (30°–150°), as people point loosely. */
+/** Whether a relative angle lies on that side: four quarters of 90° around the direction of travel. */
 export function onSide(side: PeakSide, rel: number): boolean {
   switch (side) {
     case 'ahead':
-      return Math.abs(rel) <= 50;
+      return Math.abs(rel) <= 45;
     case 'behind':
-      return Math.abs(rel) >= 130;
+      return Math.abs(rel) > 135;
     case 'right':
-      return rel >= 30 && rel <= 150;
+      return rel > 45 && rel <= 135;
     case 'left':
-      return rel <= -30 && rel >= -150;
+      return rel < -45 && rel >= -135;
   }
 }
 
@@ -139,7 +139,7 @@ export const PEAK_SIDE_MESSAGES = {
       `${name}${ele === null ? '' : ` (${Math.round(ele)} m)`}, ${dist} to the ${dir}.`,
     also: (items: string) => `Also on that side: ${items}.`,
     none: (side: PeakSide, km: number) => `No named peak is stored ${SIDE_TEXT.en[side]} within ${km} km.`,
-    heading: (km: string) => `Direction of travel taken from the route at km ${km}.`,
+    heading: (dir: string, km: string) => `Walking ${dir} (direction of the route at km ${km}).`,
     source: 'Source: OpenStreetMap (natural=peak), stored with the tour.',
   },
   de: {
@@ -148,7 +148,7 @@ export const PEAK_SIDE_MESSAGES = {
       `${name}${ele === null ? '' : ` (${Math.round(ele)} m)`}, ${dist} Richtung ${dir}.`,
     also: (items: string) => `Auf der Seite außerdem: ${items}.`,
     none: (side: PeakSide, km: number) => `${SIDE_TEXT.de[side][0]!.toUpperCase()}${SIDE_TEXT.de[side].slice(1)} ist im Umkreis von ${km} km kein benannter Gipfel gespeichert.`,
-    heading: (km: string) => `Gehrichtung aus der Route bei km ${km}.`,
+    heading: (dir: string, km: string) => `Gehrichtung ${dir} (Richtung der Route bei km ${km}).`,
     source: 'Quelle: OpenStreetMap (natural=peak), mit der Tour gespeichert.',
   },
 } satisfies Record<Lang, unknown>;
