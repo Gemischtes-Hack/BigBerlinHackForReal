@@ -77,6 +77,18 @@ const POI_KIND: Partial<Record<PoiKind, TrailPlace['kind']>> = {
   restaurant: 'einkehr',
 };
 
+/** What an unnamed place is called (OpenStreetMap water points and stops often have no name). */
+const UNNAMED: Partial<Record<PoiKind, string>> = {
+  hut: 'Hütte',
+  shelter: 'Unterstand',
+  water: 'Wasserstelle',
+  spring: 'Quelle',
+  saddle: 'Sattel',
+  toilet: 'WC',
+  transport: 'Haltestelle',
+  restaurant: 'Einkehr',
+};
+
 const PLACE_KIND: Record<Place['kind'], TrailPlace['kind']> = {
   hut: 'huette',
   shelter: 'unterstand',
@@ -198,12 +210,12 @@ export function trailOf(tour: Tour, extras: TourExtras = NO_EXTRAS): Trail {
   // contract 1.1 places along the route (planned tours carry them); a place already stored with richer facts wins
   for (const poi of tour.pois ?? []) {
     const kind = POI_KIND[poi.kind];
-    if (!kind || poi.name === null) continue;
+    if (!kind) continue;
     if (places.some((kept) => kept.kind === kind && haversineM(kept.position, poi.position) < 30)) continue;
     places.push({
       kind,
       id: poi.id,
-      label: poi.name,
+      label: poi.name ?? UNNAMED[poi.kind] ?? poi.kind,
       km: kmAt(poi.stageId, poi.distanceM).km,
       position: poi.position,
       availability: 'unknown',
