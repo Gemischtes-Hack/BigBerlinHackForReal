@@ -14,7 +14,7 @@ import type { VoiceStore } from '../../voice/offline/offline.ts';
 import { thinkingChime } from '../../voice/player.ts';
 import { CHIP_DE, CHIPS_BY_STAGE } from '../kesch-chips.ts';
 import { mapFocus } from './map-focus.ts';
-import { DownloadAction } from '../../offline/SaveOffline.tsx';
+import { DownloadAction, useAccountCopyRefresh } from '../../offline/SaveOffline.tsx';
 import { defaultFieldTour, KESCH_DOCUMENT_ID, KESCH_LABEL, KESCH_TOUR_ID } from './saved-tour.ts';
 import { useCompanion } from './useCompanion.ts';
 import { OFFLINE_VOICE_NOTE, useVoice, type VoicePhase } from './useVoice.ts';
@@ -384,6 +384,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
     }).catch(() => { if (!controller.signal.aborted) setLoadFailed(true); });
     return () => controller.abort();
   }, [tourId, bundled, map.loading, useDeviceMap, online]);
+  useAccountCopyRefresh(bundled ? undefined : tourId, online);
   const companion = useCompanion(tourId, useDeviceMap ? undefined : activeLive);
   const now = useNow();
   const location = companion.reading.location;
