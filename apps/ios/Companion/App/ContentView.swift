@@ -87,6 +87,7 @@ struct ContentView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     said
+                    if let p = emergencyOffer { EmergencyPrompt(heard: p, listening: listener.state != .idle) { model.dismissEmergencyPrompt() } }
                     if let e = model.entries.first { AnswerCard(entry: e, headline: model.scene.headline, saved: savedText, details: showMore) { model.say(e) } }
                     ask
                     if showMore { more }
@@ -187,6 +188,15 @@ struct ContentView: View {
                         .background(model.presenterScene == k ? Color.ink : Color.panel, in: Capsule())
                         .accessibilityHint(PRESENTER_SCENES[k].shows)
                 }
+                Button { model.handsFree.toggle() } label: {
+                    Label("Hands-free", systemImage: model.handsFree ? "ear.fill" : "ear")
+                }
+                .font(.caption.bold())
+                .padding(.horizontal, 10).padding(.vertical, 6)
+                .foregroundStyle(model.handsFree ? .white : Color.ink)
+                .background(model.handsFree ? Color.route : Color.panel, in: Capsule())
+                .accessibilityLabel(model.handsFree ? "Hands-free on: listens again after every answer" : "Hands-free off: tap or hold the mic to ask")
+                .accessibilityIdentifier("handsfree")
                 Button { model.presenter = false } label: { Image(systemName: "xmark") }.font(.caption.bold()).foregroundStyle(Color.inkSoft)
                     .accessibilityLabel("Hide presenter scenes")
             }
@@ -221,6 +231,16 @@ struct ContentView: View {
                 }
             }
         }
+    }
+
+    /**
+     "Did you mean: emergency?": a sentence cut off on an emergency start, or emergency words in the
+     text while it is still being spoken (the rules run on partial results too; the end of the sentence decides).
+     */
+    private var emergencyOffer: String? {
+        if let p = model.emergencyPrompt { return p }
+        if listener.state != .idle, !listener.partial.isEmpty, checkEmergency(listener.partial).emergency { return listener.partial }
+        return nil
     }
 
     private var saidText: String {
@@ -260,38 +280,48 @@ struct ContentView: View {
 
     private var mic: some View {
         VStack(spacing: 4) {
-            Button(action: model.talk) {
-                HStack(spacing: 12) {
-                    Image(systemName: listener.state == .listening ? "stop.circle.fill" : "mic.fill").font(.title2.bold())
-                    Text(micLabel).font(.title3.bold())
-                }
-                .frame(maxWidth: .infinity, minHeight: 64)
-                .foregroundStyle(.white)
-                .background(listener.state == .listening ? Color.hazard : Color.route, in: Capsule())
-                .overlay(Capsule().stroke(Color.white.opacity(0.5), lineWidth: listener.state == .listening ? CGFloat(min(6, listener.level * 60)) : 0))
-                .shadow(color: Color.route.opacity(0.25), radius: 8, y: 3)
+            // tap: listen until a pause or the next tap; hold: listen until let go
+            HStack(spacing: 12) {
+                Image(systemName: listener.state == .listening ? (listener.holding ? "waveform" : "stop.circle.fill") : "mic.fill").font(.title2.bold())
+                Text(micLabel).font(.title3.bold())
             }
-            .buttonStyle(.plain)
-            .disabled(model.busy || listener.state == .finishing)
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .foregroundStyle(.white)
+            .background(listener.state == .listening ? Color.hazard : Color.route, in: Capsule())
+            .overlay(Capsule().stroke(Color.white.opacity(0.5), lineWidth: listener.state == .listening ? CGFloat(min(6, listener.level * 60)) : 0))
+            .shadow(color: Color.route.opacity(0.25), radius: 8, y: 3)
+            .opacity(model.busy || listener.state == .finishing ? 0.6 : 1)
+            .contentShape(Capsule())
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { _ in model.pressBegan() }
+                .onEnded { _ in model.pressEnded() })
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { model.talk() }
             .accessibilityLabel(micLabel)
             .accessibilityHint("Ask a question about the tour by voice")
             .accessibilityIdentifier("mic")
-            Text(hint).font(.caption).foregroundStyle(listener.problem == nil ? Color.inkSoft : Color.caution).lineLimit(2)
+            Text(hint).font(.caption).foregroundStyle(listener.problem == nil && (model.voiceNote == nil || listener.state != .idle) ? Color.inkSoft : Color.caution).lineLimit(2)
+                .accessibilityIdentifier("micHint")
         }
         .padding(.bottom, 4)
     }
 
     private var micLabel: String {
         switch listener.state {
-        case .idle: return model.busy ? "Thinking …" : "Tap to speak"
-        case .listening: return "Stop & send"
+        case .idle: return model.busy ? "Thinking …" : model.handsFree ? "Hands-free · tap to ask" : "Tap or hold to speak"
+        case .listening: return listener.holding ? "Release to send" : "Listening · tap to send"
         case .finishing: return "One moment …"
         }
     }
 
     private var hint: String {
         if let p = listener.problem { return p }
-        if listener.state == .listening { return "Ask your question; it sends by itself when you pause." }
+        if listener.state == .listening {
+            if listener.holding { return "Keep holding while you speak; let go to send." }
+            return model.handsFree ? "Hands-free: listens again after every answer." : "Ask your question; it sends after a short pause."
+        }
+        if let n = model.voiceNote { return n }
         return "Speech, model and voice run on this iPhone, also without network."
     }
 
@@ -406,6 +436,31 @@ struct AnswerCard: View {
         if text.contains("Forecast from") { s.append("forecast saved with the tour") }
         if text.contains("Sun times") || text.contains("unset") { s.append("sun times computed") }
         return s.isEmpty ? "route and times from the plan" : s.joined(separator: ", ")
+    }
+}
+
+/** A sentence that stopped on how an emergency starts: 112 one tap away, listening goes on for the rest. */
+struct EmergencyPrompt: View {
+    let heard: String
+    let listening: Bool
+    let dismiss: () -> Void
+
+    var body: some View {
+        Panel(tint: Color.hazard.opacity(0.12)) {
+            Text("Did you mean: emergency?").font(.title3.bold()).foregroundStyle(Color.hazard)
+            Text("Heard “\(heard)”. \(listening ? "Still listening for the rest …" : "Tap the mic to say the rest.")").font(.callout)
+            Link(destination: URL(string: "tel://112")!) {
+                Label("Call 112", systemImage: "phone.fill")
+                    .font(.title2.bold())
+                    .frame(maxWidth: .infinity, minHeight: 64)
+                    .foregroundStyle(.white)
+                    .background(Color.hazard, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
+            .accessibilityIdentifier("call112prompt")
+            Button("Not an emergency", action: dismiss).font(.footnote.bold()).tint(Color.inkSoft)
+                .accessibilityIdentifier("notEmergency")
+        }
+        .accessibilityIdentifier("emergencyPrompt")
     }
 }
 
