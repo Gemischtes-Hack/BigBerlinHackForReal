@@ -1,5 +1,5 @@
 import { AppearanceMenu } from '../panels/DisplayControls.tsx';
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { clearLocalAccount, useAccount } from '../account.ts';
 import './shell.css';
 
@@ -31,9 +31,31 @@ function Icon({ children }: { children: ReactNode }) {
 
 function AccountMenu({ current }: { current: boolean }) {
   const account = useAccount();
+  const menu = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+  // Like the other menus: Escape and a click elsewhere close it.
+  useEffect(() => {
+    const details = menu.current;
+    if (!open || !details) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      details.open = false;
+      details.querySelector('summary')?.focus();
+    };
+    const onPointer = (event: PointerEvent) => {
+      if (!details.contains(event.target as Node)) details.open = false;
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointer);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointer);
+    };
+  }, [open]);
   if (!account) return <span className="shell-account-placeholder" aria-hidden="true" />;
   return (
-    <details className="shell-account" data-current={current || undefined}>
+    <details ref={menu} className="shell-account" data-current={current || undefined} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary aria-label={`Konto ${account.email}`}>
         <span className="shell-avatar" aria-hidden="true">
           {account.email.slice(0, 1).toUpperCase()}
