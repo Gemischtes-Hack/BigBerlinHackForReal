@@ -4,6 +4,7 @@ import { createReadStream, statSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { defineConfig, mergeConfig, type Plugin, type PreviewServer, type ViteDevServer } from 'vite';
 
+import { SECURITY_HEADERS } from '../api/src/security-headers.ts';
 import { offlineShell } from './vite.offline.ts';
 
 /**
@@ -44,12 +45,14 @@ function localModels(): Plugin {
 
 /**
  * The jury-facing model page is its own entry (model.html), so the app's start
- * bundle does not grow. Dev and preview answer `/benchmark` and `/model` with it, as the host does.
+ * bundle does not grow. Dev and preview answer `/benchmark` and `/model` with it, as the host does;
+ * the partner page (partners.html) works the same way under `/partners`.
  */
 function modelPage(): Plugin {
   const rewrite = (server: ViteDevServer | PreviewServer): void => {
     server.middlewares.use((req, _res, next) => {
       if (req.url && /^\/(benchmark|model)\/?(\?|$)/.test(req.url)) req.url = req.url.replace(/^\/(benchmark|model)\/?/, '/model.html');
+      else if (req.url && /^\/partners\/?(\?|$)/.test(req.url)) req.url = req.url.replace(/^\/partners\/?/, '/partners.html');
       next();
     });
   };
@@ -65,14 +68,15 @@ export default mergeConfig(
     // voice-input: /api goes to apps/api so provider keys stay server-side.
     // user-accounts: the API accepts `/api/<route>` itself, so dev, preview and hosted use the same paths and one cookie origin.
     server: { port: 5173, strictPort: false, proxy: { '/api': API, '/forecast': API } },
-    preview: { port: 4173, strictPort: true, proxy: { '/api': API, '/forecast': API } },
+    // The built app runs under the hosted headers (CSP included), so preview and e2e catch a blocked host.
+    preview: { port: 4173, strictPort: true, headers: { ...SECURITY_HEADERS }, proxy: { '/api': API, '/forecast': API } },
     build: {
       target: 'es2023',
       chunkSizeWarningLimit: 1300,
       // Screens load their own chunks. The two large libraries get chunks of their own,
       // so an app update does not make phones download them again.
       rolldownOptions: {
-        input: { index: resolve(import.meta.dirname, 'index.html'), model: resolve(import.meta.dirname, 'model.html') },
+        input: { index: resolve(import.meta.dirname, 'index.html'), model: resolve(import.meta.dirname, 'model.html'), partners: resolve(import.meta.dirname, 'partners.html') },
         output: {
           codeSplitting: {
             groups: [

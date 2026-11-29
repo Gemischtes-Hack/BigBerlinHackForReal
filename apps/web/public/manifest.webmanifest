@@ -1,16 +1,22 @@
 {
+  "id": "/",
   "name": "Wander",
   "short_name": "Wander",
-  "description": "Plan hikes and reopen them without signal.",
+  "description": "Plan alpine hikes with weather, hazards and gear, then take the tour offline: the map and the trail companion keep working without signal.",
   "lang": "en",
-  "start_url": "/#/",
+  "dir": "ltr",
+  "start_url": "/?source=homescreen",
   "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#17221E",
   "theme_color": "#17221E",
+  "categories": ["travel", "navigation", "sports"],
   "icons": [
-    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon-180.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
   ]
 }
