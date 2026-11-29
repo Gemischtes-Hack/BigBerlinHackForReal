@@ -6,6 +6,7 @@ import { CenterRouteIcon, CloseIcon } from '../ui/icons.tsx';
 import { useReducedMotion, type Basemap } from '../ui/hooks.ts';
 import { satelliteTileJson } from './basemaps.ts';
 import { FallbackMap } from './FallbackMap.tsx';
+import { MapGuard } from './MapGuard.tsx';
 import { useMapFocus } from './focus.ts';
 import type { LngLat } from '../tour/model.ts';
 import { MapLocation } from './MapLocation.tsx';
@@ -140,6 +141,7 @@ export function MapView({ insets, theme, basemap, layerControl }: { insets: Inse
   return (
     <div className="map" data-renderer={renderer.kind} data-basemap={renderer.kind === 'webgl' ? effectiveBasemap : 'none'}>
       {renderer.kind === 'webgl' ? (
+        <MapGuard frame="map-guard-fill">
         <MapBoundary onError={onFail}>
           <Suspense fallback={plain}>
             <MapLibreMap
@@ -161,6 +163,7 @@ export function MapView({ insets, theme, basemap, layerControl }: { insets: Inse
             />
           </Suspense>
         </MapBoundary>
+        </MapGuard>
       ) : (
         plain
       )}

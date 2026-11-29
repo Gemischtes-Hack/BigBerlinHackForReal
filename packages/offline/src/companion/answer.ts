@@ -151,7 +151,7 @@ function locate(t: Trail, s: Situation, m: Messages): Here {
     return { ...base, i, p: pointAt(t, i), measured: true, gaps };
   }
   if (s.location === null) {
-    gaps.push(m.plannedSpot);
+    gaps.push(s.demoPosition ? m.demoSpot(m.dist(s.demoPosition.awayM / 1000)) : m.plannedSpot);
     // before the planned start every answer counts from the start, so arrivals and ways down share one clock
     const clock = Math.max(nowMin, firstPoint(t).min);
     return { ...base, nowMin: clock, i: planned, p: pointAt(t, planned), measured: false, gaps };
@@ -836,8 +836,9 @@ function position(c: Context, command: CommandOf<'position'>): Partial<Answer> {
   }
   const stage = t.tour.stages[h.p.stageIndex]?.name ?? '';
   lines.push(m.kmOf(h.p.km, t.totalKm, stage));
-  const info = emergencyInfo(s);
-  if (info.position !== null) lines.push(m.measured(info.position.coords, info.positionNote));
+  // measured coordinates only where the answer counts from them, never next to a demo position
+  const info = s.location === null ? null : emergencyInfo({ ...s, deviceLocation: s.location });
+  if (info?.position) lines.push(m.measured(info.position.coords, info.positionNote));
   const from = s.location !== null && s.manualKm == null ? s.location.position : h.p.position;
   const named = [
     ...t.places.map((place) => ({ name: place.label, position: place.position })),

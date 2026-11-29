@@ -20,6 +20,7 @@ import { mapFocus } from './map-focus.ts';
 import { DownloadAction, useAccountCopyRefresh } from '../../offline/SaveOffline.tsx';
 import { defaultFieldTour, KESCH_DOCUMENT_ID, KESCH_LABEL, KESCH_TOUR_ID } from './saved-tour.ts';
 import { useCompanion } from './useCompanion.ts';
+import { DemoPositionChip } from './DemoPositionChip.tsx';
 import { OFFLINE_VOICE_NOTE, useVoice, type VoicePhase } from './useVoice.ts';
 import { CheckIn } from '../../share/CheckIn.tsx';
 import { TryBanner } from '../../handoff/TryBanner.tsx';
@@ -533,7 +534,8 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
     return drawn ? { ...drawn, cover } : drawn;
   }, [focus, tour, cover]);
   const bundledOverlay = useMemo(() => (bundled && tour ? toGeoJson(tour) : undefined), [bundled, tour]);
-  const position = location?.position.slice(0, 2) as [number, number] | undefined;
+  // the map shows the device only where the answers follow it, never next to the demo position
+  const position = companion.field.location?.position.slice(0, 2) as [number, number] | undefined;
   const totalKm = tour ? tour.stages.reduce((sum, stage) => sum + stage.distanceM, 0) / 1000 : 0;
   const hereKm = focus?.here.km ?? 0;
 
@@ -733,6 +735,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
         {!headerFacts && status}
         {!headerFacts && clockLine}
         {positionLine}
+        <DemoPositionChip field={companion.field} />
         <p className="companion-hint">{standingHint}</p>
       </div>
 

@@ -4,8 +4,11 @@ import { Anchored, Callout } from '../../map/MapAnchors.tsx';
 import { MapLocation } from '../../map/MapLocation.tsx';
 import { startCreditsClosed } from '../../map/credits.ts';
 import { deviceMarker } from '../../map/deviceMarker.ts';
+import { useMapContextLost } from '../../map/MapGuard.tsx';
+import { disposeMap, trackMap } from '../../map/registry.ts';
 import { NO_FOCUS, placeFocus, showFrame, type MapFocus } from '../../map/focus.ts';
 import { buildStyle as buildSharedStyle } from '../../map/style.ts';
+import { outdoorLayers } from '../../map/offlineStyle.ts';
 import { createEmitter, SurfaceContext, type Surface } from '../../map/surface.ts';
 import { isPoiOverview, visiblePois } from '../../map/visiblePois.ts';
 import type { LngLat } from '../../tour/model.ts';
@@ -70,6 +73,10 @@ function buildStyle({ tourId, overlay, descriptor, online, focus }: Props, theme
   const baseId = vector ? 'basemap' : 'topo';
   // Without a glyph URL, MapLibre draws labels using local fonts.
   const baseLayers = shared.layers.filter((layer) => 'source' in layer && layer.source === baseId);
+  // saved vector tiles get colours close to the online topo map (same tiles, same download size)
+  const outdoor = vector ? outdoorLayers(theme) : null;
+  const baseFills = outdoor?.fills ?? baseLayers.filter((entry) => entry.type !== 'symbol');
+  const baseSymbols = outdoor?.symbols ?? baseLayers.filter((entry) => entry.type === 'symbol');
   const layer = (id: string) => shared.layers.find((entry) => entry.id === id) as Extract<LayerSpecification, { type: 'line' }>;
   const dem = descriptor?.terrain && {
     type: 'raster-dem' as const,
@@ -92,10 +99,10 @@ function buildStyle({ tourId, overlay, descriptor, online, focus }: Props, theme
       ...(focus !== undefined ? { focus: { type: 'geojson' as const, data: (focus?.data ?? NO_FOCUS) as unknown as GeoJSONSourceSpecification['data'] } } : {}),
     },
     layers: ((layers: LayerSpecification[]) => (focus !== undefined ? placeFocus(layers, theme) : layers))([
-      { id: 'land', type: 'background', paint: { 'background-color': c.land } },
-      ...(basemap ? baseLayers.filter((entry) => entry.type !== 'symbol') : []),
+      { id: 'land', type: 'background', paint: { 'background-color': outdoor && basemap ? outdoor.land : c.land } },
+      ...(basemap ? baseFills : []),
       ...(dem ? [{ id: 'hillshade', type: 'hillshade' as const, source: 'hillshade', paint: { 'hillshade-exaggeration': 0.3, 'hillshade-shadow-color': c.contour } }] : []),
-      ...(basemap ? baseLayers.filter((entry) => entry.type === 'symbol') : []),
+      ...(basemap ? baseSymbols : []),
       {
         id: 'route-casing',
         type: 'line',
@@ -218,6 +225,7 @@ export function MapPanel(props: Props) {
   const [isBeyondDownload, setIsBeyondDownload] = useState(false);
   const { tour, descriptor, attribution, marker, location } = props;
   const devicePosition = location ?? requestedPosition;
+  const contextLost = useMapContextLost();
 
   useEffect(() => {
     if (!container.current) return undefined;
@@ -245,6 +253,11 @@ export function MapPanel(props: Props) {
       return undefined;
     }
     mapRef.current = map;
+    trackMap(map);
+    // Safari drops the context under memory pressure (model + map); the guard then offers a reload
+    map.on('webglcontextlost', () => {
+      if (mapRef.current === map) contextLost?.();
+    });
     const emitter = createEmitter();
     setSurface({
       project: ([lng, lat]) => map.project([lng, lat]),
@@ -273,7 +286,7 @@ export function MapPanel(props: Props) {
       mapRef.current = undefined;
       markerRef.current = undefined;
       liveMarker.current = undefined;
-      map.remove();
+      disposeMap(map);
     };
     // The panel is remounted (keyed by pack version) when the tour changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
