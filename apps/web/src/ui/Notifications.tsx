@@ -21,14 +21,20 @@ export function LoadingIndicator() {
 
 function Toast({ notice, dismiss }: { notice: Notice; dismiss(id: number): void }) {
   const { id, text, state } = notice;
+  const [leaving, setLeaving] = useState(false);
   useEffect(() => {
     if (state === 'pending') return;
-    const timeout = window.setTimeout(() => dismiss(id), state === 'error' ? 2800 : 1400);
-    return () => window.clearTimeout(timeout);
+    const lifetime = state === 'error' ? 2800 : 1400;
+    const fade = window.setTimeout(() => setLeaving(true), lifetime - 140);
+    const remove = window.setTimeout(() => dismiss(id), lifetime);
+    return () => {
+      window.clearTimeout(fade);
+      window.clearTimeout(remove);
+    };
   }, [dismiss, id, state]);
 
   return (
-    <div className="action-toast" data-state={state}>
+    <div className="action-toast" data-state={state} data-leaving={leaving || undefined}>
       <p role="status">
         {state === 'pending' && <LoadingIndicator />}
         {text}
