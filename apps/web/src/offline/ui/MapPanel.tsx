@@ -50,6 +50,8 @@ interface Props {
   location?: [number, number] | undefined;
   /** The part of the tour an answer is about (field companion); drawn over the route and framed. */
   focus?: MapFocus | null | undefined;
+  /** One finger moves the map; for a map that fills the screen and does not scroll with the page. */
+  directGestures?: boolean;
 }
 
 const emptyRoute = { line: { coordinates: [], at: [], totalM: 0 }, others: [], intervals: [], selected: null };
@@ -139,6 +141,19 @@ function pin(className: string, label: string): HTMLElement {
 
 const POI_INSETS = { top: 0, left: 0, right: 0, bottom: 0 };
 
+/** Room for the controls on top and at the right, and for the panels that lie over the map (field companion). */
+function framePadding(map: MapLibreMap, cover: Partial<Record<'top' | 'right' | 'bottom' | 'left', number>> = {}) {
+  const { clientWidth: width, clientHeight: height } = map.getContainer();
+  const top = Math.max(64, Math.min(cover.top ?? 0, height - 48 - 40));
+  const left = Math.max(64, Math.min(cover.left ?? 0, width - 48 - 72));
+  return {
+    top,
+    right: Math.max(72, Math.min(cover.right ?? 0, width - left - 48)),
+    bottom: Math.max(40, Math.min(cover.bottom ?? 0, height - top - 48)),
+    left,
+  };
+}
+
 function OfflineMapPlaces({ map, surface, tour }: { map: MapLibreMap; surface: Surface; tour: Tour }) {
   const [view, setView] = useState<{ pois: Poi[]; overview: boolean }>({ pois: [], overview: false });
   const [selected, setSelected] = useState<string>();
@@ -216,7 +231,7 @@ export function MapPanel(props: Props) {
         ...(descriptor ? { maxBounds: [[descriptor.bounds[0], descriptor.bounds[1]], [descriptor.bounds[2], descriptor.bounds[3]]],
           minZoom: descriptor.basemap.minzoom, maxZoom: descriptor.basemap.maxzoom + 1.5 } : {}),
         attributionControl: false,
-        cooperativeGestures: true,
+        cooperativeGestures: !props.directGestures,
         locale: {
           'CooperativeGesturesHandler.WindowsHelpText': 'Strg + Scrollen zum Zoomen',
           'CooperativeGesturesHandler.MacHelpText': '⌘ + Scrollen zum Zoomen',
@@ -285,9 +300,7 @@ export function MapPanel(props: Props) {
     map.getSource<GeoJSONSource>('focus')?.setData((focus?.data ?? NO_FOCUS) as unknown as GeoJSONSourceSpecification['data']);
     const frame = focus?.frame ?? [];
     const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500;
-    // room for the controls on top and at the right, so no pin sits under them, and for what lies over the map below
-    const height = map.getContainer().clientHeight;
-    const padding = { top: 64, right: 72, bottom: Math.max(40, Math.min(focus?.cover?.bottom ?? 0, height - 64 - 48)), left: 64 };
+    const padding = framePadding(map, focus?.cover);
     showFrame(map, frame, padding, duration);
   }, [props.focus, state]);
 
@@ -350,7 +363,7 @@ export function MapPanel(props: Props) {
               map.setMaxBounds([[west, south], [east, north]]);
               setIsBeyondDownload(false);
             }
-            map.fitBounds(routeBounds(tour), { padding: 48, duration: 0 });
+            map.fitBounds(routeBounds(tour), { padding: props.focus?.cover ? framePadding(map, props.focus.cover) : 48, duration: 0 });
           }}><CenterRouteIcon /></button>
         </div>
       )}
