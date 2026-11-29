@@ -51,6 +51,14 @@ groupSize (Personen insgesamt, z. B. "zu viert" = 4, "mit meiner Frau" = 2, "mit
 children (boolean, Kinder dabei). lengthKm und ascentM gelten pro Tag.
 Gib nur JSON zurück. Satz: """${sentence.slice(0, 500)}"""`;
 
+/**
+ * Reading the fields of one sentence needs little reasoning. With the
+ * default thinking level Gemini 3 took 5 to 15 s and sometimes hit the
+ * 20 s limit; at low it answers in 2 to 3 s with the same fields. Older
+ * models do not accept the setting.
+ */
+const lowThinking = (model: string) => /^gemini-3/.test(model) ? { thinkingConfig: { thinkingLevel: 'low' } } : {};
+
 export async function geminiIntent(cfg: PlanningConfig, f: Fetch, sentence: string, today: string, abort: AbortSignal): Promise<RawIntent> {
   if (!cfg.geminiKey) throw new Error('Gemini nicht konfiguriert');
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${cfg.geminiModel}:generateContent`;
@@ -59,7 +67,7 @@ export async function geminiIntent(cfg: PlanningConfig, f: Fetch, sentence: stri
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.geminiKey },
     body: JSON.stringify({
       contents: [{ role: 'user', parts: [{ text: INTENT_PROMPT(sentence, today) }] }],
-      generationConfig: { responseMimeType: 'application/json', temperature: 0 },
+      generationConfig: { responseMimeType: 'application/json', temperature: 0, ...lowThinking(cfg.geminiModel) },
     }),
     signal: signal(abort, cfg.timeoutMs),
   });
