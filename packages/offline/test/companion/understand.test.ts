@@ -99,3 +99,12 @@ test('an unsure model the rules disagree with asks to rephrase; agreement or eme
   const fall = await understand('Er ist abgestürzt', unsure(water, 40), { timeoutMs: 500 });
   assert.deepEqual(fall.command, { befehl: 'notfall' });
 });
+
+test('a model that files a schema v2 question as out of scope is bridged by the rules', async () => {
+  const outOfScope: Engine = { ready: () => true, generate: async () => ({ text: '{"befehl":"unklar","grund":"ausserhalb"}' }) };
+  const signal = await understand('Do we have phone signal here?', outOfScope, { timeoutMs: 500 });
+  assert.deepEqual(signal.command, { befehl: 'position', was: 'empfang' });
+  assert.equal(signal.source, 'regeln');
+  const other = await understand('What is the capital of France?', outOfScope, { timeoutMs: 500 });
+  assert.deepEqual(other.command, { befehl: 'unklar', grund: 'ausserhalb' });
+});

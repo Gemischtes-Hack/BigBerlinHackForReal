@@ -23,6 +23,15 @@ export interface Understood {
  */
 export const LOW_CONFIDENCE_RANK = 3;
 
+/** The values schema v2 added: reception, peaks, tomorrow's stage, the avalanche bulletin. */
+function isV2(command: Command): boolean {
+  return (
+    (command.befehl === 'position' && (command.was === 'empfang' || command.was === 'gipfel')) ||
+    (command.befehl === 'rest' && command.was === 'morgen') ||
+    (command.befehl === 'wetter' && command.wann === 'lawinen')
+  );
+}
+
 /** Same command and the same main field (what, where to, which question). */
 function sameIntent(a: Command, b: Command): boolean {
   if (a.befehl !== b.befehl) return false;
@@ -81,6 +90,9 @@ export async function understand(
     const modelMs = now() - m0;
     const parsed = parseCommand(out.text);
     if (parsed === null) return fromRules('Modell gab keinen gültigen Befehl, feste Regeln.', out.text, modelMs);
+    // Until a model is trained on schema v2 it files those questions as out of scope; the rules know them.
+    if (parsed.befehl === 'unklar' && parsed.grund !== 'beurteilung' && !emergency.emergency && isV2(ruleParser(sentence)))
+      return fromRules('Modell kennt diese Frage noch nicht, feste Regeln.', out.text, modelMs);
     const unsure = (out.worstRank ?? 0) >= (options.lowConfidenceRank ?? LOW_CONFIDENCE_RANK);
     if (unsure && !emergency.emergency && parsed.befehl !== 'notfall' && !sameIntent(ruleParser(sentence), parsed)) {
       // unsure and the rules disagree: better to ask again than to answer the wrong question
