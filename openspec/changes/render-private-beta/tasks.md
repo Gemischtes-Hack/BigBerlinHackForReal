@@ -5,7 +5,7 @@
 
 ## 2. Provision Render and verify access
 
-- [ ] 2.1 Follow the Render guide to create Free Postgres and a Free Web Service in the same region. Deploy the protected commit using the internal database URL.
-- [ ] 2.2 Verify the private-window access check, seeded login and simulated registration, separate accounts and PostgreSQL persistence across a web-service restart and a second browser.
+- [x] 2.1 Follow the Render guide to create Free Postgres and a Free Web Service in the same region. Deploy the protected commit using the internal database URL.
+- [ ] 2.2 Verify PostgreSQL persistence across a web-service restart and a second browser. Anonymous admission, the seeded login and independent registration with a simulated code passed on Render.
 - [ ] 2.3 Verify a downloaded tour on an actual phone in airplane mode. Record device, commit, network and outcome in the offline acceptance record. Hand off the private URL and test instructions when the checks pass.
 - [ ] 2.4 Record the test start and shutdown dates. At day 15 stop the web service and follow the data disposition in the guide.

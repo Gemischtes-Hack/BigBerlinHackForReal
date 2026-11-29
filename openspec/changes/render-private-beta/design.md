@@ -1,5 +1,9 @@
 # Render-Guide für 15 Tage
 
+Die [private Beta](https://wander-beta.onrender.com) läuft seit dem 29. November 2026 auf Build `8d3e9dc`. Webdienst und PostgreSQL verwenden in Frankfurt den Free-Tarif. Für den 15-Tage-Zeitraum ist der 14. Dezember 2026 als Enddatum vorgesehen. Die Datenbank läuft am 29. Dezember 2026 ab.
+
+Auf dem gehosteten Build wurden `/health`, die Sperre ohne Testerpasswort, der direkte Testkonto-Login und eine separate Registrierung mit Testcode geprüft. Die Abnahme auf einem echten iPhone und die Prüfung der Kontodaten nach Webdienst-Neustart stehen noch aus.
+
 ## 1. Testerzugang vorbereiten
 
 Der Webdienst benötigt einen Build mit geprüftem Testerzugang. Der Fastify-Guard schützt Registrierung, Anmeldung, Verifizierung, Web-App und API.

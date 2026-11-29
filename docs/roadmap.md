@@ -16,7 +16,7 @@ A owns map and interaction, B planning and evidence, C offline and access. Claim
 
 ## Private hosted test
 
-The proposed [15-day Render beta](../openspec/changes/render-private-beta/design.md) tracks the tester password gate, Free Postgres setup, acceptance and shutdown.
+The [15-day Render beta](../openspec/changes/render-private-beta/design.md) is live behind the tester password. The guide records the deployment, completed admission checks, remaining acceptance and shutdown.
 
 ## Integration
 
