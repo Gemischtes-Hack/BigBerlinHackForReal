@@ -9,6 +9,8 @@
 **/*.env
 # public, non-secret build defaults (scanned like the bundle)
 !apps/web/.env.production
+# optional MapTiler browser key written by deploy.sh (public by design)
+!apps/web/.env.production.local
 **/*.pem
 **/*.key
 **/*.gguf
