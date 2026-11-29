@@ -34,7 +34,7 @@ export function glacierIntervals(line: RouteLine, glaciers: readonly Glacier[]):
         name: glacier.name,
         lengthM,
         sourceUrl: `https://www.openstreetmap.org/${glacier.osmId}`,
-        text: `Gletscher${glacier.name === null ? '' : ` ${glacier.name}`} auf etwa ${lengthM} m (OpenStreetMap, Kartenstand ungeprüft).`,
+        text: `Glacier${glacier.name === null ? '' : ` ${glacier.name}`} for about ${lengthM} m (OpenStreetMap, map data not verified).`,
       };
     });
 }

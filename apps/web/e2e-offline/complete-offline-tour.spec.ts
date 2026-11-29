@@ -1,11 +1,11 @@
 /**
  * Requirement: Complete offline tour.
- * WHEN the user selects Für unterwegs speichern, closes the app and relaunches in airplane mode
+ * WHEN the user selects Save for the trail, closes the app and relaunches in airplane mode
  * THEN map, terrain, route, profile, cached weather and bulletin remain navigable with timestamps.
  */
 import { EXAMPLE, expect, openExamples, openSaved, saveExample, test } from './support/fixtures.ts';
 
-const DATE_TIME = /\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}/;
+const DATE_TIME = /\d{2}\/\d{2}\/\d{4}, \d{2}:\d{2}/;
 
 test('a saved tour reopens after the app is closed, with the host gone and the network off', async ({ phone, browserName }, testInfo) => {
   let page = await phone.launch();
@@ -24,14 +24,14 @@ test('a saved tour reopens after the app is closed, with the host gone and the n
   });
 
   await expect(page.getByTestId('network')).toHaveText('Offline');
-  await expect(page.getByTestId(`saved-${EXAMPLE}`)).toContainText('Heruntergeladen');
+  await expect(page.getByTestId(`saved-${EXAMPLE}`)).toContainText('Downloaded');
   await expect(page.getByTestId(`saved-${EXAMPLE}`)).toContainText(DATE_TIME);
   await openExamples(page);
   await expect(page.getByTestId('catalog-unreachable')).toBeVisible();
 
   // Map and terrain: every tile comes from the pack on the device.
   await openSaved(page);
-  await expect(page.getByTestId('tour-copy')).toContainText('Gerät offline');
+  await expect(page.getByTestId('tour-copy')).toContainText('Device offline');
   await expect(page.getByTestId('tour-copy')).toContainText(DATE_TIME);
   await expect(page.getByTestId('map').locator('canvas')).toBeVisible();
   await page.getByTestId('relief').click();
@@ -40,8 +40,8 @@ test('a saved tour reopens after the app is closed, with the host gone and the n
   if (browserName === 'chromium') {
     await page.context().grantPermissions(['geolocation']);
     await page.context().setGeolocation({ latitude: 46.021, longitude: 7.749, accuracy: 12 });
-    await page.getByRole('button', { name: 'Aktuellen Standort anzeigen' }).click();
-    await expect(page.getByRole('img', { name: 'Aktueller Standort' })).toBeVisible();
+    await page.getByRole('button', { name: 'Show current location' }).click();
+    await expect(page.getByRole('img', { name: 'Current location' })).toBeVisible();
   }
 
   // The stored conditions sit below the map: the screen has to scroll for the user, not only for a script.
@@ -61,36 +61,36 @@ test('a saved tour reopens after the app is closed, with the host gone and the n
   await expect(readout).toContainText('°C');
   await page.getByTestId('profile-scrubber').fill('6000');
   await expect(readout).toContainText('Hermetje → Schwarzsee');
-  await expect(readout).toContainText('MESZ');
-  await expect(readout).toContainText('Wetter an dieser Stelle nicht geprüft');
+  await expect(readout).toContainText('CEST');
+  await expect(readout).toContainText('Weather not checked at this point');
 
   // Cached weather with source, model and timestamps. Outdated values are marked; gaps stay gaps.
   const weather = page.getByTestId('weather-stage-1');
   await expect(weather).toContainText('Beispielmodell A');
-  await expect(weather).toContainText('Ausgegeben 09.10.2026, 17:00 MESZ');
-  await expect(weather).toContainText('Gültig 09.10.2026, 17:00 MESZ bis 11.10.2026, 02:00 MESZ');
-  await expect(weather).toContainText('Abgerufen 09.10.2026, 20:05 MESZ');
-  await expect(weather).toContainText('veraltet');
-  await expect(page.getByTestId('weather-stage-3')).toContainText('nicht geprüft');
+  await expect(weather).toContainText('Issued 09/10/2026, 17:00 CEST');
+  await expect(weather).toContainText('Valid 09/10/2026, 17:00 CEST to 11/10/2026, 02:00 CEST');
+  await expect(weather).toContainText('Fetched 09/10/2026, 20:05 CEST');
+  await expect(weather).toContainText('out of date');
+  await expect(page.getByTestId('weather-stage-3')).toContainText('not checked');
   await expect(page.getByTestId('unassessed-stage-3')).toContainText('Wetter für diesen Abschnitt nicht geprüft');
   const gaps = page.getByTestId('gaps');
   await expect(gaps).toHaveJSProperty('open', false);
   await gaps.locator('summary').click();
   await expect(gaps).toHaveJSProperty('open', true);
-  await expect(gaps).toContainText('Beispielmodell A: teilweise geprüft');
+  await expect(gaps).toContainText('Beispielmodell A: partly checked');
   await expect(page.getByTestId('evidence-ev-weather-a')).toHaveAttribute('data-status', 'stale');
   await expect(page.getByTestId('evidence-ev-weather-b')).toHaveAttribute('data-status', 'unavailable');
-  await expect(page.getByTestId('evidence-ev-weather-b')).toContainText('nicht geprüft');
+  await expect(page.getByTestId('evidence-ev-weather-b')).toContainText('not checked');
   await expect(page.getByTestId('evidence-ev-weather-b')).toContainText('Die Quelle war beim Abruf nicht erreichbar');
   await expect(page.getByTestId('hazard-hazard-icing')).toContainText('Vereisung im Schatten');
-  await expect(page.getByTestId('hazard-hazard-icing')).toContainText('Geplante Passage 09:53 bis 10:06 MESZ');
+  await expect(page.getByTestId('hazard-hazard-icing')).toContainText('Planned passage 09:53 to 10:06 CEST');
 
   // Bulletin with timestamps, and the rights of what is stored.
-  await expect(page.getByTestId('bulletin')).toContainText('Gefahrenstufe 2');
-  await expect(page.getByTestId('bulletin')).toContainText('Ausgegeben 09.10.2026, 17:00 MESZ');
-  await expect(page.getByTestId('bulletin')).toContainText('Abgerufen 09.10.2026, 20:05 MESZ');
+  await expect(page.getByTestId('bulletin')).toContainText('Danger level 2');
+  await expect(page.getByTestId('bulletin')).toContainText('Issued 09/10/2026, 17:00 CEST');
+  await expect(page.getByTestId('bulletin')).toContainText('Fetched 09/10/2026, 20:05 CEST');
   await expect(page.getByTestId('bulletin').locator('.card')).toHaveAttribute('data-status', 'stale');
-  await expect(page.getByTestId('sources')).toContainText('Offline-Nutzung erlaubt');
+  await expect(page.getByTestId('sources')).toContainText('Offline use permitted');
 
   await page.screenshot({ path: testInfo.outputPath('tour-offline.png'), fullPage: true });
 
@@ -104,7 +104,7 @@ test('a saved tour reopens after the app is closed, with the host gone and the n
   // The diagnostics record states the conditions of this run.
   await page.goto(`${phone.server.url}/#/diagnose`);
   await expect(page.getByTestId('diag-online')).toHaveText('offline');
-  await expect(page.getByTestId('diag-shell')).toContainText('bereit');
+  await expect(page.getByTestId('diag-shell')).toContainText('ready');
   await expect(page.getByTestId('diag-record')).toContainText('"health": "complete"');
 });
 
@@ -120,8 +120,8 @@ test('stored weather is shown as valid inside its interval and as outdated after
   await page.reload();
   await openSaved(page);
   await expect(page.getByTestId('evidence-ev-weather-a')).toHaveAttribute('data-status', 'ok');
-  await expect(page.getByTestId('evidence-ev-weather-a')).toContainText('teilweise geprüft');
-  await expect(page.getByTestId('evidence-ev-daylight')).toContainText('geprüft');
+  await expect(page.getByTestId('evidence-ev-weather-a')).toContainText('partly checked');
+  await expect(page.getByTestId('evidence-ev-daylight')).toContainText('checked');
   await expect(page.getByTestId('bulletin').locator('.card')).toHaveAttribute('data-status', 'ok');
 
   // Two days later the same stored values are still shown, marked as outdated. Sources without expiry stay as they were.
@@ -130,9 +130,9 @@ test('stored weather is shown as valid inside its interval and as outdated after
   await page.reload();
   await openSaved(page);
   await expect(page.getByTestId('evidence-ev-weather-a')).toHaveAttribute('data-status', 'stale');
-  await expect(page.getByTestId('evidence-ev-weather-a')).toContainText('veraltet');
+  await expect(page.getByTestId('evidence-ev-weather-a')).toContainText('out of date');
   await expect(page.getByTestId('evidence-ev-route')).toHaveAttribute('data-status', 'ok');
   await expect(page.getByTestId('bulletin').locator('.card')).toHaveAttribute('data-status', 'stale');
   await expect(page.getByTestId('weather-stage-1')).toContainText('°C');
-  await expect(page.getByTestId('bulletin')).toContainText('Gefahrenstufe 2');
+  await expect(page.getByTestId('bulletin')).toContainText('Danger level 2');
 });

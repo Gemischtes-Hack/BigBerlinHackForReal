@@ -18,8 +18,8 @@ import {
 import { PROFILE_SAVED, SuppliesError, loadProfile, loadTourSupplies, requestGear, requestMeals } from './client.ts';
 import './supplies.css';
 
-const eur = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
-const num = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
+const eur = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' });
+const num = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
 const kg = (g: number) => `${num.format(g / 1000)} kg`;
 const host = (url: string) => {
   try {
@@ -30,13 +30,23 @@ const host = (url: string) => {
 };
 
 const STEP_LABEL: Record<string, string> = {
-  'Ausrüstung bestimmen': 'Ausrüstung für die Tour bestimmen',
-  'Produkte recherchieren': 'Aktuelle Produkte und Preise suchen',
-  recherchiert: 'Recherchiert',
-  'Energiebedarf berechnen': 'Energiebedarf pro Tag berechnen',
-  'Produkte suchen': 'Aktuelle Produkte suchen',
-  'Verpflegungsplan erstellen': 'Verpflegungsplan erstellen',
+  'Ausrüstung bestimmen': 'Working out gear for this tour',
+  'Produkte recherchieren': 'Searching current products and prices',
+  recherchiert: 'Researched',
+  'Energiebedarf berechnen': 'Working out daily energy needs',
+  'Produkte suchen': 'Searching current products',
+  'Verpflegungsplan erstellen': 'Building the meal plan',
 };
+
+// Display labels for German data values from @wander/supplies (values stay German as data).
+const TIER_LABEL: Record<string, string> = { Budget: 'Budget', Mittelklasse: 'Mid-range', Premium: 'Premium' };
+export const CATEGORY_LABEL: Record<string, string> = {
+  Schlafen: 'Sleeping', Kleidung: 'Clothing', Schuhe: 'Footwear', Rucksack: 'Backpack', Kochen: 'Cooking',
+  Navigation: 'Navigation', Sicherheit: 'Safety', Wasser: 'Water', Sonstiges: 'Other',
+};
+const SLOT_LABEL: Record<string, string> = { 'Frühstück': 'Breakfast', Unterwegs: 'On the trail', Mittag: 'Lunch', Abend: 'Dinner' };
+const SHOP_LABEL: Record<string, string> = { Supermarkt: 'Supermarket', 'Outdoor-Fachhandel': 'Outdoor shop', 'Unterwegs nachkaufen': 'Buy on the way' };
+const label = (map: Record<string, string>, value: string) => map[value] ?? value;
 
 type Run<T> = { state: 'idle' } | { state: 'running'; steps: { step: string; detail?: string }[] } | { state: 'done'; result: T } | { state: 'error'; error: SuppliesError };
 
@@ -72,7 +82,7 @@ function useRun<T>(start: (signal: AbortSignal, onProgress: (step: string, detai
       (error: unknown) => {
         if (abort.signal.aborted) return;
         controller.current = null;
-        setRun({ state: 'error', error: error instanceof SuppliesError ? error : new SuppliesError('failed', 'Unerwarteter Fehler. Bitte erneut versuchen.') });
+        setRun({ state: 'error', error: error instanceof SuppliesError ? error : new SuppliesError('failed', 'Something went wrong. Please try again.') });
       },
     );
   };
@@ -96,7 +106,7 @@ function Progress({ steps, label }: { steps: { step: string; detail?: string }[]
           ))}
         </ul>
       )}
-      <p className="sup-muted">Dauert meist 15 bis 40 Sekunden.</p>
+      <p className="sup-muted">Usually takes 15 to 40 seconds.</p>
     </div>
   );
 }
@@ -107,11 +117,11 @@ function ErrorBox({ error, retry }: { error: SuppliesError; retry: () => void })
       <p>{error.message}</p>
       {error.code === 'unauthenticated' ? (
         <a className="sup-button sup-button-quiet" href="/api/auth/login">
-          Anmelden
+          Sign in
         </a>
       ) : (
         <button type="button" className="sup-button sup-button-quiet" onClick={retry}>
-          Erneut versuchen
+          Try again
         </button>
       )}
     </div>
@@ -121,7 +131,7 @@ function ErrorBox({ error, retry }: { error: SuppliesError; retry: () => void })
 function CostLine({ cost }: { cost: RunCost }) {
   return (
     <p className="sup-cost">
-      {cost.geminiCalls} {cost.geminiCalls === 1 ? 'KI-Aufruf' : 'KI-Aufrufe'} · {cost.tavilySearches} {cost.tavilySearches === 1 ? 'Websuche' : 'Websuchen'}{cost.cachedSearches ? ` (+${cost.cachedSearches} aus dem Zwischenspeicher)` : ''} · {num.format(cost.ms / 1000)} s
+      {cost.geminiCalls} {cost.geminiCalls === 1 ? 'AI call' : 'AI calls'} · {cost.tavilySearches} {cost.tavilySearches === 1 ? 'web search' : 'web searches'}{cost.cachedSearches ? ` (+${cost.cachedSearches} from cache)` : ''} · {num.format(cost.ms / 1000)} s
     </p>
   );
 }
@@ -129,22 +139,22 @@ function CostLine({ cost }: { cost: RunCost }) {
 function Tier({ pick }: { pick: TierPick }) {
   return (
     <li className="sup-tier" data-tier={pick.tier}>
-      <span className="sup-tier-label">{pick.tier}</span>
+      <span className="sup-tier-label">{label(TIER_LABEL, pick.tier)}</span>
       <p className="sup-tier-name">
         {pick.brand && <span className="sup-tier-brand">{pick.brand}</span>} {pick.product}
       </p>
       <p className="sup-tier-price">
-        {pick.priceEur != null ? eur.format(pick.priceEur) : <span className="sup-muted">Preis nicht gefunden</span>}
+        {pick.priceEur != null ? eur.format(pick.priceEur) : <span className="sup-muted">Price not found</span>}
         {pick.priceEur != null && pick.priceUrl ? (
           <a className="sup-price-source" href={pick.priceUrl} target="_blank" rel="noopener noreferrer" title={pick.priceTitle}>
-            bei {host(pick.priceUrl)}
+            at {host(pick.priceUrl)}
           </a>
         ) : null}
       </p>
       {pick.why && <p className="sup-tier-why">{pick.why}</p>}
       <a className="sup-source" href={pick.sourceUrl} target="_blank" rel="noopener noreferrer" title={pick.sourceTitle}>
-        Quelle: {host(pick.sourceUrl)}
-        <span className="visually-hidden"> (öffnet in neuem Tab)</span>
+        Source: {host(pick.sourceUrl)}
+        <span className="visually-hidden"> (opens in new tab)</span>
       </a>
     </li>
   );
@@ -159,24 +169,24 @@ function MissingLine({ line }: { line: GearLine }) {
         <div>
           <p className="sup-gear-name">
             {line.name}
-            <span className="visually-hidden">: fehlt</span>
+            <span className="visually-hidden">: missing</span>
           </p>
           <p className="sup-muted">{line.why}</p>
         </div>
         <span className="sup-tags">
-          <span className="sup-tag">{line.category}</span>
+          <span className="sup-tag">{label(CATEGORY_LABEL, line.category)}</span>
           {line.optional && <span className="sup-tag sup-tag-soft">optional</span>}
-          {line.from === 'ki' && <span className="sup-tag sup-tag-ai">für diese Tour</span>}
+          {line.from === 'ki' && <span className="sup-tag sup-tag-ai">for this tour</span>}
         </span>
       </div>
       {r?.status === 'ok' ? (
-        <ul className="sup-tiers" aria-label={`Produktvorschläge für ${line.name}`}>
+        <ul className="sup-tiers" aria-label={`Product suggestions for ${line.name}`}>
           {r.picks.map((p) => (
             <Tier key={p.tier} pick={p} />
           ))}
         </ul>
       ) : r ? (
-        <p className="sup-research-note">{r.status === 'nicht-recherchiert' ? r.reason : `Keine belegbaren Produkte gefunden${r.reason ? `: ${r.reason}` : '.'}`}</p>
+        <p className="sup-research-note">{r.status === 'nicht-recherchiert' ? r.reason : `No sourced products found${r.reason ? `: ${r.reason}` : '.'}`}</p>
       ) : null}
     </li>
   );
@@ -193,11 +203,11 @@ function GearView({ result }: { result: GearResult }) {
       <div className="sup-stats">
         <div>
           <strong>{owned.length}</strong>
-          <span>vorhanden</span>
+          <span>owned</span>
         </div>
         <div>
           <strong>{missing.filter((l) => !l.optional).length}</strong>
-          <span>fehlen</span>
+          <span>missing</span>
         </div>
         <div>
           <strong>{missing.filter((l) => l.optional).length}</strong>
@@ -206,14 +216,14 @@ function GearView({ result }: { result: GearResult }) {
         {ownedWeight > 0 && (
           <div>
             <strong>{kg(ownedWeight)}</strong>
-            <span>eigenes Gear</span>
+            <span>own gear</span>
           </div>
         )}
       </div>
       {researched.length > 0 && (
         <section aria-labelledby="sup-missing">
           <h4 id="sup-missing" className="sup-h4">
-            Fehlt noch
+            Still missing
           </h4>
           <ul className="sup-gear">
             {researched.map((l) => (
@@ -225,7 +235,7 @@ function GearView({ result }: { result: GearResult }) {
       {later.length > 0 && (
         <section aria-labelledby="sup-later">
           <h4 id="sup-later" className="sup-h4">
-            {researched.length > 0 ? 'Ebenfalls sinnvoll' : 'Fehlt noch'}
+            {researched.length > 0 ? 'Also worth having' : 'Still missing'}
           </h4>
           <ul className="sup-later">
             {later.map((l) => (
@@ -233,17 +243,17 @@ function GearView({ result }: { result: GearResult }) {
                 <span className="sup-gear-name">{l.name}</span>
                 <span className="sup-muted">{l.why}</span>
                 {l.optional && <span className="sup-tag sup-tag-soft">optional</span>}
-                {l.from === 'ki' && <span className="sup-tag sup-tag-ai">für diese Tour</span>}
+                {l.from === 'ki' && <span className="sup-tag sup-tag-ai">for this tour</span>}
               </li>
             ))}
           </ul>
-          <p className="sup-muted">{later[0]!.research?.reason} Trag vorhandene Teile in „Mein Gear“ ein, dann rücken diese nach.</p>
+          <p className="sup-muted">{later[0]!.research?.reason} Add items you own to “My gear” and these will move up.</p>
         </section>
       )}
       {owned.length > 0 && (
         <section aria-labelledby="sup-owned">
           <h4 id="sup-owned" className="sup-h4">
-            Hast du schon
+            Already yours
           </h4>
           <ul className="sup-owned">
             {owned.map((l) => (
@@ -255,7 +265,7 @@ function GearView({ result }: { result: GearResult }) {
                   <span className="sup-gear-name">{l.name}</span>
                   <span className="sup-muted">
                     {' '}
-                    · dein {l.owned!.name}
+                    · your {l.owned!.name}
                     {l.owned!.weightG ? `, ${num.format(l.owned!.weightG)} g` : ''}
                   </span>
                 </span>
@@ -282,7 +292,7 @@ function MealsView({ result }: { result: MealsResult }) {
 
       <section aria-labelledby="sup-energy">
         <h4 id="sup-energy" className="sup-h4">
-          Energie pro Person
+          Energy per person
         </h4>
         <ul className="sup-balance">
           {balance.map((b) => {
@@ -291,23 +301,23 @@ function MealsView({ result }: { result: MealsResult }) {
             return (
               <li key={b.day} data-on-target={b.onTarget}>
                 <div className="sup-balance-head">
-                  <span className="sup-balance-day">Tag {b.day}</span>
+                  <span className="sup-balance-day">Day {b.day}</span>
                   <span>
-                    <strong>{num.format(b.plannedKcal)}</strong> von {num.format(b.needKcal)} kcal
+                    <strong>{num.format(b.plannedKcal)}</strong> of {num.format(b.needKcal)} kcal
                   </span>
                   <span className={b.onTarget ? 'sup-ok' : 'sup-warn'}>
                     {b.deviation >= 0 ? '+' : '−'}
                     {num.format(Math.abs(b.deviation * 100))} %
                   </span>
                 </div>
-                <div className="sup-bar" role="img" aria-label={`Geplant ${Math.round(ratio * 100)} Prozent des Bedarfs`}>
+                <div className="sup-bar" role="img" aria-label={`Planned ${Math.round(ratio * 100)} percent of need`}>
                   <span style={{ width: `${(ratio / 1.3) * 100}%` }} />
                   <i style={{ left: `${(1 / 1.3) * 100}%` }} aria-hidden="true" />
                 </div>
                 {e && (
                   <p className="sup-muted">
-                    Ruhe {num.format(e.restKcal)} + Wandern {num.format(e.hikeKcal)} kcal
-                    {e.carbsOnTrailG ? ` · unterwegs ${e.carbsOnTrailG.min}–${e.carbsOnTrailG.max} g Kohlenhydrate` : ''}
+                    Rest {num.format(e.restKcal)} + hiking {num.format(e.hikeKcal)} kcal
+                    {e.carbsOnTrailG ? ` · on the trail ${e.carbsOnTrailG.min}–${e.carbsOnTrailG.max} g carbs` : ''}
                   </p>
                 )}
               </li>
@@ -318,13 +328,13 @@ function MealsView({ result }: { result: MealsResult }) {
 
       <section aria-labelledby="sup-days">
         <h4 id="sup-days" className="sup-h4">
-          Mahlzeiten
+          Meals
         </h4>
         <div className="sup-days">
           {plan.days.map((d) => (
             <article key={d.day} className="sup-day">
               <header>
-                <h5>Tag {d.day}</h5>
+                <h5>Day {d.day}</h5>
                 <span className="sup-muted">{num.format(planTotals(d).kcal)} kcal</span>
               </header>
               {d.note && <p className="sup-day-note">{d.note}</p>}
@@ -334,7 +344,7 @@ function MealsView({ result }: { result: MealsResult }) {
                   if (!meal) return null;
                   return (
                     <div key={slot}>
-                      <dt>{slot}</dt>
+                      <dt>{label(SLOT_LABEL, slot)}</dt>
                       <dd>
                         <ul>
                           {meal.items.map((i, n) => (
@@ -342,7 +352,7 @@ function MealsView({ result }: { result: MealsResult }) {
                               <span>
                                 {i.name}
                                 {i.amount && <span className="sup-muted"> · {i.amount}</span>}
-                                {i.origin !== 'mitnehmen' && <span className="sup-origin">{i.origin === 'unterkunft' ? 'Unterkunft' : 'unterwegs'}</span>}
+                                {i.origin !== 'mitnehmen' && <span className="sup-origin">{i.origin === 'unterkunft' ? 'Lodging' : 'on the way'}</span>}
                               </span>
                               <span className="sup-kcal">{num.format(i.kcal)}</span>
                             </li>
@@ -360,16 +370,16 @@ function MealsView({ result }: { result: MealsResult }) {
 
       <section aria-labelledby="sup-shopping">
         <h4 id="sup-shopping" className="sup-h4">
-          Einkaufsliste{result.groupSize > 1 ? ` für ${result.groupSize} Personen` : ''}
+          Shopping list{result.groupSize > 1 ? ` for ${result.groupSize} people` : ''}
         </h4>
         <div className="sup-stats">
           <div>
             <strong>{kg(totals.carriedWeightG)}</strong>
-            <span>zu tragen ab Start</span>
+            <span>to carry from the start</span>
           </div>
           <div>
-            <strong>ca. {eur.format(totals.totalEur)}</strong>
-            <span>davon {eur.format(totals.confirmedEur)} mit Quelle</span>
+            <strong>approx. {eur.format(totals.totalEur)}</strong>
+            <span>{eur.format(totals.confirmedEur)} of it sourced</span>
           </div>
         </div>
         <div className="sup-shops">
@@ -377,8 +387,8 @@ function MealsView({ result }: { result: MealsResult }) {
             const items = plan.shopping.filter((s) => s.shop === shop);
             if (!items.length) return null;
             return (
-              <section key={shop} className="sup-shop" aria-label={shop}>
-                <h5>{shop}</h5>
+              <section key={shop} className="sup-shop" aria-label={label(SHOP_LABEL, shop)}>
+                <h5>{label(SHOP_LABEL, shop)}</h5>
                 <ul>
                   {items.map((s, n) => (
                     <li key={n}>
@@ -391,16 +401,16 @@ function MealsView({ result }: { result: MealsResult }) {
                             · {s.quantity}
                             {s.weightG ? ` · ${num.format(s.weightG)} g` : ''}
                           </span>
-                          {s.example && <span className="sup-shop-example">z. B. {s.example}</span>}
+                          {s.example && <span className="sup-shop-example">e.g. {s.example}</span>}
                         </span>
                       </label>
                       <span className="sup-shop-price">
                         {s.priceFrom === 'quelle' && s.sourceUrl ? (
-                          <a href={s.sourceUrl} target="_blank" rel="noopener noreferrer" title={`Preis laut ${host(s.sourceUrl)}`}>
+                          <a href={s.sourceUrl} target="_blank" rel="noopener noreferrer" title={`Price per ${host(s.sourceUrl)}`}>
                             {eur.format(s.priceEur)}
                           </a>
                         ) : (
-                          <span title="Schätzung">ca. {eur.format(s.priceEur)}</span>
+                          <span title="Estimate">approx. {eur.format(s.priceEur)}</span>
                         )}
                         {s.priceFrom !== 'quelle' && s.sourceUrl && (
                           <a className="sup-source" href={s.sourceUrl} target="_blank" rel="noopener noreferrer">
@@ -420,19 +430,19 @@ function MealsView({ result }: { result: MealsResult }) {
       {plan.fuel.length > 0 && (
         <section aria-labelledby="sup-fuel">
           <h4 id="sup-fuel" className="sup-h4">
-            Snacks, Riegel und Gels
+            Snacks, bars and gels
           </h4>
           <ul className="sup-fuel">
             {plan.fuel.map((f, n) => (
               <li key={n}>
                 <p className="sup-gear-name">
-                  {f.product} <span className="sup-muted">· {f.shop}</span>
+                  {f.product} <span className="sup-muted">· {label(SHOP_LABEL, f.shop)}</span>
                 </p>
                 <p>{f.why}</p>
-                <p className="sup-muted">Wann: {f.when}</p>
+                <p className="sup-muted">When: {f.when}</p>
                 {f.sourceUrl && (
                   <a className="sup-source" href={f.sourceUrl} target="_blank" rel="noopener noreferrer">
-                    Quelle: {host(f.sourceUrl)}
+                    Source: {host(f.sourceUrl)}
                   </a>
                 )}
               </li>
@@ -443,10 +453,10 @@ function MealsView({ result }: { result: MealsResult }) {
 
       <section aria-labelledby="sup-assumptions" className="sup-assumptions">
         <h4 id="sup-assumptions" className="sup-h4">
-          Hinweise und Annahmen
+          Notes and assumptions
         </h4>
         <ul className="sup-notes">
-          {[...plan.notes, ...result.assumptions, 'Der Bedarf ist eine Schätzung aus Körperdaten und Etappen; er kann rund 15 % abweichen. „ca.“-Preise sind Schätzungen, verlinkte Preise stehen so in der Quelle.'].map((n) => (
+          {[...plan.notes, ...result.assumptions, 'Energy need is an estimate from body data and stages; it can be off by about 15 %. “approx.” prices are estimates, linked prices are as listed at the source.'].map((n) => (
             <li key={n}>{n}</li>
           ))}
         </ul>
@@ -459,10 +469,10 @@ function MealsView({ result }: { result: MealsResult }) {
 function ProfilePrompt({ message }: { message: string }) {
   return (
     <div className="sup-prompt">
-      <p className="sup-gear-name">Für die Verpflegung fehlt noch etwas.</p>
-      <p>{message} Mit Gewicht und Größe rechnet Wander deinen Energiebedarf pro Tag aus und plant passende Mahlzeiten.</p>
+      <p className="sup-gear-name">Meal planning needs a bit more.</p>
+      <p>{message} With your weight and height, Wander works out your daily energy need and plans meals to match.</p>
       <a className="sup-button" href="#profil">
-        Profil ergänzen
+        Complete profile
       </a>
     </div>
   );
@@ -474,11 +484,11 @@ function RevisionControls({ label, comment, onComment, onRun, running }: {
   return (
     <div className="sup-revision">
       <label>
-        Änderungswunsch für {label} <span className="sup-muted">(optional)</span>
+        Changes to {label.toLowerCase()} <span className="sup-muted">(optional)</span>
         <textarea rows={2} maxLength={SUPPLY_COMMENT_LIMIT} value={comment} onChange={(event) => onComment(event.currentTarget.value)} disabled={running} />
       </label>
       <button type="button" className="sup-button sup-button-quiet" onClick={onRun} disabled={running}>
-        {comment.trim() ? `${label} anpassen` : `${label} neu planen`}
+        {comment.trim() ? `Adjust ${label.toLowerCase()}` : `Re-plan ${label.toLowerCase()}`}
       </button>
     </div>
   );
@@ -518,7 +528,7 @@ export function TripSupplies({ trip, routeId, snapshot }: { trip: TripSummary; r
         gear.restore(saved.gear);
         meals.restore(saved.meals);
       }, () => {
-        if (live) setLoadError('Gespeicherte Pläne konnten nicht geladen werden.');
+        if (live) setLoadError('Could not load saved plans.');
       }).finally(() => {
         if (live) setLoadingSaved(false);
       });
@@ -538,7 +548,7 @@ export function TripSupplies({ trip, routeId, snapshot }: { trip: TripSummary; r
     setTab(next);
     tabs.current[order.indexOf(next)]?.focus();
   };
-  if (loadingSaved) return <p role="status">Gespeicherte Pläne werden geladen …</p>;
+  if (loadingSaved) return <p role="status">Loading saved plans …</p>;
   if (loadError) return <ErrorBox error={new SuppliesError('load-failed', loadError)} retry={() => setLoadAttempt((attempt) => attempt + 1)} />;
 
   const nights = trip.days.filter((d) => d.overnight !== 'none').length;
@@ -546,15 +556,15 @@ export function TripSupplies({ trip, routeId, snapshot }: { trip: TripSummary; r
   const mealsError = meals.run.state === 'error' && meals.run.error.code === 'profile-incomplete' ? meals.run.error.message : null;
 
   return (
-    <section className="sup" aria-label={`Ausrüstung und Verpflegung: ${trip.title}`}>
+    <section className="sup" aria-label={`Gear and food: ${trip.title}`}>
       <header className="sup-head">
         <h3>{trip.title}</h3>
         <p className="sup-muted">
-          {trip.days.length} {trip.days.length === 1 ? 'Tag' : 'Tage'}
-          {nights ? ` · ${nights} ${nights === 1 ? 'Nacht' : 'Nächte'}` : ''} · {trip.groupSize} {trip.groupSize === 1 ? 'Person' : 'Personen'} · bis {num.format(Math.max(...trip.days.map((d) => d.maxElevationM)))} m
+          {trip.days.length} {trip.days.length === 1 ? 'day' : 'days'}
+          {nights ? ` · ${nights} ${nights === 1 ? 'night' : 'nights'}` : ''} · {trip.groupSize} {trip.groupSize === 1 ? 'person' : 'people'} · up to {num.format(Math.max(...trip.days.map((d) => d.maxElevationM)))} m
         </p>
       </header>
-      <div className="sup-tabs" role="tablist" aria-label="Bereich" onKeyDown={onKey}>
+      <div className="sup-tabs" role="tablist" aria-label="Section" onKeyDown={onKey}>
         {order.map((t, i) => (
           <button
             key={t}
@@ -569,7 +579,7 @@ export function TripSupplies({ trip, routeId, snapshot }: { trip: TripSummary; r
             tabIndex={tab === t ? 0 : -1}
             onClick={() => setTab(t)}
           >
-            {t === 'gear' ? 'Ausrüstung' : 'Verpflegung'}
+            {t === 'gear' ? 'Gear' : 'Food'}
           </button>
         ))}
       </div>
@@ -577,21 +587,21 @@ export function TripSupplies({ trip, routeId, snapshot }: { trip: TripSummary; r
       <div role="tabpanel" id={`${id}-panel-gear`} aria-labelledby={`${id}-tab-gear`} hidden={tab !== 'gear'} className="sup-panel">
         {!snapshot && gear.run.state === 'idle' && (
           <div className="sup-intro">
-            <p>Wander prüft, was diese Tour verlangt, hakt ab, was in „Mein Gear“ steht, und sucht für fehlende Teile aktuelle Produkte in drei Preisklassen, jeweils mit Quelle.</p>
+            <p>Wander checks what this tour needs, ticks off what is in “My gear”, and finds current products for missing items in three price ranges, each with a source.</p>
             <button type="button" className="sup-button" onClick={() => gear.go()}>
-              Ausrüstung prüfen
+              Check gear
             </button>
           </div>
         )}
-        {snapshot && !snapshot.gear && <p>Für diese Tour wurde keine Ausrüstungsliste heruntergeladen.</p>}
-        {gear.run.state === 'running' && <Progress steps={gear.run.steps} label="Ausrüstung prüfen" />}
+        {snapshot && !snapshot.gear && <p>No gear list was downloaded for this tour.</p>}
+        {gear.run.state === 'running' && <Progress steps={gear.run.steps} label="Checking gear" />}
         {gear.run.state === 'error' && <ErrorBox error={gear.run.error} retry={() => gear.go(gearComment)} />}
         {gear.last && (
           <>
-            {!snapshot && <RevisionControls label="Ausrüstung" comment={gearComment} onComment={setGearComment}
+            {!snapshot && <RevisionControls label="Gear" comment={gearComment} onComment={setGearComment}
               onRun={() => gear.go(gearComment)} running={gear.run.state === 'running'} />}
             <GearView result={gear.last} />
-            {gear.generatedAt && <p className="sup-muted">Stand {new Date(gear.generatedAt).toLocaleString('de-DE')}</p>}
+            {gear.generatedAt && <p className="sup-muted">As of {new Date(gear.generatedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23' })}</p>}
           </>
         )}
       </div>
@@ -603,21 +613,21 @@ export function TripSupplies({ trip, routeId, snapshot }: { trip: TripSummary; r
           <>
             {!snapshot && meals.run.state === 'idle' && (
               <div className="sup-intro">
-                <p>Aus deinem Profil und jeder Etappe rechnet Wander den Energiebedarf pro Tag und plant Frühstück, Unterwegs, Mittag und Abend, dazu eine Einkaufsliste für die Gruppe.</p>
+                <p>From your profile and each stage, Wander works out daily energy needs and plans breakfast, trail food, lunch and dinner, plus a shopping list for the group.</p>
                 <button type="button" className="sup-button" onClick={() => meals.go()}>
-                  Verpflegung planen
+                  Plan food
                 </button>
               </div>
             )}
-            {snapshot && !snapshot.meals && <p>Für diese Tour wurde kein Essensplan heruntergeladen.</p>}
-            {meals.run.state === 'running' && <Progress steps={meals.run.steps} label="Verpflegung planen" />}
+            {snapshot && !snapshot.meals && <p>No meal plan was downloaded for this tour.</p>}
+            {meals.run.state === 'running' && <Progress steps={meals.run.steps} label="Planning food" />}
             {meals.run.state === 'error' && <ErrorBox error={meals.run.error} retry={() => meals.go(mealsComment)} />}
             {meals.last && (
               <>
-                {!snapshot && <RevisionControls label="Verpflegung" comment={mealsComment} onComment={setMealsComment}
+                {!snapshot && <RevisionControls label="Food" comment={mealsComment} onComment={setMealsComment}
                   onRun={() => meals.go(mealsComment)} running={meals.run.state === 'running'} />}
                 <MealsView result={meals.last} />
-                {meals.generatedAt && <p className="sup-muted">Stand {new Date(meals.generatedAt).toLocaleString('de-DE')}</p>}
+                {meals.generatedAt && <p className="sup-muted">As of {new Date(meals.generatedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23' })}</p>}
               </>
             )}
           </>

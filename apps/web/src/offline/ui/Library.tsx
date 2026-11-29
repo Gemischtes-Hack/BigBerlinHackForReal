@@ -27,28 +27,28 @@ import { formatBytes, formatInstant, formatKm, formatMetres } from './format.ts'
 import { useOfflineValue, useOnline } from './useOffline.ts';
 
 export const REASON_TEXT: Record<TransferReason, string> = {
-  network: 'Verbindung unterbrochen oder Server nicht erreichbar.',
-  quota: 'Zu wenig Speicherplatz auf dem Gerät.',
-  integrity: 'Heruntergeladene Daten sind beschädigt, die Prüfsumme stimmt nicht.',
-  'invalid-manifest': 'Das Tourpaket passt nicht zu dieser App-Version.',
-  rights: 'Für eine Quelle dieses Pakets ist die Offline-Nutzung nicht bestätigt.',
-  aborted: 'Download abgebrochen.',
-  interrupted: 'Der Download wurde durch Schließen der App unterbrochen.',
-  storage: 'Das Gerät konnte die Daten nicht speichern.',
+  network: 'Connection lost or server unreachable.',
+  quota: 'Not enough storage on the device.',
+  integrity: 'Downloaded data is damaged: the checksum does not match.',
+  'invalid-manifest': 'The tour pack does not match this app version.',
+  rights: 'Offline use is not confirmed for one source in this pack.',
+  aborted: 'Download cancelled.',
+  interrupted: 'The download was interrupted because the app was closed.',
+  storage: 'The device could not store the data.',
 };
 
 function useInstallCatalogTour() {
   const startNotice = useStartNotice();
   return async (tour: CatalogTour, origin: SaveRequest['origin'], updating: boolean) => {
     if (isRunning(tour.tourId)) return;
-    const finish = startNotice(updating ? 'Offline-Karte wird aktualisiert …' : 'Offline-Karte wird geladen …');
+    const finish = startNotice(updating ? 'Updating offline map …' : 'Loading offline map …');
     try {
       const result = await saveTour(saveRequestFor(tour, origin));
       if (result.status === 'failed') finish(REASON_TEXT[result.reason], 'error');
-      else if (result.status === 'up-to-date') finish('Offline-Karte ist bereits aktuell');
-      else finish(updating ? 'Offline-Karte aktualisiert' : 'Download abgeschlossen');
+      else if (result.status === 'up-to-date') finish('Offline map is already up to date');
+      else finish(updating ? 'Offline map updated' : 'Download complete');
     } catch {
-      finish('Die Offline-Karte konnte nicht gespeichert werden.', 'error');
+      finish('The offline map could not be saved.', 'error');
     }
   };
 }
@@ -68,7 +68,7 @@ function ConfirmButton({ label, confirmLabel, onConfirm, testId }: { label: stri
         {confirmLabel}
       </button>
       <button type="button" className="button button--quiet" onClick={() => setArmed(false)}>
-        Abbrechen
+        Cancel
       </button>
     </span>
   );
@@ -87,14 +87,14 @@ function TransferNotice({ row, catalogTour }: { row: LibraryRow; catalogTour: Ca
     const total = progress?.bytesTotal ?? transfer.bytesTotal;
     return (
       <details className="notice" data-testid="transfer-running">
-        <summary>Download-Details</summary>
+        <summary>Download details</summary>
         <p>
-          {entry.active ? 'Aktualisierung wird geladen' : 'Tour wird gespeichert'}
-          {total ? `: ${formatBytes(done)} von ${formatBytes(total)}` : ' …'}
+          {entry.active ? 'Loading update' : 'Saving tour'}
+          {total ? `: ${formatBytes(done)} of ${formatBytes(total)}` : ' …'}
         </p>
-        {total ? <progress max={total} value={done} aria-label="Fortschritt des Downloads" /> : null}
+        {total ? <progress max={total} value={done} aria-label="Download progress" /> : null}
         <button type="button" className="button button--quiet" onClick={() => cancelDownload(entry.tourId)}>
-          Abbrechen
+          Cancel
         </button>
       </details>
     );
@@ -103,7 +103,7 @@ function TransferNotice({ row, catalogTour }: { row: LibraryRow; catalogTour: Ca
   if (transfer.state === 'downloading') {
     return (
       <div className="notice" role="status">
-        <p>Ein Download läuft in einem anderen Fenster.</p>
+        <p>A download is running in another window.</p>
       </div>
     );
   }
@@ -112,20 +112,20 @@ function TransferNotice({ row, catalogTour }: { row: LibraryRow; catalogTour: Ca
   return (
     <div className="notice notice--caution" role="status" data-testid="transfer-incomplete" data-reason={reason}>
       <p>
-        <strong>{entry.active ? 'Aktualisierung unvollständig.' : 'Download unvollständig.'}</strong> {REASON_TEXT[reason]}
+        <strong>{entry.active ? 'Update incomplete.' : 'Download incomplete.'}</strong> {REASON_TEXT[reason]}
         {transfer.explanation ? ` ${transfer.explanation}` : ''}
       </p>
       <p>
         {entry.active
-          ? `Geöffnet wird weiterhin die vollständige Version vom ${formatInstant(entry.active.installedAt)}.`
-          : 'Diese Tour ist noch nicht offline verfügbar.'}
+          ? `The complete version from ${formatInstant(entry.active.installedAt)} still opens.`
+          : 'This tour is not available offline yet.'}
       </p>
       <p className="meta">
-        Abgebrochen {formatInstant(transfer.updatedAt)}
-        {transfer.bytesTotal ? ` bei ${formatBytes(transfer.bytesDone)} von ${formatBytes(transfer.bytesTotal)}` : ''}
-        {transfer.manifest ? ` · unvollständige Paketversion ${transfer.manifest.packVersion}` : ''}
-        {transfer.failedAssetPath ? ` · Datei ${transfer.failedAssetPath}` : ''}
-        {reason === 'quota' && transfer.availableBytes !== undefined ? ` · frei laut Gerät: ${formatBytes(transfer.availableBytes)}` : ''}
+        Stopped {formatInstant(transfer.updatedAt)}
+        {transfer.bytesTotal ? ` at ${formatBytes(transfer.bytesDone)} of ${formatBytes(transfer.bytesTotal)}` : ''}
+        {transfer.manifest ? ` · incomplete pack version ${transfer.manifest.packVersion}` : ''}
+        {transfer.failedAssetPath ? ` · file ${transfer.failedAssetPath}` : ''}
+        {reason === 'quota' && transfer.availableBytes !== undefined ? ` · free per device: ${formatBytes(transfer.availableBytes)}` : ''}
       </p>
       <div className="actions">
         {catalogTour ? (
@@ -135,11 +135,11 @@ function TransferNotice({ row, catalogTour }: { row: LibraryRow; catalogTour: Ca
             data-testid="retry"
             onClick={() => void install(catalogTour, entry.origin, Boolean(entry.active))}
           >
-            Erneut versuchen
+            Try again
           </button>
         ) : null}
         <button type="button" className="button button--quiet" data-testid="discard" onClick={() => void dropTransfer(entry.tourId)}>
-          Verwerfen
+          Discard
         </button>
       </div>
     </div>
@@ -162,20 +162,20 @@ function SavedTour({ row, catalogTour, online, account, changedAt, deleteAccount
       {active ? (
         <>
           <p className="meta">
-            <span className="tag tag--ok">{health.state === 'complete' ? hasMap ? 'Heruntergeladen' : 'Tourdatei gespeichert' : 'Download unvollständig'}</span>
+            <span className="tag tag--ok">{health.state === 'complete' ? hasMap ? 'Downloaded' : 'Tour file saved' : 'Download incomplete'}</span>
           </p>
           <p className="meta">
-            Gespeichert {formatInstant(active.installedAt)} · Datenstand {formatInstant(active.manifest.createdAt)} · {formatBytes(active.manifest.totalBytes)} ·
-            Paketversion {active.manifest.packVersion}
+            Saved {formatInstant(active.installedAt)} · Data from {formatInstant(active.manifest.createdAt)} · {formatBytes(active.manifest.totalBytes)} ·
+            Pack version {active.manifest.packVersion}
           </p>
           {health.state === 'damaged' ? (
             <p className="notice notice--hazard" role="alert" data-testid="damaged">
-              {health.missing.length} Dateien dieser Tour fehlen auf dem Gerät. {online ? 'Bitte erneut speichern.' : 'Erneutes Speichern braucht eine Verbindung.'}
+              {health.missing.length} files of this tour are missing on the device. {online ? 'Please save again.' : 'Saving again needs a connection.'}
             </p>
           ) : null}
           {health.state === 'complete' && health.missingOptional.length > 0 ? (
             <p className="notice notice--caution" role="status" data-testid="optional-missing">
-              {health.missingOptional.length} ergänzende Dateien fehlen auf dem Gerät. Die Tour lässt sich öffnen.
+              {health.missingOptional.length} optional files are missing on the device. The tour still opens.
             </p>
           ) : null}
         </>
@@ -184,19 +184,19 @@ function SavedTour({ row, catalogTour, online, account, changedAt, deleteAccount
       <TransferNotice row={row} catalogTour={catalogTour} />
 
       <div className="actions">
-        {(health.state === 'complete' || accountRoute && online) && <a className="button button--primary" href={fieldHash(entry.tourId)}><ActionIcon kind="start" /> Starten</a>}
-        {accountRoute && online && <a className="button" href={mapHash(entry.tourId)}>Tour ansehen</a>}
+        {(health.state === 'complete' || accountRoute && online) && <a className="button button--primary" href={fieldHash(entry.tourId)}><ActionIcon kind="start" /> Start</a>}
+        {accountRoute && online && <a className="button" href={mapHash(entry.tourId)}>View tour</a>}
         {active ? (
           <a className="tour-offline-link" href={offlineMapHash(entry.tourId)} data-testid="open">
-            <ActionIcon kind="map" /> {hasMap ? 'Offline-Karte ansehen' : 'Offline-Details ansehen'}
+            <ActionIcon kind="map" /> {hasMap ? 'View offline map' : 'View offline details'}
           </a>
         ) : null}
         {active && catalogTour && online && !busy && entry.transfer?.state !== 'failed' ? (
-          <button type="button" className="download-icon" data-testid="refresh" aria-label="Download aktualisieren" title="Download aktualisieren"
+          <button type="button" className="download-icon" data-testid="refresh" aria-label="Update download" title="Update download"
             onClick={() => void install(catalogTour, entry.origin, true)}><ActionIcon kind="update" /></button>
         ) : null}
         {accountRoute ? <DownloadAction tourId={entry.tourId} accountChangedAt={changedAt} /> : active && !busy ? (
-          <ConfirmButton label="Download entfernen" confirmLabel="Vom Gerät löschen" onConfirm={() => void removeTour(entry.tourId)} testId="delete" />
+          <ConfirmButton label="Remove download" confirmLabel="Delete from device" onConfirm={() => void removeTour(entry.tourId)} testId="delete" />
         ) : null}
       </div>
       <div className="actions">
@@ -204,10 +204,10 @@ function SavedTour({ row, catalogTour, online, account, changedAt, deleteAccount
         {active && <SavedTourBriefingButton tourId={entry.tourId} title={entry.title} />}
       </div>
       {account && online && <details className="tour-library-manage">
-        <summary>Verwalten</summary>
-        <ConfirmButton label="Tour löschen" confirmLabel="Tour löschen" onConfirm={deleteAccount} />
+        <summary>Manage</summary>
+        <ConfirmButton label="Delete tour" confirmLabel="Delete tour" onConfirm={deleteAccount} />
       </details>}
-      {updateAvailable && !entry.transfer ? <p className="meta">Neuer Datenstand verfügbar: {formatInstant(catalogTour.createdAt)}.</p> : null}
+      {updateAvailable && !entry.transfer ? <p className="meta">Newer data available: {formatInstant(catalogTour.createdAt)}.</p> : null}
     </li>
   );
 }
@@ -238,18 +238,18 @@ export function Library() {
   return (
     <main className="page">
       <section aria-labelledby="saved-heading">
-        <h2 id="saved-heading">Gespeicherte Touren</h2>
+        <h2 id="saved-heading">Saved tours</h2>
         {saved.error && <p role="status" className="notice">{saved.error}</p>}
         {failure && <p role="alert" className="notice notice--hazard">{failure}</p>}
         {library.error ? (
           <p className="notice notice--hazard" role="alert">
-            Die Bibliothek konnte nicht gelesen werden: {library.error}
+            The library could not be read: {library.error}
           </p>
         ) : null}
-        {!ready ? <p className="empty" role="status">Touren werden geladen …</p> : null}
+        {!ready ? <p className="empty" role="status">Loading tours …</p> : null}
         {ready && merged.length === 0 && !library.error ? (
           <p className="empty" data-testid="library-empty">
-            Noch keine Tour gespeichert.
+            No tour saved yet.
           </p>
         ) : null}
         <ul className="cards" data-testid="library">
@@ -259,8 +259,8 @@ export function Library() {
                 <h3>{title}</h3>
                 {online ? <>
                   <div className="actions">
-                    <a className="button button--primary" href={fieldHash(id)}><ActionIcon kind="start" /> Starten</a>
-                    <a className="button" href={mapHash(id)}>Tour ansehen</a>
+                    <a className="button button--primary" href={fieldHash(id)}><ActionIcon kind="start" /> Start</a>
+                    <a className="button" href={mapHash(id)}>View tour</a>
                     <DownloadAction tourId={id} />
                   </div>
                   <div className="actions">
@@ -268,23 +268,23 @@ export function Library() {
                     <SavedTourBriefingButton tourId={id} title={title} />
                   </div>
                   <details className="tour-library-manage">
-                    <summary>Verwalten</summary>
-                    <ConfirmButton label="Tour löschen" confirmLabel="Tour löschen" onConfirm={() => deleteSaved(id)} />
+                    <summary>Manage</summary>
+                    <ConfirmButton label="Delete tour" confirmLabel="Delete tour" onConfirm={() => deleteSaved(id)} />
                   </details>
-                </> : <p className="meta">Für diese Tour ist eine Verbindung nötig.</p>}
+                </> : <p className="meta">This tour needs a connection.</p>}
               </li>)}
         </ul>
       </section>
 
       {ready && <>
       <details className="example-tours">
-        <summary>Beispieltouren</summary>
+        <summary>Example tours</summary>
         {catalog.error ? (
           <p className="notice" role="status" data-testid="catalog-unreachable">
-            Der Katalog ist gerade nicht erreichbar. Gespeicherte Touren bleiben verfügbar.
+            The catalogue is unreachable right now. Saved tours stay available.
           </p>
         ) : null}
-        {!catalog.error && !catalog.loading && notSaved.length === 0 ? <p className="empty">Alle vorbereiteten Touren sind gespeichert.</p> : null}
+        {!catalog.error && !catalog.loading && notSaved.length === 0 ? <p className="empty">All prepared tours are saved.</p> : null}
         <ul className="cards" data-testid="catalog">
           {catalog.error
             ? null
@@ -294,9 +294,9 @@ export function Library() {
                   <p className="meta">
                     {tour.distanceM !== undefined ? `${formatKm(tour.distanceM)} · ` : ''}
                     {tour.ascentM !== undefined ? `↑ ${formatMetres(tour.ascentM)} · ` : ''}
-                    {formatBytes(tour.bytes)} · Datenstand {formatInstant(tour.createdAt)}
+                    {formatBytes(tour.bytes)} · Data from {formatInstant(tour.createdAt)}
                   </p>
-                  {tour.synthetic ? <p className="meta">Synthetisches Beispiel, nicht zur Navigation.</p> : null}
+                  {tour.synthetic ? <p className="meta">Synthetic example, not for navigation.</p> : null}
                   <div className="actions">
                     <button
                       type="button"
@@ -304,7 +304,7 @@ export function Library() {
                       data-testid="save"
                       onClick={() => void install(tour, 'prepared', false)}
                     >
-                      Für unterwegs speichern
+                      Save for the trail
                     </button>
                   </div>
                 </li>
@@ -313,19 +313,19 @@ export function Library() {
       </details>
 
       <section aria-labelledby="storage-heading">
-        <h2 id="storage-heading">Speicher</h2>
+        <h2 id="storage-heading">Storage</h2>
         <p className="meta" data-testid="storage">
           {device.value?.usageBytes !== undefined && device.value.quotaBytes !== undefined
-            ? `Belegt ${formatBytes(device.value.usageBytes)} von ${formatBytes(device.value.quotaBytes)}, die der Browser dieser App zugesteht.`
-            : 'Dieser Browser nennt keine Speicherwerte.'}{' '}
+            ? `Using ${formatBytes(device.value.usageBytes)} of the ${formatBytes(device.value.quotaBytes)} the browser allows this app.`
+            : 'This browser does not report storage figures.'}{' '}
           {device.value?.persisted === true
-            ? 'Der Browser hat zugesagt, gespeicherte Touren nicht selbst zu entfernen.'
-            : 'Der Browser kann gespeicherte Touren bei Platzmangel entfernen.'}
+            ? 'The browser has promised not to remove saved tours on its own.'
+            : 'The browser may remove saved tours when space runs low.'}
         </p>
-        <p className="meta">Heruntergeladene Touren lassen sich auf diesem Gerät ohne Verbindung öffnen.</p>
+        <p className="meta">Downloaded tours open on this device without a connection.</p>
         {rows.length > 0 ? (
           <div className="actions">
-            <ConfirmButton label="Alle Offline-Daten löschen" confirmLabel="Alles vom Gerät löschen" onConfirm={() => void removeAllTours()} testId="delete-all" />
+            <ConfirmButton label="Delete all offline data" confirmLabel="Delete all from device" onConfirm={() => void removeAllTours()} testId="delete-all" />
           </div>
         ) : null}
       </section>

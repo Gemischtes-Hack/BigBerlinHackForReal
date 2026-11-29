@@ -28,8 +28,8 @@ test('partial payload: the tour is returned together with what is missing', () =
   assert.deepEqual(
     result.gaps.map((gap) => [gap.evidenceId, gap.status, gap.extent, gap.label]),
     [
-      ['ev-weather-a', 'ok', 'partial', 'teilweise geprüft'],
-      ['ev-weather-b', 'unavailable', 'none', 'nicht geprüft'],
+      ['ev-weather-a', 'ok', 'partial', 'partly checked'],
+      ['ev-weather-b', 'unavailable', 'none', 'not checked'],
     ],
   );
   const [partial, unavailable] = result.gaps;
@@ -48,7 +48,7 @@ test('incompatible payload: a future major version is explained and not read', (
   assert.deepEqual(result.incompatibility.supported, { schema: 'wander.tour', schemaVersion: TOUR_SCHEMA_VERSION });
   assert.equal(
     result.incompatibility.explanation,
-    'Diese Tour wurde mit Schema-Version 2.0.0 gespeichert. Diese App liest Version 1.x. Bitte die App aktualisieren.',
+    'This tour was saved with schema version 2.0.0. This app reads version 1.x. Please update the app.',
   );
 });
 
@@ -86,7 +86,7 @@ test('stale, unsupported-region and unchecked sources stay distinguishable', () 
   const staleResult = parseTour(stale);
   assert.equal(staleResult.outcome, 'partial');
   assert.deepEqual(staleResult.outcome === 'partial' && staleResult.gaps.map((gap) => [gap.status, gap.label]), [
-    ['stale', 'veraltet'],
+    ['stale', 'out of date'],
   ]);
 
   for (const status of ['unsupported_region', 'not_checked'] as const) {
@@ -105,7 +105,7 @@ test('stale, unsupported-region and unchecked sources stay distinguishable', () 
     const result = parseTour(tour);
     assert.equal(result.outcome, 'partial');
     assert.deepEqual(result.outcome === 'partial' && result.gaps.map((gap) => [gap.status, gap.label, gap.model?.id]), [
-      [status, 'nicht geprüft', 'example-model-b'],
+      [status, 'not checked', 'example-model-b'],
     ]);
   }
 });
@@ -219,7 +219,7 @@ test('pack manifest: incompatible and invalid documents are told apart', () => {
   assert.equal(future.outcome, 'incompatible');
   assert.equal(
     future.outcome === 'incompatible' && future.incompatibility.explanation,
-    'Dieses Offline-Paket wurde mit Schema-Version 3.1.0 gespeichert. Diese App liest Version 1.x. Bitte die App aktualisieren.',
+    'This offline pack was saved with schema version 3.1.0. This app reads version 1.x. Please update the app.',
   );
 
   const sha256 = 'a'.repeat(64);

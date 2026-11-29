@@ -2,10 +2,10 @@
 export type Overnight = 'hut' | 'tent' | 'hotel' | 'none';
 
 export const OVERNIGHT_LABEL: Record<Overnight, string> = {
-  hut: 'Hütte',
-  tent: 'Zelt',
-  hotel: 'Hotel/Unterkunft',
-  none: 'keine (Tagestour oder letzte Etappe)',
+  hut: 'Hut',
+  tent: 'Tent',
+  hotel: 'Hotel/guesthouse',
+  none: 'none (day hike or last stage)',
 };
 
 export interface TripDay {
@@ -63,20 +63,20 @@ const text = (value: unknown, max = 120): string | undefined =>
   typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : undefined;
 
 /**
- * Checks a trip coming from a browser. Returns the trip or a German reason.
+ * Checks a trip coming from a browser. Returns the trip or a reason.
  * At most 21 days; numbers outside plausible ranges are rejected, not clamped.
  */
 export function parseTrip(raw: unknown): { ok: true; trip: TripSummary } | { ok: false; reason: string } {
-  if (!raw || typeof raw !== 'object') return { ok: false, reason: 'Keine Tour übergeben.' };
+  if (!raw || typeof raw !== 'object') return { ok: false, reason: 'No tour provided.' };
   const src = raw as Record<string, unknown>;
   const title = text(src['title']) ?? 'Tour';
   const region = text(src['region']) ?? '';
   const startDate = typeof src['startDate'] === 'string' && DATE.test(src['startDate']) ? src['startDate'] : undefined;
-  if (!startDate) return { ok: false, reason: 'Startdatum fehlt oder ist nicht im Format JJJJ-MM-TT.' };
+  if (!startDate) return { ok: false, reason: 'Start date is missing or not in YYYY-MM-DD format.' };
   const groupSize = num(src['groupSize'], 1, 30);
-  if (groupSize === undefined || !Number.isInteger(groupSize)) return { ok: false, reason: 'Gruppengröße muss zwischen 1 und 30 liegen.' };
+  if (groupSize === undefined || !Number.isInteger(groupSize)) return { ok: false, reason: 'Group size must be between 1 and 30.' };
   const rawDays = Array.isArray(src['days']) ? src['days'] : [];
-  if (rawDays.length === 0 || rawDays.length > 21) return { ok: false, reason: 'Die Tour braucht 1 bis 21 Tage.' };
+  if (rawDays.length === 0 || rawDays.length > 21) return { ok: false, reason: 'The tour needs 1 to 21 days.' };
   const days: TripDay[] = [];
   for (const [index, entry] of rawDays.entries()) {
     const d = (entry ?? {}) as Record<string, unknown>;
@@ -87,13 +87,13 @@ export function parseTrip(raw: unknown): { ok: true; trip: TripSummary } | { ok:
     const maxElevationM = num(d['maxElevationM'], -500, 9000);
     const overnight = OVERNIGHTS.find((o) => o === d['overnight']);
     if (km === undefined || ascentM === undefined || descentM === undefined || hours === undefined || maxElevationM === undefined || !overnight) {
-      return { ok: false, reason: `Tag ${index + 1}: Strecke, Höhenmeter, Gehzeit, höchster Punkt oder Übernachtung fehlen oder sind unplausibel.` };
+      return { ok: false, reason: `Day ${index + 1}: distance, ascent/descent, walking time, high point or overnight stay is missing or implausible.` };
     }
     days.push({
       day: index + 1,
       date: typeof d['date'] === 'string' && DATE.test(d['date']) ? d['date'] : startDate,
-      fromName: text(d['fromName']) ?? `Start Tag ${index + 1}`,
-      toName: text(d['toName']) ?? `Ziel Tag ${index + 1}`,
+      fromName: text(d['fromName']) ?? `Start day ${index + 1}`,
+      toName: text(d['toName']) ?? `End day ${index + 1}`,
       km,
       ascentM,
       descentM,
@@ -116,18 +116,18 @@ export function parseTrip(raw: unknown): { ok: true; trip: TripSummary } | { ok:
 export function describeTrip(trip: TripSummary): string {
   const c = trip.conditions ?? {};
   const flags = [
-    c.minTempC !== undefined ? `Tiefsttemperatur ${c.minTempC} °C` : '',
-    c.maxTempC !== undefined ? `Höchsttemperatur ${c.maxTempC} °C` : '',
-    c.wet ? 'nass/Regen erwartet' : '',
-    c.snow ? 'Schnee möglich' : '',
-    c.glacier ? 'Gletscher' : '',
-    c.viaFerrata ? 'Klettersteig' : '',
+    c.minTempC !== undefined ? `Low ${c.minTempC} °C` : '',
+    c.maxTempC !== undefined ? `High ${c.maxTempC} °C` : '',
+    c.wet ? 'wet/rain expected' : '',
+    c.snow ? 'snow possible' : '',
+    c.glacier ? 'glacier' : '',
+    c.viaFerrata ? 'via ferrata' : '',
   ].filter(Boolean);
   const lines = trip.days.map(
     (d) =>
-      `Tag ${d.day} (${d.date}): ${d.fromName} → ${d.toName}, ${d.km} km, ↑${d.ascentM} m, ↓${d.descentM} m, ${d.hours} h Gehzeit, höchster Punkt ${d.maxElevationM} m, Übernachtung: ${OVERNIGHT_LABEL[d.overnight]}`,
+      `Day ${d.day} (${d.date}): ${d.fromName} → ${d.toName}, ${d.km} km, ↑${d.ascentM} m, ↓${d.descentM} m, ${d.hours} h walking, high point ${d.maxElevationM} m, overnight: ${OVERNIGHT_LABEL[d.overnight]}`,
   );
-  return [`Tour: ${trip.title}${trip.region ? ` (${trip.region})` : ''}, Start ${trip.startDate}, ${trip.groupSize} Person(en)`, ...lines, `Bedingungen: ${flags.join(', ') || 'keine Angaben'}`].join('\n');
+  return [`Tour: ${trip.title}${trip.region ? ` (${trip.region})` : ''}, start ${trip.startDate}, ${trip.groupSize} person(s)`, ...lines, `Conditions: ${flags.join(', ') || 'not given'}`].join('\n');
 }
 
 export const maxElevation = (trip: TripSummary) => Math.max(...trip.days.map((d) => d.maxElevationM));

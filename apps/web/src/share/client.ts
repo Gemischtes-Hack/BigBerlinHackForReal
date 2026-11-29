@@ -41,11 +41,11 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
     const headers = init.body === undefined ? init.headers : { 'content-type': 'application/json', ...init.headers };
     response = await fetch(`${API}${path}`, { credentials: 'same-origin', cache: 'no-store', ...init, ...(headers ? { headers } : {}) });
   } catch {
-    throw new Error('Keine Verbindung. Teilen und Melden brauchen Netz.');
+    throw new Error('No connection. Sharing and check-in need a network.');
   }
   if (response.status === 204) return undefined as T;
   const body = (await response.json().catch(() => ({}))) as T & { message?: string; error?: string };
-  if (!response.ok) throw Object.assign(new Error(body.message ?? body.error ?? `Fehler ${response.status}`), { status: response.status });
+  if (!response.ok) throw Object.assign(new Error(body.message ?? body.error ?? `Error ${response.status}`), { status: response.status });
   return body;
 }
 

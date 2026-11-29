@@ -1,12 +1,12 @@
 import { localTime } from '@wander/contracts';
 
-/** German formatting. Tour times use the route's zone; device events use the device's zone. */
+/** en-GB formatting. Tour times use the route's zone; device events use the device's zone. */
 
-const numberFormat = (digits: number) => new Intl.NumberFormat('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const numberFormat = (digits: number) => new Intl.NumberFormat('en-GB', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
-/** Decimal comma, at most one fraction digit. */
+/** Decimal point, at most one fraction digit. */
 export function formatNumber(value: number): string {
-  return new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 }).format(value);
+  return new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 }).format(value);
 }
 
 export function formatBytes(bytes: number): string {
@@ -24,15 +24,16 @@ export function formatMetres(metres: number): string {
   return `${numberFormat(0).format(metres)} m`;
 }
 
-/** Date and time with the zone abbreviation, e.g. „17.10.2026, 07:30 MESZ“. */
+/** Date and time with the zone abbreviation, e.g. 17/10/2026, 07:30 CEST. */
 export function formatInstant(instant: string | undefined, timeZone?: string): string {
-  if (!instant || Number.isNaN(Date.parse(instant))) return 'unbekannt';
-  return new Intl.DateTimeFormat('de-DE', {
+  if (!instant || Number.isNaN(Date.parse(instant))) return 'unknown';
+  return new Intl.DateTimeFormat('en-GB', {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    hourCycle: 'h23',
     timeZoneName: 'short',
     ...(timeZone ? { timeZone } : {}),
   }).format(new Date(instant));
@@ -44,14 +45,14 @@ export function formatClock(instant: string, timeZone: string): string {
 }
 
 export function zoneAbbreviation(instant: string, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat('de-DE', { timeZone, timeZoneName: 'short' }).formatToParts(new Date(instant));
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone, timeZoneName: 'short' }).formatToParts(new Date(instant));
   return parts.find((part) => part.type === 'timeZoneName')?.value ?? timeZone;
 }
 
-/** „vor 3 Stunden“, „in 2 Tagen“. */
+/** "3 hours ago", "in 2 days". */
 export function formatAge(ms: number | undefined): string {
-  if (ms === undefined) return 'Alter unbekannt';
-  const relative = new Intl.RelativeTimeFormat('de-DE', { numeric: 'always' });
+  if (ms === undefined) return 'age unknown';
+  const relative = new Intl.RelativeTimeFormat('en-GB', { numeric: 'always' });
   const minutes = Math.round(ms / 60_000);
   if (Math.abs(minutes) < 60) return relative.format(-minutes, 'minute');
   const hours = Math.round(minutes / 60);

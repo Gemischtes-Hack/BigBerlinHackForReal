@@ -56,9 +56,9 @@ export function registerBriefingRoutes(app: FastifyInstance, deps: BriefingDeps)
     { bodyLimit: 8 * 1024 * 1024, schema: { body: { type: 'object', required: ['tour'] } } },
     async (request, reply) => {
       const parsed = parseTour(request.body.tour);
-      if (parsed.outcome !== 'complete' && parsed.outcome !== 'partial') return reply.code(422).send({ error: 'Tour nicht lesbar' });
+      if (parsed.outcome !== 'complete' && parsed.outcome !== 'partial') return reply.code(422).send({ error: 'Tour not readable' });
       const tour = parsed.tour;
-      const lang: BriefingLang = request.body.lang === 'en' ? 'en' : 'de';
+      const lang: BriefingLang = request.body.lang === 'de' ? 'de' : 'en';
       const now = toInstant(deps.now());
       const prepared = prepareBriefing(tour, { lang, now, bulletin: readBulletin(request.body.bulletin) });
       // A client that reads NDJSON gets the template at once and the rephrased text when Gemini answers.
@@ -66,13 +66,13 @@ export function registerBriefingRoutes(app: FastifyInstance, deps: BriefingDeps)
       if (streaming) {
         reply.hijack();
         reply.raw.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' });
-        const draft = assembleBriefing(tour, prepared, { generatedAt: now, sentences: templateSentences(prepared.facts), method: 'template', model: null, fallbackReason: deps.config.geminiKey ? 'Entwurf, Gemini formuliert noch' : 'Gemini nicht konfiguriert' });
+        const draft = assembleBriefing(tour, prepared, { generatedAt: now, sentences: templateSentences(prepared.facts), method: 'template', model: null, fallbackReason: deps.config.geminiKey ? 'Draft, Gemini is still rewording' : 'Gemini not configured' });
         reply.raw.write(`${JSON.stringify({ type: 'draft', briefing: draft })}\n`);
       }
 
       let sentences: BriefingSentence[] = templateSentences(prepared.facts);
       let method: TourBriefing['method'] = 'template';
-      let fallbackReason: string | null = 'Gemini nicht konfiguriert';
+      let fallbackReason: string | null = 'Gemini not configured';
       if (deps.config.geminiKey) {
         try {
           const { system, prompt } = rephrasePrompt(prepared);
@@ -82,9 +82,9 @@ export function registerBriefingRoutes(app: FastifyInstance, deps: BriefingDeps)
             sentences = checked.sentences;
             method = 'gemini';
             fallbackReason = null;
-          } else fallbackReason = `Umformulierung verworfen: ${checked.reason}`;
+          } else fallbackReason = `Rewording rejected: ${checked.reason}`;
         } catch (error) {
-          fallbackReason = `Gemini nicht verfügbar: ${(error as Error).message}`.slice(0, 200);
+          fallbackReason = `Gemini unavailable: ${(error as Error).message}`.slice(0, 200);
         }
       }
       const briefing = assembleBriefing(tour, prepared, {
@@ -109,7 +109,7 @@ export function registerBriefingRoutes(app: FastifyInstance, deps: BriefingDeps)
   app.get<{ Params: { id: string } }>('/tours/:id/briefing', async (request, reply) => {
     if (!request.account) return reply.code(401).send({ error: 'unauthenticated' });
     const id = request.params.id;
-    if (!isRouteId(id) || !await tours.get(request.account.id, id)) return reply.code(404).send({ error: 'Tour nicht gefunden' });
+    if (!isRouteId(id) || !await tours.get(request.account.id, id)) return reply.code(404).send({ error: 'Tour not found' });
     return reply.header('cache-control', 'no-store').send({ briefings: await tours.briefings(request.account.id, id) });
   });
 }

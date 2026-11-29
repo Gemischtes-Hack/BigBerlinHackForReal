@@ -25,8 +25,8 @@ describe('reading tour documents', () => {
     expect(loaded.ok).toBe(false);
     if (loaded.ok) return;
     expect(loaded.problem.kind).toBe('incompatible');
-    expect(loaded.problem.explanation).toMatch(/Version/);
-    expect(loaded.problem.details.join(' ')).toContain(`Unterstützt: wander.tour ${TOUR_SCHEMA_VERSION}`);
+    expect(loaded.problem.explanation).toMatch(/version/i);
+    expect(loaded.problem.details.join(' ')).toContain(`Supported: wander.tour ${TOUR_SCHEMA_VERSION}`);
   });
 
   it('reports a document that breaks the contract, with paths, and never throws', () => {

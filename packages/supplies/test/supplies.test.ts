@@ -44,7 +44,7 @@ test('parseTrip accepts the integrator shape and rejects implausible days', () =
 test('sanitizeProfile keeps known answers in range only', () => {
   const p = sanitizeProfile({ weightKg: 72, heightCm: 500, diet: 'vegan', fitness: 'superhuman', allergies: '  Nüsse ', hack: 'x' });
   assert.deepEqual(p, { weightKg: 72, diet: 'vegan', allergies: 'Nüsse' });
-  assert.match(missingForEnergy(p) ?? '', /Körpergröße/);
+  assert.match(missingForEnergy(p) ?? '', /height/);
   assert.equal(missingForEnergy({ weightKg: 72, heightCm: 180 }), null);
 });
 
@@ -59,7 +59,7 @@ test('energy: Mifflin-St Jeor × 1.3 plus walking with a 7 kg pack without tent'
   assert.deepEqual(e.days[0]!.carbsOnTrailG, { min: 120, max: 240 });
   const tent = estimateEnergy({ weightKg: 70, heightCm: 175 }, { ...trip, days: trip.days.map((d) => ({ ...d, overnight: 'tent' as const })) });
   assert.equal(tent.packKg, 12);
-  assert.ok(tent.assumptions.some((a) => a.includes('35 Jahren')));
+  assert.ok(tent.assumptions.some((a) => a.includes('35 years')));
 });
 
 test('base gear rules follow hut, rain and height; owned items are matched by category and name', () => {

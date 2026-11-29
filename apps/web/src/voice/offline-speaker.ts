@@ -15,6 +15,6 @@ export function registerOfflineSpeaker(speaker: OfflineSpeaker | null): void {
   registered = speaker;
 }
 
-export function offlineSpeaker(lang: 'de' | 'en'): OfflineSpeaker | null {
+export function offlineSpeaker(lang: 'de' | 'en' = 'en'): OfflineSpeaker | null {
   return registered?.langs.includes(lang) ? registered : null;
 }

@@ -3,26 +3,26 @@ import type { Poi, PoiKind } from '@wander/contracts';
 import './poi.css';
 
 /**
- * Places along the route: one small line icon per kind, a German label and
+ * Places along the route: one small line icon per kind, a label and
  * the facts the source states. Used by the map workspace, the planner map
  * legend and the offline tour screen, so a place reads the same everywhere.
  */
 
 export const POI_LABEL: Record<PoiKind, string> = {
-  hut: 'Hütte',
-  shelter: 'Unterstand',
-  water: 'Wasserstelle',
-  spring: 'Quelle',
-  peak: 'Gipfel',
-  viewpoint: 'Aussichtspunkt',
-  saddle: 'Sattel',
-  toilet: 'Toilette',
-  transport: 'Haltestelle',
-  restaurant: 'Einkehr',
-  campsite: 'Zeltplatz',
-  parking: 'Parkplatz',
-  shop: 'Laden',
-  emergency_phone: 'Notruftelefon',
+  hut: 'Hut',
+  shelter: 'Shelter',
+  water: 'Water point',
+  spring: 'Spring',
+  peak: 'Summit',
+  viewpoint: 'Viewpoint',
+  saddle: 'Pass',
+  toilet: 'Toilet',
+  transport: 'Stop',
+  restaurant: 'Restaurant',
+  campsite: 'Campsite',
+  parking: 'Parking',
+  shop: 'Shop',
+  emergency_phone: 'Emergency phone',
 };
 
 /** Lower comes first when markers would overlap on the map. */
@@ -140,16 +140,16 @@ export function PoiIcon({ kind, size = 16, ...rest }: SVGProps<SVGSVGElement> & 
 /** Name as the map gives it, else the kind. */
 export const poiTitle = (poi: Pick<Poi, 'name' | 'kind'>): string => poi.name ?? POI_LABEL[poi.kind];
 
-const kmFormat = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const whole = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
+const kmFormat = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const whole = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
 
-/** "km 2,4" along the stage. */
+/** "km 2.4" along the stage. */
 export const poiKm = (distanceM: number): string => `km ${kmFormat.format(distanceM / 1000)}`;
 
 /** Straight-line distance from the route, honest about being a lower bound for the walk. */
 export function offRouteText(offRouteM: number): string {
-  if (offRouteM < 30) return 'direkt am Weg';
-  return `${whole.format(Math.round(offRouteM / 10) * 10)} m neben der Route (Luftlinie)`;
+  if (offRouteM < 30) return 'right on the trail';
+  return `${whole.format(Math.round(offRouteM / 10) * 10)} m off the route (straight line)`;
 }
 
 /** Facts for a callout or list row. Only what the source states; gaps are named, not filled. */
@@ -159,11 +159,11 @@ export function poiFacts(poi: Poi): string[] {
   if (poi.elevationM !== null) facts.push(`${whole.format(poi.elevationM)} m`);
   const details = poi.details ?? {};
   if (poi.kind === 'water' || poi.kind === 'spring') {
-    facts.push(details.drinkable === true ? 'Trinkwasser laut Karte' : details.drinkable === false ? 'kein Trinkwasser laut Karte' : 'Trinkbarkeit unbekannt');
+    facts.push(details.drinkable === true ? 'Drinking water per map' : details.drinkable === false ? 'Not drinking water per map' : 'Drinkability unknown');
   }
-  if (details.openingHours) facts.push(`Öffnungszeiten laut Karte: ${details.openingHours}`);
-  else if (poi.kind === 'hut' || poi.kind === 'restaurant') facts.push('Öffnungszeiten nicht geprüft');
-  if (details.seasonal === true) facts.push('nur saisonal geöffnet');
+  if (details.openingHours) facts.push(`Opening hours per map: ${details.openingHours}`);
+  else if (poi.kind === 'hut' || poi.kind === 'restaurant') facts.push('Opening hours not checked');
+  if (details.seasonal === true) facts.push('Seasonal opening only');
   if (details.phone) facts.push(`Tel. ${details.phone}`);
   return facts;
 }
@@ -222,7 +222,7 @@ export function PoiReadout({ poi }: { poi: Poi }) {
           </a>
         </p>
       )}
-      <p className="poi-readout-source">Quelle: OpenStreetMap, nicht vor Ort geprüft</p>
+      <p className="poi-readout-source">Source: OpenStreetMap, not checked on site</p>
     </div>
   );
 }

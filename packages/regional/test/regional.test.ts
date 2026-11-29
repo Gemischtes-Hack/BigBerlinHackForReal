@@ -35,7 +35,7 @@ test('covered stretch carries region local time, uncovered stretch is nicht gepr
   assert.equal(coverage[0]?.status, 'geprüft');
   assert.equal(coverage[0]?.validLocal, '2026-11-28 17:00 – 2026-11-29 17:00 (Europe/Vienna)');
   assert.equal(coverage[1]?.status, 'nicht geprüft');
-  assert.match(coverage[1]?.text ?? '', /nicht geprüft.*ALBINA/);
+  assert.match(coverage[1]?.text ?? '', /not checked.*ALBINA/);
   assert.ok(Math.abs((coverage[0]?.toM ?? 0) - (coverage[1]?.fromM ?? 0)) < 1e-6);
 });
 

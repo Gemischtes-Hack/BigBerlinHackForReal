@@ -108,7 +108,7 @@ test('downloads once when online and refuses without network or a stored model',
     readCompanionConfig({}, '/w.wasm'),
     deps(fakeWllama({ rollBack: true }).wllama, memoryStore(false), false),
   );
-  await assert.rejects(offline.load(), /kein Netz/);
+  await assert.rejects(offline.load(), /no connection/);
   assert.equal(offline.state().state, 'error');
 });
 
@@ -116,8 +116,8 @@ test('a hanging load gives up after the load timeout and leaves the rules in cha
   const fake = fakeWllama({ rollBack: true, hang: true });
   const config = { ...readCompanionConfig({}, '/w.wasm'), loadTimeoutMs: 30 };
   const engine = createWllamaEngine(config, deps(fake.wllama, memoryStore(true)));
-  await assert.rejects(engine.load(), /nach 0 s nicht geladen\. Unterwegs verstehen feste Regeln die Fragen/);
+  await assert.rejects(engine.load(), /has not loaded after 0 s\. On the trail, fixed rules understand the questions/);
   assert.equal(engine.ready(), false);
   assert.ok(fake.calls.includes('exit'));
-  await assert.rejects(engine.generate('x', new AbortController().signal), /nicht geladen/);
+  await assert.rejects(engine.generate('x', new AbortController().signal), /not loaded/);
 });

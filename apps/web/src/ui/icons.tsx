@@ -81,6 +81,13 @@ export const TargetIcon = (p: IconProps) => (
   </Icon>
 );
 
+export const KeyboardIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="2" y="5" width="16" height="10" rx="2" {...stroke} />
+    <path d="M5.5 8.5h1M9.5 8.5h1M13.5 8.5h1M6.5 12h7" {...stroke} />
+  </Icon>
+);
+
 export const MicIcon = (p: IconProps) => (
   <Icon {...p}>
     <rect x="7" y="2.2" width="6" height="10" rx="3" {...stroke} />

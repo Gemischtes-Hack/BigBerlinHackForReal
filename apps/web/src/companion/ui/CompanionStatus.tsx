@@ -27,29 +27,29 @@ async function check(): Promise<Checked> {
 const loadState = (): string => {
   switch (shared.state.state) {
     case 'ready':
-      return 'geladen, antwortet auf diesem Gerät';
+      return 'loaded, answers on this device';
     case 'downloading':
-      return 'wird gespeichert';
+      return 'saving';
     case 'loading':
     case 'preparing':
-      return 'wird geladen';
+      return 'loading';
     case 'error':
-      return `Fehler: ${shared.state.message}`;
+      return `Error: ${shared.state.message}`;
     default:
-      return 'nicht geladen';
+      return 'not loaded';
   }
 };
 
 function voiceLine(voice: VoiceStore): string {
   switch (voice.state) {
     case 'ready':
-      return 'gespeichert (whisper tiny.en, Phonon)';
+      return 'saved (whisper tiny.en, Phonon)';
     case 'missing':
-      return `nicht vollständig gespeichert (${voice.missing} Dateien fehlen)`;
+      return `not fully saved (${voice.missing} files missing)`;
     case 'storing':
-      return `wird gespeichert: ${voice.done} von ${voice.total} Dateien`;
+      return `saving: ${voice.done} of ${voice.total} files`;
     default:
-      return 'keine Angabe des Browsers';
+      return 'not reported by the browser';
   }
 }
 
@@ -68,27 +68,27 @@ export default function CompanionStatus() {
   const prepared = readyAt();
   return (
     <section aria-labelledby="diag-companion">
-      <h3 id="diag-companion">Begleiter</h3>
+      <h3 id="diag-companion">Companion</h3>
       <dl className="facts" data-testid="diag-companion">
-        <dt>Sprachmodell</dt>
+        <dt>Language model</dt>
         <dd>
           {model.name} · {file}
         </dd>
-        <dt>Auf dem Gerät</dt>
+        <dt>On this device</dt>
         <dd data-testid="diag-model">
-          {!checked ? 'wird geprüft …' : checked.modelBytes > 0 ? `gespeichert, ${mb(checked.modelBytes)}` : `nicht gespeichert (${mb(model.bytes)})`}
+          {!checked ? 'checking …' : checked.modelBytes > 0 ? `saved, ${mb(checked.modelBytes)}` : `not saved (${mb(model.bytes)})`}
         </dd>
-        <dt>In diesem Tab</dt>
+        <dt>In this tab</dt>
         <dd>{loadState()}</dd>
-        <dt>Sprache ohne Netz</dt>
-        <dd data-testid="diag-voice">{checked ? voiceLine(checked.voice) : 'wird geprüft …'}</dd>
-        <dt>Offline bereit gemacht</dt>
-        <dd>{prepared ? formatInstant(prepared) : 'noch nicht auf diesem Gerät'}</dd>
-        <dt>Zuletzt geprüft</dt>
+        <dt>Offline voice</dt>
+        <dd data-testid="diag-voice">{checked ? voiceLine(checked.voice) : 'checking …'}</dd>
+        <dt>Made ready offline</dt>
+        <dd>{prepared ? formatInstant(prepared) : 'not yet on this device'}</dd>
+        <dt>Last checked</dt>
         <dd>
           {checked ? formatInstant(checked.at) : '–'}{' '}
           <button type="button" className="button button--quiet" onClick={() => setTick((value) => value + 1)}>
-            Erneut prüfen
+            Check again
           </button>
         </dd>
       </dl>

@@ -4,8 +4,8 @@ export type Basemap = (typeof BASEMAPS)[number] | 'simple';
 export const DEFAULT_BASEMAP = 'topo';
 
 export const BASEMAP_OPTIONS = [
-  { value: 'topo', label: 'Einfach', description: 'Topografische Karte mit Wanderwegen und Höhenlinien' },
-  { value: 'aerial', label: 'Satellit', description: 'Weltweite Satellitenkarte' },
+  { value: 'topo', label: 'Topo', description: 'Topographic map with hiking trails and contour lines' },
+  { value: 'aerial', label: 'Satellite', description: 'Worldwide satellite map' },
 ] as const;
 
 const maptilerKey = (import.meta.env['VITE_MAPTILER_KEY'] as string | undefined)?.trim();

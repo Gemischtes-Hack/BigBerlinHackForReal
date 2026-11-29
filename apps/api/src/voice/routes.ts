@@ -26,21 +26,21 @@ export function registerVoiceRoutes(app: FastifyInstance, deps: VoiceDeps): void
     );
     scope.post<{ Querystring: { sampleRate?: string; language?: string } }>('/voice/transcribe', async (request, reply) => {
       const apiKey = deps.apiKey();
-      if (!apiKey) return reply.code(503).send({ error: 'voice_unconfigured', message: 'Spracherkennung ist nicht eingerichtet.' });
+      if (!apiKey) return reply.code(503).send({ error: 'voice_unconfigured', message: 'Speech recognition is not set up.' });
       const audio = request.body;
       if (!(audio instanceof Uint8Array) || audio.length === 0)
-        return reply.code(400).send({ error: 'no_audio', message: 'Keine Aufnahme erhalten.' });
+        return reply.code(400).send({ error: 'no_audio', message: 'No recording received.' });
       try {
         const text = await transcribePcm(audio, {
           apiKey,
           sampleRate: Number(request.query.sampleRate ?? 24_000),
-          language: request.query.language ?? 'de',
+          language: request.query.language ?? 'en',
           fetch: deps.fetch,
         });
         return { text, provider: 'gradium' };
       } catch (error) {
         const status = error instanceof GradiumError ? error.status : 502;
-        return reply.code(status).send({ error: 'provider_failed', message: 'Spracherkennung nicht verfügbar.' });
+        return reply.code(status).send({ error: 'provider_failed', message: 'Speech recognition unavailable.' });
       }
     });
     // tour-briefing: the same speech as PCM while Gradium produces it, so playback starts with the first message.
@@ -49,7 +49,7 @@ export function registerVoiceRoutes(app: FastifyInstance, deps: VoiceDeps): void
       if (!apiKey) return reply.code(503).send({ error: 'voice_unconfigured' });
       const text = String(request.body?.text ?? '').trim().slice(0, 600);
       if (!text) return reply.code(400).send({ error: 'no_text' });
-      const lang = request.body?.lang === 'en' ? 'en' : 'de';
+      const lang = request.body?.lang === 'de' ? 'de' : 'en';
       const controller = new AbortController();
       reply.raw.on('close', () => { if (!reply.raw.writableFinished) controller.abort(); });
       const live = () => streamSpeech(text, { apiKey, lang, fetch: deps.fetch, signal: controller.signal });
@@ -92,7 +92,7 @@ export function registerVoiceRoutes(app: FastifyInstance, deps: VoiceDeps): void
       if (!deps.apiKey()) return reply.code(503).send({ error: 'voice_unconfigured' });
       const text = String(request.body?.text ?? '').trim();
       if (!text) return reply.code(400).send({ error: 'no_text' });
-      warmSpeech(deps, text, request.body?.lang === 'en' ? 'en' : 'de');
+      warmSpeech(deps, text, request.body?.lang === 'de' ? 'de' : 'en');
       return reply.code(202).send({ prepared: true });
     });
     // Reads a companion answer aloud; the page falls back to silence when this fails.
@@ -102,7 +102,7 @@ export function registerVoiceRoutes(app: FastifyInstance, deps: VoiceDeps): void
       const text = String(request.body?.text ?? '').trim().slice(0, 600);
       if (!text) return reply.code(400).send({ error: 'no_text' });
       try {
-        const wav = await speakText(text, { apiKey, lang: request.body?.lang === 'en' ? 'en' : 'de', fetch: deps.fetch });
+        const wav = await speakText(text, { apiKey, lang: request.body?.lang === 'de' ? 'de' : 'en', fetch: deps.fetch });
         return reply.type('audio/wav').header('cache-control', 'no-store').send(Buffer.from(wav));
       } catch (error) {
         const status = error instanceof GradiumError ? error.status : 502;
