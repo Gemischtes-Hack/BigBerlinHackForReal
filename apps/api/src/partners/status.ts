@@ -29,6 +29,8 @@ export interface PartnerDeps {
   cacheMs?: number;
   /** The weather check spends one forecast call, so it is kept longer. */
   weatherCacheMs?: number;
+  /** Tavily's usage endpoint is rate-limited, so its check is kept longer too. */
+  tavilyCacheMs?: number;
 }
 
 export const TRAINED_MODEL_FILE = 'wander-lfm2.5-350m-r11-short-Q4_K_M.gguf';
@@ -136,6 +138,8 @@ async function tavily(deps: PartnerDeps): Check {
     const response = await deps.fetch('https://api.tavily.com/usage', { headers: { authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (response.ok) return { state: 'ok', detail: 'Key valid; web search ready' };
     if (response.status === 401 || response.status === 403) return { state: 'error', detail: 'Key rejected' };
+    // The usage endpoint has its own tight rate limit; searches keep working when it answers 429.
+    if (response.status === 429) return { state: 'ok', detail: 'Key configured; usage check rate-limited, web search not affected' };
     return { state: 'error', detail: `Tavily answered ${response.status}` };
   } catch (error) {
     return { state: 'error', detail: `Tavily ${failure(error)}` };
@@ -173,17 +177,19 @@ const CHECKS: Record<PartnerId, (deps: PartnerDeps) => Check> = {
   vonage,
 };
 
-/** Checks every partner, each result kept for `cacheMs` (60 s; the weather call longer). Concurrent callers share one run. */
+/** Checks every partner, each result kept for `cacheMs` (60 s; weather and Tavily 10 min). Concurrent callers share one run. */
 export function partnerChecker(deps: PartnerDeps) {
   const cacheMs = deps.cacheMs ?? 60_000;
   const weatherMs = deps.weatherCacheMs ?? 10 * 60_000;
+  const tavilyMs = deps.tavilyCacheMs ?? 10 * 60_000;
+  const keepMs = (id: PartnerId) => id === 'google-weather' ? weatherMs : id === 'tavily' ? tavilyMs : cacheMs;
   const cached = new Map<PartnerId, { at: number; status: PartnerStatus; pending?: Promise<PartnerStatus> }>();
 
   const one = (id: PartnerId): Promise<PartnerStatus> => {
     const now = deps.now();
     const hit = cached.get(id);
     if (hit?.pending) return hit.pending;
-    if (hit && now - hit.at < (id === 'google-weather' ? weatherMs : cacheMs)) return Promise.resolve(hit.status);
+    if (hit && now - hit.at < keepMs(id)) return Promise.resolve(hit.status);
     const pending = CHECKS[id](deps)
       .catch(() => ({ state: 'error' as const, detail: 'Check failed' }))
       .then((result) => {
