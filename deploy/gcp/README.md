@@ -28,7 +28,10 @@ One container (`Dockerfile`) serves the built web app and the API on `$PORT`. Th
 | `ENV_FILE` | `apps/api/.env.local` | `secrets.sh` only (keys as in `.env.example`); the key scans fall back to Secret Manager without it |
 | `WANDER_MODELS_DIR` | `~/wander-models` | `bucket.sh` only; layout and download in `apps/web/MODELS.md` |
 | `BILLING_ACCOUNT` | none | `deploy.sh billing`, `budget.sh` (`gcloud billing accounts list`) |
-| `WANDER_ACCESS` | `open` | `deploy.sh`, `secrets.sh` (see "Private access") |
+| `WANDER_ACCESS` | `open` | `deploy.sh`, `secrets.sh` (see "Sign-in") |
+| `WANDER_ACCOUNTS` | `off` | `deploy.sh` → `server.mjs`: `off`, `demo`, `sms` (`test` shows a test login; never on a public URL) |
+| `WANDER_GUEST_MODE` | `0` | `deploy.sh` → `server.mjs`, apps/api: `1` = no sign-in wall, a guest account per visitor |
+| `SMS_PER_DAY` | `20` | `server.mjs`: Vonage verification codes per day and instance |
 | `MIN_INSTANCES`, `MAX_INSTANCES` | `0`, `3` | `deploy.sh` |
 | `MEMORY`, `CONCURRENCY` | `2Gi`, `40` | `deploy.sh` (1 GiB is too little once accounts are on) |
 | `REFUSE_PROJECTS` | empty | all: space-separated glob patterns of projects the scripts refuse to touch |
@@ -120,6 +123,33 @@ WANDER_ACCESS=open ./deploy.sh deploy smoke
 **Recommendation:** `open` for the pitch. The demo runs on our own phone, the limits keep worst
 case spend at a few euros, and nobody needs to register. Choose `costly` as soon as the URL goes
 out publicly; every sign-up then costs one SMS (capped by #45 per IP and by the rate limits here).
+
+### Public demo: accounts, guests, `/try`
+
+`WANDER_ACCOUNTS` switches the accounts inside the account instance, independent of `WANDER_ACCESS`:
+
+| `WANDER_ACCOUNTS` | Behaviour |
+|---|---|
+| `off` | No accounts; `/api/auth/*` answers 404 and the app runs anonymously |
+| `demo` | One demo account (`DEMO_EMAIL`, default `jury@wander.local`) signs in without a code. Its password is only in Secret Manager (`./secrets.sh demo-password` makes a random one; read it there to hand it out). The sign-in page names no account, password or code. With Vonage keys new accounts get a real SMS code (3 per IP and 15 minutes, `SMS_PER_DAY` in total); without keys registration answers "code check unavailable" |
+| `sms` | Real accounts with Vonage SMS codes, same caps |
+| `test` | Seeded test account and code `000000`, shown on the page: only for local tests |
+
+`WANDER_GUEST_MODE=1` (needs accounts and `DATABASE_URL`) removes the sign-in wall: apps/api gives every visitor
+without a session a guest account (48 h, removed afterwards), "Continue on your phone" moves it to a phone with a
+one-time link, and paid routes are capped per guest (apps/api `auth/guest.ts`). The wrapper also sends `/try`
+to the companion on the Kesch-Trek, stage 2, and routes paid calls only to the account instance, so the caps
+always apply. The sign-in rate limits here allow a whole jury on one Wi-Fi (30 password sign-ins per IP and
+15 minutes); a limit hit shows a short page instead of JSON. `/model` (the model page) stays open in every mode.
+
+```bash
+./secrets.sh demo-password                          # once
+WANDER_ACCESS=open WANDER_ACCOUNTS=demo WANDER_GUEST_MODE=1 MIN_INSTANCES=1 ./deploy.sh deploy cors smoke
+```
+
+The smoke test then checks the guest session, `/try`, that the sign-in page names no credentials and that the
+demo account signs in; with Vonage keys it does not try a registration (each sends a paid SMS) unless
+`SMOKE_REGISTER=1`.
 
 Locally without accounts: `WANDER_DEV=1 npm start` in `apps/api` (test mode), or run
 `server/server.mjs` with `WANDER_ACCESS=open`. The old `patches/0001-api-private-access-off-flag.patch`
