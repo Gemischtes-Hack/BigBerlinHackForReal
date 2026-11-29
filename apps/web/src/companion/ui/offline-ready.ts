@@ -39,11 +39,27 @@ export const shared = {
   },
 };
 
+const READY_KEY = 'wander.companionReadyAt';
+
+/** When this device last finished making the companion ready without network (Diagnose). */
+export function readyAt(): string | null {
+  try {
+    return window.localStorage.getItem(READY_KEY);
+  } catch {
+    return null;
+  }
+}
+
 /** Model and offline voice on this device, so the companion answers and speaks without network. */
 export async function prepareCompanionOffline(): Promise<void> {
   await shared.loaded();
   if ((await voiceStoreState()).state !== 'ready') {
     const voice = await storeVoiceFiles(() => {});
     if (voice.state !== 'ready') throw new Error('Sprachdateien für ohne Netz nicht vollständig gespeichert.');
+  }
+  try {
+    window.localStorage.setItem(READY_KEY, new Date().toISOString());
+  } catch {
+    /* storage can be blocked; Diagnose then shows no date */
   }
 }
