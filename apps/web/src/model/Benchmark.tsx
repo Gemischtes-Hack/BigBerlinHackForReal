@@ -70,7 +70,7 @@ function Answer({ which, output, expected, pending }: { which: Which; output: Ou
       <span className="bm-label">{LABEL[which]}</span>
       {output ? (
         <>
-          <pre className="mp-json">{commandText(output)}</pre>
+          <pre className="mp-json">{output.command ? JSON.stringify(JSON.parse(commandText(output)) as unknown, null, 2) : commandText(output)}</pre>
           <span className="mp-muted">→ {meaning(output.command)}</span>
           <span className="bm-meta">
             {ok !== null && <strong className={ok ? 'mp-pass' : 'mp-fail'} data-testid={`verdict-${which}`}>{ok ? '✓ correct' : '✗ wrong'}</strong>}

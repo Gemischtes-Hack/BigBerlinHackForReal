@@ -26,7 +26,7 @@ import { Sheet, type SheetPosition } from './panels/Sheet.tsx';
 import { EvidenceNote, HazardList, Metrics, StageSwitcher, TourHeader } from './panels/StagePanels.tsx';
 import { PoiList } from './panels/PoiList.tsx';
 import { SelectionProvider, useSelection } from './state/SelectionProvider.tsx';
-import { rememberFieldTour, rememberPlannedTour, rememberPlannedTrip, latestPlannedTour, plannedTour, plannedTrip } from './tour/planned.ts';
+import { rememberActiveTour, rememberFieldTour, rememberPlannedTour, rememberPlannedTrip, latestPlannedTour, plannedTour, plannedTrip } from './tour/planned.ts';
 import { isExampleName, loadExampleTour, readTour, type TourProblem } from './tour/source.ts';
 import { COMPACT_QUERY, useMediaQuery, usePreferences } from './ui/hooks.ts';
 import { canUseWebGL } from './map/webgl.ts';
@@ -212,6 +212,9 @@ function useStartForecast(enabled: boolean, shiftMin: number, tour?: ContractTou
  * it the last planned tour opens, else the shared example (`?example=…` picks
  * another fixture, `?forecast=1` adds the start check to the example).
  */
+/** The bundled Kesch-Trek's id on the trail (`#/unterwegs/kesch`). */
+const BUNDLED_KESCH = 'kesch';
+
 export function App({ tourId }: { tourId?: string | undefined }) {
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
   const cached = useMemo(() => (tourId ? plannedTour(tourId) : params.get('example') === null ? latestPlannedTour() : undefined), [tourId, params]);
@@ -241,6 +244,26 @@ export function App({ tourId }: { tourId?: string | undefined }) {
       document.removeEventListener('visibilitychange', back);
       window.removeEventListener('online', back);
     };
+  }, [tourId]);
+  useEffect(() => { if (tourId) rememberActiveTour(tourId); }, [tourId]);
+  // the share sheet and the tab use the shown tour's name
+  useEffect(() => {
+    if (!planned?.title) return;
+    document.title = `Wander · ${planned.title}`;
+    return () => { document.title = 'Wander'; };
+  }, [planned?.title]);
+  // the bundled Kesch-Trek (`#karte/kesch`) opens from the app shell's copy, as on the trail
+  useEffect(() => {
+    if (tourId !== BUNDLED_KESCH) return;
+    const controller = new AbortController();
+    void fetch('/examples/kesch-trek.tour.json', { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const tour = (await response.json()) as Tour;
+        if (!controller.signal.aborted) setRemote(tour);
+      })
+      .catch((error: Error) => { if (!controller.signal.aborted) setRouteError(error.message); });
+    return () => controller.abort();
   }, [tourId]);
   useEffect(() => {
     if (!tourId || !isAccountRoute(tourId)) return;
@@ -352,7 +375,7 @@ export function App({ tourId }: { tourId?: string | undefined }) {
   // What gets saved: the planned tour with the forecast it was checked against.
   const toSave = useMemo(() => (assessedRoute && forecast.data ? applyVerdict(assessedRoute, forecast.data.verdict) : assessedRoute), [assessedRoute, forecast.data]);
   if (offlineFallback && tourId) return <OfflineApp mapTourId={tourId} />;
-  if (tourId && isAccountRoute(tourId) && !planned && !routeError) return <p role="status"><LoadingIndicator /> Loading tour …</p>;
+  if (tourId && (isAccountRoute(tourId) || tourId === BUNDLED_KESCH) && !planned && !routeError) return <p role="status"><LoadingIndicator /> Loading tour …</p>;
   if (!loaded.ok) return <TourProblemScreen problem={routeError ? { ...loaded.problem, explanation: routeError } : loaded.problem} />;
   return (
     <SelectionProvider tour={forecastTour ?? loaded.tour}>

@@ -1,6 +1,7 @@
 /**
- * Draws the app icon from the header logo (the ridge glyph on the route green) at the sizes
- * iOS and the web manifest ask for, plus the dark iPhone launch screens.
+ * Draws the app icon from the header logo (the ridge glyph in the dark-mode route green on the
+ * dark inspector colour, with room around it) at the sizes iOS and the web manifest ask for,
+ * plus the dark iPhone launch screens.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -12,6 +13,8 @@ type Rgb = readonly [number, number, number];
 const GREEN_TOP: Rgb = [0x22, 0x7a, 0x5b];
 const GREEN_BOTTOM: Rgb = [0x16, 0x58, 0x41];
 const RIDGE: Rgb = [0xfa, 0xfb, 0xf6];
+/** Dark-mode route token: the ridge on the home-screen icon. */
+const ROUTE_DARK: Rgb = [0x77, 0xd7, 0xae];
 /** Dark inspector token: launch screens match the app's first paint. */
 const NIGHT: Rgb = [0x17, 0x22, 0x1e];
 
@@ -92,8 +95,29 @@ function paint(width: number, height: number, background: Rgb, tile: Tile): Uint
   return encodePng(width, height, rgb);
 }
 
-/** Full-bleed square: iOS and Android round the corners themselves. */
-const icon = (size: number, glyph: number) => paint(size, size, GREEN_BOTTOM, { x: 0, y: 0, size, radius: 0, glyph });
+/**
+ * Full-bleed dark square (iOS and Android round the corners themselves) with the ridge in the
+ * route green, well inside the edge.
+ */
+function icon(size: number, glyph: number): Uint8Array {
+  const rgb = new Uint8Array(size * size * 3);
+  const n = 4;
+  const scale = GLYPH_WIDTH / glyph;
+  for (let row = 0; row < size; row += 1) {
+    for (let col = 0; col < size; col += 1) {
+      let hits = 0;
+      for (let sy = 0; sy < n; sy += 1) {
+        for (let sx = 0; sx < n; sx += 1) {
+          const u = (col + (sx + 0.5) / n) / size;
+          const v = (row + (sy + 0.5) / n) / size;
+          if (inside(GLYPH_X + (u - 0.5) * scale, GLYPH_Y + (v - 0.52) * scale, GLYPH)) hits += 1;
+        }
+      }
+      rgb.set(mix(NIGHT, ROUTE_DARK, hits / (n * n)).map(Math.round), (row * size + col) * 3);
+    }
+  }
+  return encodePng(size, size, rgb);
+}
 
 /** Portrait launch screens by CSS size and pixel ratio, for the iPhones in use today. */
 export const SPLASH: { width: number; height: number; ratio: number }[] = [
@@ -110,9 +134,10 @@ export const SPLASH: { width: number; height: number; ratio: number }[] = [
 
 const outDir = resolve(import.meta.dirname, '../public/icons');
 await mkdir(outDir, { recursive: true });
-for (const size of [180, 192, 512]) await writeFile(`${outDir}/icon-${size}.png`, icon(size, 0.62));
-// Maskable: the glyph stays inside the central safe circle (80 % of the size).
-for (const size of [192, 512]) await writeFile(`${outDir}/maskable-${size}.png`, icon(size, 0.46));
+// The ridge spans about half the icon, so it never meets the rounded corners.
+for (const size of [180, 192, 512]) await writeFile(`${outDir}/icon-${size}.png`, icon(size, 0.52));
+// Maskable: the glyph stays well inside the central safe circle (80 % of the size).
+for (const size of [192, 512]) await writeFile(`${outDir}/maskable-${size}.png`, icon(size, 0.42));
 for (const { width, height, ratio } of SPLASH) {
   const w = width * ratio;
   const h = height * ratio;

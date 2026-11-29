@@ -22,7 +22,7 @@ export function DemoPositionChip({ field }: { field: Field }) {
             ? `Real GPS — ${km(field.awayM)} from this route`
             : 'Demo position — no GPS fix'}
       </span>
-      {(far || followingFar) && (
+      {(far || followingFar || !field.realGps) && (
         <button type="button" className="field-demo-toggle" aria-pressed={field.realGps} onClick={() => field.setRealGps(!field.realGps)}>
           {field.realGps ? 'Use demo position' : 'Use real GPS'}
         </button>

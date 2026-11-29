@@ -13,6 +13,15 @@ const LIMIT = 10;
 const activeAccountTours = new Map<string, Tour>();
 let fieldSnapshot: Tour | undefined;
 
+const ACTIVE_KEY = 'wander.active-tour.v1';
+/** The tour last opened on the trail or on the map: the Map tab opens it. */
+export function rememberActiveTour(id: string): void {
+  try { localStorage.setItem(ACTIVE_KEY, id); } catch { /* storage off: the Map tab opens the latest planned tour */ }
+}
+export function activeTourId(): string | undefined {
+  try { return localStorage.getItem(ACTIVE_KEY) ?? undefined; } catch { return undefined; }
+}
+
 export function rememberFieldTour(tour: Tour): void { fieldSnapshot = tour; }
 export function fieldTour(id: string): Tour | undefined { return fieldSnapshot?.id === id ? fieldSnapshot : undefined; }
 
