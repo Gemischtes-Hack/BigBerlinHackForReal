@@ -115,6 +115,10 @@ function make(lang: Lang) {
     plannedSpot: de
       ? 'Kein GPS-Standort: gerechnet mit der Stelle, an der ihr laut Plan jetzt wärt.'
       : 'No GPS position: using the spot where you would be by the plan now.',
+    demoSpot: (d: string) =>
+      de
+        ? `Demo-Position: Du bist nicht auf dieser Route (${d} entfernt). Gerechnet mit der Stelle, an der ihr laut Plan jetzt wärt.`
+        : `Demo position: you are not on this route (${d} away). Using the spot where you would be by the plan now.`,
     notOnTour: (d: string) =>
       de
         ? `Du bist nicht auf dieser Tour (${d} entfernt). Antworten beziehen sich auf den Start der Tour.`

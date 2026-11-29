@@ -1,4 +1,5 @@
 // The Kesch-Trek example as the companion reads it. Pure, so tests use it too.
+import { KESCH_PEAKS } from './kesch-peaks.ts';
 
 interface KeschPlace {
   id?: string;
@@ -43,6 +44,12 @@ export interface KeschDocument {
 }
 
 type Text = { de: string; en: string };
+
+/** One entry per name (two OSM nodes can share one, e.g. a fore-summit): the higher wins, the list is sorted by height. */
+function viewPeaks(): { id: string; kind: 'peak'; label: string; position: [number, number]; elevationM: number | null; evidenceId: string }[] {
+  const seen = new Set<string>();
+  return KESCH_PEAKS.filter((peak) => !seen.has(peak.label) && Boolean(seen.add(peak.label))).map(({ osm: _, ...peak }) => peak);
+}
 
 /**
  * Hut facts for the staffed season, summarised from each hut's own pages
@@ -120,7 +127,7 @@ export function keschForCompanion(document: KeschDocument): KeschDocument & Reco
   const coverageRuns = (coverage?.runs ?? [])
     .filter((run) => run.layer === '4g')
     .map((run) => ({ stageId: run.stageId, fromM: run.fromM, toM: run.toM, value: run.value, evidenceId: 'ev-coverage' }));
-  const landmarks = other
+  const nearby = other
     .filter((place) => place.kind === 'peak' || place.kind === 'lake')
     .map((place) => ({
       id: place.id,
@@ -130,6 +137,9 @@ export function keschForCompanion(document: KeschDocument): KeschDocument & Reco
       elevationM: place.elevationM ?? null,
       evidenceId: place.evidenceId,
     }));
+  // the file keeps peaks up to about 1.5 km off the route; the summits in view up to 6 km come baked in
+  const known = new Set(nearby.map((place) => place.label));
+  const landmarks = [...nearby, ...viewPeaks().filter((peak) => !known.has(peak.label))];
   const guideposts = other
     .filter((place) => place.kind === 'guidepost')
     .map((place) => ({

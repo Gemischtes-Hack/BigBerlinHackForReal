@@ -3,6 +3,7 @@ import { exampleTour } from '@wander/contracts/fixtures';
 import { tourSource, type StoredDocument, type TourSource } from '@wander/offline/companion';
 import { openTour, PACK_PATHS, readPackJson } from '../../offline/index.ts';
 import { keschForCompanion, type KeschDocument } from '../kesch.ts';
+import { loadLiveBulletins, routeRegionIds, withLiveBulletin } from '../live-bulletin.ts';
 
 export interface SavedTourOrigin {
   /**
@@ -44,9 +45,11 @@ export function defaultFieldTour(): string | undefined {
 export function savedTourSource(onOrigin: (origin: SavedTourOrigin | null) => void, tourId?: string, live?: Tour): TourSource {
   return tourSource(async (): Promise<StoredDocument | null> => {
     if (tourId === KESCH_TOUR_ID) {
-      const document = await keschDocument();
-      onOrigin({ kind: 'bundled', title: document.title ?? 'Kesch Trek' });
-      return { document: keschForCompanion(document), savedAt: document.generatedAt };
+      const bundled = await keschDocument();
+      onOrigin({ kind: 'bundled', title: bundled.title ?? 'Kesch Trek' });
+      // the SLF bulletin of the day, or offline the last one fetched
+      const document = withLiveBulletin(bundled, await loadLiveBulletins(routeRegionIds(bundled)));
+      return { document: keschForCompanion(document), savedAt: bundled.generatedAt };
     }
     if (live?.id === tourId && live) {
       onOrigin({ kind: 'online', title: live.title });
