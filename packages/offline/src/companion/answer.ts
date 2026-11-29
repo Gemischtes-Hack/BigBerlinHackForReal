@@ -622,6 +622,9 @@ function laterArrival(c: Context, target: string): Partial<Answer> | null {
 
 function arrival(c: Context, command: CommandOf<'ankunft'>): Partial<Answer> {
   const { t, h, m } = c;
+  if (c.s.target && c.s.targetStage) {
+    return { title: m.arrivalTitle, lines: [m.onLaterStage(c.s.target, c.s.targetStage)], gaps: h.gaps };
+  }
   if (c.s.target && c.s.targetLater) {
     const later = laterArrival(c, c.s.target);
     if (later) return later;

@@ -52,8 +52,11 @@ function isV2(command: Command): boolean {
  * storm or fog setting in. They are answered by the rules whether or not the
  * model is loaded, so the same question gets the same answer.
  */
+const LAST_DEPARTURE = /\b(last (train|bus|postbus|connection)|letzte\w* (zug|bus|postauto|bahn|verbindung))\b/i;
+
 function rulesFirst(command: Command, sentence: string): boolean {
   return (
+    LAST_DEPARTURE.test(sentence) ||
     isV2(command) ||
     (command.befehl === 'abstieg' && command.grund === 'wetter') ||
     (command.befehl === 'position' && command.was === 'ort' && /\b(fog|whiteout|nebel)/i.test(sentence))
@@ -99,6 +102,11 @@ export async function understand(
     };
   };
 
+  if (!emergency.emergency && LAST_DEPARTURE.test(sentence)) {
+    // "the last train from Preda": the stops with their last departures, wherever they are
+    const ruled = fromRules('Feste Regel für diese Frage.');
+    return { ...ruled, command: { befehl: 'finde', was: 'haltestelle', richtung: 'egal' } };
+  }
   if (!emergency.emergency && rulesFirst(ruleParser(sentence), sentence)) return fromRules('Feste Regel für diese Frage.');
   if (engine === null) return fromRules('Kein Sprachmodell, feste Regeln.');
   if (!engine.ready()) return fromRules('Sprachmodell noch nicht geladen, feste Regeln.');

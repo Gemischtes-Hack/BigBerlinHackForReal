@@ -140,3 +140,10 @@ test('weather and lost-person emergencies open the emergency view; a short detou
   for (const sentence of ['We lost the trail for a moment, found it again', "we're not lost", 'Is lightning a risk on the pass?', 'Wo ist die Gletscherspalte eingezeichnet?', 'Ich finde meine Brille nicht', 'Mein Handy ist weg', 'Unser Hund ist weg'])
     assert.notDeepEqual((await understand(sentence, null)).command, { befehl: 'notfall' }, sentence);
 });
+
+test('the last train is asked with or without the model the same way, wherever the stop is', async () => {
+  for (const sentence of ['Wann fährt der letzte Zug ab Preda?', 'When is the last train from Preda?']) {
+    const withModel = await understand(sentence, fake('{"befehl":"ankunft","ziel":"huette"}'), { timeoutMs: 500 });
+    assert.deepEqual(withModel.command, { befehl: 'finde', was: 'haltestelle', richtung: 'egal' }, sentence);
+  }
+});

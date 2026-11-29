@@ -251,6 +251,10 @@ function make(lang: Lang) {
       de
         ? `${name} liegt auf der nächsten Etappe: ${dist} von hier über ${end}. Bis ${end} noch ${today}, dann etwa ${tomorrow}.`
         : `${name} is on the next stage: ${dist} from here via ${end}. ${today} to ${end}, then about ${tomorrow}.`,
+    onLaterStage: (name: string, stage: number) =>
+      de
+        ? `${name} liegt auf Etappe ${stage}, nicht auf der heutigen oder der nächsten. Wähle oben Etappe ${stage}, dann rechne ich von dort.`
+        : `${name} is on stage ${stage}, not today's or the next one. Pick stage ${stage} above and I count from there.`,
     nextStageOvernight: de
       ? 'Die Zeit für die nächste Etappe ist die geplante Gehzeit ab ihrem Start, ohne Übernachtung.'
       : 'The time for the next stage is its planned walking time from its start, without the night in between.',

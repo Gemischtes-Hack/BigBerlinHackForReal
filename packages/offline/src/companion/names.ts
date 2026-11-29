@@ -15,6 +15,8 @@ export interface NamedPlace {
   label: string;
   /** Not on this stage but on the next one. */
   later?: boolean;
+  /** On a stage after the next one (1-based). */
+  stage?: number;
 }
 
 /** "how far", "when", "how many metres": the question asks for the way to a place. */
@@ -53,7 +55,9 @@ export function namedPlace(sentence: string, extras: TourExtras): NamedPlace | n
   if (place) return { kind: place.kind as NamedPlace['kind'], label: place.label };
   // a place of tomorrow's stage is named, not silently swapped for today's hut
   const later = extras.nextStage ? pick(extras.nextStage.extras) : null;
-  return later ? { kind: later.kind as NamedPlace['kind'], label: later.label, later: true } : null;
+  if (later) return { kind: later.kind as NamedPlace['kind'], label: later.label, later: true };
+  const far = best(sentence, extras.laterPlaces ?? []);
+  return far ? { kind: far.kind, label: far.label, stage: far.stage } : null;
 }
 
 /** The peak, lake or glacier the sentence names. */
@@ -77,7 +81,7 @@ export function withNamedPlace(
   command: Command,
   sentence: string,
   extras: TourExtras,
-): { command: Command; target: string | null; later?: boolean } {
+): { command: Command; target: string | null; later?: boolean; stage?: number } {
   // "is that Piz Kesch": the landmark named in a peak question
   if (command.befehl === 'position' && command.was === 'gipfel') return { command, target: namedLandmark(sentence, extras) };
   const named = namedPlace(sentence, extras);
@@ -91,6 +95,7 @@ export function withNamedPlace(
       command: { befehl: 'ankunft', ziel: named.kind === 'pass' ? 'hoechster_punkt' : 'huette' },
       target: named.label,
       ...(named.later ? { later: true } : {}),
+      ...(named.stage ? { stage: named.stage } : {}),
     };
   if (asksArrival && command.befehl === 'finde') return { command: { befehl: 'ankunft', ziel: 'huette' }, target: null };
   const aboutRoom =

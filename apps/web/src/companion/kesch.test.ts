@@ -35,7 +35,7 @@ describe('Kesch-Trek scenarios', () => {
       // a place named in the question decides the arrival, as in the companion
       const named = withNamedPlace(scenario.command, scenario.question, view.extras);
       expect(named.command).toEqual(scenario.command);
-      const result = answer(named.command, view.tour, { ...situation, target: named.target, ...(named.later ? { targetLater: true } : {}), question: scenario.question }, view.extras);
+      const result = answer(named.command, view.tour, { ...situation, target: named.target, ...(named.later ? { targetLater: true } : {}), ...(named.stage ? { targetStage: named.stage } : {}), question: scenario.question }, view.extras);
       const text = [result.title, ...result.lines].join('\n');
       for (const fact of scenario.facts) expect(text).toMatch(new RegExp(fact));
       // answers describe what is saved; they never call anything safe
@@ -94,7 +94,7 @@ describe('Kesch-Trek chips', () => {
 function ruled(question: string, stage: number, km: number): string {
   const { view, situation } = at(stage, km, detectLang(question));
   const named = withNamedPlace(ruleParser(question), question, view.extras);
-  const result = answer(named.command, view.tour, { ...situation, target: named.target, ...(named.later ? { targetLater: true } : {}), question }, view.extras);
+  const result = answer(named.command, view.tour, { ...situation, target: named.target, ...(named.later ? { targetLater: true } : {}), ...(named.stage ? { targetStage: named.stage } : {}), question }, view.extras);
   return [result.title, ...result.lines].join('\n');
 }
 
@@ -113,5 +113,7 @@ describe('named places (QA-01, QA-05)', () => {
       expect(text).not.toMatch(/^Noch 13,5 km/m);
     }
     expect(ruled('Albula pass how far', 3, 2)).toMatch(/Albulapass is on the next stage/);
+    // two stages ahead: said, not swapped for today's hut (QA-01)
+    expect(ruled('Albula pass how far', 2, 0)).toMatch(/Albulapass is on stage 4/);
   });
 });

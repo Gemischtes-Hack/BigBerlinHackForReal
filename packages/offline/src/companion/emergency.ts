@@ -24,6 +24,8 @@ export interface Situation {
   target?: string | null;
   /** The named place lies on the next stage of a trek walked by day. */
   targetLater?: boolean;
+  /** The named place lies on a later stage than the next one (1-based). */
+  targetStage?: number;
   /** The question as asked, for wording cues such as fog or booking. */
   question?: string;
   /** When the tour was stored on the device; defaults to the tour's generatedAt. */

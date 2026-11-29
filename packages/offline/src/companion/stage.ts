@@ -67,6 +67,15 @@ export function stageView(
       ...(extras.avalanche ? { avalanche: { ...extras.avalanche, regions: own(extras.avalanche.regions) } } : {}),
       // "tomorrow" needs the next stage; it gets its own view without a further one
       ...(withNext ? { nextStage: at + 1 < tour.stages.length ? stageView(tour, extras, at + 1, false) : null } : {}),
+      ...(withNext
+        ? {
+            laterPlaces: tour.stages.slice(at + 2).flatMap((_, k) =>
+              stageView(tour, extras, at + 2 + k, false)
+                .extras.places.filter((place) => place.kind === 'hut' || place.kind === 'pass')
+                .map((place) => ({ label: place.label, kind: place.kind as 'hut' | 'pass', stage: at + 3 + k })),
+            ),
+          }
+        : {}),
     },
   };
 }
