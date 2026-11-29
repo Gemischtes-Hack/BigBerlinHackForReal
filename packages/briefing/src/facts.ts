@@ -103,7 +103,8 @@ export function buildBriefingFacts(tour: Tour, options: FactOptions): BriefingFa
     }
     if (winds.length) parts.push(`${de ? 'Wind bis' : 'wind up to'} ${decimal(Math.max(...winds), lang, 0)} km/h`);
     if (gusts.length) parts.push(`${de ? 'Böen bis' : 'gusts up to'} ${decimal(Math.max(...gusts), lang, 0)} km/h`);
-    if (rain.length) parts.push(`${de ? 'Niederschlag bis' : 'precipitation up to'} ${decimal(Math.max(...rain), lang)} mm/h`);
+    const wettest = Math.max(...rain);
+    if (rain.length) parts.push(wettest === 0 ? (de ? 'kein Niederschlag' : 'no precipitation') : `${de ? 'Niederschlag bis' : 'precipitation up to'} ${decimal(wettest, lang)} mm/h`);
     if (freezing.length) parts.push(`${de ? 'Nullgradgrenze ab' : 'freezing level from'} ${metres(Math.min(...freezing))}`);
     const partial = source.coverage.extent === 'partial' ? (de ? ' Die Quelle deckt nur einen Teil der Route ab.' : ' The source covers only part of the route.') : '';
     add('weather', `${head}: ${parts.length ? parts.join(', ') : de ? 'keine Werte entlang der Route' : 'no values along the route'}.${partial}`, [source.id], true);
@@ -112,7 +113,7 @@ export function buildBriefingFacts(tour: Tour, options: FactOptions): BriefingFa
   // --- daylight per local day against the last arrival of that day
   if (tour.daylight.length === 0) {
     const ids = ofKind('daylight').map(({ id }) => id);
-    add('daylight', de ? 'Für diese Tour ist kein Tageslicht gespeichert.' : 'No daylight data is stored for this tour.', ids, true);
+    add('daylight', de ? 'Sonnenaufgang und Sonnenuntergang sind in dieser Tour nicht gespeichert.' : 'Sunrise and sunset are not stored with this tour.', ids, true);
   }
   for (const light of tour.daylight) {
     const stages = tour.stages.filter((stage) => localDate(stage.arrivalAt, tz) === light.date);
@@ -185,12 +186,23 @@ export function buildBriefingFacts(tour: Tour, options: FactOptions): BriefingFa
   }
 
   // --- gaps: missing or stale sources and stretches that could not be judged
+  // Sources missing for the same reason, such as several models beyond their horizon, share one statement.
+  const missing = new Map<string, Evidence[]>();
+  for (const source of tour.evidence) {
+    if (isEvidenceAvailable(source)) continue;
+    const key = `${source.kind}\u0000${source.detail}`;
+    missing.set(key, [...(missing.get(key) ?? []), source]);
+  }
+  for (const group of missing.values()) {
+    const [head] = group as [Evidence & { detail: string }];
+    const quiet = group.every((source) => source.kind === 'avalanche_bulletin' && source.status === 'unsupported_region') && !tour.winter;
+    const providers = [...new Set(group.map((source) => source.provider.name))];
+    const names = group.length === 1 ? sourceName(head) : `${group.map((source) => source.model?.name ?? source.provider.name).join(', ')} (${providers.join(', ')})`;
+    add('gap', `${de ? 'Nicht geprüft' : 'Not checked'}: ${KIND[head.kind]![lang]}, ${names}. ${quote(lang, head.detail)}`, group.map(({ id }) => id), !quiet);
+  }
   for (const source of tour.evidence) {
     const status = evidenceStatusAt(source, now);
-    if (!isEvidenceAvailable(source)) {
-      const quiet = source.kind === 'avalanche_bulletin' && source.status === 'unsupported_region' && !tour.winter;
-      add('gap', `${de ? 'Nicht geprüft' : 'Not checked'}: ${KIND[source.kind]![lang]}, ${sourceName(source)}. ${quote(lang, source.detail)}`, [source.id], !quiet);
-    } else if (status === 'stale') {
+    if (isEvidenceAvailable(source) && status === 'stale') {
       add('gap', de
         ? `Veraltet: ${KIND[source.kind]![lang]}, ${sourceName(source)}${source.valid.until ? `, gültig bis ${when(source.valid.until, tz, lang)}` : ''}.`
         : `Out of date: ${KIND[source.kind]![lang]}, ${sourceName(source)}${source.valid.until ? `, valid until ${when(source.valid.until, tz, lang)}` : ''}.`,

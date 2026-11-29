@@ -159,3 +159,16 @@ test('speech chunks stay within the limit and keep dates and decimals whole', ()
   assert.ok(chunks.some((chunk) => chunk.includes('Samstag, 10.10. um 08:00')));
   assert.deepEqual(speechChunks('Etwa 1.5 km. Then on.', 10), ['Etwa 1.5', 'km.', 'Then on.']);
 });
+
+test('sources missing for the same reason share one gap', () => {
+  const horizon = (id: string, model: string) => ({
+    id, kind: 'weather' as const, provider: { id: 'open-meteo', name: 'Open-Meteo' }, model: { id, name: model }, product: 'ensemble' as const,
+    synthetic: false, checkedAt: '2026-10-09T18:05:00Z', coverage: { extent: 'none' as const, intervals: [] },
+    status: 'not_checked' as const, issuedAt: null, valid: null, detail: 'Abfahrt außerhalb des Prognosehorizonts.',
+  });
+  const tour: Tour = { ...exampleTour, evidence: [...exampleTour.evidence, horizon('ev-ch1', 'ICON-CH1-EPS'), horizon('ev-d2', 'ICON-D2-EPS')] };
+  const gaps = prepareBriefing(tour, { lang: 'de', now: NOW }).facts.filter((entry) => entry.topic === 'gap' && entry.text.includes('Prognosehorizont'));
+  assert.equal(gaps.length, 1);
+  assert.equal(gaps[0]!.text, 'Nicht geprüft: Wetter, ICON-CH1-EPS, ICON-D2-EPS (Open-Meteo). Abfahrt außerhalb des Prognosehorizonts.');
+  assert.deepEqual(gaps[0]!.sourceIds, ['ev-ch1', 'ev-d2']);
+});
