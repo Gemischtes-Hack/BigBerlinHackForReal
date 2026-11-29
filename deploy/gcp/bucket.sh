@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Public model bucket: companion GGUF + offline voice weights.
 #   ./bucket.sh            create bucket (idempotent), public read on THIS bucket only, upload missing files
-#   ./bucket.sh cors URL…  set CORS for the given origins (+ localhost dev ports)
+#   ./bucket.sh cors URL…  set CORS for the given origins (+ $RENDER_ORIGIN and localhost dev ports)
 #   ./bucket.sh public     objects readable by anyone, the bucket itself not listable
 #   ./bucket.sh private    no public access at all (deploy.sh pause)
 # Objects are uploaded uncompressed (no -z/-j): gzip transcoding would break
@@ -65,7 +65,7 @@ upload() {
 
 set_cors() {
   local file origins
-  origins="$( { printf '%s\n' "$@"; printf '%s\n' http://localhost:4870 http://127.0.0.1:4870 http://localhost:5173 http://localhost:4173 ${EXTRA_ORIGINS:-}; } | awk 'NF' | sort -u)"
+  origins="$( { printf '%s\n' "$@"; printf '%s\n' "$RENDER_ORIGIN" http://localhost:4870 http://127.0.0.1:4870 http://localhost:5173 http://localhost:5180 http://localhost:4173 ${EXTRA_ORIGINS:-}; } | awk 'NF' | sort -u)"
   file="$(mktemp -t wander-cors)"
   ORIGINS="$origins" node -e '
     const origin = process.env.ORIGINS.split("\n").filter(Boolean);

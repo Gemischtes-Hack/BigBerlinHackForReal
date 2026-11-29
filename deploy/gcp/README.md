@@ -123,6 +123,7 @@ no longer applies after #45 and is not needed.
 
 - The web app requests same-origin `/models/<file>`: the companion `TRAINED_MODEL.url` in `apps/web/src/companion/config.ts` (overridable at build time with `VITE_COMPANION_MODEL_URL`, `_BYTES`, `_NAME`), the voice files in `apps/web/src/voice/offline/files.ts`.
 - `server.mjs` answers `/models/*` with a 302 to `MODELS_BASE_URL` (`https://storage.googleapis.com/<bucket>/v1/…`). Paths stay same-origin, so the service worker's voice cache (`isVoicePath`, origin check) keeps working offline. Do not point the voice files at the bucket directly: the service worker ignores cross-origin requests.
+- Bucket CORS lists the Cloud Run URL, the team's Render beta (`RENDER_ORIGIN`, default `https://wander-beta.onrender.com`, which builds with `VITE_COMPANION_ASSET_BASE=https://storage.googleapis.com/<bucket>/v1`) and the local dev ports; `EXTRA_ORIGINS` adds more.
 - Bucket objects are uncompressed (Range-safe, correct `Content-Length`) with `Cache-Control: public, max-age=31536000, immutable`, under the versioned prefix `MODELS_PREFIX=v1`. New voice weights go under a new prefix (`MODELS_PREFIX=v2 ./deploy.sh bucket deploy cors`); new companion models get a new file name anyway.
 
 ## Build-time settings

@@ -8,6 +8,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 : "${REGION:=europe-west3}"
 : "${SERVICE:=wander}"
 : "${BUCKET:=${PROJECT_ID}-models}"
+# The team's Render beta loads the model files from the bucket too (VITE_COMPANION_ASSET_BASE); empty to leave it out.
+: "${RENDER_ORIGIN=https://wander-beta.onrender.com}"
 # Versioned prefix: new model files go under a new prefix, so "immutable" caching never serves stale bytes.
 : "${MODELS_PREFIX:=v1}"
 : "${REPO_DIR:=$(git -C "$HERE" rev-parse --show-toplevel)}"
