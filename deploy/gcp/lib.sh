@@ -43,6 +43,8 @@ SECRET_MAP=(
   "VONAGE_API_KEY:wander-vonage-api-key"
   "VONAGE_API_SECRET:wander-vonage-api-secret"
   "SESSION_SECRET:wander-session-secret"
+  # Google Weather API (#46 forecast), restricted to weather.googleapis.com; unused by builds without #46.
+  "GOOGLE_WEATHER_API_KEY:wander-google-weather-api-key"
 )
 
 # Model files: local source -> object path below gs://$BUCKET/$MODELS_PREFIX/ (= /models/<path> in the app).
@@ -93,10 +95,12 @@ secret_values() {
     for name in GEMINI_API_KEY GRADIUM_API_KEY TAVILY_API_KEY VONAGE_API_KEY VONAGE_API_SECRET OPENROUTER_API_KEY; do
       env_value "$name"
     done
+    # Keys that live only in Secret Manager, not in the env file.
+    { gc secrets versions access latest --secret=wander-google-weather-api-key 2>/dev/null && echo; } || true
   else
     for entry in "${SECRET_MAP[@]}"; do
       case "${entry%%:*}" in SESSION_SECRET) continue ;; esac
-      gc secrets versions access latest --secret="${entry#*:}" 2>/dev/null && echo
+      { gc secrets versions access latest --secret="${entry#*:}" 2>/dev/null && echo; } || true
     done
   fi | awk 'length($0) >= 8'
 }

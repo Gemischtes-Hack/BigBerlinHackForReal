@@ -6,7 +6,9 @@ burn our credits faster than a small, capped rate.
 ## 1. Where keys live
 
 - **Only in Secret Manager** of `$PROJECT_ID` (`wander-gemini-api-key`, `wander-gradium-api-key`,
-  `wander-tavily-api-key`, `wander-vonage-api-key`, `wander-vonage-api-secret`, `wander-session-secret`).
+  `wander-tavily-api-key`, `wander-vonage-api-key`, `wander-vonage-api-secret`, `wander-session-secret`,
+  `wander-google-weather-api-key`). The weather key is not in the env file: it is added to Secret Manager
+  directly, restricted to `weather.googleapis.com`, and mounted as `GOOGLE_WEATHER_API_KEY` once it has a version.
   Replication is user-managed in the deploy region.
 - `secrets.sh` reads `$ENV_FILE` (default `apps/api/.env.local`) and sends each value to `gcloud … --data-file=-` through a
   pipe. Values are never echoed, never passed as arguments and never written to a file. The deploy
