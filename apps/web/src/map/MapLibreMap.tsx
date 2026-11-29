@@ -163,6 +163,12 @@ export default function MapLibreMap(props: MapLibreMapProps) {
     hintUsedRef.current = true;
     setHint(null);
   };
+  // the hint covers labels: it goes after a few seconds, or with the first touch
+  useEffect(() => {
+    if (!hint) return;
+    const timer = window.setTimeout(() => setHint(null), 4_000);
+    return () => window.clearTimeout(timer);
+  }, [hint]);
   const markTurnedRef = useRef(markTurned);
   markTurnedRef.current = markTurned;
   const focusRef = useRef(props.focus);
@@ -250,7 +256,7 @@ export default function MapLibreMap(props: MapLibreMapProps) {
     };
     map.on('rotatestart', turned);
     map.on('pitchstart', turned);
-    map.addControl(new maplibregl.ScaleControl({ maxWidth: 96, unit: 'metric' }), 'bottom-right');
+    map.addControl(new maplibregl.ScaleControl({ maxWidth: 96, unit: 'metric' }), 'bottom-left');
 
     // The same credits are listed with the stage sources.
     startCreditsClosed(map, container);
@@ -477,7 +483,7 @@ export default function MapLibreMap(props: MapLibreMapProps) {
 
   return (
     <>
-      <div ref={containerRef} className="map-canvas" data-map-state="loading" data-camera="2d" />
+      <div ref={containerRef} className="map-canvas" data-map-state="loading" data-camera="2d" onPointerDown={() => setHint(null)} />
       {hint && (
         <p className="camera-hint" data-testid="camera-hint" role="status">
           {hint}
