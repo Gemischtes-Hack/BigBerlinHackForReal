@@ -208,7 +208,8 @@ test("a hut's winter room is named with its source state, unconfirmed when only 
   const more = read.state === 'ready' ? read.extras : extras;
   const en = { ...situation, lang: 'en' as const };
   const next = answer({ befehl: 'ankunft', ziel: 'huette' }, exampleTour, en, more);
-  assert.equal(next.lines[1], 'Winter room (20 places): only mentioned in secondary sources, not confirmed.');
+  assert.match(next.lines[1] ?? '', /^Hütte Schwarzsee \(Beispiel\): closed\./);
+  assert.equal(next.lines[2], 'Winter room (20 places): only mentioned in secondary sources, not confirmed.');
   const find = answer({ befehl: 'finde', was: 'huette', richtung: 'egal' }, exampleTour, en, more);
   assert.ok(find.lines.includes('Winter room (20 places): only mentioned in secondary sources, not confirmed.'));
 });

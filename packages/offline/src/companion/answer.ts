@@ -1,4 +1,4 @@
-import { evidenceStatusAt, haversineM } from '@wander/contracts';
+import { evidenceStatusAt, haversineM, localTime } from '@wander/contracts';
 import type { EvidenceKind, EvidenceStatus, Instant, Position, Tour } from '@wander/contracts';
 import type { Command, CommandName, CommandOf } from './command.ts';
 import { NO_EXTRAS, type TourExtras } from './extras.ts';
@@ -6,6 +6,7 @@ import { emergencyInfo, type EmergencyInfo, type Situation } from './emergency.t
 import type { Lang } from './lang.ts';
 import { MESSAGES, type Messages, type PlaceKind } from './messages.ts';
 import { sunTimes } from './sun.ts';
+import { MESSAGES_V2 } from './messages-v2.ts';
 import { minutesOfDay, trailOf, type Trail, type TrailPlace, type TrailPoint } from './trail.ts';
 
 // Answers from the stored tour. No network, no model. Never judges a danger.
@@ -555,7 +556,9 @@ function find(c: Context, command: CommandOf<'finde'>): Partial<Answer> {
       gaps: [...h.gaps, m.absenceIsNotProof],
     };
   }
-  const lines = hits.flatMap((place) => {
+  // the first hut found gets its full card
+  const card = kind === 'huette' && hits[0] ? hutCard(c, hits[0]) : null;
+  const lines = hits.flatMap((place, index) => {
     cite(c, place.evidenceId);
     const departures = departuresLine(c, place);
     const ahead = place.km >= h.p.km;
@@ -571,6 +574,7 @@ function find(c: Context, command: CommandOf<'finde'>): Partial<Answer> {
       m.availability(place.availability),
       place.offRouteM >= 30 ? m.dist(place.offRouteM / 1000) : null,
     );
+    if (card && index === 0) return [line, ...card.lines.slice(1)];
     const room = place.winterRoom
       ? m.winterRoom(place.winterRoom.status, place.winterRoom.places, place.winterRoom.confirmed)
       : null;
@@ -586,6 +590,7 @@ function find(c: Context, command: CommandOf<'finde'>): Partial<Answer> {
       ...h.gaps,
       kind === 'wasser' ? m.waterUnknown : kind === 'einkehr' || kind === 'huette' ? m.openUnknown : m.mapState,
       ...placeDetails,
+      ...(card?.gaps ?? []),
     ],
   };
 }
@@ -637,11 +642,8 @@ function arrival(c: Context, command: CommandOf<'ankunft'>): Partial<Answer> {
   }
   const top = pointAt(t, j);
   if (j < h.i) return { title: m.arrivalTitle, lines: [m.behind(name)], gaps: h.gaps };
-  const hutNow =
-    command.ziel === 'huette'
-      ? t.places.find((place) => place.kind === 'huette' && place.label === name && place.winterRoom)
-      : undefined;
-  const room = hutNow?.winterRoom ? [m.winterRoom(hutNow.winterRoom.status, hutNow.winterRoom.places, hutNow.winterRoom.confirmed)] : [];
+  const hutNow = command.ziel === 'huette' ? t.places.find((place) => place.kind === 'huette' && place.label === name) : undefined;
+  const card = hutNow ? hutCard(c, hutNow) : { lines: [], gaps: [] };
   const start = !h.measured && h.nowMin < firstPoint(t).min ? firstPoint(t).min : h.nowMin;
   const arrive = start + top.min - h.p.min;
   const vs = versusSunset(c, arrive);
@@ -649,10 +651,10 @@ function arrival(c: Context, command: CommandOf<'ankunft'>): Partial<Answer> {
     title: m.arrivalTitle,
     lines: [
       m.arriveIn(name, m.dist(top.km - h.p.km), m.dur(top.min - h.p.min), m.clock(arrive)),
-      ...room,
+      ...card.lines,
       ...(vs.line ? [vs.line] : []),
     ],
-    gaps: [...h.gaps, m.plannedPace, ...vs.gaps],
+    gaps: [...h.gaps, m.plannedPace, ...vs.gaps, ...card.gaps],
   };
 }
 
@@ -668,6 +670,7 @@ function nextPass(t: Trail, km: number): TrailPlace | undefined {
 }
 
 function rest(c: Context, command: CommandOf<'rest'>): Partial<Answer> {
+  if (command.was === 'morgen') return tomorrow(c);
   const { t, h, m } = c;
   const left = climb(t, h.i, t.points.length - 1);
   citeKind(c, 'route', ...(command.was === 'aufstieg' || command.was === 'abstieg' ? (['terrain'] as const) : []));
@@ -677,8 +680,8 @@ function rest(c: Context, command: CommandOf<'rest'>): Partial<Answer> {
       m.restExtra(m.dur(remainingMin(t, h)), left.up, left.down),
     ],
     zeit: [m.restTime(m.dur(remainingMin(t, h)), t.endName)],
-    aufstieg: [m.restUp(left.up, t.endName)],
-    abstieg: [m.restDown(left.down, t.endName)],
+    aufstieg: [m.restUp(left.up, t.endName), ...climbLines(c, 'up')],
+    abstieg: [m.restDown(left.down, t.endName), ...climbLines(c, 'down')],
   }[command.was];
   return {
     title: m.restTitle,
@@ -688,6 +691,8 @@ function rest(c: Context, command: CommandOf<'rest'>): Partial<Answer> {
 }
 
 function position(c: Context, command: CommandOf<'position'>): Partial<Answer> {
+  if (command.was === 'empfang') return reception(c);
+  if (command.was === 'gipfel') return peaks(c);
   const { t, h, m, s } = c;
   const lines: string[] = [];
   citeKind(c, 'route');
@@ -708,6 +713,7 @@ function position(c: Context, command: CommandOf<'position'>): Partial<Answer> {
   if (near !== undefined && near.d < NEAR_PLACE_M) {
     lines.push(m.nearest(near.place.name, m.dist(near.d / 1000), compass(from, near.place.position, m)));
   }
+  if (command.was === 'ort') lines.push(...orientation(c, from));
   return {
     title: m.positionTitle,
     lines,
@@ -716,10 +722,13 @@ function position(c: Context, command: CommandOf<'position'>): Partial<Answer> {
 }
 
 function weather(c: Context, command: CommandOf<'wetter'>): Partial<Answer> {
+  if (command.wann === 'lawinen') return avalancheAnswer(c);
   const { t, h, m, s } = c;
   const zone = t.tour.timeZone;
   const sources = t.tour.evidence.filter((entry) => entry.kind === 'weather');
-  if (!sources.length) return { title: m.weatherTitle, lines: [m.noForecast], gaps: h.gaps };
+  // every weather answer carries the bulletin in one line, so "later" and "avalanche" mix-ups still say it
+  const bulletin = bulletinLine(c);
+  if (!sources.length) return { title: m.weatherTitle, lines: [m.noForecast, ...bulletin], gaps: h.gaps };
   const pts = t.points;
   const reasonAt = (k: number): string => {
     const point = pointAt(t, k);
@@ -824,7 +833,7 @@ function weather(c: Context, command: CommandOf<'wetter'>): Partial<Answer> {
       gaps.push(m.forecastSource(model, stamp(source.issuedAt, zone, m), until, status));
     } else gaps.push(m.sourceMissing(model, status, source.detail ?? ''));
   }
-  return { title: m.weatherTitle, lines, gaps };
+  return { title: m.weatherTitle, lines: [...lines, ...bulletin], gaps };
 }
 
 function spots(c: Context): Partial<Answer> {
@@ -900,6 +909,16 @@ function focusOf(c: Context, command: Command): AnswerFocus {
   };
   switch (command.befehl) {
     case 'rest':
+      if (command.was === 'morgen' && t.nextStage) {
+        // tomorrow's stage on the map, with its profile
+        const t2 = trailOf(t.nextStage.tour, t.nextStage.extras);
+        focus.stretches.push({ kind: 'ahead', coordinates: t2.points.map((point) => point.position) });
+        focus.profile = profileOf(t2);
+        break;
+      }
+      ahead();
+      focus.profile = profileOf(t);
+      break;
     case 'verspaetung':
     case 'pause':
       ahead();
@@ -964,10 +983,316 @@ function focusOf(c: Context, command: Command): AnswerFocus {
       hazardsFrom(here.km, t.totalKm);
       break;
     case 'position':
+      if (command.was === 'empfang') {
+        // stretches without coverage ahead, drawn like caution stretches
+        focus.hazards = t.coverage
+          .filter((run) => run.value === 'none' && run.toKm > here.km)
+          .map((run) => ({ severity: 'caution' as const, title: 'no coverage', coordinates: slice(t, run.fromKm, run.toKm) }));
+        ahead();
+      } else if (command.was === 'gipfel') {
+        const from = c.s.location !== null && c.s.manualKm == null ? c.s.location.position : here.position;
+        focus.pins = t.landmarks
+          .filter((mark) => mark.label === c.s.target || haversineM(from, mark.position) <= PEAK_RADIUS_KM * 1000)
+          .sort((a, b) => (b.elevationM ?? 0) - (a.elevationM ?? 0))
+          .slice(0, 4)
+          .map((mark) => ({ label: mark.label, position: mark.position, kind: 'target' as const }));
+      } else if (command.was === 'ort') {
+        const post = t.guideposts.find((entry) => entry.km > here.km + 0.02);
+        if (post) focus.pins = [{ label: post.label, position: post.position, kind: 'target' }];
+        ahead();
+      }
+      break;
     case 'notfall':
       break;
   }
   return focus;
+}
+
+
+// ---------------------------------------------------------------- schema v2 and Kesch-Trek extensions
+
+const v2 = (c: Context) => MESSAGES_V2[c.m.lang];
+
+function bearingDeg(from: Position, to: Position): number {
+  const rad = Math.PI / 180;
+  const [lon1, lat1] = from;
+  const [lon2, lat2] = to;
+  const y = Math.sin((lon2 - lon1) * rad) * Math.cos(lat2 * rad);
+  const x = Math.cos(lat1 * rad) * Math.sin(lat2 * rad) - Math.sin(lat1 * rad) * Math.cos(lat2 * rad) * Math.cos((lon2 - lon1) * rad);
+  return Math.round((Math.atan2(y, x) / rad + 360) % 360);
+}
+
+const minutesBetween = (t: Trail, fromKm: number, toKm: number): number =>
+  Math.abs(pointAt(t, nearestByKm(t, toKm)).min - pointAt(t, nearestByKm(t, fromKm)).min);
+
+function coverageAt(t: Trail, km: number): Trail['coverage'][number] | undefined {
+  return t.coverage.find((run) => run.fromKm <= km + 1e-9 && km < run.toKm - 1e-9) ?? (km >= t.totalKm - 1e-9 ? t.coverage.at(-1) : undefined);
+}
+
+/** position empfang: the coverage class here, the next change, and what the hut itself says. */
+function reception(c: Context): Partial<Answer> {
+  const { t, h, m } = c;
+  const v = v2(c);
+  if (!t.coverage.length) return { title: v.coverageTitle, lines: [v.noCoverageMap], gaps: h.gaps };
+  cite(c, t.coverage[0]!.evidenceId);
+  const km = h.p.km;
+  const here = coverageAt(t, km);
+  const lines = [here ? v.coverageHere(km, here.value) : v.coverageUnknownHere(km)];
+  if (here?.value === 'none') {
+    const next = t.coverage.find((run) => run.fromKm >= km && run.value !== 'none');
+    if (next) lines.push(v.nextCoverage(next.fromKm, m.dist(next.fromKm - km), m.dur(minutesBetween(t, km, next.fromKm))));
+    const back = [...t.coverage].reverse().find((run) => run.toKm <= km - 0.05 && run.value !== 'none');
+    if (back) lines.push(v.coverageBehind(back.toKm, m.dist(km - back.toKm), m.dur(minutesBetween(t, back.toKm, km))));
+  } else {
+    const gap = t.coverage.find((run) => run.value === 'none' && run.toKm > km);
+    lines.push(
+      gap
+        ? v.nextGap(gap.fromKm, gap.toKm, Math.round((gap.toKm - gap.fromKm) * 1000), m.dur(minutesBetween(t, km, gap.fromKm)))
+        : v.noGapAhead,
+    );
+  }
+  // the hut's own statement outranks the map: at tonight's hut, or the one the day started from
+  const huts = t.places.filter(
+    (place) =>
+      place.kind === 'huette' &&
+      place.facts?.reception &&
+      (Math.abs(place.km - t.totalKm) < 0.3 || (place.km < 0.3 && km < 0.5)),
+  );
+  for (const hut of huts) {
+    lines.push(v.hutReception(hut.label, v.text(hut.facts?.reception) ?? '', v.mapClass(coverageAt(t, hut.km)?.value ?? null)));
+  }
+  lines.push(v.callAnyNetwork);
+  return { title: v.coverageTitle, lines, gaps: [...h.gaps, v.coverageModel] };
+}
+
+const PEAK_RADIUS_KM = 12;
+
+/** position gipfel: which peak (or lake) that is, by name when asked, else the most prominent around. */
+function peaks(c: Context): Partial<Answer> {
+  const { t, h, m, s } = c;
+  const v = v2(c);
+  if (!t.landmarks.length) return { title: v.peaksTitle, lines: [v.noLandmarks], gaps: h.gaps };
+  const from = s.location !== null && s.manualKm == null ? s.location.position : h.p.position;
+  const hereEle = h.p.elevationM;
+  const all = t.landmarks.map((mark) => ({ mark, d: haversineM(from, mark.position) }));
+  const near = all.filter((entry) => entry.d <= PEAK_RADIUS_KM * 1000);
+  const lines: string[] = [];
+  const named = s.target ? all.find((entry) => entry.mark.label === s.target) : undefined;
+  if (named) {
+    cite(c, named.mark.evidenceId);
+    const above = named.mark.elevationM === null ? null : Math.round(named.mark.elevationM - hereEle);
+    lines.push(
+      v.namedPeak(named.mark.label, named.mark.elevationM, m.dist(named.d / 1000), compass(from, named.mark.position, m), bearingDeg(from, named.mark.position), above),
+    );
+  }
+  const angle = (entry: (typeof all)[number]) => Math.atan2((entry.mark.elevationM ?? hereEle) - hereEle, Math.max(entry.d, 1));
+  const top = near
+    .filter((entry) => entry.mark.kind === 'peak' && entry.mark.label !== named?.mark.label)
+    .sort((a, b) => angle(b) - angle(a))
+    .slice(0, 3);
+  for (const entry of top) cite(c, entry.mark.evidenceId);
+  if (top.length) lines.push(v.peaksAround(top.map((entry) => v.peakItem(entry.mark.label, entry.mark.elevationM, m.dist(entry.d / 1000), compass(from, entry.mark.position, m))).join('; ')));
+  const lakes = near.filter((entry) => entry.mark.kind !== 'peak' && entry.d <= 3000 && entry.mark.label !== named?.mark.label).slice(0, 2);
+  if (lakes.length) lines.push(v.lakesNear(lakes.map((entry) => v.peakItem(entry.mark.label, null, m.dist(entry.d / 1000), compass(from, entry.mark.position, m))).join('; ')));
+  if (!lines.length) lines.push(v.noLandmarks);
+  return { title: v.peaksTitle, lines, gaps: [...h.gaps, v.lineOfSight, v.namesOsm(PEAK_RADIUS_KM)] };
+}
+
+/** Stretches of the rest of the stage at or above an elevation, as km ranges. */
+function rangesAbove(t: Trail, fromIndex: number, bound: number): { fromKm: number; toKm: number }[] {
+  const out: { fromKm: number; toKm: number }[] = [];
+  for (let k = fromIndex; k < t.points.length; k += 1) {
+    const point = pointAt(t, k);
+    if (point.elevationM < bound) continue;
+    const last = out.at(-1);
+    if (last && point.km - last.toKm <= 0.15) last.toKm = point.km;
+    else out.push({ fromKm: point.km, toKm: point.km });
+  }
+  return out.filter((range) => range.toKm - range.fromKm >= 0.05);
+}
+
+function bulletinLine(c: Context): string[] {
+  const a = c.t.avalanche;
+  if (!a) return [];
+  cite(c, a.evidenceId);
+  const expired = Date.parse(c.s.now) > Date.parse(a.validUntil);
+  return [v2(c).bulletinOneLine(a.level, stamp(a.validUntil, c.t.tour.timeZone, c.m), expired)];
+}
+
+/** wetter lawinen: the stored bulletin for the regions ahead, expired first when it is. */
+function avalancheAnswer(c: Context): Partial<Answer> {
+  const { t, h, m, s } = c;
+  const v = v2(c);
+  const a = t.avalanche;
+  if (!a) return { title: v.avalancheTitle, lines: [v.noBulletin], gaps: h.gaps };
+  cite(c, a.evidenceId);
+  const zone = t.tour.timeZone;
+  const lines: string[] = [];
+  const late = Date.parse(s.now) - Date.parse(a.validUntil);
+  if (late > 0) lines.push(v.expired(m.dur(late / 60_000), stamp(a.validUntil, zone, m)));
+  lines.push(v.bulletinIssued(stamp(a.validFrom, zone, m), stamp(a.validUntil, zone, m)));
+  for (const region of a.regions.filter((entry) => entry.toKm > h.p.km))
+    lines.push(v.levelLine(region.name, Math.max(region.fromKm, h.p.km), region.toKm, a.level, a.subdivision));
+  const seen = new Set<string>();
+  for (const problem of a.problems) {
+    const key = `${problem.type}|${problem.lowerBoundM}|${problem.aspects.join()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    lines.push(v.problemLine(problem.type, problem.lowerBoundM, problem.aspects));
+  }
+  const bounds = a.problems.map((problem) => problem.lowerBoundM).filter((bound): bound is number => bound !== null);
+  if (bounds.length) {
+    const bound = Math.min(...bounds);
+    const ranges = rangesAbove(t, h.i, bound);
+    if (ranges.length) {
+      const steep = t.hazards.filter(
+        (entry) =>
+          entry.hazard.category === 'steep_trail' &&
+          ranges.some((range) => entry.toKm >= range.fromKm && entry.fromKm <= range.toKm),
+      ).length;
+      lines.push(v.routeAbove(bound, ranges.map((range) => `km ${m.n(range.fromKm)}–${m.n(range.toKm)}`).join(', '), steep));
+    } else lines.push(v.routeBelow(bound));
+  }
+  const comment = a.problems.find((problem) => problem.comment)?.comment;
+  if (comment) {
+    const plain = comment.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    lines.push(v.slfText(plain.length > 240 ? `${plain.slice(0, 239).trimEnd()}…` : plain));
+  }
+  return { title: v.avalancheTitle, lines, gaps: [...h.gaps, v.regionsNotSlope, v.snapshot(stamp(a.validFrom, zone, m))] };
+}
+
+/** rest morgen: the next stage, its top, and the latest start for arriving an hour before sunset. */
+function tomorrow(c: Context): Partial<Answer> {
+  const { t, h, m, s } = c;
+  const v = v2(c);
+  const next = t.nextStage;
+  if (!next) return { title: v.tomorrowTitle, lines: [v.noNextStage(t.endName)], gaps: h.gaps };
+  const t2 = trailOf(next.tour, next.extras);
+  const stage = next.tour.stages[0]!;
+  const zone = next.tour.timeZone;
+  const n = t2.points.length - 1;
+  const start = minutesOfDay(stage.departureAt, zone).min;
+  const walk = Math.max(0, lastPoint(t2).min - firstPoint(t2).min);
+  const total = climb(t2, 0, n);
+  const date = localTime(stage.departureAt, zone).date;
+  const day = new Date(stage.departureAt).toLocaleDateString(m.stampLocale, { timeZone: zone, weekday: 'short', day: 'numeric', month: 'short' });
+  citeKind(c, 'route', 'terrain');
+  const lines = [v.tomorrowLine(day, stage.from.name, stage.to.name, m.dist(t2.totalKm), total.up, total.down, m.dur(walk))];
+  // the stage's highest saved pass on the route, else its highest point
+  const pass = t2.places
+    .filter((place) => place.kind === 'pass' && place.offRouteM <= 300)
+    .sort((a, b) => (b.elevationM ?? 0) - (a.elevationM ?? 0))[0];
+  const topIndex = pass ? nearestByKm(t2, pass.km) : t2.points.reduce((best, point, k) => (point.elevationM > pointAt(t2, best).elevationM ? k : best), 0);
+  const top = pointAt(t2, topIndex);
+  const topName = pass ? m.passAt(pass.label, pass.elevationM ?? null, pass.km) : m.highest(Math.round(top.elevationM), top.km);
+  lines.push(v.tomorrowTop(topName, m.clock(start), m.clock(start + top.min - firstPoint(t2).min)));
+  const stored = next.tour.daylight.find((entry) => entry.date === date) ?? t.tour.daylight.find((entry) => entry.date === date);
+  const [lon, lat] = firstPoint(t2).position;
+  const computed = stored ? null : sunTimes(lat, lon, date, zone);
+  const rise = stored ? minutesOfDay(stored.sunriseAt, zone).min : (computed?.sunriseMin ?? null);
+  const set = stored ? minutesOfDay(stored.sunsetAt, zone).min : (computed?.sunsetMin ?? null);
+  if (rise !== null && set !== null) {
+    const latest = set - RESERVE_MIN - walk;
+    lines.push(v.latestStart(m.clock(rise), m.clock(set), m.clock(latest)));
+    const reserve = set - (start + walk);
+    if (latest < rise && rise + walk > set) lines.push(v.evenAtSunrise(m.clock(rise + walk), m.dur(rise + walk - set)));
+    else if (reserve >= 0) lines.push(v.plannedLeaves(m.clock(start), m.dur(reserve)));
+    else lines.push(v.plannedLate(m.clock(start), m.dur(-reserve)));
+  }
+  const steep = t2.hazards.filter((entry) => entry.hazard.category === 'steep_trail').length;
+  const snow = t2.hazards.filter((entry) => entry.hazard.category === 'recent_snow').length;
+  lines.push(v.tomorrowCounts(steep, snow));
+  const c2: Context = { t: t2, s: { ...s, now: stage.departureAt, location: null, manualKm: 0 }, m, h: locate(t2, { ...s, now: stage.departureAt, location: null, manualKm: 0 }, m), cited: c.cited };
+  const train = chosenWays(c2, 'kurz').find((way) => way.stop?.availability === 'available' && way.stop.departures);
+  lines.push(v.tomorrowWays(t2.exits.length, train ? train.name : null, train ? m.dur(train.minutes) : null));
+  return { title: v.tomorrowTitle, lines, gaps: [v.dinTime, v.noWeatherTomorrow, ...bulletinLine(c)] };
+}
+
+/** rest aufstieg/abstieg: up to the next pass, and the steepest 100 m still ahead. */
+function climbLines(c: Context, way: 'up' | 'down'): string[] {
+  const { t, h, m } = c;
+  const v = v2(c);
+  const out: string[] = [];
+  const n = t.points.length - 1;
+  if (way === 'up') {
+    const pass = t.places
+      .filter((place) => place.kind === 'pass' && place.offRouteM <= 300 && place.km > h.p.km + 0.05)
+      .sort((a, b) => a.km - b.km)[0];
+    if (pass && pass.km < t.totalKm - 0.3) {
+      cite(c, pass.evidenceId);
+      const j = nearestByKm(t, pass.km);
+      out.push(
+        v.untilPass(
+          m.passAt(pass.label, pass.elevationM ?? null, pass.km),
+          climb(t, h.i, j).up,
+          m.dist(pass.km - h.p.km),
+          m.dur(Math.max(0, pointAt(t, j).min - h.p.min)),
+          climb(t, j, n).up,
+          t.endName,
+        ),
+      );
+    }
+  }
+  let best: { pct: number; km: number } | null = null;
+  for (let k = h.i; k < n; k += 1) {
+    const a = pointAt(t, k);
+    let j = k + 1;
+    while (j < n && pointAt(t, j).km - a.km < 0.1) j += 1;
+    const b = pointAt(t, j);
+    const run = (b.km - a.km) * 1000;
+    if (run < 50) continue;
+    const pct = ((b.elevationM - a.elevationM) / run) * 100 * (way === 'up' ? 1 : -1);
+    if (pct > 0 && (!best || pct > best.pct)) best = { pct, km: a.km };
+  }
+  if (best) out.push(v.steepest(Math.round(best.pct), best.km));
+  return out;
+}
+
+const FOG = /\b(fog|foggy|nebel|neblig|whiteout|can.?t see|cannot see|markings?|markierung\w*|sehe nichts|sieht man nichts)\b/i;
+
+/** position ort: which way the trail goes, the next signpost, what was passed last, and how far off the route. */
+function orientation(c: Context, from: Position): string[] {
+  const { t, h, m, s } = c;
+  const v = v2(c);
+  const out: string[] = [];
+  const ahead = pointAt(t, nearestByKm(t, h.p.km + 0.2));
+  if (ahead.km > h.p.km + 0.05) out.push(v.trailHeads(compass(h.p.position, ahead.position, m)));
+  const post = t.guideposts.find((entry) => entry.km > h.p.km + 0.02);
+  if (post) {
+    cite(c, post.evidenceId);
+    out.push(v.nextSignpost(post.label, m.dist(post.km - h.p.km)));
+  }
+  const passed = [
+    ...t.places.filter((place) => place.offRouteM <= 300).map((place) => ({ name: place.label, km: place.km })),
+    ...t.guideposts.map((entry) => ({ name: entry.label, km: entry.km })),
+  ]
+    .filter((entry) => entry.km < h.p.km - 0.05)
+    .sort((a, b) => b.km - a.km)[0];
+  if (passed) out.push(v.lastPassed(passed.name, m.dist(h.p.km - passed.km)));
+  const off = s.location !== null && s.manualKm == null ? haversineM(from, h.p.position) : 0;
+  if (off > OFF_ROUTE_M) out.push(v.offRouteBy(Math.round(off), compass(h.p.position, from, m), h.p.km, compass(from, h.p.position, m)));
+  if (off > OFF_ROUTE_M || FOG.test(s.question ?? '')) out.push(v.fogAdvice);
+  return out;
+}
+
+const BOOKING = /\b(book|reserv\w*|buchen|bett(en)?)\b/i;
+
+/** The hut card: state and season, winter room, food, payment, reception, dogs, phone. */
+function hutCard(c: Context, place: TrailPlace): { lines: string[]; gaps: string[] } {
+  const { m, s } = c;
+  const v = v2(c);
+  const facts = place.facts;
+  const state = place.availability === 'unavailable' ? 'closed' : place.availability === 'available' ? 'open' : 'unknown';
+  const lines = [v.hutState(place.label, place.elevationM ?? null, state, v.text(facts?.season))];
+  if (place.winterRoom) lines.push(m.winterRoom(place.winterRoom.status, place.winterRoom.places, place.winterRoom.confirmed));
+  if (facts) {
+    lines.push(v.hutSeason(v.text(facts.dinner), v.text(facts.breakfast), v.text(facts.payment), v.text(facts.reception), v.text(facts.dogs)));
+    if (facts.phone || facts.bookingUrl) {
+      if (BOOKING.test(s.question ?? '')) lines.push(v.cannotBook);
+      lines.push(v.hutContact(facts.phone ?? null, facts.bookingUrl ?? null));
+    }
+  }
+  return { lines, gaps: facts?.source ? [v.hutFactsSource(facts.source)] : [] };
 }
 
 /** A note from the stored tour shown without a question; it says what is saved, never that something is safe. */

@@ -1,6 +1,14 @@
 import { haversineM, localTime } from '@wander/contracts';
 import type { FoodEntry, Hazard, Instant, PoiKind, Position, Tour, WeatherValues } from '@wander/contracts';
-import { NO_EXTRAS, type DeparturesDay, type Place, type TourExtras } from './extras.ts';
+import {
+  NO_EXTRAS,
+  type Avalanche,
+  type DeparturesDay,
+  type HutFacts,
+  type Landmark,
+  type Place,
+  type TourExtras,
+} from './extras.ts';
 import type { PlaceKind } from './messages.ts';
 
 // The contract tour laid out as one walk: stages joined end to end, distances
@@ -36,6 +44,7 @@ export interface TrailPlace {
   evidenceId: string;
   elevationM?: number;
   winterRoom?: { status: 'available' | 'unavailable' | 'unknown'; places: number | null; confirmed: boolean };
+  facts?: HutFacts;
   /** Stops only: departures per local date. */
   departures?: Record<string, DeparturesDay>;
 }
@@ -88,6 +97,13 @@ export interface Trail {
   exits: TrailExit[];
   /** No mobile coverage on the planning map, in km along the walk. */
   coverageGaps: { fromKm: number; toKm: number; evidenceId: string }[];
+  /** Coverage class along the walk (4G map), in km, in order. */
+  coverage: { fromKm: number; toKm: number; value: 'all3' | 'lt3' | 'none'; evidenceId: string }[];
+  guideposts: { label: string; km: number; position: Position; evidenceId: string }[];
+  landmarks: Landmark[];
+  avalanche: (Omit<Avalanche, 'regions'> & { regions: { fromKm: number; toKm: number; name: string }[] }) | null;
+  /** The next stage of a trek walked by day (undefined when the tour is not split, null on the last stage). */
+  nextStage: TourExtras['nextStage'];
   carried: Extract<FoodEntry, { type: 'carry' }>[];
   startName: string;
   endName: string;
@@ -176,6 +192,7 @@ export function trailOf(tour: Tour, extras: TourExtras = NO_EXTRAS): Trail {
       ...(place.timetable ? { departures: place.timetable.days } : {}),
       ...(place.elevationM != null ? { elevationM: place.elevationM } : {}),
       ...(place.winterRoom ? { winterRoom: place.winterRoom } : {}),
+      ...(place.facts ? { facts: place.facts } : {}),
     });
   }
   // contract 1.1 places along the route (planned tours carry them); a place already stored with richer facts wins
@@ -219,9 +236,34 @@ export function trailOf(tour: Tour, extras: TourExtras = NO_EXTRAS): Trail {
     evidenceId: gap.evidenceId,
   }));
 
+  const coverage = (extras.coverageRuns ?? [])
+    .map((run) => ({
+      fromKm: kmAt(run.stageId, run.fromM).km,
+      toKm: kmAt(run.stageId, run.toM).km,
+      value: run.value,
+      evidenceId: run.evidenceId,
+    }))
+    .sort((a, b) => a.fromKm - b.fromKm);
+  const guideposts = (extras.guideposts ?? [])
+    .map((post) => ({ label: post.label, km: kmAt(post.stageId, post.distanceM).km, position: post.position, evidenceId: post.evidenceId }))
+    .sort((a, b) => a.km - b.km);
+  const avalanche = extras.avalanche
+    ? {
+        ...extras.avalanche,
+        regions: extras.avalanche.regions
+          .filter((region) => tour.stages.some((stage) => stage.id === region.stageId))
+          .map((region) => ({ fromKm: kmAt(region.stageId, region.fromM).km, toKm: kmAt(region.stageId, region.toM).km, name: region.name })),
+      }
+    : null;
+
   return {
     tour,
     coverageGaps,
+    coverage,
+    guideposts,
+    landmarks: extras.landmarks ?? [],
+    avalanche,
+    nextStage: extras.nextStage,
     points,
     hazards,
     places,

@@ -215,6 +215,12 @@ function englishParser(s: string): Command {
   const has = (re: RegExp) => re.test(s);
   if (has(/\b(is (it|this|the \w+) safe|should we|can we (still )?(go|make|cross|continue)|is it dangerous)\b/))
     return { befehl: 'unklar', grund: 'beurteilung' };
+  // schema v2: reception, peaks, the avalanche bulletin, tomorrow's stage
+  if (has(/\b(signal|reception|coverage|network|bars|mobile data|dead zone|cell service)\b/)) return { befehl: 'position', was: 'empfang' };
+  if (has(/\b(which|what)\b.*\b(peak|mountain|summit|glacier|lake)\b|\bis that (piz|the)\b|\bwhat mountains?\b/))
+    return { befehl: 'position', was: 'gipfel' };
+  if (has(/\b(avalanche|slf|wind slab|snow situation|snowpack)\b/)) return { befehl: 'wetter', wann: 'lawinen' };
+  if (has(/\b(tomorrow|next stage|tomorrows)\b/) && !has(/\b(sunrise|get light|weather|forecast)\b/)) return { befehl: 'rest', was: 'morgen' };
   if (has(/\b(way down|get down|descend|bail out|abort|quickest way)\b/))
     return {
       befehl: 'abstieg',
@@ -284,6 +290,15 @@ export function ruleParser(sentence: string): Command {
     )
   )
     return { befehl: 'unklar', grund: 'beurteilung' };
+
+  // schema v2: Empfang, welcher Gipfel, Lawinenbulletin, morgige Etappe
+  if (has(s, /\b(empfang|handyempfang|netz|handynetz|funkloch|mobilfunk|balken|mobile daten)\b/))
+    return { befehl: 'position', was: 'empfang' };
+  if (has(s, /\b(welche\w*|was fuer ein\w*)\b.*\b(berg|gipfel|gletscher|see)\b|\bist das (der|die|das) (piz|berg|gipfel)\b/))
+    return { befehl: 'position', was: 'gipfel' };
+  if (has(s, /\b(lawine\w*|lawinenbulletin|slf|triebschnee|schneelage|schneedecke)\b/)) return { befehl: 'wetter', wann: 'lawinen' };
+  if (has(s, /\b(morgen|naechste etappe|morgige\w*|morgigen)\b/) && !has(s, /\b(heute morgen|morgens|hell|sonnenaufgang|wetter|vorhersage)\b/))
+    return { befehl: 'rest', was: 'morgen' };
 
   if ((has(s, DOWN) || has(s, PAIN)) && !has(s, HOW_MUCH) && !has(s, /\b(pause|rast)\b/)) {
     const grund = has(s, PAIN)

@@ -14,14 +14,23 @@ export function walkedByDay(tour: Tour): boolean {
 }
 
 /** The tour cut to one stage, with the hazards, food, places and ways down that belong to it. */
-export function stageView(tour: Tour, extras: TourExtras, index: number): { tour: Tour; extras: TourExtras } {
+export function stageView(
+  tour: Tour,
+  extras: TourExtras,
+  index: number,
+  withNext = true,
+): { tour: Tour; extras: TourExtras } {
   const stage = tour.stages[Math.min(Math.max(0, index), tour.stages.length - 1)]!;
   const at = tour.stages.indexOf(stage);
   const previous = tour.stages[at - 1];
   const next = tour.stages[at + 1];
   const own = <T extends { stageId: string }>(items: readonly T[]): T[] => items.filter((item) => item.stageId === stage.id);
+  // a hut, shelter or stop at the end or start of the stage counts as its own; passes stay where they are
+  const crosses = (place: TourExtras['places'][number]) =>
+    place.kind === 'hut' || place.kind === 'shelter' || place.kind === 'transit_stop';
   const places = extras.places.flatMap((place) => {
     if (place.stageId === stage.id) return [place];
+    if (!crosses(place)) return [];
     if (next && place.stageId === next.id && place.distanceM <= AT_END_M)
       return [{ ...place, stageId: stage.id, distanceM: stage.distanceM }];
     if (previous && place.stageId === previous.id && place.distanceM >= previous.distanceM - AT_END_M)
@@ -52,6 +61,12 @@ export function stageView(tour: Tour, extras: TourExtras, index: number): { tour
       places,
       exits,
       ...(extras.coverageGaps ? { coverageGaps: own(extras.coverageGaps) } : {}),
+      ...(extras.coverageRuns ? { coverageRuns: own(extras.coverageRuns) } : {}),
+      ...(extras.guideposts ? { guideposts: own(extras.guideposts) } : {}),
+      ...(extras.landmarks ? { landmarks: extras.landmarks } : {}),
+      ...(extras.avalanche ? { avalanche: { ...extras.avalanche, regions: own(extras.avalanche.regions) } } : {}),
+      // "tomorrow" needs the next stage; it gets its own view without a further one
+      ...(withNext ? { nextStage: at + 1 < tour.stages.length ? stageView(tour, extras, at + 1, false) : null } : {}),
     },
   };
 }
