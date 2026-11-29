@@ -36,3 +36,12 @@ The 15-day beta SHALL use Render Postgres for account data and shall keep route 
 #### Scenario: Open a downloaded tour on an offline phone
 - **WHEN** an admitted and signed-in tester downloads a tour, closes the app, and reopens it in airplane mode
 - **THEN** the installed route, map and stored evidence can open on the phone
+
+### Requirement: Release the beta from prod
+
+The Render service SHALL track `prod` with Render Auto-Deploy disabled. The GitHub Actions workflow SHALL submit the commit SHA of every update to `prod` using a service-specific deploy hook stored as a secret.
+
+#### Scenario: Merge a release
+- **WHEN** a change is merged into `prod`
+- **THEN** GitHub Actions requests a Render deployment for the resulting commit
+- **AND** changes to `main` alone do not schedule a Render deployment

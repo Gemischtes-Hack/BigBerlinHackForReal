@@ -1,0 +1,38 @@
+name: Deploy prod to Render
+
+on:
+  push:
+    branches: [prod]
+
+permissions: {}
+
+concurrency:
+  group: wander-render-prod
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Request the Render deployment
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [[ ! "$RENDER_DEPLOY_HOOK_URL" =~ ^https://api\.render\.com/deploy/srv-[a-z0-9]+\?key=[A-Za-z0-9_-]+$ ]]; then
+            echo "::error::Set RENDER_DEPLOY_HOOK_URL to the Render service's Deploy Hook URL."
+            exit 1
+          fi
+
+          if ! status="$(curl --silent --max-time 30 --request POST \
+            --url "$RENDER_DEPLOY_HOOK_URL" --url-query "ref=$GITHUB_SHA" \
+            --output /dev/null --write-out '%{http_code}')"; then
+            echo "::error::Could not reach the Render deploy hook."
+            exit 1
+          fi
+
+          case "$status" in
+            200) echo "Render started the deployment for $GITHUB_SHA." ;;
+            202) echo "Render queued a deployment after the one already running." ;;
+            *) echo "::error::Render refused the deployment (HTTP $status)."; exit 1 ;;
+          esac
