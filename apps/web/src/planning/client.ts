@@ -1,5 +1,6 @@
 import type { Tour as ContractTour } from '@wander/contracts';
 import type { HikerProfile, Intent, Itinerary, Plan, PlanWarning, RevisionAction, TripMeta, TripOverrides } from '@wander/planning';
+import { apiStatusText } from '../ui/session.ts';
 
 /** Server-side API base. Contains no secrets; provider keys live only in apps/api. */
 export const PLANNING_API = '/api';
@@ -69,7 +70,7 @@ async function post(path: string, body: unknown, signal: AbortSignal, onProgress
     body: JSON.stringify(body),
     signal,
   });
-  if (!res.ok || !res.body) throw new Error(`API ${res.status}`);
+  if (!res.ok || !res.body) throw new Error(apiStatusText(res.status));
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = '';
   for (;;) {
@@ -104,7 +105,7 @@ export async function requestTour(plan: PlanResult, itineraryId: string, signal?
     signal,
   });
   const body = (await res.json().catch(() => ({}))) as { tour?: ContractTour; trip?: TripMeta; error?: string };
-  if (!res.ok || !body.tour) throw new Error(body.error ?? `API ${res.status}`);
+  if (!res.ok || !body.tour) throw new Error(body.error ?? apiStatusText(res.status));
   const days = body.tour.stages.length;
   return { tour: body.tour, trip: body.trip ?? { days, groupSize: plan.intent.groupSize?.value ?? 1, children: plan.intent.children?.value ?? false } };
 }
