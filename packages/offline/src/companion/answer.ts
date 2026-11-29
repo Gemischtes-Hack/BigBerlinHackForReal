@@ -5,6 +5,7 @@ import { NO_EXTRAS, type TourExtras } from './extras.ts';
 import { emergencyInfo, type EmergencyInfo, type Situation } from './emergency.ts';
 import type { Lang } from './lang.ts';
 import { MESSAGES, type Messages, type PlaceKind } from './messages.ts';
+import { storedInEnglish } from './glossary.ts';
 import { sunTimes } from './sun.ts';
 import { MESSAGES_V2 } from './messages-v2.ts';
 import { atPace, minutesOfDay, trailOf, type Trail, type TrailPlace, type TrailPoint } from './trail.ts';
@@ -1397,7 +1398,8 @@ export function headsUp(tour: Tour, situation: Situation, extras: TourExtras = N
 
   const hazard = t.hazards.filter((entry) => entry.toKm >= h.p.km).sort((a, b) => a.fromKm - b.fromKm)[0];
   if (hazard && (hazard.fromKm <= h.p.km || minutesTo(hazard.fromKm) <= SOON_MIN)) {
-    const name = hazard.hazard.title.split(',')[0]!.trim();
+    const title = (situation.lang ?? 'de') === 'en' ? storedInEnglish(hazard.hazard.title) : hazard.hazard.title;
+    const name = title.split(',')[0]!.trim();
     const focus = base();
     const coordinates = slice(t, hazard.fromKm, hazard.toKm);
     focus.hazards = [{ severity: hazard.hazard.severity, title: hazard.hazard.title, coordinates }];
@@ -1455,8 +1457,10 @@ export function answer(
   const lang = situation.lang ?? 'de';
   const m = MESSAGES[lang];
   // with the profile's pace the wording follows: "in deinem Tempo" instead of "im geplanten Tempo"
-  const paced = (text: string): string =>
-    situation.pace
+  const paced = (raw: string): string => {
+    // an English answer reads the stored German templates (hazard titles, ways down, notes) in English
+    const text = lang === 'en' ? storedInEnglish(raw) : raw;
+    return situation.pace
       ? text
           .replace(/\bIm geplanten Tempo\b/g, 'In deinem Tempo')
           .replace(/\bim geplanten Tempo\b/g, 'in deinem Tempo')
@@ -1465,6 +1469,7 @@ export function answer(
           .replace(/\bat planned pace\b/g, 'at your pace')
           .replace(m.plannedTimes, m.profilePace(situation.pace.kind, m.n(situation.pace.factor, 2)))
       : text;
+  };
   const done = (part: Partial<Answer>, sources: AnswerSource[] = [], gaps: string[] = []): Answer => ({
     command: command.befehl,
     lang,

@@ -246,3 +246,15 @@ test("the profile's pace stretches the walking times and says so; without one th
   assert.ok(a && b);
   assert.ok(Number(b[1]) * 60 + Number(b[2]) > Number(a[1]) * 60 + Number(a[2]));
 });
+
+test('an English answer reads the stored German templates in English, names stay (QA-06)', async () => {
+  const { storedInEnglish } = await import('../../src/companion/glossary.ts');
+  assert.equal(storedInEnglish('Triebschnee, Lawinengefahr erheblich (Stufe 3) über 2400 m'), 'wind slab, avalanche danger considerable (level 3) above 2400 m');
+  assert.equal(storedInEnglish('Gelände steiler als 35°'), 'terrain steeper than 35°');
+  assert.equal(storedInEnglish('Abstieg ab Keschhütte nach Bergün/Bravuogn (Bahnhof) (geschätzt, nicht begangen)'), 'Way down from Keschhütte to Bergün/Bravuogn (Bahnhof) (estimated, not walked)');
+  assert.equal(storedInEnglish('2. Über die Route zurück nach Chantsura'), '2. Back along the route to Chantsura');
+  // a quotation stays verbatim
+  assert.equal(storedInEnglish('SLF text (German): "Triebschnee beachten." © SLF'), 'SLF text (German): "Triebschnee beachten." © SLF');
+  // unknown text stays as stored rather than being guessed
+  assert.equal(storedInEnglish('Brunnen Furi (Beispiel)'), 'Brunnen Furi (Beispiel)');
+});
