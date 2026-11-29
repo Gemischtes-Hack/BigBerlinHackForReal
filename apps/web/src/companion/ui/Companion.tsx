@@ -255,12 +255,21 @@ function AnswerCard({
 function EmergencyView({ info, onClose, lang }: { info: EmergencyInfo; onClose: () => void; lang: 'de' | 'en' }) {
   const de = lang === 'de';
   const [main, ...others] = info.numbers;
+  // a modal dialog as in the app: focus stays inside, Escape closes, the page behind is inert (QA-23)
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = dialog.current;
+    // no close() on cleanup: it fires onClose (and React's double effect in dev would shut it at once); leaving the DOM ends the modal
+    if (element && !element.open) element.showModal();
+  }, []);
   return (
-    <section
+    <dialog
+      ref={dialog}
       className="panel companion-emergency"
       role="dialog"
       aria-modal="true"
       aria-label={de ? 'Notruf' : 'Emergency'}
+      onClose={onClose}
     >
       {main && (
         <a className="companion-call" href={main.href}>
@@ -291,7 +300,7 @@ function EmergencyView({ info, onClose, lang }: { info: EmergencyInfo; onClose: 
       <button type="button" className="segment" onClick={onClose}>
         {de ? 'Schließen' : 'Close'}
       </button>
-    </section>
+    </dialog>
   );
 }
 
@@ -355,6 +364,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
   const location = companion.reading.location;
   const [text, setText] = useState('');
   const [emergency, setEmergency] = useState(false);
+  const sosButton = useRef<HTMLButtonElement>(null);
   const [more, setMore] = useState(false);
   const exchange = companion.exchange;
   const lang = exchange?.answer.lang ?? 'de';
@@ -486,7 +496,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
             </>
           )}
         </div>
-        <button type="button" className="companion-sos" onClick={() => setEmergency(true)} aria-label="Notruf 112">
+        <button ref={sosButton} type="button" className="companion-sos" onClick={() => setEmergency(true)} aria-label="SOS, Notruf 112">
           SOS
         </button>
       </header>
@@ -677,7 +687,10 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
         </p>
       </footer>
 
-      {emergency && <EmergencyView info={companion.emergency(lang)} lang={lang} onClose={() => setEmergency(false)} />}
+      {emergency && <EmergencyView info={companion.emergency(lang)} lang={lang} onClose={() => {
+        setEmergency(false);
+        sosButton.current?.focus();
+      }} />}
     </main>
   );
 }

@@ -41,7 +41,7 @@
 .companion-sos {
   flex: none;
   min-width: var(--touch-target);
-  min-height: 34px;
+  min-height: var(--touch-target);
   padding: 0 var(--space-md);
   border: 1.5px solid var(--color-hazard);
   border-radius: var(--radius-pill);
@@ -184,8 +184,17 @@
   flex-direction: column;
   gap: var(--space-lg);
   max-width: none;
+  max-height: none;
+  height: auto;
   padding: var(--space-xl);
+  border: 0;
   background: var(--color-inspector);
+  color: var(--color-text-primary);
+  overflow-y: auto;
+}
+
+.companion-emergency::backdrop {
+  background: color-mix(in srgb, var(--color-text-primary) 40%, transparent);
 }
 
 .companion-call {
@@ -415,7 +424,8 @@
 }
 
 /* the shared route map fills the card; the answer's part of the tour is drawn on it */
-.companion-mapcard .offline-map {
+/* stronger than the offline view's own height, whatever order the stylesheets load in */
+.companion .companion-mapcard .offline-map {
   position: absolute;
   inset: 0;
   height: auto;
@@ -605,7 +615,8 @@
   border: 0;
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--color-caution) 12%, transparent);
-  color: var(--color-caution);
+  /* a touch of the text colour keeps 4.5:1 on the tinted pill (QA-41: 4.0 before) */
+  color: color-mix(in srgb, var(--color-caution) 80%, var(--color-text-primary));
   font: inherit;
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-bold);
@@ -618,7 +629,7 @@
 
 .companion-headsup[data-danger='true'] {
   background: color-mix(in srgb, var(--color-hazard) 12%, transparent);
-  color: var(--color-hazard);
+  color: color-mix(in srgb, var(--color-hazard) 80%, var(--color-text-primary));
 }
 
 .companion-headsup-more {
@@ -872,4 +883,108 @@
     -webkit-line-clamp: 2;
     line-clamp: 2;
   }
+}
+
+/* phone held sideways: map on the left, heading, answer and the mic on the right, nothing below the fold (QA-39) */
+@media (orientation: landscape) and (max-height: 500px) {
+  .companion-field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    column-gap: var(--space-md);
+    row-gap: var(--space-xs);
+  }
+
+  .companion-field > * {
+    max-width: none;
+    grid-column: 2;
+  }
+
+  .companion-field > .companion-map {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    grid-template-rows: minmax(0, 1fr) auto;
+    min-height: 0;
+  }
+
+  .companion-field .companion-mapcard {
+    height: auto;
+    min-height: 0;
+  }
+
+  .companion-field > .companion-header {
+    padding-block: var(--space-xs);
+  }
+
+  .companion-field > .companion-scroll {
+    grid-row: 3;
+  }
+
+  .companion-field > .companion-micbar {
+    grid-row: 4;
+  }
+
+  .companion-micbar .companion-mic {
+    min-height: var(--touch-target);
+  }
+
+  .companion-micbar .companion-hint:not([data-note]) {
+    display: none;
+  }
+
+  /* the map's tools sit on the right; the floating ask goes to the left of the free map */
+  [data-layout='compact'] .map-ask:not(:has(.map-ask-panel)) {
+    right: auto;
+    left: max(var(--space-md), var(--safe-left));
+  }
+}
+
+/* the field map's controls are sized like the Karte map's: 44 px targets */
+.companion-mapcard .maplibregl-ctrl-group button {
+  width: var(--touch-target);
+  height: var(--touch-target);
+}
+
+.companion-mapcard .maplibregl-ctrl-attrib.maplibregl-compact {
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  box-sizing: border-box;
+  border-radius: 22px;
+  background: var(--color-inspector);
+}
+
+.companion-mapcard .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) {
+  padding: 0;
+}
+
+.companion-mapcard .maplibregl-ctrl-attrib-button {
+  width: var(--touch-target);
+  height: var(--touch-target);
+  border-radius: 22px;
+  background-color: transparent;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* 44 px to tap without moving the layout: the extra height reaches into the space around (Safari sizes selects
+   by their text unless their native look is off; the chevron is drawn by the app) */
+.companion-field .companion-heading .companion-tour-picker select,
+.companion-field .companion-stage select {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: var(--touch-target);
+  margin-block: -9px;
+}
+
+.companion-field .companion-stage select {
+  margin-block: -12px;
+}
+
+.companion-headsup {
+  min-height: var(--touch-target);
+  margin-block: -8px;
+}
+
+.companion-model-notice .button {
+  min-height: var(--touch-target);
 }
