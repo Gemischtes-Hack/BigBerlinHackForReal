@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildApp } from '../src/app.ts';
 import type { VoiceFetch } from '../src/voice/gradium.ts';
+import { padWithSilence, TRAILING_SILENCE_S } from '../src/voice/routes.ts';
 
 const pcm = Buffer.alloc(4800);
 
@@ -59,4 +60,33 @@ test('speak without text is refused and a provider failure is 502', async () => 
   const app = buildApp({ voice: { apiKey: () => 'test-key', fetch: failing } });
   assert.equal((await app.inject({ method: 'POST', url: '/voice/speak', payload: { text: ' ' } })).statusCode, 400);
   assert.equal((await app.inject({ method: 'POST', url: '/voice/speak', payload: { text: 'Hallo' } })).statusCode, 502);
+});
+
+test('padWithSilence appends two seconds of zero 16-bit samples at the given rate', () => {
+  const speech = new Uint8Array([1, 2, 3, 4, 5, 6]);
+  for (const rate of [16_000, 24_000, 48_000]) {
+    const padded = padWithSilence(speech, rate);
+    assert.equal(padded.length, speech.length + rate * 2 * 2);
+    assert.deepEqual([...padded.subarray(0, speech.length)], [...speech]);
+    assert.ok(padded.subarray(speech.length).every((byte) => byte === 0));
+  }
+  // an odd trailing byte is dropped so the silence stays sample-aligned
+  assert.equal(padWithSilence(new Uint8Array(5), 8000).length, 4 + 8000 * 2 * 2);
+  // unsupported rates pass through unchanged and are refused by transcribePcm
+  assert.equal(padWithSilence(speech, Number.NaN), speech);
+});
+
+test('transcribe sends the recording followed by trailing silence', async () => {
+  let body: Uint8Array | undefined;
+  const fetch: VoiceFetch = async (_url, init) => {
+    body = init.body as Uint8Array;
+    return { ok: true, status: 200, text: async () => '{"type":"text","text":"Hallo","start_s":0}' };
+  };
+  const app = buildApp({ voice: { apiKey: () => 'test-key', fetch } });
+  const speech = Buffer.alloc(4800, 7);
+  const response = await app.inject({ method: 'POST', url: '/voice/transcribe?sampleRate=16000', headers: { 'content-type': 'application/octet-stream' }, payload: speech });
+  assert.equal(response.statusCode, 200);
+  assert.equal(body!.length, 4800 + 16_000 * 2 * TRAILING_SILENCE_S);
+  assert.ok(body!.subarray(0, 4800).every((byte) => byte === 7));
+  assert.ok(body!.subarray(4800).every((byte) => byte === 0));
 });

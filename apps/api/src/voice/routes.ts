@@ -19,6 +19,18 @@ export function warmSpeech(deps: VoiceDeps, text: string, lang: 'de' | 'en'): vo
 
 const MAX_AUDIO_BYTES = 24_000 * 2 * 120; // two minutes of 24 kHz PCM
 
+/** Trailing silence for transcription: Gradium drops the last words when the clip ends right on them. */
+export const TRAILING_SILENCE_S = 2;
+
+/** Appends `seconds` of zero samples to mono 16-bit little-endian PCM at `sampleRate`. */
+export function padWithSilence(pcm: Uint8Array, sampleRate: number, seconds = TRAILING_SILENCE_S): Uint8Array {
+  if (!Number.isInteger(sampleRate) || sampleRate <= 0 || sampleRate > 48_000) return pcm; // unsupported rates are refused later
+  const even = pcm.length - (pcm.length % 2); // keep whole samples so the silence stays aligned
+  const padded = new Uint8Array(even + Math.round(sampleRate * seconds) * 2);
+  padded.set(pcm.subarray(0, even));
+  return padded;
+}
+
 export function registerVoiceRoutes(app: FastifyInstance, deps: VoiceDeps): void {
   app.register(async (scope) => {
     scope.addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: MAX_AUDIO_BYTES }, (_req, body, done) =>
@@ -30,10 +42,11 @@ export function registerVoiceRoutes(app: FastifyInstance, deps: VoiceDeps): void
       const audio = request.body;
       if (!(audio instanceof Uint8Array) || audio.length === 0)
         return reply.code(400).send({ error: 'no_audio', message: 'No recording received.' });
+      const sampleRate = Number(request.query.sampleRate ?? 24_000);
       try {
-        const text = await transcribePcm(audio, {
+        const text = await transcribePcm(padWithSilence(audio, sampleRate), {
           apiKey,
-          sampleRate: Number(request.query.sampleRate ?? 24_000),
+          sampleRate,
           language: request.query.language ?? 'en',
           fetch: deps.fetch,
         });
