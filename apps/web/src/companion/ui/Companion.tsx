@@ -1,6 +1,6 @@
 import { toGeoJson, type Tour } from '@wander/contracts';
 import type { Answer, AnswerFocus, Command, EmergencyInfo, LoadState } from '@wander/offline/companion';
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { applyVerdict, fetchStart } from '../../forecast/overlay.ts';
 import { loadLibrary } from '../../offline/index.ts';
 import { loadCompanionMap } from '../../offline/ui/companion-map.ts';
@@ -451,7 +451,18 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
     fold();
     return () => observer.disconnect();
   }, []);
-  const shownFocus = useMemo(() => mapFocus(focus, tour), [focus, tour]);
+  // the profile and daylight bar lie over the bottom of the map; the answer's frame stays clear of them (QA-13)
+  const mapinfo = useRef<HTMLDivElement>(null);
+  const [infoCover, setInfoCover] = useState(0);
+  useLayoutEffect(() => {
+    const info = mapinfo.current;
+    const card = mapcard.current;
+    setInfoCover(info && card ? Math.round(card.getBoundingClientRect().bottom - info.getBoundingClientRect().top) + 8 : 0);
+  }, [focus]);
+  const shownFocus = useMemo(() => {
+    const drawn = mapFocus(focus, tour);
+    return drawn && infoCover > 0 ? { ...drawn, cover: { bottom: infoCover } } : drawn;
+  }, [focus, tour, infoCover]);
   const bundledOverlay = useMemo(() => (bundled && tour ? toGeoJson(tour) : undefined), [bundled, tour]);
   const position = location?.position.slice(0, 2) as [number, number] | undefined;
   const totalKm = tour ? tour.stages.reduce((sum, stage) => sum + stage.distanceM, 0) / 1000 : 0;
@@ -557,7 +568,7 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
                   : loadFailed || !online ? 'Diese Tour ist hier gerade nicht verfügbar. Lade sie vor dem Start in Meine Touren herunter.'
                   : 'Route wird geöffnet …'}</p>}
           {(focus?.daylight || focus?.profile) && (
-            <div className="companion-mapinfo">
+            <div className="companion-mapinfo" ref={mapinfo}>
               {focus.daylight && <DaylightBar daylight={focus.daylight} />}
               {focus.profile && focus.profile.length > 1 && <Profile points={focus.profile} hereKm={hereKm} />}
             </div>

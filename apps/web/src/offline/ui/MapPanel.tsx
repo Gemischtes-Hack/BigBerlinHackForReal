@@ -284,8 +284,10 @@ export function MapPanel(props: Props) {
     map.getSource<GeoJSONSource>('focus')?.setData((focus?.data ?? NO_FOCUS) as unknown as GeoJSONSourceSpecification['data']);
     const frame = focus?.frame ?? [];
     const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500;
-    // room for the controls on top and at the right, so no pin sits under them
-    if (frame.length > 1) map.fitBounds(bounds(frame), { padding: { top: 64, right: 72, bottom: 40, left: 64 }, maxZoom: 15, duration });
+    // room for the controls on top and at the right, so no pin sits under them, and for what lies over the map below
+    const height = map.getContainer().clientHeight;
+    const padding = { top: 64, right: 72, bottom: Math.max(40, Math.min(focus?.cover?.bottom ?? 0, height - 64 - 48)), left: 64 };
+    if (frame.length > 1) map.fitBounds(bounds(frame), { padding, maxZoom: 15, duration });
     else if (frame[0]) map.easeTo({ center: [frame[0][0], frame[0][1]], zoom: 14, duration });
   }, [props.focus, state]);
 
