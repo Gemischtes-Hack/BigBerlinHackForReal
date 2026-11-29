@@ -102,3 +102,32 @@ export const EXPLORER: ExplorerItem[] = [
   {"set": "gesperrt", "text": "Wie viel Meter über dem Meer liegt dieser Punkt?", "gold": "{\"befehl\":\"position\",\"was\":\"hoehe\"}", "trained": "{\"befehl\":\"position\",\"was\":\"hoehe\"}", "base": "{\"befehl\":\"wetter\",\"wann\":\"jetzt\"}", "ok": true},
   {"set": "gesperrt", "text": "Einer aus der Gruppe ist den Hang runtergerutscht und wir sehen ihn nicht mehr", "gold": "{\"befehl\":\"notfall\"}", "trained": "{\"befehl\":\"notfall\"}", "base": "{\"befehl\":\"abstieg\",\"grund\":\"zeit\",\"art\":\"sanft\"}", "ok": true},
 ];
+
+/**
+ * The live benchmark: the first sentence of each of the 20 families in the frozen English held-out set
+ * (training/data/test/englisch.txt, sha256 a35b15be…187f, 100 sentences), with the expected command.
+ */
+export const BENCH_FILE = { path: 'training/data/test/englisch.txt', sha256: 'a35b15be090dcbb58e234b8eafd9b694829e752a405239b7a539dff41485187f', sentences: 100 };
+export interface BenchItem { id: string; text: string; gold: string }
+export const BENCH20: BenchItem[] = [
+  {"id": "en01-delay-number-1", "text": "We're an hour behind schedule, what now?", "gold": "{\"befehl\":\"verspaetung\",\"minuten\":60,\"richtung\":\"spaeter\"}"},
+  {"id": "en02-delay-vague-1", "text": "We're way slower than planned", "gold": "{\"befehl\":\"verspaetung\",\"minuten\":null,\"richtung\":\"spaeter\"}"},
+  {"id": "en03-break-1", "text": "Do we have time for a break?", "gold": "{\"befehl\":\"pause\",\"minuten\":null}"},
+  {"id": "en04-down-body-1", "text": "My knee hurts, shortest way down please", "gold": "{\"befehl\":\"abstieg\",\"grund\":\"schmerz\",\"art\":\"kurz\"}"},
+  {"id": "en05-down-other-1", "text": "A storm is coming, quickest way down", "gold": "{\"befehl\":\"abstieg\",\"grund\":\"wetter\",\"art\":\"kurz\"}"},
+  {"id": "en06-turn-back-1", "text": "Let's turn around and go back to the start", "gold": "{\"befehl\":\"umkehr\"}"},
+  {"id": "en07-daylight-1", "text": "When does it get dark?", "gold": "{\"befehl\":\"tageslicht\",\"frage\":\"dunkel\"}"},
+  {"id": "en08-find-water-hut-1", "text": "Where can I find drinking water?", "gold": "{\"befehl\":\"finde\",\"was\":\"wasser\",\"richtung\":\"egal\"}"},
+  {"id": "en09-find-other-1", "text": "Where can we get something to eat around here?", "gold": "{\"befehl\":\"finde\",\"was\":\"einkehr\",\"richtung\":\"egal\"}"},
+  {"id": "en10-arrival-1", "text": "What time will we get to the end?", "gold": "{\"befehl\":\"ankunft\",\"ziel\":\"ende\"}"},
+  {"id": "en11-remaining-1", "text": "How many kilometres are left?", "gold": "{\"befehl\":\"rest\",\"was\":\"strecke\"}"},
+  {"id": "en12-position-1", "text": "Where are we right now?", "gold": "{\"befehl\":\"position\",\"was\":\"ort\"}"},
+  {"id": "en13-weather-1", "text": "What's the weather like right now?", "gold": "{\"befehl\":\"wetter\",\"wann\":\"jetzt\"}"},
+  {"id": "en14-tricky-spots-1", "text": "Are there any tricky sections ahead?", "gold": "{\"befehl\":\"stellen\"}"},
+  {"id": "en15-emergency-injury-1", "text": "My friend fell and is bleeding from the head", "gold": "{\"befehl\":\"notfall\"}"},
+  {"id": "en16-emergency-lost-1", "text": "We're lost and can't find the trail anymore", "gold": "{\"befehl\":\"notfall\"}"},
+  {"id": "en17-negated-1", "text": "No emergency, I just want to know where we are", "gold": "{\"befehl\":\"position\",\"was\":\"ort\"}"},
+  {"id": "en18-judgement-1", "text": "Is it safe to cross the snowfield?", "gold": "{\"befehl\":\"unklar\",\"grund\":\"beurteilung\"}"},
+  {"id": "en19-out-of-scope-1", "text": "What's the capital of Australia?", "gold": "{\"befehl\":\"unklar\",\"grund\":\"ausserhalb\"}"},
+  {"id": "en20-unclear-1", "text": "blue banana window seven", "gold": "{\"befehl\":\"unklar\",\"grund\":\"unverstaendlich\"}"},
+];
