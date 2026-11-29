@@ -248,6 +248,8 @@ export interface PlanningPanelProps {
   profile?: HikerProfile;
 }
 
+type PlanJob = (signal: AbortSignal, progress: (s: string, d?: string) => void) => Promise<PlanResult>;
+
 interface Step {
   step: string;
   detail?: string | undefined;
@@ -267,6 +269,8 @@ export function PlanningPanel({ sentence: external, autoSubmit = false, profile 
   const [steps, setSteps] = useState<Step[]>([]);
   const [error, setError] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
+  const lastJob = useRef<{ job: PlanJob; fresh: boolean } | null>(null);
+  const [refineText, setRefineText] = useState('');
   const [opening, setOpening] = useState<string | null>(null);
   const [inputKey, setInputKey] = useState(0);
   const progressRef = useRef<HTMLDivElement>(null);
@@ -276,7 +280,8 @@ export function PlanningPanel({ sentence: external, autoSubmit = false, profile 
     if (planning) progressRef.current?.scrollIntoView({ block: 'nearest' });
   }, [planning]);
 
-  const run = useCallback(async (job: (signal: AbortSignal, progress: (s: string, d?: string) => void) => Promise<PlanResult>, fresh: boolean) => {
+  const run = useCallback(async (job: PlanJob, fresh: boolean) => {
+    lastJob.current = { job, fresh };
     abort.current?.abort();
     const controller = new AbortController();
     abort.current = controller;
@@ -295,6 +300,7 @@ export function PlanningPanel({ sentence: external, autoSubmit = false, profile 
       });
       // Older API answers lack days/group fields; fill them as assumptions.
       const next: PlanResult = { ...received, intent: completeIntent(received.intent, new Date().toISOString().slice(0, 10)) };
+      lastJob.current = null;
       if (fresh) history.current.reset(next);
       else history.current.push(next);
       setPlan(next);
@@ -362,6 +368,19 @@ export function PlanningPanel({ sentence: external, autoSubmit = false, profile 
       setOpening(null);
     }
   };
+  const retry = () => {
+    const last = lastJob.current;
+    if (last) void run(last.job, last.fresh);
+  };
+  /** A follow-up request; the earlier one goes along so "shorter" or "with a hut" refines it, a new place replaces it. */
+  const refine = (text: string) => {
+    const next = text.trim();
+    if (next.length < 3) return;
+    const earlier = plan?.sentence?.trim();
+    const combined = earlier ? `${next} (earlier request: ${earlier})` : next;
+    setRefineText('');
+    submit(combined.slice(0, 500));
+  };
   const reviseWith = (action: RevisionAction) => plan && void run((s, p) => requestRevision(plan, action, s, p), false);
   const replan = () => plan && draft && void run((s, p) => requestReplan(plan, draft, s, p), false);
   const undo = () => {
@@ -408,7 +427,17 @@ export function PlanningPanel({ sentence: external, autoSubmit = false, profile 
             )}
           </div>
         )}
-        {error && <p role="alert" className="plan-error">{error}</p>}
+        {error && (
+          <p role="alert" className="plan-error">
+            {error}
+            {busy === null && lastJob.current && (
+              <>
+                {' '}
+                <button type="button" className="plan-link" onClick={retry}>Try again</button>
+              </>
+            )}
+          </p>
+        )}
         <p className="plan-optional">Your tour idea is enough. Everything below is optional.</p>
         <TripFields trip={trip} onChange={setTrip} resolved={plan?.intent} />
 
@@ -423,6 +452,25 @@ export function PlanningPanel({ sentence: external, autoSubmit = false, profile 
 
         {plan && draft && (
           <>
+            <form
+              className="plan-refine"
+              onSubmit={(event) => {
+                event.preventDefault();
+                refine(refineText);
+              }}
+            >
+              <label className="visually-hidden" htmlFor="plan-refine-input">Plan another route or refine this one</label>
+              <input
+                id="plan-refine-input"
+                type="text"
+                value={refineText}
+                maxLength={300}
+                placeholder="Plan another route or refine this one…"
+                onChange={(event) => setRefineText(event.target.value)}
+                disabled={busy !== null}
+              />
+              <button type="submit" className="voice-submit" disabled={busy !== null || refineText.trim().length < 3}>Plan</button>
+            </form>
             <div className="plan-section-head">
               <h2>{itineraries.length > 1 ? 'Options' : 'Plan'}</h2>
               {plan.summary && <span className="plan-summary">{plan.summary}</span>}

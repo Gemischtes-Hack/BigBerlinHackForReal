@@ -1,6 +1,6 @@
 import { colors, mix, type ThemeName } from '@wander/theme';
 import type { LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
-import { satelliteTileJson, type Basemap } from './basemaps.ts';
+import { ESRI_IMAGERY, satelliteTileJson, type Basemap } from './basemaps.ts';
 import type { RouteParts } from './routeData.ts';
 
 /**
@@ -49,7 +49,7 @@ export interface StyleInput {
 
 export function buildStyle({ theme, basemap, route, contours }: StyleInput): StyleSpecification {
   const c = colors[theme];
-  const aerial = basemap === 'aerial' && satelliteTileJson !== null;
+  const aerial = basemap === 'aerial';
   const simple = basemap === 'simple';
   /** Topo brings its own paths, names and relief. */
   const printed = basemap === 'topo';
@@ -82,12 +82,10 @@ export function buildStyle({ theme, basemap, route, contours }: StyleInput): Sty
   if (printed) {
     sources.topo = { type: 'raster', tiles: [...SOURCES.topo.tiles], tileSize: 256, maxzoom: SOURCES.topo.maxzoom, attribution: SOURCES.topo.attribution };
   }
-  if (aerial && satelliteTileJson) {
-    sources.aerial = {
-      type: 'raster',
-      url: satelliteTileJson,
-      tileSize: 512,
-    };
+  if (aerial) {
+    sources.aerial = satelliteTileJson
+      ? { type: 'raster', url: satelliteTileJson, tileSize: 512 }
+      : { type: 'raster', tiles: [...ESRI_IMAGERY.tiles], tileSize: ESRI_IMAGERY.tileSize, maxzoom: ESRI_IMAGERY.maxzoom, attribution: ESRI_IMAGERY.attribution };
   }
   if (contours) {
     sources.dem = {
