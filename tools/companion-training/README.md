@@ -28,7 +28,7 @@ npm --prefix tools/companion-training run table -- --set entwicklung
 
 ## Data rules
 
-- Training text comes only from open-weight models (seed: GLM-5.3; distil teacher: GLM-5.3). Cloud models may evaluate, never write training rows.
+- Training text comes only from open-weight models (seed: GLM-5.3; distil teacher: GLM-5.3 in rounds r3–r4, Kimi K3.1 Pro from r5 on). Cloud models may evaluate, never write training rows.
 - The test sets never go into `train.jsonl`, the seed, the task description or any example shown to a model.
 - Raw model responses, exports, runs, models and keys stay out of git (`.gitignore`, `.env.example`).
 

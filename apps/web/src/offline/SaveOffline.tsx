@@ -1,11 +1,12 @@
 import { FORECAST_HORIZON_DAYS, type SeasonalOutlook } from '@wander/forecast';
 import type { Tour } from '@wander/contracts';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { formatInstant } from './ui/format.ts';
 import { isAccountRoute, openAccountTour } from '../planning/client.ts';
 import { applyVerdict, fetchStart } from '../forecast/overlay.ts';
 import { rememberPlannedTrip } from '../tour/planned.ts';
 import { prepareDownloadMap } from './map-download.ts';
-import { openTour, removeTour, saveBuiltTour, type LibraryRow } from './client.ts';
+import { isRunning, openTour, removeTour, saveBuiltTour, type LibraryRow } from './client.ts';
 import { useStartNotice } from '../ui/Notifications.tsx';
 import { useOfflineValue, useOnline } from './ui/useOffline.ts';
 
@@ -43,6 +44,37 @@ async function loadSnapshot(id: string): Promise<DownloadSnapshot> {
   return { tour: applyVerdict(enriched, forecast.verdict), seasonal };
 }
 
+async function installSnapshot(current: DownloadSnapshot) {
+  const map = await prepareDownloadMap(current.tour);
+  const result = await saveBuiltTour(current.tour, map, current.seasonal);
+  if (result.status === 'failed') throw new Error(result.reason === 'quota' ? 'Zu wenig Speicherplatz für die Offline-Karte.' : 'Der Download wurde nicht abgeschlossen.');
+}
+
+/**
+ * Online, a downloaded account tour older than the account's last change of
+ * start time or stage is downloaded again, so the trail copy starts on time.
+ */
+export function useAccountCopyRefresh(tourId: string | undefined, online: boolean) {
+  const startNotice = useStartNotice();
+  useEffect(() => {
+    if (!tourId || !online || !isAccountRoute(tourId)) return;
+    let current = true;
+    void (async () => {
+      const row = await openTour(tourId);
+      const installedAt = hasDownloadedMap(row) ? row?.entry.active?.installedAt : undefined;
+      if (!installedAt) return;
+      const { settings } = await openAccountTour(tourId, AbortSignal.timeout(15_000));
+      if (!current || !settings.updatedAt || Date.parse(settings.updatedAt) <= Date.parse(installedAt) || isRunning(tourId)) return;
+      const finish = startNotice(`Updating the offline copy (saved version from ${formatInstant(installedAt)}) …`);
+      await loadSnapshot(tourId).then(installSnapshot).then(
+        () => finish('Offline copy updated to the account version'),
+        (error: unknown) => finish(`Offline copy not updated: ${error instanceof Error ? error.message : 'unknown error'}`, 'error'),
+      );
+    })().catch(() => undefined);
+    return () => { current = false; };
+  }, [tourId, online, startNotice]);
+}
+
 function hasDownloadedMap(row: LibraryRow | undefined) {
   return row?.health.state === 'complete' && row.entry.active?.manifest.assets.some(({ path }) => path === 'map.json');
 }
@@ -54,8 +86,12 @@ export function DownloadedMapBadge({ tourId }: { tourId: string }) {
 }
 
 /** Account saving is independent of the copy installed on this device. */
-export function DownloadAction({ tourId, snapshot, ready = true }: {
-  tourId: string; snapshot?: DownloadSnapshot; ready?: boolean;
+/**
+ * `accountChangedAt`: when the start time or stage last changed in the account.
+ * A downloaded copy older than that is refreshed as soon as the device is online.
+ */
+export function DownloadAction({ tourId, snapshot, ready = true, accountChangedAt }: {
+  tourId: string; snapshot?: DownloadSnapshot; ready?: boolean; accountChangedAt?: string | null | undefined;
 }) {
   const row = useOfflineValue(() => openTour(tourId), [tourId]);
   const online = useOnline();
@@ -72,10 +108,7 @@ export function DownloadAction({ tourId, snapshot, ready = true }: {
     try {
       if (action === 'remove') await removeTour(tourId);
       else {
-        const current = snapshot && (action !== 'update' || !isAccountRoute(tourId)) ? snapshot : await loadSnapshot(tourId);
-        const map = await prepareDownloadMap(current.tour);
-        const result = await saveBuiltTour(current.tour, map, current.seasonal);
-        if (result.status === 'failed') throw new Error(result.reason === 'quota' ? 'Zu wenig Speicherplatz für die Offline-Karte.' : 'Der Download wurde nicht abgeschlossen.');
+        await installSnapshot(snapshot && (action !== 'update' || !isAccountRoute(tourId)) ? snapshot : await loadSnapshot(tourId));
       }
       row.reload();
       finish(action === 'remove' ? 'Download entfernt' : action === 'update' ? 'Download aktualisiert' : 'Download abgeschlossen');
@@ -95,8 +128,20 @@ export function DownloadAction({ tourId, snapshot, ready = true }: {
     }
   };
 
+  const installedAt = downloaded ? row.value?.entry.active?.installedAt : undefined;
+  const stale = Boolean(installedAt && accountChangedAt && isAccountRoute(tourId) && Date.parse(accountChangedAt) > Date.parse(installedAt));
+  const refreshed = useRef<string | null>(null);
+  useEffect(() => {
+    if (!stale || !online || busy || !accountChangedAt || refreshed.current === accountChangedAt) return;
+    refreshed.current = accountChangedAt;
+    void change('update');
+  });
+
   return (
     <div className="download-actions">
+      {stale && installedAt && <p className="download-message" role="status" data-testid="offline-copy-stale">
+        Offline copy: saved version from {formatInstant(installedAt)}. Changed in your account {formatInstant(accountChangedAt!)}{online ? ', updating …' : '; it updates when you are online.'}
+      </p>}
       <div className="download-controls" aria-busy={busy}>
         <button className="download-icon" type="button" aria-label="Offline-Download" aria-pressed={Boolean(downloaded)}
           title={downloaded ? 'Download vom Gerät entfernen' : 'Offline herunterladen'}

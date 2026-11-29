@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { rememberGuest, reportGuestLimit } from './handoff/guest-session.ts';
 
 const LOCAL_ACCOUNT = 'wander.account.v1';
 
@@ -14,6 +15,8 @@ export const clearLocalAccount = () => rememberAccount();
 export interface Account {
   id: string;
   email: string;
+  /** guest-mode: a guest account made for this visit (no password). */
+  guest?: boolean;
 }
 
 /**
@@ -36,10 +39,16 @@ export async function requireAccount(
     go('/api/auth/login');
     return null;
   }
+  // guest-mode: the network made too many new guests; say so instead of sending the visitor to a sign-in
+  if (response.status === 429) {
+    await reportGuestLimit(response);
+    return null;
+  }
   if (!response.ok) return null;
   try {
     const body = (await response.json()) as { user?: Account };
     if (body.user?.id) rememberAccount(body.user.id);
+    rememberGuest(body.user?.guest === true);
     return body.user ?? null;
   } catch {
     return null;
