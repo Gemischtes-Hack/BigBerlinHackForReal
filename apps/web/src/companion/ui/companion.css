@@ -12,7 +12,8 @@
 
 .companion > * {
   width: 100%;
-  max-width: 560px;
+  /* the same column width as the library (44rem inside its padding) */
+  max-width: 44rem;
   margin-inline: auto;
 }
 
@@ -39,12 +40,15 @@
 
 .companion-sos {
   flex: none;
+  min-width: var(--touch-target);
   min-height: var(--touch-target);
-  padding: 0 var(--space-lg);
-  border: 0;
+  padding: 0 var(--space-md);
+  border: 1.5px solid var(--color-hazard);
   border-radius: var(--radius-pill);
-  background: var(--color-hazard);
-  color: var(--color-inspector);
+  background: transparent;
+  color: var(--color-hazard);
+  font: inherit;
+  font-size: var(--font-size-body);
   font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
@@ -52,12 +56,11 @@
 .companion-ask {
   display: grid;
   gap: var(--space-sm);
-  padding: var(--space-lg);
 }
 
 .companion-input {
   width: 100%;
-  min-height: 56px;
+  min-height: var(--touch-target);
   padding: 0 var(--space-lg);
   border: 1px solid var(--panel-border);
   border-radius: var(--radius-tile);
@@ -92,8 +95,25 @@
   background: var(--tile-surface);
 }
 
+.companion-typed {
+  display: flex;
+  gap: var(--space-sm);
+}
+
 .companion-send {
-  justify-self: end;
+  flex: none;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-lg);
+  border: 0;
+  border-radius: var(--radius-tile);
+  background: var(--color-text-primary);
+  color: var(--color-inspector);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+}
+
+.companion-send:disabled {
+  opacity: 0.4;
 }
 
 .companion-answer {
@@ -103,8 +123,26 @@
 }
 
 .companion-answer h2 {
-  font-size: var(--font-size-label);
+  color: var(--color-route);
+  font-size: var(--font-size-body);
   font-weight: var(--font-weight-bold);
+}
+
+.companion-answer-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.companion-headline {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.2;
+}
+
+.companion-timing {
+  font-variant-numeric: tabular-nums;
 }
 
 .companion-lines {
@@ -146,8 +184,17 @@
   flex-direction: column;
   gap: var(--space-lg);
   max-width: none;
+  max-height: none;
+  height: auto;
   padding: var(--space-xl);
+  border: 0;
   background: var(--color-inspector);
+  color: var(--color-text-primary);
+  overflow-y: auto;
+}
+
+.companion-emergency::backdrop {
+  background: color-mix(in srgb, var(--color-text-primary) 40%, transparent);
 }
 
 .companion-call {
@@ -211,4 +258,766 @@
   color: var(--color-text-primary);
   background: var(--tile-surface);
   font: inherit;
+}
+
+/* Press to speak: green to start, red with a pulsing dot while recording. */
+.companion-voice {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.companion-mic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-md);
+  width: 100%;
+  min-height: 76px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-route);
+  color: var(--color-inspector);
+  font: inherit;
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--color-route) 35%, transparent);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.companion-mic:active {
+  transform: scale(0.98);
+}
+
+.companion-mic[data-phase='recording'] {
+  background: var(--color-hazard);
+  box-shadow: 0 2px 14px color-mix(in srgb, var(--color-hazard) 45%, transparent);
+}
+
+.companion-mic:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.companion-pulse {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: companion-pulse 1s ease-in-out infinite;
+}
+
+.companion-thinking .companion-pulse {
+  color: var(--color-route);
+}
+
+@keyframes companion-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .companion-pulse {
+    animation: none;
+  }
+}
+
+.companion-asked,
+.companion-thinking {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-md) var(--space-lg);
+  font-size: var(--font-size-label);
+}
+
+.companion-asked strong {
+  flex: none;
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-medium);
+}
+
+.companion-speak {
+  flex: none;
+  border: 0;
+  background: none;
+  color: var(--color-route);
+  font: inherit;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+
+/* Field layout, as in the native app: header, map with the answer's part of
+   the tour, the answer below, and the mic pinned at the bottom. */
+.companion-field {
+  gap: var(--space-sm);
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
+.companion-field > .companion-header {
+  flex: none;
+  padding: var(--space-sm) var(--space-md);
+}
+
+.companion-heading p {
+  font-size: var(--font-size-caption);
+}
+
+.companion-net {
+  color: var(--color-route);
+  font-weight: var(--font-weight-bold);
+}
+
+.companion-mapcard {
+  position: relative;
+  flex: 0 0 auto;
+  height: 28dvh;
+  min-height: 170px;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: var(--color-land);
+}
+
+.companion-field > .companion-map {
+  flex: none;
+  display: grid;
+  gap: var(--space-xs);
+  max-width: 44rem;
+}
+
+/* in the field the picker is the heading: it names the open tour and switches it */
+.companion-field .companion-heading .companion-tour-picker {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.companion-field .companion-heading .companion-tour-picker select {
+  min-height: 36px;
+  padding-inline: 0 var(--space-lg);
+  border: 0;
+  background-color: transparent;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-metric);
+  font-weight: var(--font-weight-bold);
+  text-overflow: ellipsis;
+}
+
+.companion-field .companion-position {
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the shared route map fills the card; the answer's part of the tour is drawn on it */
+/* stronger than the offline view's own height, whatever order the stylesheets load in */
+.companion .companion-mapcard .offline-map {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+}
+
+.companion-map-off {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: var(--space-lg);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+}
+
+.companion-mapinfo {
+  position: absolute;
+  right: var(--space-sm);
+  bottom: var(--space-sm);
+  left: var(--space-sm);
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  border-radius: var(--radius-tile);
+  background: color-mix(in srgb, var(--color-inspector) 92%, transparent);
+}
+
+.companion-maplegend {
+  position: absolute;
+  top: var(--space-sm);
+  left: var(--space-sm);
+  padding: 2px var(--space-sm);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-inspector) 92%, transparent);
+  color: var(--color-caution);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+}
+
+.companion-profile {
+  display: block;
+  width: 100%;
+  height: 54px;
+}
+
+.companion-profile-area {
+  fill: color-mix(in srgb, var(--color-contour) 45%, transparent);
+}
+
+.companion-profile-walked {
+  fill: color-mix(in srgb, var(--color-route) 8%, transparent);
+}
+
+.companion-profile-line {
+  fill: none;
+  stroke: var(--color-route);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.companion-profile-here {
+  fill: var(--color-route);
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.companion-daylight {
+  display: grid;
+  gap: 2px;
+  font-size: var(--font-size-caption);
+}
+
+.companion-daylight-track {
+  position: relative;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-text-primary) 70%, transparent);
+  overflow: hidden;
+}
+
+.companion-daylight-day {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--color-caution);
+  opacity: 0.55;
+}
+
+.companion-daylight-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--color-route);
+}
+
+.companion-daylight-mark[data-kind='now'] {
+  background: var(--color-inspector);
+}
+
+.companion-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: var(--space-sm);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.companion-more-toggle {
+  justify-self: start;
+  border: 0;
+  background: none;
+  color: var(--color-route);
+  font: inherit;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+
+.companion-demo {
+  display: grid;
+  gap: var(--space-xs);
+  width: 100%;
+}
+
+.companion-demo input {
+  width: 100%;
+  accent-color: var(--color-route);
+}
+
+.companion-micbar {
+  flex: none;
+  display: grid;
+  gap: var(--space-xs);
+  padding-bottom: max(var(--space-sm), var(--safe-bottom));
+}
+
+.companion-micbar .companion-mic {
+  min-height: 64px;
+}
+
+.companion-field .companion-asked {
+  padding: var(--space-sm) var(--space-md);
+  font-size: var(--font-size-body);
+}
+
+.companion-scroll > * {
+  min-width: 0;
+}
+
+.companion-scroll {
+  overflow-x: hidden;
+}
+
+.companion-stage {
+  display: block;
+  min-width: 0;
+}
+
+.companion-stage select {
+  width: 100%;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 0 var(--space-xs);
+  border: 0;
+  background: transparent;
+  color: var(--color-route);
+  font: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  text-overflow: ellipsis;
+}
+
+.companion-clock {
+  font-size: var(--font-size-caption);
+}
+
+/* heads-up from the saved tour: amber, red for a hazard; tap shows it on the map */
+.companion-headsup {
+  flex: none;
+  display: block;
+  width: 100%;
+  padding: var(--space-xs) var(--space-md);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-caution) 12%, transparent);
+  /* a touch of the text colour keeps 4.5:1 on the tinted pill (QA-41: 4.0 before) */
+  color: color-mix(in srgb, var(--color-caution) 80%, var(--color-text-primary));
+  font: inherit;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.companion-headsup[data-danger='true'] {
+  background: color-mix(in srgb, var(--color-hazard) 12%, transparent);
+  color: color-mix(in srgb, var(--color-hazard) 80%, var(--color-text-primary));
+}
+
+.companion-headsup-more {
+  font-weight: var(--font-weight-medium);
+}
+
+.companion-answer-asked {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+}
+
+/* long names wrap inside the card instead of pushing it past the screen edge */
+.companion-answer {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.companion-clock {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* short phones (iPhone SE, 8): the answer keeps its room; the standing hint gives way, a note stays */
+@media (max-height: 740px) {
+  .companion-field > .companion-header {
+    padding-block: var(--space-xs);
+  }
+
+  .companion-mapcard {
+    height: 24dvh;
+    min-height: 150px;
+  }
+
+  .companion-field .companion-headline {
+    font-size: var(--font-size-metric);
+  }
+
+  .companion-micbar .companion-mic {
+    min-height: 52px;
+    font-size: var(--font-size-label);
+  }
+
+  .companion-micbar .companion-hint:not([data-note]) {
+    display: none;
+  }
+
+  /* the small map shows the route; the profile would cover most of it */
+  .companion-mapinfo .companion-profile {
+    display: none;
+  }
+}
+
+.companion-model-notice {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.companion-model-notice progress {
+  width: 100%;
+  accent-color: var(--color-route);
+}
+
+.companion-model-notice .button {
+  justify-self: start;
+}
+
+/* the Kesch-Trek saved like any tour: Joshi's download button next to a short line */
+.companion-save {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+}
+
+/* the companion on the map screen: a floating button above the sheet, a panel like the app's */
+.map-ask {
+  position: fixed;
+  right: max(var(--space-md), var(--safe-right));
+  bottom: calc(var(--inset-bottom, 0px) + var(--space-md));
+  /* above the map controls, below the app bar and dialogs */
+  z-index: 30;
+  display: grid;
+  justify-items: end;
+  max-width: min(24rem, calc(100% - 2 * var(--space-md)));
+}
+
+.map-ask-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: var(--touch-target);
+  padding-inline: var(--space-md);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-route);
+  color: var(--color-inspector);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--color-route) 35%, transparent);
+  cursor: pointer;
+}
+
+.map-ask .map-ask-panel {
+  display: grid;
+  gap: var(--space-sm);
+  width: 100%;
+  max-height: min(32rem, calc(100dvh - var(--inset-bottom, 0px) - var(--inset-top, 0px) - 3 * var(--space-md)));
+  overflow-y: auto;
+  padding: var(--space-md);
+  background: var(--color-inspector);
+  backdrop-filter: none;
+  box-shadow: 0 4px 24px color-mix(in srgb, var(--color-text-primary) 18%, transparent);
+}
+
+.map-ask-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.map-ask-title {
+  color: var(--color-route);
+  font-weight: var(--font-weight-bold);
+}
+
+.map-ask-headline {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-bold);
+}
+
+.map-ask-more {
+  font-size: var(--font-size-caption);
+}
+
+
+/* on a phone the panel stays low, so the map above it shows the answer's part of the tour */
+[data-layout='compact'] .map-ask:has(.map-ask-panel) {
+  left: max(var(--space-md), var(--safe-left));
+  max-width: none;
+  justify-items: stretch;
+}
+
+[data-layout='compact'] .map-ask .map-ask-panel {
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md) var(--space-md);
+}
+
+[data-layout='compact'] .map-ask-head {
+  margin-block: calc(-1 * var(--space-xs));
+}
+
+[data-layout='compact'] .map-ask-headline {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+[data-layout='compact'] .map-ask-answer > p:not(.map-ask-title, .map-ask-headline, .companion-maplegend) {
+  display: none;
+}
+
+[data-layout='compact'] .map-ask .companion-chips {
+  flex-wrap: nowrap;
+  margin-inline: calc(-1 * var(--space-md));
+  padding-inline: var(--space-md);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+[data-layout='compact'] .map-ask .companion-chip {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* once answered the header carries the answer's title */
+.map-ask-panel:not([data-compose]) .map-ask-title,
+.map-ask-new,
+.map-ask-full {
+  display: none;
+}
+
+.map-ask-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.map-ask-head strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.map-ask-panel:not([data-compose]) .map-ask-head strong {
+  color: var(--color-route);
+}
+
+/* on a phone the answered panel is the answer: suggestions, input and link wait for "Neue Frage" */
+[data-layout='compact'] .map-ask-panel:not([data-compose]) :is(.companion-chips, .companion-typed, .map-ask-more) {
+  display: none;
+}
+
+[data-layout='compact'] .map-ask-new {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  padding-inline: var(--space-md);
+}
+
+[data-layout='compact'] .map-ask-full {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  margin-block: calc(-1 * var(--space-sm));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-route);
+  font: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+[data-layout='compact'] .map-ask-answer[data-full] .map-ask-headline {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+}
+
+[data-layout='compact'] .map-ask-answer[data-full] > p {
+  display: block;
+}
+
+[data-layout='compact'] .map-ask-answer {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+@media (max-height: 700px) {
+  [data-layout='compact'] .map-ask-headline {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}
+
+/* phone held sideways: map on the left, heading, answer and the mic on the right, nothing below the fold (QA-39) */
+@media (orientation: landscape) and (max-height: 500px) {
+  .companion-field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    column-gap: var(--space-md);
+    row-gap: var(--space-xs);
+  }
+
+  .companion-field > * {
+    max-width: none;
+    grid-column: 2;
+  }
+
+  .companion-field > .companion-map {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    grid-template-rows: minmax(0, 1fr) auto;
+    min-height: 0;
+  }
+
+  .companion-field .companion-mapcard {
+    height: auto;
+    min-height: 0;
+  }
+
+  .companion-field > .companion-header {
+    padding-block: var(--space-xs);
+  }
+
+  .companion-field > .companion-scroll {
+    grid-row: 3;
+  }
+
+  .companion-field > .companion-micbar {
+    grid-row: 4;
+  }
+
+  .companion-micbar .companion-mic {
+    min-height: var(--touch-target);
+  }
+
+  .companion-micbar .companion-hint:not([data-note]) {
+    display: none;
+  }
+
+  /* the map's tools sit on the right; the floating ask goes to the left of the free map */
+  [data-layout='compact'] .map-ask:not(:has(.map-ask-panel)) {
+    right: auto;
+    left: max(var(--space-md), var(--safe-left));
+  }
+}
+
+/* the field map's controls are sized like the Karte map's: 44 px targets */
+.companion-mapcard .maplibregl-ctrl-group button {
+  width: var(--touch-target);
+  height: var(--touch-target);
+}
+
+.companion-mapcard .maplibregl-ctrl-attrib.maplibregl-compact {
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  box-sizing: border-box;
+  border-radius: 22px;
+  background: var(--color-inspector);
+}
+
+.companion-mapcard .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) {
+  padding: 0;
+}
+
+.companion-mapcard .maplibregl-ctrl-attrib-button {
+  width: var(--touch-target);
+  height: var(--touch-target);
+  border-radius: 22px;
+  background-color: transparent;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* 44 px to tap without moving the layout: the extra height reaches into the space around (Safari sizes selects
+   by their text unless their native look is off; the chevron is drawn by the app) */
+.companion-field .companion-heading .companion-tour-picker select,
+.companion-field .companion-stage select {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: var(--touch-target);
+  margin-block: -9px;
+}
+
+.companion-field .companion-stage select {
+  margin-block: -12px;
+}
+
+.companion-headsup {
+  min-height: var(--touch-target);
+  margin-block: -8px;
+}
+
+.companion-model-notice .button {
+  min-height: var(--touch-target);
+}
+
+.companion-save {
+  min-height: var(--touch-target);
+}
+
+.companion-save-slot {
+  flex: none;
+  width: var(--touch-target);
+  height: var(--touch-target);
+}
+
+.companion-headsup[data-placeholder] {
+  visibility: hidden;
+}
+
+.companion-stage-placeholder {
+  min-height: 20px;
+  font-size: var(--font-size-caption);
+}
+
+/* a large screen gives the map its room; the questions below scroll, the mic stays (QA-24) */
+@media (min-width: 880px) and (min-height: 760px) {
+  .companion-field .companion-mapcard {
+    height: 44dvh;
+    min-height: 320px;
+  }
+}
+
+/* The answer was understood by the model on this phone, not by a server. */
+.badge.companion-on-device {
+  border-color: var(--color-route);
+  color: var(--color-route);
 }

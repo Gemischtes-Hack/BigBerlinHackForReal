@@ -93,20 +93,43 @@ export async function constrainedDecode(
   model: TokenModel,
   matcher: Matcher,
   options: DecodeOptions = {},
-): Promise<{ text: string; steps: number }> {
-  let output = matcher.forced('');
-  if (output) await model.accept(await model.tokenize(output));
+): Promise<{ text: string; steps: number; worstRank: number }> {
+  // Forced text is written without asking the model, all but its last token:
+  // tokenized on its own it can end in a token the model never saw there.
+  // ',"grund":' ends in '":', which in training only comes before null
+  // ('":"' is one token), so the model picks the boundary token itself.
+  const force = async (text: string): Promise<string> => {
+    if (!text) return '';
+    const tokens = await model.tokenize(text);
+    const pieces: string[] = [];
+    for (const token of tokens) pieces.push(await model.piece(token));
+    const head = pieces.slice(0, -1).join('');
+    if (pieces.join('') !== text) {
+      // pieces do not add up to the text: write it whole
+      await model.accept(tokens);
+      return text;
+    }
+    if (tokens.length > 1) await model.accept(tokens.slice(0, -1));
+    return head;
+  };
+  // the common start is written directly; the model only picks the command
+  let output = await force(matcher.forced(''));
   let steps = 0;
+  // how far down the model's ranking the least likely pick was: 0 = always its first choice
+  let worstRank = 0;
   for (let i = 0; i < (options.maxSteps ?? 40); i += 1) {
     if (options.signal?.aborted) throw new Error('abgebrochen');
     let pick: { token: number; piece: string; match: Match } | null = null;
+    let rank = 0;
     for (const k of TOP_K) {
-      for (const token of await model.top(k)) {
+      const ranked = await model.top(k);
+      for (const [index, token] of ranked.entries()) {
         const piece = await model.piece(token);
         if (!piece) continue;
         const match = matcher.valid(output + piece);
         if (match) {
           pick = { token, piece, match };
+          rank = index;
           break;
         }
       }
@@ -114,7 +137,11 @@ export async function constrainedDecode(
     }
     // nothing allowed among the likely tokens (often English input): take the
     // allowed continuation the model ranks highest over the whole vocabulary
-    pick ??= await bestAllowed(model, matcher, output);
+    if (!pick) {
+      pick = await bestAllowed(model, matcher, output);
+      rank = TOP_K[TOP_K.length - 1]!;
+    }
+    worstRank = Math.max(worstRank, rank);
     steps += 1;
     if (!pick) break;
     output += pick.piece;
@@ -122,12 +149,15 @@ export async function constrainedDecode(
     await model.accept([pick.token]);
     const forced = matcher.forced(output);
     if (forced) {
-      output += forced;
-      if (matcher.valid(output) === 2) break;
-      await model.accept(await model.tokenize(forced));
+      // the rest is fixed: no need to ask the model
+      if (matcher.valid(output + forced) === 2) {
+        output += forced;
+        break;
+      }
+      output += await force(forced);
     }
   }
-  return { text: output, steps };
+  return { text: output, steps, worstRank };
 }
 
 async function bestAllowed(

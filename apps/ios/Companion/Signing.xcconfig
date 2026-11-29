@@ -1,0 +1,6 @@
+// Signing for a device build. Put your own values into Local.xcconfig (not in git):
+//   DEVELOPMENT_TEAM = <your team id>
+//   PRODUCT_BUNDLE_IDENTIFIER = <a bundle id unique to you>
+PRODUCT_BUNDLE_IDENTIFIER = dev.wander.companion
+DEVELOPMENT_TEAM =
+#include? "Local.xcconfig"

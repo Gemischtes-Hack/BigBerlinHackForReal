@@ -1,0 +1,175 @@
+/* Tourplan teilen: dialog body, profile contact and the check-in in Unterwegs. */
+.share {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.share-intro,
+.share-note,
+.share-meta {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-body);
+}
+
+.share-meta {
+  font-size: var(--font-size-caption);
+}
+
+.share-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px var(--space-lg);
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius-tile);
+  background: color-mix(in srgb, var(--color-route) 6%, transparent);
+}
+
+.share-facts dt {
+  color: var(--color-text-secondary);
+}
+
+.share-facts dd {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+}
+
+.share-check {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-sm);
+  align-items: start;
+  font-size: var(--font-size-body);
+}
+
+.share-check input {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--color-route);
+}
+
+.share-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+.share .share-primary,
+.share-checkin .share-primary {
+  justify-content: center;
+  min-height: var(--touch-target);
+}
+
+.share-button {
+  border: 1px solid color-mix(in srgb, var(--color-text-primary) 16%, transparent);
+}
+
+.share-status {
+  padding: var(--space-md);
+  border-left: 4px solid var(--color-caution);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-caution) 8%, transparent);
+  font-size: var(--font-size-body);
+}
+
+.share-status--ok {
+  border-left-color: var(--color-route);
+  background: color-mix(in srgb, var(--color-route) 8%, transparent);
+}
+
+.share-link {
+  display: grid;
+  grid-template-columns: 132px 1fr;
+  gap: var(--space-md);
+  align-items: center;
+}
+
+.share-qr {
+  width: 132px;
+  height: 132px;
+  border-radius: var(--radius-control);
+}
+
+.share-link-actions {
+  display: grid;
+  width: 100%;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.share-label {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+}
+
+.share-input {
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-md);
+  border: 1px solid color-mix(in srgb, var(--color-text-primary) 16%, transparent);
+  border-radius: var(--radius-control);
+  background: var(--color-inspector);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-caption);
+}
+
+.share-messages {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.share-sms {
+  padding: var(--space-md);
+  border-radius: var(--radius-tile);
+  background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+}
+
+.share-sms-text {
+  margin-top: var(--space-xs);
+  font-size: var(--font-size-body);
+  overflow-wrap: anywhere;
+}
+
+.share-tag {
+  display: inline-block;
+  padding: 0 var(--space-sm);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.share-tag--ok { color: var(--color-route); }
+.share-tag--caution { color: var(--color-caution); }
+.share-tag--hazard { color: var(--color-hazard); }
+
+.share-error {
+  padding: var(--space-sm) var(--space-md);
+  border-left: 4px solid var(--color-hazard);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-hazard) 8%, transparent);
+}
+
+.share-contact {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.share-checkin {
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+}
+
+@media (max-width: 420px) {
+  .share-link {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+  .share-qr {
+    width: 168px;
+    height: 168px;
+  }
+}
+

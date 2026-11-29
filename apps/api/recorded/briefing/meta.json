@@ -1,0 +1,11 @@
+{
+  "recordedAt": "2026-11-29T03:01:09.046Z",
+  "factsAt": "2026-10-10T05:00:00Z",
+  "model": "gemini-3.8-flash",
+  "tourId": "example-zermatt-schwarzsee",
+  "speech": "Briefing bereit.",
+  "audioMessages": {
+    "wav": "3 of 25",
+    "pcm": "3 of 24"
+  }
+}

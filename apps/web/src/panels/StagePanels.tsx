@@ -14,7 +14,7 @@ export function TourHeader({ action, status, compact = false }: { action?: React
   const time = format.clock(stage.departureAt, tour.timeZone);
   const zone = format.zoneName(stage.departureAt, tour.timeZone);
   return (
-    <header className="tour-header panel" data-has-action={action ? 'true' : undefined}>
+    <div className="tour-header panel" data-has-action={action ? 'true' : undefined}>
       <div className="tour-header-summary">
         <div className="tour-header-title">
           <h1 title={tour.title}>{tour.title}</h1>
@@ -38,7 +38,7 @@ export function TourHeader({ action, status, compact = false }: { action?: React
         {status}
         {action && <div className="tour-header-action">{action}</div>}
       </div>}
-    </header>
+    </div>
   );
 }
 
@@ -153,7 +153,7 @@ export function HazardList() {
 
       {stage.unassessed.length > 0 && (
         <details className="forecast-details">
-          <summary>{stage.unassessed.length} ungeprüfte Abschnitte und Themen</summary>
+          <summary>{stage.unassessed.length === 1 ? '1 ungeprüfter Abschnitt' : `${stage.unassessed.length} ungeprüfte Abschnitte und Themen`}</summary>
           <ul className="unassessed-list" aria-label="Nicht geprüfte Abschnitte" data-testid="unassessed">
           {stage.unassessed.map((entry) => (
             <li key={`${entry.evidenceId}-${entry.fromM}-${entry.categories.join(",")}`}>

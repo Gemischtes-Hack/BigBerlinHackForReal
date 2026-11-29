@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { haversineM, type HazardCategory, type HazardSeverity, type Poi } from '@wander/contracts';
 import { PLANNING_API } from './client.ts';
+import { apiStatusText } from '../ui/session.ts';
 
 /** What `POST /planning/annotate` answers for one planner line. Distances are metres along the line. */
 export interface LineAnnotation {
@@ -34,7 +35,7 @@ export function requestAnnotation(coordinates: readonly Coord[], signal?: AbortS
     body: JSON.stringify({ coordinates: coordinates.map(([lon, lat]) => [lon, lat]) }),
     signal,
   }).then(async (response) => {
-    if (!response.ok) throw new Error(`API ${response.status}`);
+    if (!response.ok) throw new Error(apiStatusText(response.status));
     return (await response.json()) as LineAnnotation;
   });
   cache.set(key, request);

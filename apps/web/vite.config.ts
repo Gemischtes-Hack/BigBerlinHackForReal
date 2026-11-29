@@ -1,6 +1,8 @@
 import react from '@vitejs/plugin-react';
 import { themeCss } from '@wander/theme';
-import { defineConfig, mergeConfig, type Plugin } from 'vite';
+import { createReadStream, statSync } from 'node:fs';
+import { resolve, sep } from 'node:path';
+import { defineConfig, mergeConfig, type Plugin, type PreviewServer, type ViteDevServer } from 'vite';
 
 import { offlineShell } from './vite.offline.ts';
 
@@ -16,17 +18,56 @@ function wanderTheme(): Plugin {
   };
 }
 
+/**
+ * Model weights never go into git. With WANDER_MODELS_DIR set, dev and preview
+ * serve that folder under /models/ (companion GGUF, offline voice models).
+ */
+function localModels(): Plugin {
+  const dir = process.env.WANDER_MODELS_DIR;
+  const serve = (server: ViteDevServer | PreviewServer) => {
+    if (!dir) return;
+    const root = resolve(dir);
+    server.middlewares.use('/models', (req, res, next) => {
+      const file = resolve(root, `.${decodeURIComponent((req.url ?? '/').split('?')[0]!)}`);
+      if (!file.startsWith(root + sep)) return next();
+      try {
+        const { size } = statSync(file);
+        res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': size });
+        createReadStream(file).pipe(res);
+      } catch {
+        next();
+      }
+    });
+  };
+  return { name: 'wander-models', configureServer: serve, configurePreviewServer: serve };
+}
+
 /** apps/api; without keys it answers from the recorded Zermatt → Schwarzsee responses. */
 const API = process.env.WANDER_API_URL ?? 'http://127.0.0.1:8787';
 
 export default mergeConfig(
   defineConfig({
-    plugins: [react(), wanderTheme()],
+    plugins: [react(), wanderTheme(), localModels()],
     // voice-input: /api goes to apps/api so provider keys stay server-side.
     // user-accounts: the API accepts `/api/<route>` itself, so dev, preview and hosted use the same paths and one cookie origin.
     server: { port: 5173, strictPort: false, proxy: { '/api': API, '/forecast': API } },
     preview: { port: 4173, strictPort: true, proxy: { '/api': API, '/forecast': API } },
-    build: { target: 'es2023', chunkSizeWarningLimit: 1300 },
+    build: {
+      target: 'es2023',
+      chunkSizeWarningLimit: 1300,
+      // Screens load their own chunks. The two large libraries get chunks of their own,
+      // so an app update does not make phones download them again.
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              { name: 'maplibre', test: /node_modules[\\/]maplibre-gl[\\/]/ },
+              { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            ],
+          },
+        },
+      },
+    },
   }),
   offlineShell,
 );

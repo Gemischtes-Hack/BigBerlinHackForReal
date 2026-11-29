@@ -13,3 +13,5 @@ export * from './answer.ts';
 export * from './extras.ts';
 export * from './source.ts';
 export * from './session.ts';
+export * from './stage.ts';
+export * from './names.ts';
