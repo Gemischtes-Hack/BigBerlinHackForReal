@@ -41,43 +41,43 @@ function sketch(line: SharedPlan['line']): string {
   const points = line.map((point) => xy(point as [number, number])).join(' ');
   const [sx, sy] = xy(line[0] as [number, number]).split(',');
   const [ex, ey] = xy(line.at(-1) as [number, number]).split(',');
-  return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Skizze der Route"><polyline points="${points}" fill="none" stroke="var(--color-route)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${sx}" cy="${sy}" r="7" fill="var(--color-inspector)" stroke="var(--color-route)" stroke-width="4"/><circle cx="${ex}" cy="${ey}" r="7" fill="var(--color-route)"/></svg>`;
+  return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Route sketch"><polyline points="${points}" fill="none" stroke="var(--color-route)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${sx}" cy="${sy}" r="7" fill="var(--color-inspector)" stroke="var(--color-route)" stroke-width="4"/><circle cx="${ex}" cy="${ey}" r="7" fill="var(--color-route)"/></svg>`;
 }
 
 const coords = ([lon, lat]: [number, number] | number[]) => `${lat!.toFixed(5)}, ${lon!.toFixed(5)}`;
 const osm = ([lon, lat]: [number, number] | number[]) => `https://www.openstreetmap.org/?mlat=${lat}&amp;mlon=${lon}#map=14/${lat}/${lon}`;
 
 function layout(title: string, body: string): string {
-  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="color-scheme" content="light dark"><title>${escape(title)}</title><style>${css}</style></head><body><main>${body}</main></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="color-scheme" content="light dark"><title>${escape(title)}</title><style>${css}</style></head><body><main>${body}</main></body></html>`;
 }
 
 export function sharePage(shared: { plan: SharedPlan; checkedInAt: string | null; expiresAt: string }, nowMs: number): string {
   const { plan } = shared;
   const tz = plan.timeZone;
   const near = (instant: string) => timeNear(instant, plan.plannedStartAt, tz);
-  const numbers = plan.emergency.map((entry) => `${escape(entry.label)} ${entry.number}`).join(' oder ');
+  const numbers = plan.emergency.map((entry) => `${escape(entry.label)} ${entry.number}`).join(' or ');
   const overdue = !shared.checkedInAt && nowMs >= Date.parse(plan.alarmAt);
   const status = shared.checkedInAt
-    ? `<section class="card status status--ok" data-state="arrived"><p><strong>Angekommen um ${escape(near(shared.checkedInAt))}.</strong></p><p class="muted">Die Meldefrist entfällt.</p></section>`
+    ? `<section class="card status status--ok" data-state="arrived"><p><strong>Arrived at ${escape(near(shared.checkedInAt))}.</strong></p><p class="muted">No need to raise the alarm.</p></section>`
     : overdue
-      ? `<section class="card status status--alarm" role="alert" data-state="overdue"><p><strong>Keine Meldung bis ${escape(near(plan.alarmAt))}.</strong> Ruf ${numbers} an und nenne Route, Startzeit und die Koordinaten unten.</p><div class="call">${plan.emergency.map((entry) => `<a href="tel:${entry.number}">${entry.number} anrufen</a>`).join('')}</div></section>`
-      : `<section class="card status" data-state="underway"><p><strong>Unterwegs. Meldung erwartet bis ${escape(near(plan.alarmAt))}.</strong></p><p class="muted">Kommt bis dahin keine Meldung: ${numbers} anrufen.</p></section>`;
+      ? `<section class="card status status--alarm" role="alert" data-state="overdue"><p><strong>No word by ${escape(near(plan.alarmAt))}.</strong> Call ${numbers} and give the route, start time and the coordinates below.</p><div class="call">${plan.emergency.map((entry) => `<a href="tel:${entry.number}">Call ${entry.number}</a>`).join('')}</div></section>`
+      : `<section class="card status" data-state="underway"><p><strong>On the way. Check-in expected by ${escape(near(plan.alarmAt))}.</strong></p><p class="muted">If there is no word by then: call ${numbers}.</p></section>`;
   const stages = plan.stages.map((stage) =>
-    `<li>${escape(stage.from)} → ${escape(stage.to)}: ${escape(formatKm(stage.distanceM))}, ${stage.ascentM} m Aufstieg, ${escape(near(stage.departureAt))} bis ${escape(clockAt(stage.arrivalAt, tz))}</li>`).join('');
-  return layout(`Tourplan: ${plan.title}`, `
-<header class="card"><p class="eyebrow">Geteilter Tourplan</p><h1>${escape(plan.title)}</h1>${plan.synthetic ? '<p class="muted">Erfundenes Beispiel, nicht zur Navigation.</p>' : ''}</header>
+    `<li>${escape(stage.from)} → ${escape(stage.to)}: ${escape(formatKm(stage.distanceM))}, ${stage.ascentM} m ascent, ${escape(near(stage.departureAt))} to ${escape(clockAt(stage.arrivalAt, tz))}</li>`).join('');
+  return layout(`Tour plan: ${plan.title}`, `
+<header class="card"><p class="eyebrow">Shared tour plan</p><h1>${escape(plan.title)}</h1>${plan.synthetic ? '<p class="muted">Made-up example, not for navigation.</p>' : ''}</header>
 ${status}
 <section class="card"><dl class="facts">
-<dt>Geplanter Start</dt><dd>${escape(dayAndTime(plan.plannedStartAt, tz))}</dd>
-<dt>Späteste Ankunft</dt><dd>${escape(near(plan.latestArrivalAt))}</dd>
-<dt>Meldung bis</dt><dd>${escape(near(plan.alarmAt))}</dd>
-<dt>Strecke</dt><dd>${escape(formatKm(plan.distanceM))}, ${plan.ascentM} m Aufstieg</dd>
-<dt>Notruf</dt><dd>${plan.emergency.map((entry) => `<a href="tel:${entry.number}">${entry.number}</a> ${escape(entry.label)}`).join(' · ')}</dd>
+<dt>Planned start</dt><dd>${escape(dayAndTime(plan.plannedStartAt, tz))}</dd>
+<dt>Latest arrival</dt><dd>${escape(near(plan.latestArrivalAt))}</dd>
+<dt>Check in by</dt><dd>${escape(near(plan.alarmAt))}</dd>
+<dt>Distance</dt><dd>${escape(formatKm(plan.distanceM))}, ${plan.ascentM} m ascent</dd>
+<dt>Emergency</dt><dd>${plan.emergency.map((entry) => `<a href="tel:${entry.number}">${entry.number}</a> ${escape(entry.label)}`).join(' · ')}</dd>
 </dl></section>
-<section class="card"><h2>Etappen</h2><ol class="stages">${stages}</ol></section>
-<section class="card"><h2>Start und Ziel</h2>${sketch(plan.line)}
-<p class="muted">Start ${escape(plan.start.name)} (${plan.start.elevationM} m): <a href="${osm(plan.start.position)}">${coords(plan.start.position)}</a><br>Ziel ${escape(plan.end.name)} (${plan.end.elevationM} m): <a href="${osm(plan.end.position)}">${coords(plan.end.position)}</a></p></section>
-<p class="muted">Zeiten in ${escape(tz)}. Geteilt über Wander. Der Plan enthält nur die Route, keine Kontodaten. Link gültig bis ${escape(dayAndTime(shared.expiresAt, tz))}.</p>`);
+<section class="card"><h2>Stages</h2><ol class="stages">${stages}</ol></section>
+<section class="card"><h2>Start and finish</h2>${sketch(plan.line)}
+<p class="muted">Start ${escape(plan.start.name)} (${plan.start.elevationM} m): <a href="${osm(plan.start.position)}">${coords(plan.start.position)}</a><br>Finish ${escape(plan.end.name)} (${plan.end.elevationM} m): <a href="${osm(plan.end.position)}">${coords(plan.end.position)}</a></p></section>
+<p class="muted">Times in ${escape(tz)}. Shared via Wander. The plan contains only the route, no account data. Link valid until ${escape(dayAndTime(shared.expiresAt, tz))}.</p>`);
 }
 
-export const unavailablePage = () => layout('Tourplan nicht verfügbar', `<section class="card"><h1>Dieser Tourplan ist nicht mehr verfügbar.</h1><p class="muted">Der Link ist abgelaufen oder wurde beendet. Frag bei der Person nach, die ihn geteilt hat.</p></section>`);
+export const unavailablePage = () => layout('Tour plan unavailable', `<section class="card"><h1>This tour plan is no longer available.</h1><p class="muted">The link has expired or was ended. Ask the person who shared it.</p></section>`);

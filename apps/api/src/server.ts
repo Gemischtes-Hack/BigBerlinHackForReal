@@ -46,7 +46,7 @@ if (dev || hostedDev) {
     verifier: hostedDev ? devVerifier(() => {}) : devVerifier(),
     ...(hostedDev ? { skipCodeForUserId: (await users.byEmail(TEST_USER.email))!.id } : {}),
     ...(dev ? { maxCodeRequests: DEV_MAX_CODE_REQUESTS } : {}),
-    devHint: `Testkonto: ${TEST_USER.email} / ${TEST_USER.password}.${hostedDev ? ' Das Testkonto meldet sich direkt an.' : ''} Für die Code-Abfrage gilt ${DEV_CODE}. Es werden keine SMS gesendet.`,
+    devHint: `Test account: ${TEST_USER.email} / ${TEST_USER.password}.${hostedDev ? ' The test account signs in directly.' : ''} The verification code is ${DEV_CODE}. No SMS is sent.`,
   };
 } else {
   // Hosted demo: refuse to start without the secrets, so a misconfigured server is never open.
@@ -60,7 +60,7 @@ if (dev || hostedDev) {
 const webDist = process.env['WEB_DIST'] ?? fileURLToPath(new URL('../../web/dist/', import.meta.url));
 // share-tour-plan: SMS to emergency contacts stay in test mode locally and unless SHARE_SMS_MODE=live.
 const sms = dev ? dryRunSms() : smsFromEnv();
-console.log(`[share] SMS an Notfallkontakte: ${sms.mode === 'live' ? 'live über Vonage' : 'Testmodus, nichts wird gesendet'}`);
+console.log(`[share] SMS to emergency contacts: ${sms.mode === 'live' ? 'live via Vonage' : 'test mode, nothing is sent'}`);
 const app = buildApp({}, { auth, tours, shares: new PostgresShareStore(database), sms, ...(beta ? { beta } : {}), ...(existsSync(webDist) ? { webDist } : {}) }, {}, { store: profiles });
 app.addHook('onClose', () => database.end());
 await app.listen({ port, host });
