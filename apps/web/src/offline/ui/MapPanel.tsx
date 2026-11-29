@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { colors, type ThemeName } from '@wander/theme';
 import { Anchored, Callout } from '../../map/MapAnchors.tsx';
 import { MapLocation } from '../../map/MapLocation.tsx';
+import { startCreditsClosed } from '../../map/credits.ts';
 import { deviceMarker } from '../../map/deviceMarker.ts';
 import { buildStyle as buildSharedStyle } from '../../map/style.ts';
 import { createEmitter, SurfaceContext, type Surface } from '../../map/surface.ts';
@@ -15,7 +16,7 @@ import type { GeoJSONSource, GeoJSONSourceSpecification, LayerSpecification, Sou
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 
-import { packAssetUrl, readPackTile } from '../client.ts';
+import { readPackTile } from '../client.ts';
 import type { Poi, Tour, TourFeatureCollection } from '@wander/contracts';
 
 import type { MapDescriptor } from '../pack-documents.ts';
@@ -23,8 +24,9 @@ import { CloseIcon } from '../../ui/icons.tsx';
 import { PoiMarker, PoiReadout } from '../../ui/poi.tsx';
 import { routeBounds } from '../tour-distance.ts';
 
-// Published builds normally serve tiles through the worker. Vite development
-// and the first page before worker activation can already read installed tiles.
+// Tiles are read from device storage on the page. Safari's service worker
+// drops some of the map worker's tile requests ("internal error"), which left
+// holes in a complete download.
 setWorkerUrl(workerUrl);
 addProtocol('wander-pack', async ({ url }, controller) => {
   const path = new URL(url);
@@ -32,9 +34,7 @@ addProtocol('wander-pack', async ({ url }, controller) => {
   controller.signal.throwIfAborted();
   return { data };
 });
-const tileUrl = (id: string, path: string) => navigator.serviceWorker?.controller
-  ? packAssetUrl(id, path)
-  : `wander-pack://${id}/${path}`;
+const tileUrl = (id: string, path: string) => `wander-pack://${id}/${path}`;
 
 interface Props {
   tourId: string;
@@ -234,6 +234,7 @@ export function MapPanel(props: Props) {
     map.on('resize', emitter.emit);
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
     map.addControl(new AttributionControl({ compact: true, customAttribution: attribution }), 'bottom-right');
+    startCreditsClosed(map, container.current);
     map.on('error', (event) => {
       if ('sourceId' in event) setFailedTiles((count) => count + 1);
     });

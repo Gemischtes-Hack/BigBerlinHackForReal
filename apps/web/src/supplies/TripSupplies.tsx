@@ -210,7 +210,7 @@ function GearView({ result }: { result: GearResult }) {
           </div>
         )}
       </div>
-      {missing.length > 0 && (
+      {researched.length > 0 && (
         <section aria-labelledby="sup-missing">
           <h4 id="sup-missing" className="sup-h4">
             Fehlt noch
@@ -225,7 +225,7 @@ function GearView({ result }: { result: GearResult }) {
       {later.length > 0 && (
         <section aria-labelledby="sup-later">
           <h4 id="sup-later" className="sup-h4">
-            Ebenfalls sinnvoll
+            {researched.length > 0 ? 'Ebenfalls sinnvoll' : 'Fehlt noch'}
           </h4>
           <ul className="sup-later">
             {later.map((l) => (
