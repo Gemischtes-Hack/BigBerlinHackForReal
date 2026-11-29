@@ -14,3 +14,10 @@
 @media (pointer: fine) and (min-width: 900px) {
   .try-banner .handoff .share-qr { width: 14rem; height: 14rem; }
 }
+/* Wide screens: the phone code sits beside the companion column, always in view. */
+@media (pointer: fine) and (min-width: 1200px) {
+  .try-banner:has(.handoff) {
+    position: fixed; right: 24px; top: 84px; width: 19rem; z-index: 5;
+    box-shadow: 0 6px 24px rgb(0 0 0 / 0.12);
+  }
+}
