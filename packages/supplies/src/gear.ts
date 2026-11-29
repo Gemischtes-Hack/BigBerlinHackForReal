@@ -3,6 +3,19 @@ import { maxElevation, type TripSummary } from './trip.ts';
 export const GEAR_CATEGORIES = ['Schlafen', 'Kleidung', 'Schuhe', 'Rucksack', 'Kochen', 'Navigation', 'Sicherheit', 'Wasser', 'Sonstiges'] as const;
 export type GearCategory = (typeof GEAR_CATEGORIES)[number];
 
+/** Display labels; the German values stay as stored data. */
+export const GEAR_CATEGORY_LABEL_EN: Record<GearCategory, string> = {
+  Schlafen: 'Sleeping',
+  Kleidung: 'Clothing',
+  Schuhe: 'Footwear',
+  Rucksack: 'Pack',
+  Kochen: 'Cooking',
+  Navigation: 'Navigation',
+  Sicherheit: 'Safety',
+  Wasser: 'Water',
+  Sonstiges: 'Other',
+};
+
 /** One piece of gear the hiker owns ("Mein Gear"). */
 export interface MyGearItem {
   id: string;
@@ -29,6 +42,8 @@ export interface GearNeed {
 
 export const TIERS = ['Budget', 'Mittelklasse', 'Premium'] as const;
 export type Tier = (typeof TIERS)[number];
+
+export const TIER_LABEL_EN: Record<Tier, string> = { Budget: 'Budget', Mittelklasse: 'Mid-range', Premium: 'Premium' };
 
 /** A product recommendation that cites a retrieved search result. */
 export interface TierPick {
@@ -117,32 +132,32 @@ export function baseGearNeeds(trip: TripSummary): GearNeed[] {
   const litres = tent ? '50–65 l' : multiDay ? '30–40 l' : '20–30 l';
 
   const rules: (Rule | false)[] = [
-    { id: 'rucksack', name: `Wanderrucksack ${litres}`, category: 'Rucksack', why: tent ? 'Zelt, Schlafsack und Essen müssen hinein.' : multiDay ? 'Für Wechselkleidung und Hüttenschlafsack.' : 'Für Proviant, Wasser und Wetterschutz.', keywords: ['rucksack', 'pack'], query: `bester Wanderrucksack ${litres} ${year} Test Preis` },
-    { id: 'schuhe', name: alpine || bigAscent ? 'Bergschuhe (knöchelhoch)' : 'Wanderschuhe', category: 'Schuhe', why: alpine ? 'Steile, steinige Wege verlangen Halt und Profil.' : 'Gutes Profil auf nassen Wegen.', keywords: ['schuh', 'stiefel', 'boot'], query: `beste ${alpine ? 'Bergschuhe' : 'Wanderschuhe'} ${year} Test Preis` },
-    { id: 'regenjacke', name: 'Regenjacke (wasserdicht)', category: 'Kleidung', why: 'Wetter in den Bergen kann schnell umschlagen.', keywords: ['regenjacke', 'hardshell', 'regen', 'gore'], query: `beste Regenjacke Wandern ${year} Test Preis` },
-    (cold || alpine) && { id: 'isojacke', name: freezing ? 'Daunenjacke' : 'Isolationsjacke', category: 'Kleidung', why: freezing ? `Bis ${c.minTempC} °C in Pausen und am Abend.` : `Am höchsten Punkt (${top} m) ist es deutlich kälter.`, keywords: ['daune', 'isojacke', 'isolation', 'primaloft', 'fleece', 'jacke'], query: `beste leichte ${freezing ? 'Daunenjacke' : 'Isolationsjacke'} ${year} Test Preis` },
-    freezing && { id: 'muetze-handschuhe', name: 'Mütze und Handschuhe', category: 'Kleidung', why: 'Frost am Morgen oder auf dem Gipfel.', keywords: ['mütze', 'handschuh', 'beanie'], query: `Handschuhe Wandern warm ${year} Test Preis` },
-    wet && { id: 'regenhose', name: 'Regenhose', category: 'Kleidung', why: 'Regen ist angesagt.', keywords: ['regenhose', 'überhose'], query: `beste Regenhose Wandern ${year} Test Preis` },
-    wet && { id: 'regenhuelle', name: 'Regenhülle für den Rucksack', category: 'Rucksack', why: 'Hält den Inhalt trocken.', keywords: ['regenhülle', 'raincover', 'packsack'], optional: true, query: `Rucksack Regenhülle ${year} Preis` },
-    { id: 'erste-hilfe', name: 'Erste-Hilfe-Set mit Rettungsdecke', category: 'Sicherheit', why: 'Blasen, Schürfwunden, Notfall.', keywords: ['erste', 'hilfe', 'verband', 'rettungsdecke', 'first aid'], query: `Erste Hilfe Set Wandern ${year} Test Preis` },
-    (multiDay || longDay) && { id: 'stirnlampe', name: 'Stirnlampe', category: 'Sicherheit', why: longDay ? 'Lange Etappe, falls es dunkel wird.' : 'Für Hütte, frühen Start und Notfall.', keywords: ['stirnlampe', 'lampe', 'headlamp'], query: `beste Stirnlampe ${year} Test Preis` },
-    { id: 'navigation', name: 'Offline-Karte oder Papierkarte', category: 'Navigation', why: 'Kein verlässlicher Empfang in den Bergen.', keywords: ['karte', 'kompass', 'gps', 'navi'], optional: true, query: `Wanderkarte ${trip.region || 'Alpen'} 1:25000 Preis` },
-    { id: 'wasser', name: 'Trinkflasche oder Trinkblase (mind. 1,5 l)', category: 'Wasser', why: 'Genug trinken bei Anstiegen.', keywords: ['flasche', 'trinkblase', 'trink', 'bottle', 'nalgene'], query: `Trinkflasche Wandern leicht ${year} Test Preis` },
-    alpine && { id: 'sonnenschutz', name: 'Sonnenbrille und Sonnencreme', category: 'Sonstiges', why: 'UV-Strahlung nimmt mit der Höhe zu.', keywords: ['sonnenbrille', 'sonnencreme', 'sonnen'], query: `Sonnenbrille Bergsport Kategorie 3 ${year} Test Preis` },
-    bigAscent && { id: 'stoecke', name: 'Trekkingstöcke', category: 'Sonstiges', why: 'Entlasten die Knie bei viel Auf- und Abstieg.', keywords: ['stock', 'stöcke', 'pole'], optional: true, query: `beste Trekkingstöcke ${year} Test Preis` },
-    hut && { id: 'huettenschlafsack', name: 'Hüttenschlafsack', category: 'Schlafen', why: 'Auf Alpenvereinshütten Pflicht.', keywords: ['hüttenschlafsack', 'inlett', 'inlay', 'liner'], query: `Hüttenschlafsack leicht ${year} Test Preis` },
-    hut && { id: 'ohrstoepsel', name: 'Ohrstöpsel', category: 'Schlafen', why: 'Lager sind laut.', keywords: ['ohrstöpsel', 'oropax'], optional: true, query: `Ohrstöpsel Schlafen Preis` },
-    tent && { id: 'zelt', name: 'Zelt (leicht)', category: 'Schlafen', why: 'Übernachtung im Zelt.', keywords: ['zelt', 'tent', 'tarp'], query: `bestes leichtes Trekkingzelt ${year} Test Preis` },
-    tent && { id: 'schlafsack', name: freezing ? 'Schlafsack (Komfort unter 0 °C)' : 'Schlafsack', category: 'Schlafen', why: 'Nachts kühlt es stark ab.', keywords: ['schlafsack', 'sleeping bag', 'quilt'], query: `bester Schlafsack Trekking leicht ${year} Test Preis` },
-    tent && { id: 'isomatte', name: 'Isomatte', category: 'Schlafen', why: 'Isoliert gegen den kalten Boden.', keywords: ['isomatte', 'matte', 'pad'], query: `beste Isomatte Trekking ${year} Test Preis` },
-    tent && { id: 'kocher', name: 'Kocher mit Gaskartusche', category: 'Kochen', why: 'Warme Mahlzeiten und Wasser kochen.', keywords: ['kocher', 'stove', 'gas'], query: `bester Gaskocher Trekking ${year} Test Preis` },
-    tent && { id: 'topf', name: 'Topf und Besteck', category: 'Kochen', why: 'Für warme Mahlzeiten.', keywords: ['topf', 'pot', 'besteck', 'göffel', 'löffel'], query: `Trekking Topf Titan ${year} Preis` },
-    tent && { id: 'wasserfilter', name: 'Wasserfilter', category: 'Wasser', why: 'Wasser aus Bächen aufbereiten.', keywords: ['filter', 'sawyer', 'katadyn'], query: `bester Wasserfilter Outdoor ${year} Test Preis` },
-    (snow || freezing) && { id: 'groedel', name: 'Grödel (Spikes)', category: 'Sicherheit', why: 'Schnee oder Eis auf dem Weg.', keywords: ['grödel', 'spikes', 'kette'], query: `Grödel Schuhketten Test ${year} Preis` },
-    snow && { id: 'gamaschen', name: 'Gamaschen', category: 'Kleidung', why: 'Hält Schnee aus den Schuhen.', keywords: ['gamasche', 'gaiter'], optional: true, query: `Gamaschen Wandern ${year} Preis` },
-    glacier && { id: 'gletscher', name: 'Steigeisen, Pickel und Gurt', category: 'Sicherheit', why: 'Gletscher: nur mit Ausbildung oder Bergführer.', keywords: ['steigeisen', 'pickel', 'gurt'], query: `Steigeisen Hochtour ${year} Test Preis` },
-    viaFerrata && { id: 'klettersteigset', name: 'Klettersteigset', category: 'Sicherheit', why: 'Pflicht am Klettersteig (mit Gurt).', keywords: ['klettersteig', 'kss'], query: `bestes Klettersteigset ${year} Test Preis` },
-    (viaFerrata || glacier) && { id: 'helm', name: 'Kletterhelm', category: 'Sicherheit', why: 'Steinschlag.', keywords: ['helm'], query: `Kletterhelm Test ${year} Preis` },
+    { id: 'rucksack', name: `Hiking pack ${litres}`, category: 'Rucksack', why: tent ? 'Must fit tent, sleeping bag and food.' : multiDay ? 'For spare clothes and a hut sleeping bag.' : 'For food, water and rain gear.', keywords: ['rucksack', 'pack', 'backpack'], query: `bester Wanderrucksack ${litres} ${year} Test Preis` },
+    { id: 'schuhe', name: alpine || bigAscent ? 'Mountain boots (ankle-high)' : 'Hiking shoes', category: 'Schuhe', why: alpine ? 'Steep, rocky paths need support and grip.' : 'Good grip on wet paths.', keywords: ['schuh', 'stiefel', 'boot', 'shoe'], query: `beste ${alpine ? 'Bergschuhe' : 'Wanderschuhe'} ${year} Test Preis` },
+    { id: 'regenjacke', name: 'Rain jacket (waterproof)', category: 'Kleidung', why: 'Mountain weather can turn quickly.', keywords: ['regenjacke', 'hardshell', 'regen', 'gore', 'rain jacket'], query: `beste Regenjacke Wandern ${year} Test Preis` },
+    (cold || alpine) && { id: 'isojacke', name: freezing ? 'Down jacket' : 'Insulated jacket', category: 'Kleidung', why: freezing ? `Down to ${c.minTempC} °C on breaks and in the evening.` : `Much colder at the high point (${top} m).`, keywords: ['daune', 'isojacke', 'isolation', 'primaloft', 'fleece', 'jacke', 'down', 'insulated'], query: `beste leichte ${freezing ? 'Daunenjacke' : 'Isolationsjacke'} ${year} Test Preis` },
+    freezing && { id: 'muetze-handschuhe', name: 'Hat and gloves', category: 'Kleidung', why: 'Frost in the morning or on the summit.', keywords: ['mütze', 'handschuh', 'beanie', 'glove'], query: `Handschuhe Wandern warm ${year} Test Preis` },
+    wet && { id: 'regenhose', name: 'Rain trousers', category: 'Kleidung', why: 'Rain is forecast.', keywords: ['regenhose', 'überhose', 'rain trousers', 'rain pants'], query: `beste Regenhose Wandern ${year} Test Preis` },
+    wet && { id: 'regenhuelle', name: 'Pack rain cover', category: 'Rucksack', why: 'Keeps the contents dry.', keywords: ['regenhülle', 'raincover', 'packsack'], optional: true, query: `Rucksack Regenhülle ${year} Preis` },
+    { id: 'erste-hilfe', name: 'First aid kit with foil blanket', category: 'Sicherheit', why: 'Blisters, grazes, emergencies.', keywords: ['erste', 'hilfe', 'verband', 'rettungsdecke', 'first aid'], query: `Erste Hilfe Set Wandern ${year} Test Preis` },
+    (multiDay || longDay) && { id: 'stirnlampe', name: 'Head torch', category: 'Sicherheit', why: longDay ? 'Long stage, in case it gets dark.' : 'For the hut, early starts and emergencies.', keywords: ['stirnlampe', 'lampe', 'headlamp', 'torch'], query: `beste Stirnlampe ${year} Test Preis` },
+    { id: 'navigation', name: 'Offline or paper map', category: 'Navigation', why: 'No reliable signal in the mountains.', keywords: ['karte', 'kompass', 'gps', 'navi', 'map', 'compass'], optional: true, query: `Wanderkarte ${trip.region || 'Alpen'} 1:25000 Preis` },
+    { id: 'wasser', name: 'Bottle or hydration bladder (min. 1.5 l)', category: 'Wasser', why: 'Drink enough on the climbs.', keywords: ['flasche', 'trinkblase', 'trink', 'bottle', 'nalgene'], query: `Trinkflasche Wandern leicht ${year} Test Preis` },
+    alpine && { id: 'sonnenschutz', name: 'Sunglasses and sun cream', category: 'Sonstiges', why: 'UV rises with altitude.', keywords: ['sonnenbrille', 'sonnencreme', 'sonnen', 'sunglasses', 'sunscreen'], query: `Sonnenbrille Bergsport Kategorie 3 ${year} Test Preis` },
+    bigAscent && { id: 'stoecke', name: 'Trekking poles', category: 'Sonstiges', why: 'Ease the knees on long climbs and descents.', keywords: ['stock', 'stöcke', 'pole'], optional: true, query: `beste Trekkingstöcke ${year} Test Preis` },
+    hut && { id: 'huettenschlafsack', name: 'Hut sleeping bag', category: 'Schlafen', why: 'Required in Alpine Club huts.', keywords: ['hüttenschlafsack', 'inlett', 'inlay', 'liner'], query: `Hüttenschlafsack leicht ${year} Test Preis` },
+    hut && { id: 'ohrstoepsel', name: 'Earplugs', category: 'Schlafen', why: 'Dormitories are noisy.', keywords: ['ohrstöpsel', 'oropax', 'earplug'], optional: true, query: `Ohrstöpsel Schlafen Preis` },
+    tent && { id: 'zelt', name: 'Tent (lightweight)', category: 'Schlafen', why: 'Nights in a tent.', keywords: ['zelt', 'tent', 'tarp'], query: `bestes leichtes Trekkingzelt ${year} Test Preis` },
+    tent && { id: 'schlafsack', name: freezing ? 'Sleeping bag (comfort below 0 °C)' : 'Sleeping bag', category: 'Schlafen', why: 'Nights get cold.', keywords: ['schlafsack', 'sleeping bag', 'quilt'], query: `bester Schlafsack Trekking leicht ${year} Test Preis` },
+    tent && { id: 'isomatte', name: 'Sleeping mat', category: 'Schlafen', why: 'Insulates from the cold ground.', keywords: ['isomatte', 'matte', 'pad'], query: `beste Isomatte Trekking ${year} Test Preis` },
+    tent && { id: 'kocher', name: 'Stove with gas canister', category: 'Kochen', why: 'Hot meals and boiling water.', keywords: ['kocher', 'stove', 'gas'], query: `bester Gaskocher Trekking ${year} Test Preis` },
+    tent && { id: 'topf', name: 'Pot and cutlery', category: 'Kochen', why: 'For hot meals.', keywords: ['topf', 'pot', 'besteck', 'göffel', 'löffel'], query: `Trekking Topf Titan ${year} Preis` },
+    tent && { id: 'wasserfilter', name: 'Water filter', category: 'Wasser', why: 'Treat water from streams.', keywords: ['filter', 'sawyer', 'katadyn'], query: `bester Wasserfilter Outdoor ${year} Test Preis` },
+    (snow || freezing) && { id: 'groedel', name: 'Microspikes', category: 'Sicherheit', why: 'Snow or ice on the path.', keywords: ['grödel', 'spikes', 'kette', 'microspike'], query: `Grödel Schuhketten Test ${year} Preis` },
+    snow && { id: 'gamaschen', name: 'Gaiters', category: 'Kleidung', why: 'Keeps snow out of your boots.', keywords: ['gamasche', 'gaiter'], optional: true, query: `Gamaschen Wandern ${year} Preis` },
+    glacier && { id: 'gletscher', name: 'Crampons, ice axe and harness', category: 'Sicherheit', why: 'Glacier: only with training or a guide.', keywords: ['steigeisen', 'pickel', 'gurt', 'crampon', 'ice axe', 'harness'], query: `Steigeisen Hochtour ${year} Test Preis` },
+    viaFerrata && { id: 'klettersteigset', name: 'Via ferrata set', category: 'Sicherheit', why: 'Required on a via ferrata (with harness).', keywords: ['klettersteig', 'kss'], query: `bestes Klettersteigset ${year} Test Preis` },
+    (viaFerrata || glacier) && { id: 'helm', name: 'Climbing helmet', category: 'Sicherheit', why: 'Rockfall.', keywords: ['helm', 'helmet'], query: `Kletterhelm Test ${year} Preis` },
   ];
   return rules.filter((r): r is Rule => Boolean(r)).map((r) => ({ ...r, optional: r.optional ?? false, query: r.query ?? `${r.name} ${year} Test Preis`, from: 'regel' as const }));
 }

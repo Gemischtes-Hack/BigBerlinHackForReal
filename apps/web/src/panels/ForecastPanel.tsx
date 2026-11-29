@@ -15,11 +15,11 @@ export type ForecastState =
   | { status: 'unavailable'; data: null; reason: string };
 
 const OUTCOME_LABEL: Record<string, string> = {
-  counted: 'gezählt',
-  deterministic: 'Einzellauf, nicht gezählt',
-  experimental: 'experimentell, nicht gezählt',
-  not_reaching: 'reicht nicht',
-  not_checked: 'nicht geprüft',
+  counted: 'counted',
+  deterministic: 'single run, not counted',
+  experimental: 'experimental, not counted',
+  not_reaching: 'too short',
+  not_checked: 'not checked',
 };
 
 /** The start answer for the example: proposal or why not, the departure shift and what the forecast saw. */
@@ -32,8 +32,8 @@ export function ForecastPanel({ state, shiftMin, onShift, farOut = false }: { st
 
   if (state.status === 'unavailable') {
     return (
-      <section className="forecast" data-testid="forecast" data-status="unavailable" aria-label="Startprüfung">
-        <p className="forecast-answer">Keine Startprüfung: {state.reason}</p>
+      <section className="forecast" data-testid="forecast" data-status="unavailable" aria-label="Start check">
+        <p className="forecast-answer">No start check: {state.reason}</p>
       </section>
     );
   }
@@ -42,7 +42,7 @@ export function ForecastPanel({ state, shiftMin, onShift, farOut = false }: { st
   const rateLimited = verdict?.models.some((model) => model.reason?.includes('429'));
   const timed = verdict ? timedHazards(verdict) : [];
   const passages = new Map(verdict?.passages.map((p) => [p.hazardId, p]) ?? []);
-  const shiftLabel = shiftMin === 0 ? 'geplant' : `${shiftMin > 0 ? '+' : '−'}${Math.abs(shiftMin)} min`;
+  const shiftLabel = shiftMin === 0 ? 'planned' : `${shiftMin > 0 ? '+' : '−'}${Math.abs(shiftMin)} min`;
 
   return (
     <section
@@ -50,36 +50,36 @@ export function ForecastPanel({ state, shiftMin, onShift, farOut = false }: { st
       data-testid="forecast"
       data-status={state.status}
       data-suggested={verdict?.suggested ?? undefined}
-      aria-label="Startprüfung"
+      aria-label="Start check"
       aria-busy={state.status === 'loading'}
     >
       <p className="forecast-answer" data-testid="forecast-answer" aria-live="polite">
         {verdict === null
-          ? <><LoadingIndicator /> Startprüfung wird geladen …</>
+          ? <><LoadingIndicator /> Loading start check …</>
           : verdict.suggested
-            ? `Startvorschlag ${format.shortDate(verdict.departureAt, zone)} ${format.clock(verdict.departureAt, zone)} Uhr`
+            ? `Suggested start ${format.shortDate(verdict.departureAt, zone)} ${format.clock(verdict.departureAt, zone)}`
             : farOut
-              ? 'Dein Termin liegt außerhalb des Prognosefensters.'
+              ? 'Your date is beyond the forecast window.'
               : verdict.reasons.some(({ code }) => code === 'no_reaching_ensemble')
-                ? rateLimited ? 'Open-Meteo hat sein Abruflimit erreicht. Die Startzeit kann derzeit nicht geprüft werden.'
-                  : 'Für die Startprüfung fehlen Prognosedaten entlang der Tour.'
-                : 'Keine Startempfehlung. Hinweise stehen unter Modelle, Lücken und Quelle.'}
+                ? rateLimited ? 'Open-Meteo has hit its rate limit. The start time cannot be checked right now.'
+                  : 'Forecast data along the tour is missing for the start check.'
+                : 'No start suggestion. See Models, gaps and source.'}
       </p>
-      {state.status === 'loading' && verdict && <p className="forecast-meta" role="status"><LoadingIndicator /> Startprüfung wird aktualisiert …</p>}
+      {state.status === 'loading' && verdict && <p className="forecast-meta" role="status"><LoadingIndicator /> Updating start check …</p>}
       {independent.map((sample) => (
         <p className="forecast-meta" key={sample.evidenceId}>
-          MET Norway · km {format.km(sample.distanceM)} · {Math.round(sample.temperatureC)} °C · Wind Ø {Math.round(sample.windKmh)} km/h · {format.stamp(sample.at, zone)} Uhr
+          MET Norway · km {format.km(sample.distanceM)} · {Math.round(sample.temperatureC)} °C · wind avg {Math.round(sample.windKmh)} km/h · {format.stamp(sample.at, zone)}
         </p>
       ))}
       {verdict?.weakest && (
         <p className="forecast-meta">
-          Schwächstes Ensemble {verdict.weakest.modelName}: {verdict.weakest.okRuns} von {verdict.weakest.runs} Läufen in den Grenzen. Anteil
-          von Läufen, keine Wahrscheinlichkeit.
+          Weakest ensemble {verdict.weakest.modelName}: {verdict.weakest.okRuns} of {verdict.weakest.runs} runs within limits. A share
+          of runs, not a probability.
         </p>
       )}
 
       <details className="forecast-details">
-        <summary>Start {format.clock(verdict?.departureAt ?? tour.stages[0]!.departureAt, zone)} Uhr · ändern</summary>
+        <summary>Start {format.clock(verdict?.departureAt ?? tour.stages[0]!.departureAt, zone)} · change</summary>
         <label className="forecast-slider">
           <span>
             Start {verdict ? format.clock(verdict.departureAt, zone) : '…'} <span className="forecast-shift-value">({shiftLabel})</span>
@@ -98,7 +98,7 @@ export function ForecastPanel({ state, shiftMin, onShift, farOut = false }: { st
       </details>
 
       {timed.length > 0 && (
-        <ul className="forecast-timed" aria-label="Zeitgebundene Hinweise" data-testid="timed-hazards">
+        <ul className="forecast-timed" aria-label="Time-bound hazards" data-testid="timed-hazards">
           {timed.map((hazard) => {
             const passage = passages.get(hazard.id);
             const stageIndex = tour.stages.findIndex((stage) => stage.id === hazard.stageId);
@@ -120,13 +120,13 @@ export function ForecastPanel({ state, shiftMin, onShift, farOut = false }: { st
                   <span className="hazard-text">
                     <span className="hazard-label">{hazard.title}</span>
                     <span className="hazard-meta">
-                      <span className="hazard-severity">{format.severityLabel[hazard.severity]}</span> · Etappe {stageIndex + 1},{' '}
+                      <span className="hazard-severity">{format.severityLabel[hazard.severity]}</span> · Stage {stageIndex + 1},{' '}
                       {format.kmRange(hazard.fromM, hazard.toM)}
                     </span>
                     {passage && (
                       <span className="hazard-meta" data-active={passage.active}>
-                        Durchgang {format.clock(passage.enterAt, zone)}–{format.clock(passage.exitAt, zone)} Uhr
-                        {passage.active ? ', im Zeitfenster' : ', ausserhalb des Zeitfensters'}
+                        Crossing {format.clock(passage.enterAt, zone)}–{format.clock(passage.exitAt, zone)}
+                        {passage.active ? ', in the time window' : ', outside the time window'}
                       </span>
                     )}
                   </span>
@@ -139,7 +139,7 @@ export function ForecastPanel({ state, shiftMin, onShift, farOut = false }: { st
 
       {verdict && (
         <details className="forecast-details">
-          <summary>Modelle, Lücken und Quelle</summary>
+          <summary>Models, gaps and source</summary>
           {!verdict.suggested && <ul>{verdict.reasons.map((reason) => <li key={reason.text}>{reason.text}</li>)}</ul>}
           <ul className="forecast-models" data-testid="forecast-models">
             {verdict.models.map((model) => {
@@ -147,18 +147,18 @@ export function ForecastPanel({ state, shiftMin, onShift, farOut = false }: { st
               return (
                 <li key={model.evidenceId} data-outcome={model.outcome} data-testid={`forecast-model-${model.evidenceId}`}>
                   <strong>{model.modelName}</strong>{' '}
-                  {model.okRuns !== null ? `${model.okRuns} von ${model.runs} Läufen` : model.product === 'ensemble' ? `${model.runs} Läufe` : '1 Lauf'} · {OUTCOME_LABEL[model.outcome]}
-                  {source && <> · {source.provider.name} · abgerufen {format.stamp(source.checkedAt, zone)} Uhr</>}
+                  {model.okRuns !== null ? `${model.okRuns} of ${model.runs} runs` : model.product === 'ensemble' ? `${model.runs} runs` : '1 run'} · {OUTCOME_LABEL[model.outcome]}
+                  {source && <> · {source.provider.name} · retrieved {format.stamp(source.checkedAt, zone)}</>}
                   {source && model.reason && <> · {model.reason}</>}
                 </li>
               );
             })}
           </ul>
           {verdict.notChecked.length > 0 && (
-            <ul className="unassessed-list" data-testid="forecast-gaps" aria-label="Nicht geprüft">
+            <ul className="unassessed-list" data-testid="forecast-gaps" aria-label="Not checked">
               {verdict.notChecked.map((gap) => (
                 <li key={gap.label}>
-                  <strong>Nicht geprüft · {gap.label}</strong>
+                  <strong>Not checked · {gap.label}</strong>
                   <span>{gap.reason}</span>
                 </li>
               ))}
@@ -169,11 +169,11 @@ export function ForecastPanel({ state, shiftMin, onShift, farOut = false }: { st
 
       {data && (
         <p className="forecast-meta" data-testid="forecast-source">
-          <strong>Quelle:</strong> Open-Meteo-Ensembles, SLF-Bulletin{verdict?.evidence.some((entry) => entry.provider.id === 'met-no') ? ', MET Norway' : ''}
+          <strong>Source:</strong> Open-Meteo ensembles, SLF bulletin{verdict?.evidence.some((entry) => entry.provider.id === 'met-no') ? ', MET Norway' : ''}
           {verdict?.evidence.some((entry) => entry.provider.id === 'google-weather' && entry.status === 'ok') ? <>, <span data-testid="forecast-google">Google Weather API</span></> : ''} ·{' '}
           {data.source === 'recorded' && data.recordedAt
-            ? `Aufzeichnung vom ${format.stamp(data.recordedAt, zone)} Uhr, nicht aktuell`
-            : `abgerufen ${format.stamp(verdict?.evidence.find((e) => e.kind === 'weather')?.checkedAt ?? new Date().toISOString(), zone)} Uhr`}
+            ? `Recorded ${format.stamp(data.recordedAt, zone)}, not current`
+            : `retrieved ${format.stamp(verdict?.evidence.find((e) => e.kind === 'weather')?.checkedAt ?? new Date().toISOString(), zone)}`}
           {data.fallbackReason && ` (${data.fallbackReason})`}
         </p>
       )}

@@ -58,24 +58,24 @@ export function ElevationProfile({ chartHeight: CHART_HEIGHT }: { chartHeight: n
   const valueText = moment
     ? [
         format.kmPoint(moment.distanceM),
-        `${format.clock(moment.at, tour.timeZone)} Uhr Ortszeit`,
+        `${format.clock(moment.at, tour.timeZone)} local time`,
         format.metres(moment.elevationM),
-        moment.weather.values ? format.temperature(moment.weather.values.temperatureC) : `Wetter ${format.NOT_CHECKED}`,
+        moment.weather.values ? format.temperature(moment.weather.values.temperatureC) : `weather ${format.NOT_CHECKED}`,
         ...moment.hazards.map((h) => h.title),
       ].join(', ')
-    : 'Keine Stelle gewählt';
+    : 'No point selected';
 
   return (
-    <section className="profile" aria-label="Höhenprofil" data-testid="profile">
+    <section className="profile" aria-label="Elevation profile" data-testid="profile">
       <div className="profile-head">
         <h3>
-          Höhenprofil <span className="profile-range">· {format.metres(low)} bis {format.metres(high)}</span>
+          Elevation profile <span className="profile-range">· {format.metres(low)} to {format.metres(high)}</span>
         </h3>
         <button
           type="button"
           className="icon-button play-button"
           aria-pressed={selection.playing}
-          aria-label={selection.playing ? 'Wiedergabe anhalten' : 'Etappe abspielen'}
+          aria-label={selection.playing ? 'Pause playback' : 'Play stage'}
           data-testid="playback"
           onClick={() => dispatch({ type: selection.playing ? 'pause' : 'play' })}
         >
@@ -87,7 +87,7 @@ export function ElevationProfile({ chartHeight: CHART_HEIGHT }: { chartHeight: n
         {moment ? (
           <Readout tour={tour} moment={moment} view="profile" selectedHazardId={selection.hazardId} />
         ) : (
-          <p className="profile-hint">Profil ziehen oder Route antippen: Ort, Ortszeit, Wetter und Hinweise erscheinen hier und auf der Karte.</p>
+          <p className="profile-hint">Drag the profile or tap the route: place, local time, weather and hazards show here and on the map.</p>
         )}
       </div>
 
@@ -169,7 +169,7 @@ export function ElevationProfile({ chartHeight: CHART_HEIGHT }: { chartHeight: n
             style={{ height: CHART_HEIGHT }}
             data-idle={moment ? undefined : ''}
             data-testid="profile-cursor"
-            aria-label="Stelle auf der Etappe"
+            aria-label="Point on the stage"
             aria-valuetext={valueText}
           />
         </Slider.Root>

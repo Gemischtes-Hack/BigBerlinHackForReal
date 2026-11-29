@@ -14,19 +14,21 @@ REGION="${REGION:-europe-west3}"          # Frankfurt; europe-west6 = Zürich, e
 SERVICE="${SERVICE:-wander}"
 
 WANDER_ACCESS="${WANDER_ACCESS:-open}"     # open | costly | gate   (see README: sign-in, #45 accounts)
+WANDER_ACCOUNTS="${WANDER_ACCOUNTS:-off}"  # off | demo (one secret demo account) | sms (Vonage) | test (shows a test login: never hosted)
+WANDER_GUEST_MODE="${WANDER_GUEST_MODE:-0}" # 1: no sign-in wall, a guest account per visitor (needs accounts + DATABASE_URL)
 MIN_INSTANCES="${MIN_INSTANCES:-0}"        # 1 during judging (no cold start), back to 0 afterwards
 MAX_INSTANCES="${MAX_INSTANCES:-3}"        # hard cap on parallel instances = cap on spend and on abuse
 CONCURRENCY="${CONCURRENCY:-40}"
 MEMORY="${MEMORY:-2Gi}"                  # with accounts on, two app instances + PGlite in the in-memory /tmp need ~1.1 GiB
 GIT_REF="${GIT_REF:-HEAD}"                 # what gets built, exported with `git archive` (repo stays untouched)
 BUILD_SA_MODE="${BUILD_SA_MODE:-dedicated}" # dedicated | default (Cloud Build's default SA)
-export PROJECT_ID REGION SERVICE WANDER_ACCESS GIT_REF
+export PROJECT_ID REGION SERVICE WANDER_ACCESS WANDER_ACCOUNTS GIT_REF
 
 source "$(dirname "$0")/lib.sh"
 guard_project
 
 step_preflight() {
-  log "preflight: project $PROJECT_ID, region $REGION, service $SERVICE, access $WANDER_ACCESS, ref $GIT_REF, model $MODEL_FILE"
+  log "preflight: project $PROJECT_ID, region $REGION, service $SERVICE, access $WANDER_ACCESS, accounts $WANDER_ACCOUNTS, guests $WANDER_GUEST_MODE, ref $GIT_REF, model $MODEL_FILE"
   command -v gcloud >/dev/null || die "gcloud missing"
   node_bin >/dev/null
   [[ -n "$(gcloud auth list --filter=status:ACTIVE --format='value(account)')" ]] || die "gcloud auth login first"
@@ -79,8 +81,9 @@ secret_flags() {
   for entry in "${SECRET_MAP[@]}"; do
     name="${entry%%:*}" id="${entry#*:}"
     [[ -n "$(gc secrets versions list "$id" --filter='state=ENABLED' --limit=1 --format='value(name)' 2>/dev/null)" ]] || continue
-    # The session secret is only mounted when sign-in is on.
-    if [[ "$WANDER_ACCESS" == open && "$name" == SESSION_SECRET ]]; then continue; fi
+    # Session secret and database only matter with accounts; the demo password only in demo mode.
+    if [[ "$WANDER_ACCESS" == open && "$WANDER_ACCOUNTS" == off && ( "$name" == SESSION_SECRET || "$name" == DATABASE_URL ) ]]; then continue; fi
+    if [[ "$WANDER_ACCOUNTS" != demo && "$name" == DEMO_PASSWORD ]]; then continue; fi
     out+=("${name}=${id}:latest")
   done
   local IFS=,
@@ -98,6 +101,12 @@ step_deploy() {
   mkdir -p "$stage/.hosting"
   cp "$HERE/Dockerfile" "$HERE/.gcloudignore" "$stage/"
   cp "$HERE/server/server.mjs" "$HERE/server/scan-bundle.mjs" "$HERE/server/precompress.mjs" "$stage/.hosting/"
+  # Optional satellite basemap: the MapTiler browser key is public by design (origin-restricted at MapTiler).
+  # Vite reads apps/web/.env.production.local in production builds; the key never touches the repo.
+  if [[ -n "$(gc secrets versions list "$MAPTILER_SECRET" --filter='state=ENABLED' --limit=1 --format='value(name)' 2>/dev/null)" ]]; then
+    { printf 'VITE_MAPTILER_KEY='; gc secrets versions access latest --secret="$MAPTILER_SECRET"; echo; } > "$stage/apps/web/.env.production.local"
+    log "MapTiler key added to the build (satellite basemap on)"
+  fi
   log "staged $GIT_REF ($(git -C "$REPO_DIR" rev-parse --short "$GIT_REF")) in $stage ($(du -sh "$stage" | cut -f1))"
 
   # Never upload a key: fail if any exact secret value occurs anywhere in the source we send.
@@ -105,8 +114,17 @@ step_deploy() {
     || die "a secret value is in the source tree of $GIT_REF: remove it (and rotate the key) before deploying"
 
   secrets="$(secret_flags)"
+  if [[ ( "$WANDER_ACCOUNTS" != off || "$WANDER_ACCESS" != open ) && "$secrets" != *DATABASE_URL=* ]]; then
+    # Embedded PGlite lives in one instance's /tmp: a second instance would not know the accounts.
+    warn "no wander-database-url: accounts use PGlite in /tmp (lost on restart/redeploy); forcing MAX_INSTANCES=1"
+    MAX_INSTANCES=1
+  fi
   [[ -n "$secrets" ]] || warn "no secrets mapped: API runs without provider keys (recorded/rule fallbacks)"
-  [[ "$BUILD_SA_MODE" == dedicated ]] && build_flags=(--build-service-account="projects/${PROJECT_ID}/serviceAccounts/${BUILD_SA}")
+  if [[ "$secrets" == *DATABASE_URL=* ]] && gc sql instances describe "$CLOUDSQL_INSTANCE" >/dev/null 2>&1; then
+    build_flags+=(--add-cloudsql-instances="${PROJECT_ID}:${REGION}:${CLOUDSQL_INSTANCE}")
+    log "Cloud SQL $CLOUDSQL_INSTANCE attached (unix socket)"
+  fi
+  [[ "$BUILD_SA_MODE" == dedicated ]] && build_flags+=(--build-service-account="projects/${PROJECT_ID}/serviceAccounts/${BUILD_SA}")
 
   log "building on Cloud Build + deploying (takes ~4-6 min)"
   gc run deploy "$SERVICE" --source="$stage" --region="$REGION" \
@@ -116,7 +134,7 @@ step_deploy() {
     --cpu=1 --memory="$MEMORY" --cpu-boost \
     --concurrency="$CONCURRENCY" --min-instances="$MIN_INSTANCES" --max-instances="$MAX_INSTANCES" \
     --timeout=120 --session-affinity \
-    --set-env-vars="WANDER_ACCESS=${WANDER_ACCESS},MODELS_BASE_URL=${MODELS_BASE_URL},SESSION_TTL_MIN=${SESSION_TTL_MIN:-240}" \
+    --set-env-vars="WANDER_ACCESS=${WANDER_ACCESS},WANDER_ACCOUNTS=${WANDER_ACCOUNTS},WANDER_GUEST_MODE=${WANDER_GUEST_MODE},MODELS_BASE_URL=${MODELS_BASE_URL},SESSION_TTL_MIN=${SESSION_TTL_MIN:-240}" \
     --set-secrets="$secrets" \
     --labels=app=wander
   log "deployed: $(service_url)"

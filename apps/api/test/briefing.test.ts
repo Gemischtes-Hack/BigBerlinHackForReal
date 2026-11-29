@@ -66,7 +66,7 @@ test('an invented number in the recorded answer falls back to the template', asy
   const app = buildApp({ now, briefing: { config, fetch: replay(tampered).fetch } });
   const { briefing } = (await post(app, { lang: 'de' })).body;
   assert.equal(briefing.method, 'template');
-  assert.match(briefing.fallbackReason!, /Zahlen ohne Beleg: 1083/);
+  assert.match(briefing.fallbackReason!, /unsupported numbers: 1083/);
   assert.equal(briefing.sentences.length, briefing.facts.length);
   assert.ok(briefing.text.includes('983 m Aufstieg'));
 });
@@ -76,18 +76,18 @@ test('a reassuring answer is rejected', async () => {
   const app = buildApp({ now, briefing: { config, fetch: replay(tampered).fetch } });
   const { briefing } = (await post(app, { lang: 'de' })).body;
   assert.equal(briefing.method, 'template');
-  assert.match(briefing.fallbackReason!, /beruhigt/);
+  assert.match(briefing.fallbackReason!, /reassures/);
   assert.ok(!/\bsicher\b/i.test(briefing.text));
 });
 
 test('without Gemini or on a provider error the template answers', async () => {
   const offline = buildApp({ now, briefing: { config: configFromEnv({}), fetch: async () => { throw new Error('no network in tests'); } } });
   const plain = (await post(offline, {})).body.briefing;
-  assert.deepEqual([plain.method, plain.fallbackReason, plain.lang], ['template', 'Gemini nicht konfiguriert', 'de']);
+  assert.deepEqual([plain.method, plain.fallbackReason, plain.lang], ['template', 'Gemini not configured', 'en']);
   const failing = buildApp({ now, briefing: { config, fetch: replay(() => '{"error":{"message":"quota"}}', 429).fetch } });
   const failed = (await post(failing, { lang: 'en' })).body.briefing;
   assert.equal(failed.method, 'template');
-  assert.match(failed.fallbackReason!, /Gemini nicht verfügbar: Gemini HTTP 429 quota/);
+  assert.match(failed.fallbackReason!, /Gemini unavailable: Gemini HTTP 429 quota/);
   assert.equal(failed.lang, 'en');
 });
 
@@ -97,7 +97,7 @@ test('a regional bulletin summary is used only when well-formed', async () => {
   const { briefing } = (await post(app, { bulletin })).body;
   const lines = briefing.facts.filter((fact) => fact.topic === 'bulletin');
   assert.equal(lines.length, 1);
-  assert.match(lines[0]!.text, /Stufe 2 von 5 auf Etappe 3/);
+  assert.match(lines[0]!.text, /level 2 of 5 on stage 3/);
   assert.equal(briefing.sources.find((source) => source.id === 'regional-bulletin')!.url, undefined);
   assert.equal((await post(app, { bulletin: { providerName: 3 } })).body.briefing.facts.some((fact) => fact.topic === 'bulletin'), false);
 });

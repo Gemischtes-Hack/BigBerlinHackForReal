@@ -129,7 +129,7 @@ export async function downloadInParts(url: string, sink: PartSink, options: Resu
         signal: attemptAbort.signal,
       });
       if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429)
-        throw new Refused(res.status === 404 ? 'Modelldatei nicht gefunden (404)' : `Download abgelehnt (${res.status})`);
+        throw new Refused(res.status === 404 ? 'Model file not found (404)' : `Download refused (${res.status})`);
       if (!res.ok || !res.body) throw new Error(`Download fehlgeschlagen (${res.status})`);
       const ranged = res.status === 206;
       const length = Number(res.headers.get('content-length') ?? 0);
@@ -173,7 +173,7 @@ export async function downloadInParts(url: string, sink: PartSink, options: Resu
       if (total && stored !== total) {
         // parts from another file or an older build: start over instead of resuming forever
         await sink.reset();
-        throw new Error(`unvollständig (${stored} von ${total} Bytes)`);
+        throw new Error(`incomplete (${stored} of ${total} bytes)`);
       }
       await sink.finish(stored, index);
       options.onProgress(1);
@@ -181,7 +181,7 @@ export async function downloadInParts(url: string, sink: PartSink, options: Resu
     } catch (error) {
       if (options.signal?.aborted || error instanceof Refused) throw error;
       if (attempt >= retries)
-        throw attemptAbort.signal.aborted ? new Error('Download hängt, keine Daten seit 30 s') : error;
+        throw attemptAbort.signal.aborted ? new Error('Download stalled, no data for 30 s') : error;
       await pause(Math.min(30_000, 1_000 * 2 ** attempt));
     } finally {
       clearTimeout(stall);

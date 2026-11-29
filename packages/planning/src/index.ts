@@ -9,4 +9,6 @@ export interface AccountTourSummary {
   title: string;
   createdAt: string;
   savedAt: string | null;
+  /** When the start time or stage of this tour last changed in the account; absent or null while as planned. */
+  settingsUpdatedAt?: string | null;
 }

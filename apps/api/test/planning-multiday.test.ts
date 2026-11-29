@@ -93,7 +93,7 @@ test('the agent plans two days with Gemini function calling; the app re-measures
   registerPlanningRoutes(app, { config: { ...configFromEnv({}), geminiKey: 'test', tavilyKey: 'test' }, fetch: f as never, now: NOW });
   const res = await app.inject({ method: 'POST', url: '/planning/plan', payload: { sentence: '2 Tage Hüttentour im Stubaital zu viert', trip: { startDate: '2026-12-12' } } });
   const events = lines(res.body);
-  assert.ok(events.some((e) => e.type === 'progress' && e.step === 'agent' && /Prüfe Route/.test(e.detail)));
+  assert.ok(events.some((e) => e.type === 'progress' && e.step === 'agent' && /Checking route/.test(e.detail)));
   const last = events.at(-1);
   assert.equal(last.type, 'result', JSON.stringify(last));
   const plan = last.plan;
@@ -123,7 +123,7 @@ test('the agent plans two days with Gemini function calling; the app re-measures
   assert.notEqual(parseTour(tour).outcome, 'invalid');
   assert.deepEqual(trip, { days: 2, groupSize: 4, children: false });
   assert.equal(tour.timeZone, 'Europe/Vienna');
-  assert.deepEqual(tour.stages.map((s: { name: string }) => s.name), ['Tag 1: Neustift → Starkenburger Hütte', 'Tag 2: Starkenburger Hütte → Fulpmes']);
+  assert.deepEqual(tour.stages.map((s: { name: string }) => s.name), ['Day 1: Neustift → Starkenburger Hütte', 'Day 2: Starkenburger Hütte → Fulpmes']);
   assert.deepEqual(tour.stages.map((s: { departureAt: string }) => s.departureAt), ['2026-12-12T07:00:00Z', '2026-12-13T07:00:00Z']);
 
   // The multi-day tour goes through the live start check without breaking.

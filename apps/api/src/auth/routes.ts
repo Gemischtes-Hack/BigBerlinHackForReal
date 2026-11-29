@@ -7,6 +7,7 @@ import { newUserId, normalizeEmail, normalizePhone, type User, type UserStore } 
 import type { Verifier } from './vonage.ts';
 import { PUBLIC_SHARE_PATH } from '../share/public.ts';
 import { codePage, loginPage, logoutPage, maskPhone, messagePage, registerPage, type PageContext } from './pages.ts';
+import { GUEST_LIMIT_MESSAGE, registerGuest, type GuestOptions } from './guest.ts';
 
 export interface AuthOptions {
   users: UserStore;
@@ -23,6 +24,8 @@ export interface AuthOptions {
   /** Code requests (SMS) per IP and window; sign-up is open, so this caps SMS cost. */
   maxCodeRequests?: number;
   windowMs?: number;
+  /** Guest mode (public demo): visitors without a session get a guest account; see guest.ts. */
+  guest?: GuestOptions;
 }
 
 /** What a successful code check completes: a sign-in to an existing account or a pending sign-up. */
@@ -42,6 +45,7 @@ const PUBLIC = [/^\/health$/, /^\/api\/auth\//, /^\/(?:api\/)?partners\/status$/
 export interface RequestAccount {
   id: string;
   email: string;
+  guest?: boolean;
 }
 
 declare module 'fastify' {
@@ -107,20 +111,38 @@ export function registerAuth(app: FastifyInstance, options: AuthOptions): void {
     if (request.method === 'GET' && PUBLIC_SHARE_PATH.test(path)) return; // share-tour-plan: read-only link
     const found = await sessionUser(request);
     if (found) {
-      request.account = { id: found.user.id, email: found.user.email };
+      request.account = { id: found.user.id, email: found.user.email, ...(found.user.guest ? { guest: true } : {}) };
       return;
     }
     const wantsPage = request.method === 'GET' && (request.headers.accept ?? '').includes('text/html');
+    // Guest mode: pages open without a session; the app then gets its guest from /api/auth/session.
+    if (wantsPage && options.guest) return;
     if (wantsPage) return reply.redirect('/api/auth/login', 302);
     return reply.code(401).header('cache-control', 'no-store').send({ error: 'unauthenticated', login: '/api/auth/login' });
   });
 
+  const signIn = (request: FastifyRequest, reply: FastifyReply, userId: string, ttlMs = sessionTtl) => {
+    const { token } = signSession(options.sessionSecret, userId, now() + ttlMs);
+    reply.header('set-cookie', cookie(SESSION_COOKIE, token, Math.floor(ttlMs / 1000), secure(request)));
+  };
+  const guests = options.guest
+    ? registerGuest(app, options.guest, { users, now, sessionUser, signIn, page: (reply, status, message) => html(reply, status, messagePage(context, message, 'Sign in')) })
+    : undefined;
+
   app.get('/api/auth/session', async (request, reply) => {
-    const found = await sessionUser(request);
+    let found: { session: { expiresAt: number }; user: User } | null = await sessionUser(request);
+    if (!found && guests) {
+      const guest = await guests.createGuest(request, reply);
+      if (typeof guest === 'number') {
+        return reply.code(429).header('retry-after', String(guest)).header('cache-control', 'no-store')
+          .send({ error: 'guest-limit', message: GUEST_LIMIT_MESSAGE, retryAfterSeconds: guest });
+      }
+      found = { session: { expiresAt: now() + (options.guest?.sessionTtlMs ?? 48 * 60 * 60_000) }, user: guest };
+    }
     if (!found) return reply.code(401).header('cache-control', 'no-store').send({ authenticated: false, login: '/api/auth/login' });
     return reply.header('cache-control', 'no-store').send({
       authenticated: true,
-      user: { id: found.user.id, email: found.user.email },
+      user: { id: found.user.id, email: found.user.email, ...(found.user.guest ? { guest: true } : {}) },
       expiresAt: new Date(found.session.expiresAt).toISOString(),
     });
   });
@@ -134,15 +156,15 @@ export function registerAuth(app: FastifyInstance, options: AuthOptions): void {
     retry: (message: string) => string,
   ) {
     const requests = counter(codeRequests, request.ip);
-    if (requests.count >= maxCodeRequests) return html(reply, 429, retry('Zu viele Code-Anfragen. Bitte in einigen Minuten erneut versuchen.'));
+    if (requests.count >= maxCodeRequests) return html(reply, 429, retry('Too many code requests. Please try again in a few minutes.'));
     requests.bump();
     const started = await options.verifier.start(phone);
     if (!started.ok) {
       const text = {
-        'rate-limited': 'Zu viele Code-Anfragen. Bitte in einigen Minuten erneut versuchen.',
-        busy: 'Für diese Nummer läuft bereits eine Prüfung. Bitte kurz warten und es erneut versuchen.',
-        'invalid-number': 'Diese Telefonnummer wird nicht akzeptiert.',
-        unavailable: 'Die Code-Prüfung ist gerade nicht erreichbar. Zugang bleibt gesperrt; bitte später erneut versuchen.',
+        'rate-limited': 'Too many code requests. Please try again in a few minutes.',
+        busy: 'A check is already running for this number. Please wait a moment and try again.',
+        'invalid-number': 'This phone number is not accepted.',
+        unavailable: 'Code check is unavailable right now. Access stays locked; please try again later.',
       }[started.reason];
       return html(reply, started.reason === 'rate-limited' ? 429 : started.reason === 'unavailable' ? 503 : 400, retry(text));
     }
@@ -153,19 +175,21 @@ export function registerAuth(app: FastifyInstance, options: AuthOptions): void {
   }
 
   app.get('/api/auth/login', async (request, reply) => {
-    if (await sessionUser(request)) return reply.redirect('/', 303);
+    // A guest may sign in to a real account; only a real account is sent back to the app.
+    const signedIn = await sessionUser(request);
+    if (signedIn && !signedIn.user.guest) return reply.redirect('/', 303);
     return html(reply, 200, loginPage(context));
   });
 
   app.post<{ Body: { email?: string; password?: string } }>('/api/auth/login', async (request, reply) => {
     const failures = counter(passwordFailures, request.ip);
     const email = normalizeEmail(String(request.body?.email ?? ''));
-    if (failures.count >= maxPasswordAttempts) return html(reply, 429, loginPage(context, 'Zu viele Fehlversuche. Bitte später erneut versuchen.', email));
+    if (failures.count >= maxPasswordAttempts) return html(reply, 429, loginPage(context, 'Too many failed attempts. Please try again later.', email));
     const user = await users.byEmail(email);
     const passwordOk = verifyPassword(String(request.body?.password ?? ''), user?.passwordHash ?? DUMMY_HASH);
     if (!user || !passwordOk) {
       failures.bump();
-      return html(reply, 401, loginPage(context, 'E-Mail oder Passwort falsch.', email));
+      return html(reply, 401, loginPage(context, 'Wrong email or password.', email));
     }
     failures.clear();
     if (user.id === options.skipCodeForUserId) {
@@ -184,10 +208,10 @@ export function registerAuth(app: FastifyInstance, options: AuthOptions): void {
     const rawPhone = String(request.body?.phone ?? '');
     const phone = normalizePhone(rawPhone);
     const again = (text: string) => registerPage(context, text, { email, phone: rawPhone });
-    if (!EMAIL.test(email)) return html(reply, 400, again('Bitte eine gültige E-Mail-Adresse angeben.'));
-    if (password.length < MIN_PASSWORD) return html(reply, 400, again(`Das Passwort braucht mindestens ${MIN_PASSWORD} Zeichen.`));
-    if (!/^\d{8,15}$/.test(phone)) return html(reply, 400, again('Handynummer im internationalen Format angeben, z. B. +49 170 1234567.'));
-    if (await users.byEmail(email)) return html(reply, 409, again('Für diese E-Mail gibt es schon ein Konto. Bitte anmelden.'));
+    if (!EMAIL.test(email)) return html(reply, 400, again('Please enter a valid email address.'));
+    if (password.length < MIN_PASSWORD) return html(reply, 400, again(`The password needs at least ${MIN_PASSWORD} characters.`));
+    if (!/^\d{8,15}$/.test(phone)) return html(reply, 400, again('Enter the mobile number in international format, e.g. +49 170 1234567.'));
+    if (await users.byEmail(email)) return html(reply, 409, again('An account already exists for this email. Please sign in.'));
     return startChallenge(request, reply, phone, { kind: 'register', email, passwordHash: hashPassword(password), phone }, again);
   });
 
@@ -197,39 +221,39 @@ export function registerAuth(app: FastifyInstance, options: AuthOptions): void {
     const clear = cookie(CHALLENGE_COOKIE, '', 0, secure(request));
     if (!challenge || challenge.expiresAt <= now()) {
       challenges.delete(id);
-      return html(reply.header('set-cookie', clear), 410, messagePage(context, 'Code abgelaufen oder bereits verwendet.', 'Neuen Code anfordern'));
+      return html(reply.header('set-cookie', clear), 410, messagePage(context, 'Code expired or already used.', 'Request a new code'));
     }
     challenge.attempts += 1;
     if (challenge.attempts > maxCodeAttempts) {
       challenges.delete(id);
-      return html(reply.header('set-cookie', clear), 429, messagePage(context, 'Zu viele falsche Codes.', 'Von vorn beginnen'));
+      return html(reply.header('set-cookie', clear), 429, messagePage(context, 'Too many wrong codes.', 'Start over'));
     }
     const code = String(request.body?.code ?? '').trim();
     const result = /^\d{4,10}$/.test(code) ? await options.verifier.check(challenge.requestId, code) : ({ ok: false, reason: 'invalid' } as const);
     if (!result.ok) {
-      if (result.reason === 'invalid' && challenge.attempts < maxCodeAttempts) return html(reply, 401, codePage(context, maskPhone(challenge.phone), 'Code falsch.'));
+      if (result.reason === 'invalid' && challenge.attempts < maxCodeAttempts) return html(reply, 401, codePage(context, maskPhone(challenge.phone), 'Wrong code.'));
       challenges.delete(id);
       const text = {
-        invalid: 'Zu viele falsche Codes.',
-        expired: 'Code abgelaufen oder bereits verwendet.',
-        'rate-limited': 'Zu viele Prüfversuche.',
-        unavailable: 'Die Code-Prüfung ist gerade nicht erreichbar. Zugang bleibt gesperrt.',
+        invalid: 'Too many wrong codes.',
+        expired: 'Code expired or already used.',
+        'rate-limited': 'Too many check attempts.',
+        unavailable: 'Code check is unavailable right now. Access stays locked.',
       }[result.reason];
       const status = result.reason === 'expired' ? 410 : result.reason === 'unavailable' ? 503 : 429;
-      return html(reply.header('set-cookie', clear), status, messagePage(context, text, 'Von vorn beginnen'));
+      return html(reply.header('set-cookie', clear), status, messagePage(context, text, 'Start over'));
     }
     challenges.delete(id);
     let userId: string;
     if (challenge.pending.kind === 'register') {
       const { email, passwordHash, phone } = challenge.pending;
       // Two sign-ups for one e-mail can race; the first confirmed one wins.
-      if (await users.byEmail(email)) return html(reply.header('set-cookie', clear), 409, messagePage(context, 'Für diese E-Mail gibt es schon ein Konto.', 'Anmelden'));
+      if (await users.byEmail(email)) return html(reply.header('set-cookie', clear), 409, messagePage(context, 'An account already exists for this email.', 'Sign in'));
       userId = newUserId();
       try {
         await users.add({ id: userId, email, passwordHash, phone, createdAt: new Date(now()).toISOString() });
       } catch (error) {
         if (!(error instanceof Error) || error.message !== 'email-taken') throw error;
-        return html(reply.header('set-cookie', clear), 409, messagePage(context, 'Für diese E-Mail gibt es schon ein Konto.', 'Anmelden'));
+        return html(reply.header('set-cookie', clear), 409, messagePage(context, 'An account already exists for this email.', 'Sign in'));
       }
     } else {
       userId = challenge.pending.userId;

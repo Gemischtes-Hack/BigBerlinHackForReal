@@ -127,6 +127,10 @@ npm run spec:status -- --change offline-tours
 npm run spec:check
 ```
 
+## Submission docs
+
+Technical documentation for the Big Berlin Hack jury is in [docs/submission](docs/submission/overview.md): [overview](docs/submission/overview.md), [architecture](docs/submission/architecture.md), [model card](docs/submission/model-card.md), [partner technologies](docs/submission/partners.md) and [security](docs/submission/security.md).
+
 ## Project references
 
 | To understand | Read |

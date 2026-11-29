@@ -148,7 +148,7 @@ test("a stop's stored timetable is named in finds and in ways down that end ther
   const en = { ...situation, lang: 'en' as const };
   const down = answer({ befehl: 'abstieg', grund: null, art: 'sanft' }, exampleTour, en, more);
   assert.ok(
-    down.lines.some((line) => /From Zmutt: about hourly, last at 22:16 towards St\. Moritz \(timetable of 09\.10\.\)/.test(line)),
+    down.lines.some((line) => /From Zmutt: about hourly, last at 22:16 towards St\. Moritz \(timetable of 09\/10\)/.test(line)),
     down.lines.join('\n'),
   );
   const stop = answer({ befehl: 'finde', was: 'haltestelle', richtung: 'egal' }, exampleTour, situation, more);

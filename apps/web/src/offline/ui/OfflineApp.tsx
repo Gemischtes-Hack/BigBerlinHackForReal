@@ -31,15 +31,15 @@ export function OfflineApp({ mapTourId }: { mapTourId?: string } = {}) {
 
   return (
     <div className="offline-app">
-      <div className="bar" role="region" aria-label="Meine Touren">
+      <div className="bar" role="region" aria-label="My tours">
         <h1>
-          <a href="#/">Meine Touren</a>
+          <a href="#/">My tours</a>
         </h1>
         <span className={`tag ${online ? '' : 'tag--caution'}`} data-testid="network" role="status">
           {online ? 'Online' : 'Offline'}
         </span>
         <a className="bar__link" href="#/diagnose">
-          Diagnose
+          Diagnostics
         </a>
       </div>
       {tour ? <TourScreen key={tour[1]} tourId={tour[1]!} /> : route === '/diagnose' ? <Diagnostics /> : <Library />}

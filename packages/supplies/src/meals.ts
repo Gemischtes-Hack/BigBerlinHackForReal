@@ -3,12 +3,19 @@ import type { EnergyDay } from './energy.ts';
 export const MEAL_SLOTS = ['Frühstück', 'Unterwegs', 'Mittag', 'Abend'] as const;
 export type MealSlot = (typeof MEAL_SLOTS)[number];
 
+/** Display labels; the German values stay as stored data. */
+export const MEAL_SLOT_LABEL_EN: Record<MealSlot, string> = { Frühstück: 'Breakfast', Unterwegs: 'On the trail', Mittag: 'Lunch', Abend: 'Dinner' };
+
 /** Where an item comes from: carried from home, served at the hut/hotel, or bought on the way. */
 export const ITEM_ORIGINS = ['mitnehmen', 'unterkunft', 'unterwegs kaufen'] as const;
 export type ItemOrigin = (typeof ITEM_ORIGINS)[number];
 
+export const ITEM_ORIGIN_LABEL_EN: Record<ItemOrigin, string> = { mitnehmen: 'carry', unterkunft: 'accommodation', 'unterwegs kaufen': 'buy on the way' };
+
 export const SHOPS = ['dm', 'Decathlon', 'Supermarkt', 'Outdoor-Fachhandel', 'Unterwegs nachkaufen'] as const;
 export type Shop = (typeof SHOPS)[number];
+
+export const SHOP_LABEL_EN: Record<Shop, string> = { dm: 'dm', Decathlon: 'Decathlon', Supermarkt: 'Supermarket', 'Outdoor-Fachhandel': 'Outdoor shop', 'Unterwegs nachkaufen': 'Buy on the way' };
 
 export interface MealItem {
   name: string;
@@ -86,7 +93,7 @@ export function validateMealPlan(
   raw: unknown,
   options: { days: number[]; allowedUrls: ReadonlySet<string>; priceInSource?: (url: string, price: number) => boolean },
 ): MealPlan {
-  if (!raw || typeof raw !== 'object') throw new Error('Verpflegungsplan fehlt');
+  if (!raw || typeof raw !== 'object') throw new Error('Meal plan missing');
   const src = raw as Record<string, unknown>;
   const wanted = new Set(options.days);
   const byDay = new Map<number, MealDay>();
@@ -117,7 +124,7 @@ export function validateMealPlan(
     meals.sort((a, b) => MEAL_SLOTS.indexOf(a.slot) - MEAL_SLOTS.indexOf(b.slot));
     byDay.set(n, { day: n, meals, note: str(day['note'], 300) });
   }
-  if (byDay.size === 0) throw new Error('Verpflegungsplan ohne Tage');
+  if (byDay.size === 0) throw new Error('Meal plan has no days');
 
   const cite = (v: unknown) => {
     const url = str(v, 500);

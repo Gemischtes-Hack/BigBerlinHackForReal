@@ -43,7 +43,7 @@ export function decodePng(bytes: Uint8Array): DecodedImage {
       const colorType = body[9] ?? -1;
       const interlace = body[12];
       channels = CHANNELS[colorType] ?? 0;
-      if (bitDepth !== 8 || channels === 0 || interlace !== 0) throw new Error(`PNG-Format nicht unterstützt (Tiefe ${bitDepth}, Typ ${colorType})`);
+      if (bitDepth !== 8 || channels === 0 || interlace !== 0) throw new Error(`PNG format not supported (depth ${bitDepth}, type ${colorType})`);
     } else if (type === 'IDAT') {
       idat.push(body);
     } else if (type === 'IEND') {
@@ -54,7 +54,7 @@ export function decodePng(bytes: Uint8Array): DecodedImage {
   if (width === 0 || height === 0 || idat.length === 0) throw new Error('PNG ohne Bilddaten');
   const raw = inflateSync(Buffer.concat(idat));
   const stride = width * channels;
-  if (raw.length < height * (stride + 1)) throw new Error('PNG unvollständig');
+  if (raw.length < height * (stride + 1)) throw new Error('PNG incomplete');
   const out = new Uint8Array(height * stride);
   for (let row = 0; row < height; row += 1) {
     const filter = raw[row * (stride + 1)];

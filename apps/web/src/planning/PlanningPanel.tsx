@@ -26,34 +26,34 @@ import './planning.css';
 
 /** A request needs words; emoji or digits alone give the planner nothing to go on. */
 const HAS_WORDS = /\p{L}{2}/u;
-const WORDS_NEEDED = 'Beschreibe die Tour in Worten, z. B. „Tageswanderung ab Zermatt zum Schwarzsee“.';
+const WORDS_NEEDED = 'Describe the tour in words, e.g. “Day hike from Zermatt to Schwarzsee”.';
 
 // The map library is the largest part of the app; the form shows before it has loaded.
 const PlanMap = lazy(() => import('./PlanMap.tsx').then((module) => ({ default: module.PlanMap })));
 
 const STEPS: Record<string, string> = {
-  intent: 'Wunsch verstehen',
-  agent: 'KI plant',
-  geocoding: 'Orte suchen',
-  lodging: 'Unterkünfte suchen',
-  routing: 'Wege im Wegenetz suchen',
-  measuring: 'Etappen nachmessen',
-  evidence: 'Quellen suchen',
-  meal: 'Einkehr suchen',
+  intent: 'Reading request',
+  agent: 'AI planning',
+  geocoding: 'Finding places',
+  lodging: 'Finding lodging',
+  routing: 'Finding trails',
+  measuring: 'Measuring stages',
+  evidence: 'Finding sources',
+  meal: 'Finding food stops',
 };
 
 const LABELS: Record<IntentKey, string> = {
   region: 'Region',
-  date: 'Startdatum',
-  days: 'Tage',
-  groupSize: 'Personen',
-  children: 'Mit Kindern',
-  lengthKm: 'Länge pro Tag (km)',
-  ascentM: 'Aufstieg pro Tag (hm)',
-  loop: 'Rundtour',
-  transport: 'Anreise',
-  dog: 'Mit Hund',
-  destinations: 'Ziele',
+  date: 'Start date',
+  days: 'Days',
+  groupSize: 'People',
+  children: 'With children',
+  lengthKm: 'Length per day (km)',
+  ascentM: 'Ascent per day (m)',
+  loop: 'Loop',
+  transport: 'Getting there',
+  dog: 'With dog',
+  destinations: 'Destinations',
 };
 
 function FieldInput({ k, intent, onChange }: { k: IntentKey; intent: Intent; onChange: (next: Intent) => void }) {
@@ -70,9 +70,9 @@ function FieldInput({ k, intent, onChange }: { k: IntentKey; intent: Intent; onC
     case 'transport':
       input = (
         <select id={id} value={intent.transport.value} onChange={(e) => set(e.target.value)}>
-          <option value="egal">egal</option>
-          <option value="oepnv">ÖPNV</option>
-          <option value="auto">Auto</option>
+          <option value="egal">any</option>
+          <option value="oepnv">Public transport</option>
+          <option value="auto">Car</option>
         </select>
       );
       break;
@@ -109,7 +109,7 @@ function FieldInput({ k, intent, onChange }: { k: IntentKey; intent: Intent; onC
   return (
     <div className="plan-field" data-source={field.source}>
       <label htmlFor={id}>
-        {LABELS[k]} {field.source === 'angenommen' && <span className="plan-assumed">angenommen</span>}
+        {LABELS[k]} {field.source === 'angenommen' && <span className="plan-assumed">assumed</span>}
       </label>
       {input}
     </div>
@@ -125,18 +125,18 @@ function Stepper(props: { label: string; unit: (n: number) => string; value: num
     <div className="trip-field" role="group" aria-label={label} data-auto={value === undefined}>
       <span className="trip-label">{label}</span>
       <div className="trip-stepper">
-        <button type="button" aria-label={`${label} weniger`} disabled={base <= min} onClick={() => onChange(Math.max(min, base - 1))}>
+        <button type="button" aria-label={`${label} fewer`} disabled={base <= min} onClick={() => onChange(Math.max(min, base - 1))}>
           −
         </button>
         <output aria-live="polite">{shown === undefined ? 'auto' : unit(shown)}</output>
-        <button type="button" aria-label={`${label} mehr`} disabled={base >= max} onClick={() => onChange(Math.min(max, base + 1))}>
+        <button type="button" aria-label={`${label} more`} disabled={base >= max} onClick={() => onChange(Math.min(max, base + 1))}>
           +
         </button>
       </div>
       {value !== undefined ? (
-        <button type="button" className="trip-reset" onClick={() => onChange(undefined)}>aus dem Satz</button>
+        <button type="button" className="trip-reset" onClick={() => onChange(undefined)}>from sentence</button>
       ) : (
-        <span className="trip-hint">{resolved === undefined ? 'aus dem Satz' : 'erkannt'}</span>
+        <span className="trip-hint">{resolved === undefined ? 'from sentence' : 'detected'}</span>
       )}
     </div>
   );
@@ -152,28 +152,28 @@ function TripFields({ trip, onChange, resolved }: { trip: TripOverrides; onChang
   const children = trip.children ?? resolved?.children.value ?? false;
   return (
     <fieldset className="trip-fields">
-      <legend className="visually-hidden">Eckdaten der Tour</legend>
-      <Stepper label="Tage" unit={(n) => String(n)} value={trip.days} resolved={resolved?.days.value} min={1} max={MAX_DAYS} onChange={(n) => set('days', n)} />
-      <Stepper label="Gruppe" unit={(n) => String(n)} value={trip.groupSize} resolved={resolved?.groupSize.value} min={1} max={MAX_GROUP} onChange={(n) => set('groupSize', n)} />
+      <legend className="visually-hidden">Tour basics</legend>
+      <Stepper label="Days" unit={(n) => String(n)} value={trip.days} resolved={resolved?.days.value} min={1} max={MAX_DAYS} onChange={(n) => set('days', n)} />
+      <Stepper label="Group" unit={(n) => String(n)} value={trip.groupSize} resolved={resolved?.groupSize.value} min={1} max={MAX_GROUP} onChange={(n) => set('groupSize', n)} />
       <div className="trip-field" data-auto={trip.children === undefined}>
-        <span className="trip-label" id="trip-kids-label">Kinder</span>
+        <span className="trip-label" id="trip-kids-label">Children</span>
         <button type="button" role="switch" aria-checked={children} aria-labelledby="trip-kids-label" className="trip-switch" onClick={() => set('children', !children)}>
-          <span>{children ? 'Ja' : 'Nein'}</span>
+          <span>{children ? 'Yes' : 'No'}</span>
         </button>
         {trip.children !== undefined ? (
-          <button type="button" className="trip-reset" onClick={() => set('children', undefined)}>aus dem Satz</button>
+          <button type="button" className="trip-reset" onClick={() => set('children', undefined)}>from sentence</button>
         ) : (
-          <span className="trip-hint">{resolved ? 'erkannt' : 'aus dem Satz'}</span>
+          <span className="trip-hint">{resolved ? 'detected' : 'from sentence'}</span>
         )}
       </div>
       <div className="trip-field" data-auto={!trip.startDate}>
         <label className="trip-label" htmlFor="trip-start">Start</label>
         <input id="trip-start" type="date" value={trip.startDate ?? ''} placeholder={resolved?.date.value} onChange={(e) => set('startDate', e.target.value || undefined)} />
         {trip.startDate ? (
-          <button type="button" className="trip-reset" onClick={() => set('startDate', undefined)}>aus dem Satz</button>
+          <button type="button" className="trip-reset" onClick={() => set('startDate', undefined)}>from sentence</button>
         ) : (
-          <span className="trip-hint" title={resolved?.date.source === 'angenommen' ? 'angenommen' : undefined}>
-            {resolved ? `${resolved.date.source === 'explicit' ? '' : '≈ '}${shortDate(resolved.date.value)}` : 'aus dem Satz'}
+          <span className="trip-hint" title={resolved?.date.source === 'angenommen' ? 'assumed' : undefined}>
+            {resolved ? `${resolved.date.source === 'explicit' ? '' : '≈ '}${shortDate(resolved.date.value)}` : 'from sentence'}
           </span>
         )}
       </div>
@@ -182,17 +182,17 @@ function TripFields({ trip, onChange, resolved }: { trip: TripOverrides; onChang
 }
 
 const EXAMPLES = [
-  '3 Tage Hüttentour im Stubaital zu viert',
-  'Tageswanderung von Zermatt zum Schwarzsee',
-  'Wochenende im Allgäu mit 2 Kindern, leichte Etappen',
-  'Rundweg am Spitzingsee, 12 km, zum Soinsee',
+  '3-day hut tour in the Stubai Valley, four of us',
+  'Day hike from Zermatt to Schwarzsee',
+  'Weekend in the Allgäu with 2 kids, easy stages',
+  'Loop at Spitzingsee, 12 km, to Soinsee',
 ];
 
 const hours = (minutes: number) => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')} h`;
-const km = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+const km = (n: number) => n.toLocaleString('en-GB', { maximumFractionDigits: 1 });
 function shortDate(iso: string): string {
   const d = new Date(`${iso}T12:00:00Z`);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' });
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 
 /** Older plans (and the revisions) may only carry alternatives. */
@@ -203,31 +203,31 @@ function itinerariesOf(plan: PlanResult): Itinerary[] {
 
 function DayList({ itinerary, theme }: { itinerary: Itinerary; theme: 'light' | 'dark' }) {
   return (
-    <ol className="plan-days" aria-label={`Tage von ${itinerary.label}`}>
+    <ol className="plan-days" aria-label={`Days of ${itinerary.label}`}>
       {itinerary.days.map((day, i) => (
         <li key={day.day} className="plan-day" style={{ '--day-color': dayColor(theme, i) } as React.CSSProperties}>
           <span className="plan-day-badge" aria-hidden="true">{day.day}</span>
           <div className="plan-day-body">
             <p className="plan-day-title">
-              <span className="visually-hidden">Tag {day.day}: </span>
+              <span className="visually-hidden">Day {day.day}: </span>
               {day.startName} → {day.endName}
               <span className="plan-day-date">{shortDate(day.date)}</span>
             </p>
             {day.stats ? (
               <p className="plan-day-metrics">
                 <span>{km(day.stats.distanceKm)} km</span>
-                <span>{day.stats.ascentM} hm ↑</span>
-                <span>{day.stats.descentM} hm ↓</span>
+                <span>{day.stats.ascentM} m ↑</span>
+                <span>{day.stats.descentM} m ↓</span>
                 <span>{hours(day.stats.durationMin)}</span>
-                <span>bis {day.stats.maxElevationM} m</span>
+                <span>up to {day.stats.maxElevationM} m</span>
               </p>
             ) : (
-              <p className="plan-day-failed" role="note">Nicht im Wegenetz messbar{day.routingError ? `: ${day.routingError}` : ''}</p>
+              <p className="plan-day-failed" role="note">Not measurable on the trail network{day.routingError ? `: ${day.routingError}` : ''}</p>
             )}
             {itinerary.days.length > 1 && (
               <p className="plan-day-night" data-type={day.overnight.type}>
                 <OvernightIcon type={day.overnight.type} />
-                <span>{day.day === itinerary.days.length ? 'Ankunft, Ende der Tour' : overnightLine(day.overnight)}</span>
+                <span>{day.day === itinerary.days.length ? 'Arrival, end of tour' : overnightLine(day.overnight)}</span>
                 {day.overnight.note && <span className="plan-day-note">{day.overnight.note}</span>}
               </p>
             )}
@@ -281,7 +281,7 @@ export function PlanningPanel({ sentence: external, autoSubmit = false, profile 
     const controller = new AbortController();
     abort.current = controller;
     setError(null);
-    setBusy('Starte');
+    setBusy('Starting');
     setSteps([]);
     try {
       const received = await job(controller.signal, (step, detail) => {
@@ -302,7 +302,7 @@ export function PlanningPanel({ sentence: external, autoSubmit = false, profile 
       setSelected(itinerariesOf(next)[0]?.id ?? 'alt-1');
     } catch (e) {
       // The previous revision stays on screen.
-      setError(controller.signal.aborted ? 'Abgebrochen – vorherige Planung bleibt.' : `${(e as Error).message}`);
+      setError(controller.signal.aborted ? 'Cancelled – previous plan kept.' : `${(e as Error).message}`);
     } finally {
       if (abort.current === controller) setBusy(null);
     }
@@ -357,7 +357,7 @@ export function PlanningPanel({ sentence: external, autoSubmit = false, profile 
       rememberPlannedTrip(tour.id, { ...meta, overnights: chosen?.days.map((day) => day.overnight.type) ?? [], region: plan.intent.region.value });
       location.hash = mapHash(tour.id);
     } catch (e) {
-      setError(`Tour konnte nicht erstellt werden: ${(e as Error).message}`);
+      setError(`Could not create tour: ${(e as Error).message}`);
     } finally {
       setOpening(null);
     }
@@ -384,10 +384,10 @@ export function PlanningPanel({ sentence: external, autoSubmit = false, profile 
       <Suspense fallback={<div className="plan-map" />}>
         <PlanMap plan={plan} itineraries={itineraries} selected={selected} theme={theme} />
       </Suspense>
-      <section className="plan-panel" aria-label="Tour planen">
+      <section className="plan-panel" aria-label="Plan a tour">
         <header className="plan-head">
-          <h1>Tour planen</h1>
-          <p>Beschreibe deine Wanderung, auch über mehrere Tage. Die KI sucht Wege, Hütten und Etappen; jede Etappe wird im echten Wegenetz nachgemessen.</p>
+          <h1>Plan a tour</h1>
+          <p>Describe your hike, even over several days. The AI finds trails, huts and stages; each stage is measured on the real trail network.</p>
         </header>
 
         <VoiceInput key={inputKey} initialText={sentence} busy={busy !== null} onTranscript={(text) => { setSentence(text); submit(text); }} />
@@ -397,10 +397,10 @@ export function PlanningPanel({ sentence: external, autoSubmit = false, profile 
             <div className="plan-progress-head">
               <span className="plan-spinner" aria-hidden="true" />
               <span>{busy} …</span>
-              <button type="button" className="plan-link" onClick={() => abort.current?.abort()}>Abbrechen</button>
+              <button type="button" className="plan-link" onClick={() => abort.current?.abort()}>Cancel</button>
             </div>
             {steps.length > 1 && (
-              <ol className="plan-steps" aria-label="Bisherige Schritte">
+              <ol className="plan-steps" aria-label="Steps so far">
                 {steps.slice(-6, -1).map((s, i) => (
                   <li key={`${i}-${s.step}-${s.detail ?? ''}`}>{s.detail ?? STEPS[s.step] ?? s.step}</li>
                 ))}
@@ -409,12 +409,12 @@ export function PlanningPanel({ sentence: external, autoSubmit = false, profile 
           </div>
         )}
         {error && <p role="alert" className="plan-error">{error}</p>}
-        <p className="plan-optional">Dein Tourwunsch genügt. Alle Angaben darunter sind optional.</p>
+        <p className="plan-optional">Your tour idea is enough. Everything below is optional.</p>
         <TripFields trip={trip} onChange={setTrip} resolved={plan?.intent} />
 
         {!plan && busy === null && (
           <div className="plan-examples">
-            <p>Zum Beispiel</p>
+            <p>For example</p>
             {EXAMPLES.map((text) => (
               <button key={text} type="button" onClick={() => pick(text)}>{text}</button>
             ))}
@@ -424,16 +424,16 @@ export function PlanningPanel({ sentence: external, autoSubmit = false, profile 
         {plan && draft && (
           <>
             <div className="plan-section-head">
-              <h2>{itineraries.length > 1 ? 'Varianten' : 'Plan'}</h2>
+              <h2>{itineraries.length > 1 ? 'Options' : 'Plan'}</h2>
               {plan.summary && <span className="plan-summary">{plan.summary}</span>}
               {!plan.summary && (
                 <span className="plan-summary">
-                  {plan.intent.groupSize.value === 1 ? '1 Person' : `${plan.intent.groupSize.value} Personen`}
-                  {plan.intent.children.value ? ' mit Kindern' : ''} · ab {shortDate(plan.intent.date.value)}
+                  {plan.intent.groupSize.value === 1 ? '1 person' : `${plan.intent.groupSize.value} people`}
+                  {plan.intent.children.value ? ' with children' : ''} · from {shortDate(plan.intent.date.value)}
                 </span>
               )}
             </div>
-            <ul className="plan-alts" aria-label="Gemessene Varianten">
+            <ul className="plan-alts" aria-label="Measured options">
               {itineraries.map((it) => {
                 const active = it.id === selected;
                 return (
@@ -444,11 +444,11 @@ export function PlanningPanel({ sentence: external, autoSubmit = false, profile 
                         {it.title && <span className="plan-alt-name"> · {it.title}</span>}
                       </span>
                       <span className="plan-metrics">
-                        {it.days.length > 1 && <span><strong>{it.days.length}</strong> Tage</span>}
+                        {it.days.length > 1 && <span><strong>{it.days.length}</strong> days</span>}
                         <span><strong>{km(it.totals.distanceKm)}</strong> km</span>
-                        <span><strong>{it.totals.ascentM}</strong> hm ↑</span>
-                        <span><strong>{it.totals.descentM}</strong> hm ↓</span>
-                        <span><strong>{hours(it.totals.durationMin)}</strong>{it.days.length > 1 ? ' gesamt' : ''}</span>
+                        <span><strong>{it.totals.ascentM}</strong> m ↑</span>
+                        <span><strong>{it.totals.descentM}</strong> m ↓</span>
+                        <span><strong>{hours(it.totals.durationMin)}</strong>{it.days.length > 1 ? ' total' : ''}</span>
                       </span>
                     </button>
                     {active && it.summary && <p className="plan-alt-summary">{it.summary}</p>}
@@ -466,7 +466,7 @@ export function PlanningPanel({ sentence: external, autoSubmit = false, profile 
                         disabled={opening !== null || busy !== null || it.failedDays.length > 0}
                         onClick={() => void openOnMap(it.id)}
                       >
-                        {opening === it.id ? 'Tour wird erstellt …' : it.failedDays.length > 0 ? `Tag ${it.failedDays.join(', ')} nicht messbar` : 'Auf der Karte prüfen'}
+                        {opening === it.id ? 'Creating tour …' : it.failedDays.length > 0 ? `Day ${it.failedDays.join(', ')} not measurable` : 'Check on the map'}
                       </button>
                     )}
                     {/* trip-supplies: gear and meals for this variant, before it becomes a tour. */}
@@ -481,7 +481,7 @@ export function PlanningPanel({ sentence: external, autoSubmit = false, profile 
             </ul>
 
             {plan.warnings?.length > 0 && (
-              <ul className="plan-warnings" aria-label="Hinweise zur Tour">
+              <ul className="plan-warnings" aria-label="Tour notes">
                 {plan.warnings.map((w) => (
                   <li key={w.title} data-severity={w.severity}>
                     <strong>{w.title}</strong>
@@ -492,11 +492,11 @@ export function PlanningPanel({ sentence: external, autoSubmit = false, profile 
             )}
 
             {!multiDay && (
-              <div className="plan-chips" role="group" aria-label="Route ändern">
-                <button type="button" onClick={() => reviseWith('shorter')} disabled={busy !== null}>Kürzer</button>
-                <button type="button" onClick={() => reviseWith('reverse')} disabled={busy !== null}>Richtung umkehren</button>
-                <button type="button" onClick={() => reviseWith('meal')} disabled={busy !== null}>Mit Einkehr</button>
-                <button type="button" onClick={undo} disabled={!history.current.canUndo || busy !== null}>Rückgängig</button>
+              <div className="plan-chips" role="group" aria-label="Change route">
+                <button type="button" onClick={() => reviseWith('shorter')} disabled={busy !== null}>Shorter</button>
+                <button type="button" onClick={() => reviseWith('reverse')} disabled={busy !== null}>Reverse direction</button>
+                <button type="button" onClick={() => reviseWith('meal')} disabled={busy !== null}>With food stop</button>
+                <button type="button" onClick={undo} disabled={!history.current.canUndo || busy !== null}>Undo</button>
               </div>
             )}
 
@@ -504,37 +504,37 @@ export function PlanningPanel({ sentence: external, autoSubmit = false, profile 
 
             {plan.assumptions?.length > 0 && (
               <details className="plan-details" open>
-                <summary>Annahmen der Planung</summary>
+                <summary>Planning assumptions</summary>
                 <ul className="plan-assumptions">{plan.assumptions.map((a) => <li key={a}>{a}</li>)}</ul>
               </details>
             )}
 
             <details className="plan-details">
               <summary>
-                Angaben prüfen{assumed > 0 && <span className="plan-badge">{assumed} angenommen</span>}
-                {plan.intentSource === 'regeln' && <span className="plan-badge">ohne Gemini gelesen</span>}
+                Check details{assumed > 0 && <span className="plan-badge">{assumed} assumed</span>}
+                {plan.intentSource === 'regeln' && <span className="plan-badge">read without Gemini</span>}
               </summary>
               <fieldset className="plan-fields">
-                <legend className="visually-hidden">Felder des Wanderwunschs</legend>
+                <legend className="visually-hidden">Hike request fields</legend>
                 {keys.filter((k) => draft[k] !== undefined).map((k) => (
                   <FieldInput key={k} k={k} intent={draft} onChange={setDraft} />
                 ))}
-                <button type="button" onClick={replan} disabled={busy !== null}>Mit diesen Angaben neu planen</button>
+                <button type="button" onClick={replan} disabled={busy !== null}>Replan with these details</button>
               </fieldset>
             </details>
 
             <details className="plan-details">
-              <summary>Quellen</summary>
+              <summary>Sources</summary>
               {plan.evidence.status === 'unavailable' ? (
-                <p>Quellensuche nicht verfügbar ({plan.evidence.reason}). Planung ohne Quellen.</p>
+                <p>Source search unavailable ({plan.evidence.reason}). Planned without sources.</p>
               ) : plan.evidence.sources.length === 0 ? (
-                <p>Keine Quellen gesucht.</p>
+                <p>No sources searched.</p>
               ) : (
                 <ul className="plan-sources">
                   {plan.evidence.sources.map((s, i) => (
                     <li key={`${i}-${s.url}`}>
                       <a href={s.url} target="_blank" rel="noreferrer">{s.title}</a>
-                      <span>{s.place} · abgerufen {new Date(s.retrievedAt).toLocaleString('de-DE')} · {s.note}</span>
+                      <span>{s.place} · retrieved {new Date(s.retrievedAt).toLocaleString('en-GB', { hourCycle: 'h23' })} · {s.note}</span>
                     </li>
                   ))}
                 </ul>
@@ -543,8 +543,8 @@ export function PlanningPanel({ sentence: external, autoSubmit = false, profile 
 
             {planner && (
               <p className="plan-planner">
-                {planner.kind === 'agent' ? `Geplant mit ${planner.model ?? 'Gemini'}` : 'Ohne KI geplant (Regeln)'} · {planner.geminiCalls} KI-Aufrufe · {planner.routerCalls} Routen
-                berechnet · {Math.round(planner.durationMs / 1000)} s.{multiDay ? ' Unterkünfte aus OpenStreetMap; Öffnung und freie Plätze nicht geprüft.' : ''}
+                {planner.kind === 'agent' ? `Planned with ${planner.model ?? 'Gemini'}` : 'Planned without AI (rules)'} · {planner.geminiCalls} AI calls · {planner.routerCalls} routes
+                computed · {Math.round(planner.durationMs / 1000)} s.{multiDay ? ' Lodging from OpenStreetMap; opening and free beds not checked.' : ''}
               </p>
             )}
           </>
