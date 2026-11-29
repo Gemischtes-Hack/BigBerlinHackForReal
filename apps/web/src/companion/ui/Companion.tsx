@@ -14,7 +14,8 @@ import type { VoiceStore } from '../../voice/offline/offline.ts';
 import { thinkingChime } from '../../voice/player.ts';
 import { CHIP_DE, CHIPS_BY_STAGE } from '../kesch-chips.ts';
 import { mapFocus } from './map-focus.ts';
-import { defaultFieldTour, KESCH_LABEL, KESCH_TOUR_ID } from './saved-tour.ts';
+import { DownloadAction } from '../../offline/SaveOffline.tsx';
+import { defaultFieldTour, KESCH_DOCUMENT_ID, KESCH_LABEL, KESCH_TOUR_ID } from './saved-tour.ts';
 import { useCompanion } from './useCompanion.ts';
 import { OFFLINE_VOICE_NOTE, useVoice, type VoicePhase } from './useVoice.ts';
 import './companion.css';
@@ -297,7 +298,8 @@ function EmergencyView({ info, onClose, lang }: { info: EmergencyInfo; onClose: 
 export function Companion({ tourId }: { tourId?: string | undefined }) {
   // a local demo opens on its default tour instead of the empty picker
   useEffect(() => {
-    const fallback = tourId ? undefined : defaultFieldTour();
+    // the Kesch-Trek's saved copy opens as the Kesch-Trek, with its extras from the bundled file
+    const fallback = tourId === KESCH_DOCUMENT_ID ? KESCH_TOUR_ID : tourId ? undefined : defaultFieldTour();
     if (fallback) window.location.replace(fieldHash(fallback));
   }, [tourId]);
   const bundled = tourId === KESCH_TOUR_ID;
@@ -305,10 +307,13 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
   const library = useOfflineValue(loadLibrary, []);
   const saved = useSavedAccountTours(online);
   const downloaded = (library.value ?? []).filter((row) => row.health.state === 'complete' && row.entry.active);
-  const available = mergeSavedTours(saved.tours, downloaded);
-  const map = useOfflineValue(() => tourId && !bundled ? loadCompanionMap(tourId) : Promise.resolve(undefined), [tourId]);
-  const localMap = map.value?.tourId === tourId ? map.value : undefined;
-  const useDeviceMap = Boolean(localMap && (localMap.descriptor || !online || !tourId || !isAccountRoute(tourId)));
+  const available = mergeSavedTours(saved.tours, downloaded).filter(({ id }) => id !== KESCH_DOCUMENT_ID);
+  // the Kesch-Trek's own saved copy carries its map tiles for offline use
+  const mapId = bundled ? KESCH_DOCUMENT_ID : tourId;
+  const mapSaved = downloaded.some((row) => row.entry.tourId === mapId);
+  const map = useOfflineValue(() => mapId ? loadCompanionMap(mapId) : Promise.resolve(undefined), [mapId, mapSaved]);
+  const localMap = map.value?.tourId === mapId ? map.value : undefined;
+  const useDeviceMap = Boolean(localMap && (bundled ? localMap.descriptor : localMap.descriptor || !online || !tourId || !isAccountRoute(tourId)));
   const [live, setLive] = useState<Tour>();
   const [loadFailed, setLoadFailed] = useState(false);
   const activeLive = live?.id === tourId ? live : undefined;
@@ -559,6 +564,12 @@ export function Companion({ tourId }: { tourId?: string | undefined }) {
         )}
 
         <ModelNotice companion={companion} online={online} />
+        {bundled && companion.whole && (
+          <div className="companion-save">
+            <span>{mapSaved ? 'Kesch-Trek mit Karte auf dem Gerät' : 'Kesch-Trek mit Karte und Begleiter offline speichern'}</span>
+            <DownloadAction tourId={KESCH_DOCUMENT_ID} snapshot={{ tour: companion.whole }} />
+          </div>
+        )}
 
         <form className="companion-ask" onSubmit={submit}>
           <div className="companion-chips" role="group" aria-label="Beispielfragen">

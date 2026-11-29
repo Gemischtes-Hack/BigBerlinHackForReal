@@ -15,6 +15,7 @@ export interface SavedTourOrigin {
 
 /** The Kesch-Trek ships with the app shell, so `#/unterwegs/kesch` opens without network once installed. */
 export const KESCH_TOUR_ID = 'kesch';
+export { KESCH_DOCUMENT_ID } from '../kesch.ts';
 export const KESCH_LABEL = 'Kesch-Trek, Flüelapass → Preda (echte Daten)';
 const KESCH_URL = '/examples/kesch-trek.tour.json';
 

@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { answer, detectLang, headsUp, plannedAt, readStored, ruleParser, stageView, withNamedPlace } from '@wander/offline/companion';
 import { describe, expect, it } from 'vitest';
-import { keschForCompanion, type KeschDocument } from './kesch.ts';
+import { KESCH_DOCUMENT_ID, keschForCompanion, type KeschDocument } from './kesch.ts';
 import { SCENARIOS } from './kesch-scenarios.ts';
+
 
 const raw = JSON.parse(
   readFileSync(new URL('../../public/examples/kesch-trek.tour.json', import.meta.url), 'utf8'),
@@ -19,6 +20,10 @@ function at(stage: number, km: number, lang: 'de' | 'en') {
 }
 
 describe('Kesch-Trek scenarios', () => {
+  it('its saved copy in Meine Touren goes by the id inside the file', () => {
+    expect((raw as { id?: string }).id).toBe(KESCH_DOCUMENT_ID);
+  });
+
   it('has at least 60 scenarios over all four stages', () => {
     expect(SCENARIOS.length).toBeGreaterThanOrEqual(60);
     expect(new Set(SCENARIOS.map((scenario) => scenario.stage))).toEqual(new Set([1, 2, 3, 4]));

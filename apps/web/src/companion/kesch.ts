@@ -22,6 +22,9 @@ interface Bulletin {
   problems?: { type?: string; elevation?: { lowerBound?: string | number | null } | null; aspects?: string[]; comment?: string | null }[];
 }
 
+/** The id inside the Kesch file: its saved copy (with map tiles) in Meine Touren goes by it. */
+export const KESCH_DOCUMENT_ID = 'kesch-trek-2026-11-29';
+
 export interface KeschDocument {
   title?: string;
   generatedAt: string;

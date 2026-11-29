@@ -686,3 +686,13 @@
   justify-self: start;
 }
 
+/* the Kesch-Trek saved like any tour: Joshi's download button next to a short line */
+.companion-save {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+}
+
