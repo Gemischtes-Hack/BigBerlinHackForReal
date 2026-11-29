@@ -75,6 +75,7 @@ const SCHEMA = `
           FOREIGN KEY (account_id, plan_id) REFERENCES wander_plans ON DELETE CASCADE
         );
         CREATE INDEX IF NOT EXISTS wander_tours_library ON wander_tours (account_id, created_at DESC, id);
+        ALTER TABLE wander_tours ADD COLUMN IF NOT EXISTS settings jsonb;
         CREATE SEQUENCE IF NOT EXISTS wander_generation;
         CREATE TABLE IF NOT EXISTS wander_tour_supplies (
           account_id text NOT NULL,
