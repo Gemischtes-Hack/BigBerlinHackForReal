@@ -9,6 +9,8 @@ export interface User {
   passwordHash: string;
   phone: string;
   createdAt: string;
+  /** Guest mode: made on the first visit, no password, removed after 48 h. */
+  guest?: boolean;
 }
 
 export interface UserStore {
